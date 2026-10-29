@@ -1,0 +1,817 @@
+<?php
+/**
+ * Authorized form access, validation and atomic persistence.
+ *
+ * @package LogicalForms
+ */
+
+namespace LogicalForms;
+
+use LogicalForms\Database\Installer;
+use LogicalForms\Forms\Definition;
+use LogicalForms\Forms\FieldIds;
+use LogicalForms\Forms\Settings;
+use LogicalForms\Database\Transaction;
+use LogicalForms\Entries\Storage;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Own form table; uncached reads and compare-and-swap writes are intentional.
+
+/**
+ * Keep one form record authoritative without an ORM or a second write path.
+ */
+final class Forms {
+
+	/**
+	 * Shared document validator.
+	 *
+	 * @var Definition
+	 */
+	private Definition $definition;
+
+	/**
+	 * Receive the form validator without querying or installing storage.
+	 *
+	 * @param Definition $definition Canonical document contract.
+	 */
+	public function __construct( Definition $definition ) {
+		$this->definition = $definition;
+	}
+
+	/**
+	 * Require capability and an installed storage version on every entry point.
+	 *
+	 * @return true|\WP_Error Access/storage result.
+	 */
+	private function ready() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return new \WP_Error(
+				'logical_forms_forbidden',
+				__( 'You cannot manage forms.', 'logical-forms' ),
+				[
+					'status' => 403,
+				]
+			);
+		}
+
+		return $this->storage_ready();
+	}
+
+	/**
+	 * Check installed storage independently of administrative read permissions.
+	 *
+	 * @return true|\WP_Error Storage availability.
+	 */
+	private function storage_ready() {
+		return Installer::VERSION === get_option( 'lforms_db_version' ) ? true : new \WP_Error(
+			'logical_forms_storage',
+			__( 'Form storage is not ready. Open the Forms administration screen to install it.', 'logical-forms' ),
+			[
+				'status' => 503,
+			]
+		);
+	}
+
+	/**
+	 * Read a fresh record without invoking field providers or altering saved data.
+	 *
+	 * @param int $id Form identity.
+	 *
+	 * @return array|\WP_Error Form record, including its native definition.
+	 */
+	public function get( int $id ) {
+		$ready = $this->ready();
+
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+
+		return $this->read( $id );
+	}
+
+	/**
+	 * Read General Settings with additive defaults and a held edit version.
+	 *
+	 * @param int $id Form identity.
+	 *
+	 * @return array|\WP_Error Settings projection or protected read failure.
+	 */
+	public function get_settings( int $id ) {
+		$form = $this->get( $id );
+
+		if ( is_wp_error( $form ) ) {
+			return $form;
+		}
+
+		$settings = Settings::prepare( $form['definition']['settings'] );
+		return is_wp_error( $settings ) ? $settings : [
+			'id'       => $form['id'],
+			'version'  => $form['version'],
+			'title'    => $form['title'],
+			'status'   => $form['status'],
+			'settings' => $settings,
+		];
+	}
+
+	/**
+	 * Patch General Settings without replacing fields, layout or allocation data.
+	 *
+	 * @param int   $id Form identity.
+	 * @param array $patch Optional title/status and partial native settings.
+	 * @param int   $expected_version Version held by the editor.
+	 *
+	 * @return array|\WP_Error Complete saved form or validation/conflict error.
+	 */
+	public function update_settings( int $id, array $patch, int $expected_version ) {
+		$form = $this->get( $id );
+
+		if ( is_wp_error( $form ) ) {
+			return $form;
+		}
+
+		if ( $form['version'] !== $expected_version ) {
+			return Storage::error( 'logical_forms_conflict', __( 'This form changed in another session. Your edits are retained. Reload before saving again.', 'logical-forms' ), 409 );
+		}
+
+		$summary_columns = [
+			'title',
+			'status',
+			'settings',
+		];
+		$allowed_status  = [
+			'active',
+			'inactive',
+		];
+
+		if (
+			'trash' === $form['status']
+			|| array_diff_key( $patch, array_flip( $summary_columns ) )
+			|| ( array_key_exists( 'settings', $patch ) && ! is_array( $patch['settings'] ) )
+			|| ( array_key_exists( 'status', $patch ) && ! in_array( $patch['status'], $allowed_status, true ) )
+		) {
+			return Storage::error( 'logical_forms_settings_invalid', __( 'Invalid General Settings command. Restore trashed forms before editing.', 'logical-forms' ), 400 );
+		}
+
+		$current = Settings::prepare( $form['definition']['settings'] );
+
+		if ( is_wp_error( $current ) ) {
+			return $current;
+		}
+
+		$settings = Settings::prepare( array_replace( $current, $patch['settings'] ?? [] ) );
+
+		if ( is_wp_error( $settings ) ) {
+			return $settings;
+		}
+
+		try {
+			$valid = apply_filters( 'logical_forms_form_settings_validation', true, $patch, $form );
+		} catch ( \Throwable $error ) {
+			$valid = false;
+		}
+
+		if ( true !== $valid ) {
+			return is_wp_error( $valid ) ? $valid : Storage::error( 'logical_forms_settings_validation', __( 'An extension could not validate these settings. Nothing was saved.', 'logical-forms' ), 400 );
+		}
+
+		$metadata_columns = [
+			'title',
+			'status',
+		];
+		$changes          = array_intersect_key( $patch, array_flip( $metadata_columns ) );
+
+		if ( $settings !== $current ) {
+			$changes['definition']             = $form['definition'];
+			$changes['definition']['settings'] = $settings;
+		}
+
+		return $this->update( $id, $changes, $expected_version );
+	}
+
+	/**
+	 * Read active configuration for rendering, excluding administrative metadata.
+	 *
+	 * @param int $id Form identity.
+	 *
+	 * @return array|\WP_Error Bounded active-form rendering context or failure.
+	 */
+	public function get_public( int $id ) {
+		$result = $this->submission_configuration( $id );
+		return is_wp_error( $result ) ? $result : $result['form'];
+	}
+
+	/**
+	 * Read a server-only action snapshot beside the unchanged public form projection.
+	 *
+	 * @internal
+	 *
+	 * @param int $id Active form identity.
+	 *
+	 * @return array|\WP_Error Public form and private action configuration.
+	 */
+	public function submission_configuration( int $id ) {
+		$ready = $this->storage_ready();
+
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+
+		$form = $this->read( $id, true );
+		return is_wp_error( $form ) ? $form : [
+			'actions' => $form['definition']['actions'],
+			'form'    => [
+				'id'         => $form['id'],
+				'version'    => $form['version'],
+				'title'      => $form['title'],
+				'definition' => [
+					'fields'   => $form['definition']['fields'],
+					'layout'   => $form['definition']['layout'],
+					'settings' => array_intersect_key( $form['definition']['settings'], Settings::defaults() ),
+				],
+			],
+		];
+	}
+
+	/**
+	 * Read fresh stored data after its caller applies the intended access policy.
+	 *
+	 * @param int  $id          Form identity.
+	 * @param bool $active_only Limit public reads before decoding configuration.
+	 *
+	 * @return array|\WP_Error Decoded record or retained-data/read failure.
+	 */
+	private function read( int $id, bool $active_only = false ) {
+		if ( $id < 1 ) {
+			return new \WP_Error(
+				'logical_forms_not_found',
+				__( 'Form not found.', 'logical-forms' ),
+				[
+					'status' => 404,
+				]
+			);
+		}
+
+		global $wpdb;
+
+		if ( $active_only ) {
+			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d AND status = %s', Installer::table(), $id, 'active' ), ARRAY_A );
+		} else {
+			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', Installer::table(), $id ), ARRAY_A );
+		}
+
+		if ( $wpdb->last_error ) {
+			return $this->storage_error();
+		}
+
+		if ( ! $row ) {
+			return new \WP_Error(
+				'logical_forms_not_found',
+				__( 'Form not found.', 'logical-forms' ),
+				[
+					'status' => 404,
+				]
+			);
+		}
+
+		$document = json_decode( $row['definition'], true );
+
+		if ( Definition::VERSION !== (int) $row['schema_version'] || ! Definition::readable( $document ) ) {
+			return new \WP_Error(
+				'logical_forms_storage_format',
+				__( 'This saved form uses an unsupported or unreadable definition. Its data has been retained.', 'logical-forms' ),
+				[
+					'status' => 422,
+				]
+			);
+		}
+
+		$integer_columns = [
+			'id',
+			'version',
+			'schema_version',
+			'next_field_id',
+			'created_by',
+		];
+
+		foreach ( $integer_columns as $key ) {
+			$row[ $key ] = (int) $row[ $key ];
+		}
+
+		$row['definition'] = $document;
+		return $row;
+	}
+
+	/**
+	 * List metadata with bounded pagination and literal title search.
+	 *
+	 * @param array $args Optional page, per_page, search and status (all excludes trash).
+	 *
+	 * @return array|\WP_Error Items, total and pagination, without definitions.
+	 */
+	public function query( array $args = [] ) {
+		$ready = $this->ready();
+
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+
+		$args_values       = [
+			'page'     => 1,
+			'per_page' => 20,
+			'search'   => '',
+			'status'   => 'all',
+		];
+		$args              = array_replace( $args_values, $args );
+		$allowed_args_keys = [
+			'page',
+			'per_page',
+			'search',
+			'status',
+		];
+		$allowed_status_2  = [
+			'all',
+			'active',
+			'inactive',
+			'trash',
+		];
+
+		if (
+			array_diff( array_keys( $args ), $allowed_args_keys )
+			|| ! is_int( $args['page'] )
+			|| $args['page'] < 1
+			|| ! is_int( $args['per_page'] )
+			|| $args['per_page'] < 1
+			|| $args['per_page'] > 100
+			|| ! is_string( $args['search'] )
+			|| ! in_array( $args['status'], $allowed_status_2, true )
+		) {
+			return new \WP_Error(
+				'logical_forms_query',
+				__( 'Invalid form query.', 'logical-forms' ),
+				[
+					'status' => 400,
+				]
+			);
+		}
+
+		global $wpdb;
+		$search = '%' . $wpdb->esc_like( sanitize_text_field( $args['search'] ) ) . '%';
+		$status = 'all' === $args['status'] ? 'status <> \'trash\'' : $wpdb->prepare( 'status=%s', $args['status'] );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Fixed or prepared status fragment.
+		$total = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$status} AND title LIKE %s", Installer::table(), $search ) );
+
+		if ( $wpdb->last_error ) {
+			return $this->storage_error();
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Fixed or prepared status fragment.
+		$items = $wpdb->get_results( $wpdb->prepare( "SELECT id,title,status,version,schema_version,created_by,created_at,updated_at FROM %i WHERE {$status} AND title LIKE %s ORDER BY updated_at DESC,id DESC LIMIT %d OFFSET %d", Installer::table(), $search, $args['per_page'], ( $args['page'] - 1 ) * $args['per_page'] ), ARRAY_A );
+
+		if ( $wpdb->last_error ) {
+			return $this->storage_error();
+		}
+
+		foreach ( $items as &$item ) {
+			$identity_columns = [
+				'id',
+				'version',
+				'schema_version',
+				'created_by',
+			];
+
+			foreach ( $identity_columns as $key ) {
+				$item[ $key ] = (int) $item[ $key ];
+			}
+		}
+
+		unset( $item );
+		return [
+			'items'    => $items,
+			'total'    => (int) $total,
+			'page'     => $args['page'],
+			'per_page' => $args['per_page'],
+		];
+	}
+
+	/**
+	 * Create a form only on an explicit authorized operation.
+	 *
+	 * @param array $args Optional title, status and definition.
+	 *
+	 * @return array|\WP_Error Saved record at version one.
+	 */
+	public function create( array $args = [] ) {
+		$ready = $this->ready();
+
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+
+		$form_defaults = [
+			'title'      => __( 'Untitled form', 'logical-forms' ),
+			'status'     => 'inactive',
+			'definition' => [
+				'fields' => [],
+				'layout' => [
+					'rows' => [],
+				],
+			],
+		];
+		$candidate     = array_replace( $form_defaults, $args );
+		$prepared      = $this->prepare( $candidate, null );
+
+		if ( is_wp_error( $prepared ) ) {
+			return $prepared;
+		}
+
+		global $wpdb;
+		$now               = current_time( 'mysql', true );
+		$row_values        = [
+			'schema_version' => Definition::VERSION,
+			'version'        => 1,
+			'next_field_id'  => $prepared['definition']['fields'] ? max( array_keys( $prepared['definition']['fields'] ) ) + 1 : 1,
+			'created_by'     => get_current_user_id(),
+			'created_at'     => $now,
+			'updated_at'     => $now,
+		];
+		$row               = array_merge( $prepared, $row_values );
+		$record            = $row;
+		$row['definition'] = Definition::json( $row['definition'] );
+
+		if ( false === $row['definition'] || false === $wpdb->insert( Installer::table(), $row ) ) {
+			return $this->storage_error();
+		}
+
+		$record['id'] = (int) $wpdb->insert_id;
+		$this->notify( 'logical_forms_form_created', $record, null );
+		return $record;
+	}
+
+	/**
+	 * Update metadata and definition in one conditional database statement.
+	 *
+	 * @param int   $id               Form identity.
+	 * @param array $changes          Title, status and/or complete definition.
+	 * @param int   $expected_version Version originally loaded by the caller.
+	 * @param array $options Explicit confirm_delete_fields IDs for answer erasure.
+	 *
+	 * @return array|\WP_Error Exact saved record or a validation/conflict failure.
+	 */
+	public function update( int $id, array $changes, int $expected_version, array $options = [] ) {
+		$current = $this->get( $id );
+
+		if ( is_wp_error( $current ) ) {
+			return $current;
+		}
+
+		$confirmed            = $options['confirm_delete_fields'] ?? [];
+		$resets               = $options['reset_confirmations'] ?? [];
+		$allowed_options_keys = [
+			'confirm_delete_fields',
+			'reset_confirmations',
+		];
+
+		if (
+			array_diff( array_keys( $options ), $allowed_options_keys )
+			|| ! is_array( $confirmed )
+			|| ! array_is_list( $confirmed )
+			|| count( array_filter( $confirmed, FieldIds::valid( ... ) ) ) !== count( $confirmed )
+			|| count( array_unique( $confirmed ) ) !== count( $confirmed )
+			|| ( array_key_exists( 'confirm_delete_fields', $options ) && null === $options['confirm_delete_fields'] )
+		) {
+			return Storage::error( 'logical_forms_entry_arguments', __( 'Confirm field deletion using the exact removed numeric field IDs.', 'logical-forms' ), 400 );
+		}
+
+		if ( [] !== $resets ) {
+			return Storage::error( 'logical_forms_definition_reload', __( 'Reload this editor. Field deletion no longer resets confirmation messages.', 'logical-forms' ), 409 );
+		}
+
+		if ( $expected_version !== $current['version'] ) {
+			return new \WP_Error(
+				'logical_forms_conflict',
+				__( 'This form changed in another session. Your edits are still here. Reload the saved form before trying again.', 'logical-forms' ),
+				[
+					'status' => 409,
+				]
+			);
+		}
+
+		if ( isset( $changes['definition'] ) && is_array( $changes['definition'] ) && ! array_key_exists( 'actions', $changes['definition'] ) ) {
+			return Storage::error( 'logical_forms_definition_reload', __( 'Reload this editor before saving. Its definition is missing the retained action configuration.', 'logical-forms' ), 409 );
+		}
+
+		$tokens = $changes['field_tokens'] ?? [];
+		unset( $changes['field_tokens'] );
+
+		if ( ! is_array( $tokens ) ) {
+			return new \WP_Error(
+				'logical_forms_field_id',
+				__( 'Invalid field allocation proof.', 'logical-forms' ),
+				[
+					'status' => 400,
+				]
+			);
+		}
+
+		$definition_columns = [
+			'title',
+			'status',
+			'definition',
+		];
+		$candidate          = array_replace( array_intersect_key( $current, array_flip( $definition_columns ) ), $changes );
+		$prepared           = $this->prepare( $candidate, $current );
+
+		if ( is_wp_error( $prepared ) ) {
+			return $prepared;
+		}
+
+		foreach ( $prepared['definition']['fields'] as $field_id => $field ) {
+			if ( ! isset( $current['definition']['fields'][ $field_id ] ) && ( $field_id >= $current['next_field_id'] || ! FieldIds::verified( $id, $field_id, $tokens[ $field_id ] ?? null ) ) ) {
+				return new \WP_Error(
+					'logical_forms_field_id',
+					__( 'Create new field IDs through the Field API or builder before saving.', 'logical-forms' ),
+					[
+						'status' => 400,
+					]
+				);
+			}
+		}
+
+		if ( $prepared['title'] === $current['title'] && $prepared['status'] === $current['status'] && $prepared['definition'] === $current['definition'] ) {
+			return $current;
+		}
+
+		global $wpdb;
+		$json = Definition::json( $prepared['definition'] );
+		$now  = current_time( 'mysql', true );
+
+		if ( false === $json ) {
+			return $this->storage_error();
+		}
+
+		$started = Transaction::begin();
+
+		if ( is_wp_error( $started ) ) {
+			return $started;
+		}
+
+		$committed = false;
+		try {
+			$locked = $wpdb->get_var( $wpdb->prepare( 'SELECT version FROM %i WHERE id=%d FOR UPDATE', Installer::table(), $id ) );
+
+			if ( $wpdb->last_error ) {
+				return $this->storage_error();
+			}
+
+			if ( (int) $locked !== $expected_version ) {
+				return Storage::error( 'logical_forms_conflict', __( 'This form changed while saving. Your edits have been retained.', 'logical-forms' ), 409 );
+			}
+
+			$cleanup = Storage::remove_fields( $current, $prepared['definition'], $confirmed );
+
+			if ( is_wp_error( $cleanup ) ) {
+				return $cleanup;
+			}
+
+			$disabled = [];
+
+			foreach ( $current['definition']['actions']['items'] as $action_id => $action ) {
+				if ( ! ( $prepared['definition']['actions']['items'][ $action_id ]['enabled'] ?? false ) ) {
+					$disabled[] = $action_id;
+				}
+			}
+
+			if ( 'trash' === $prepared['status'] || $disabled ) {
+				$canceled = \LogicalForms\Actions\RunStorage::cancel_owned( 'form_id', $id, false, 'trash' === $prepared['status'] ? [] : $disabled );
+
+				if ( is_wp_error( $canceled ) ) {
+					return $canceled;
+				}
+			}
+
+			$written = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET title=%s,status=%s,definition=%s,schema_version=%d,version=version+1,updated_at=%s WHERE id=%d AND version=%d', Installer::table(), $prepared['title'], $prepared['status'], $json, Definition::VERSION, $now, $id, $expected_version ) );
+
+			if ( 1 !== $written ) {
+				return $this->storage_error();
+			}
+
+			$committed = Transaction::commit();
+
+			if ( ! $committed ) {
+				return $this->storage_error();
+			}
+		} catch ( \Throwable $failure ) {
+			return $this->storage_error();
+		} finally {
+			if ( ! $committed ) {
+				Transaction::rollback();
+			}
+		}
+
+		$saved_values = [
+			'version'        => $expected_version + 1,
+			'schema_version' => Definition::VERSION,
+			'updated_at'     => $now,
+		];
+		$saved        = array_replace( $current, $prepared, $saved_values );
+		$this->notify( 'logical_forms_form_updated', $saved, $current );
+		return $saved;
+	}
+
+	/**
+	 * Validate new instance settings before spending a field identity.
+	 *
+	 * @param array $field Candidate instance.
+	 *
+	 * @return array|\WP_Error Canonical field or permission/configuration failure.
+	 */
+	public function prepare_field( array $field ) {
+		$ready  = $this->ready();
+		$result = is_wp_error( $ready ) ? $ready : $this->definition->field( $field );
+
+		if ( is_wp_error( $result ) && ! is_wp_error( $ready ) ) {
+			$result->add_data(
+				array_merge(
+					(array) $result->get_error_data(),
+					[ 'status' => 400 ]
+				)
+			);
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Reserve one field ID without saving or versioning the draft definition.
+	 *
+	 * LAST_INSERT_ID is connection-local; the increment itself is atomic across
+	 * tabs and PHP requests. Abandoned reservations intentionally leave gaps.
+	 *
+	 * @param int $id Form identity.
+	 * @param int $expected_version Held form edit version.
+	 *
+	 * @return array|\WP_Error Numeric field ID and allocation proof.
+	 */
+	public function allocate_field_id( int $id, int $expected_version ) {
+		$form = $this->get( $id );
+
+		if ( is_wp_error( $form ) ) {
+			return $form;
+		}
+
+		if ( 'trash' === $form['status'] || $expected_version !== $form['version'] ) {
+			return new \WP_Error(
+				'logical_forms_conflict',
+				__( 'Reload the saved form before adding fields.', 'logical-forms' ),
+				[
+					'status' => 409,
+				]
+			);
+		}
+
+		global $wpdb;
+		$written = $wpdb->query( $wpdb->prepare( "UPDATE %i SET next_field_id=LAST_INSERT_ID(next_field_id+1) WHERE id=%d AND version=%d AND status <> 'trash' AND next_field_id < %d", Installer::table(), $id, $expected_version, FieldIds::MAX ) );
+
+		if ( false === $written ) {
+			return $this->storage_error();
+		}
+
+		if ( 1 !== $written ) {
+			return new \WP_Error(
+				'logical_forms_conflict',
+				__( 'The form changed or its ID space is exhausted. Reload before trying again.', 'logical-forms' ),
+				[
+					'status' => 409,
+				]
+			);
+		}
+
+		$field_id = (int) $wpdb->get_var( 'SELECT LAST_INSERT_ID()' ) - 1;
+
+		if ( $wpdb->last_error || ! FieldIds::valid( $field_id ) ) {
+			return $this->storage_error();
+		}
+
+		return [
+			'field_id' => $field_id,
+			'token'    => FieldIds::token( $id, $field_id ),
+		];
+	}
+
+	/**
+	 * Apply a documented extension filter and validate every resulting value.
+	 *
+	 * @param array      $candidate Title, status and definition.
+	 * @param array|null $previous  Previous record, or null during creation.
+	 *
+	 * @return array|\WP_Error Canonical candidate.
+	 */
+	private function prepare( array $candidate, ?array $previous ) {
+		try {
+			$candidate = apply_filters( 'logical_forms_form_before_save', $candidate, $previous );
+		} catch ( \Throwable $error ) {
+			return new \WP_Error(
+				'logical_forms_save_interrupted',
+				__( 'An extension could not prepare the form. Nothing was saved.', 'logical-forms' ),
+				[
+					'status' => 400,
+				]
+			);
+		}
+
+		$allowed_candidate_keys = [
+			'title',
+			'status',
+			'definition',
+		];
+		$allowed_status_3       = [
+			'inactive',
+			'active',
+			'trash',
+		];
+
+		if (
+			! is_array( $candidate )
+			|| array_diff( array_keys( $candidate ), $allowed_candidate_keys )
+			|| ! isset( $candidate['title'], $candidate['status'], $candidate['definition'] )
+			|| ! is_string( $candidate['title'] )
+			|| ! is_string( $candidate['status'] )
+			|| ! in_array( $candidate['status'], $allowed_status_3, true )
+			|| ! is_array( $candidate['definition'] )
+			|| 1 !== preg_match( '//u', $candidate['title'] )
+		) {
+			return new \WP_Error(
+				'logical_forms_form_invalid',
+				__( 'Invalid form metadata.', 'logical-forms' ),
+				[
+					'status' => 400,
+				]
+			);
+		}
+
+		$title = sanitize_text_field( $candidate['title'] );
+
+		if ( '' === trim( $title ) || preg_match_all( '/./us', $title ) > 255 ) {
+			return new \WP_Error(
+				'logical_forms_title_invalid',
+				__( 'Enter a form name of at most 255 characters.', 'logical-forms' ),
+				[
+					'status' => 400,
+				]
+			);
+		}
+
+		$definition = $this->definition->prepare(
+			$candidate['definition'],
+			$previous['definition'] ?? null,
+			array_replace(
+				$candidate,
+				[ 'id' => $previous['id'] ?? 0 ]
+			)
+		);
+		return is_wp_error( $definition ) ? $definition : [
+			'title'      => $title,
+			'status'     => $candidate['status'],
+			'definition' => $definition,
+		];
+	}
+
+	/**
+	 * Notify extensions after a successful write without misreporting that write.
+	 *
+	 * @param string     $hook     Created or updated hook.
+	 * @param array      $form     Saved record.
+	 * @param array|null $previous Previous record when updating.
+	 *
+	 * @return void
+	 */
+	private function notify( string $hook, array $form, ?array $previous ): void {
+		\LogicalForms\Actions\RunStorage::flush();
+		\LogicalForms\Actions\Configuration::notify( $form, $previous );
+
+		try {
+			do_action( $hook, $form, $previous );
+		} catch ( \Throwable $error ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Safe diagnostic; the committed save must still return success.
+			error_log( 'Logical Forms: an after-save callback failed; the form is already saved.' );
+		}
+	}
+
+	/**
+	 * Return a storage failure without exposing SQL or stored field content.
+	 *
+	 * @return \WP_Error Safe diagnostic.
+	 */
+	private function storage_error(): \WP_Error {
+		return new \WP_Error(
+			'logical_forms_storage',
+			__( 'The form could not be read or saved. Your current edits have been retained.', 'logical-forms' ),
+			[
+				'status' => 503,
+			]
+		);
+	}
+}

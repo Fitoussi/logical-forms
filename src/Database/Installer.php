@@ -1,0 +1,341 @@
+<?php
+/**
+ * Versioned installation for owned form and entry storage.
+ *
+ * @package LogicalForms\Database
+ */
+
+namespace LogicalForms\Database;
+
+use LogicalForms\Forms\Definition;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Install owned form/entry tables without altering roles or sibling plugin data.
+ */
+final class Installer {
+
+	/**
+	 * Database structure version, independent of individual form edit versions.
+	 *
+	 * @var string
+	 */
+	const VERSION = '4';
+
+	/**
+	 * Resolve complete entry storage for the current site.
+	 *
+	 * @return string Owned entry table.
+	 */
+	public static function entries_table(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'logical_forms_entries';
+	}
+
+	/**
+	 * Resolve derived field-value storage for the current site.
+	 *
+	 * @return string Owned index table.
+	 */
+	public static function index_table(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'logical_forms_entry_index';
+	}
+
+	/**
+	 * List tables participating in related writes.
+	 *
+	 * @return array Current-site table names.
+	 */
+	public static function tables(): array {
+		return [
+			self::table(),
+			self::entries_table(),
+			self::index_table(),
+			\LogicalForms\Actions\RunStorage::table(),
+		];
+	}
+
+	/**
+	 * Resolve the current site's table rather than a cached multisite prefix.
+	 *
+	 * @return string Owned table name.
+	 */
+	public static function table(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'logical_forms_forms';
+	}
+
+	/**
+	 * Check installation when an authorized administrator encounters a noncurrent marker.
+	 *
+	 * @return true|\WP_Error Installation outcome.
+	 */
+	public static function maybe_install() {
+		if ( self::VERSION === get_option( 'lforms_db_version' ) ) {
+			return true;
+		}
+
+		return self::install();
+	}
+
+	/**
+	 * Create or verify current storage without replacing existing rows.
+	 *
+	 * @return true|\WP_Error Installation outcome.
+	 */
+	public static function install() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return new \WP_Error(
+				'logical_forms_forbidden',
+				__( 'You cannot install form storage.', 'logical-forms' ),
+				[
+					'status' => 403,
+				]
+			);
+		}
+
+		$locked = InstallationLock::acquire();
+
+		if ( is_wp_error( $locked ) ) {
+			return $locked;
+		}
+
+		try {
+			// Another installer may have finished while this request was starting.
+			wp_cache_delete( 'lforms_db_version', 'options' );
+			wp_cache_delete( 'notoptions', 'options' );
+			$installed                 = (string) get_option( 'lforms_db_version', '0' );
+			$supported_schema_versions = [
+				'0',
+				self::VERSION,
+			];
+
+			if ( ! in_array( $installed, $supported_schema_versions, true ) ) {
+				return new \WP_Error(
+					'logical_forms_storage_version',
+					__( 'This storage version is unsupported. No schema changes were made.', 'logical-forms' ),
+					[
+						'status' => 503,
+					]
+				);
+			}
+
+			return self::install_schema( self::VERSION === $installed );
+		} finally {
+			InstallationLock::release();
+		}
+	}
+
+	/**
+	 * Install the current schema directly and verify it before recording completion.
+	 *
+	 * @param bool $installed Whether completed current storage must already exist.
+	 *
+	 * @return true|\WP_Error Schema outcome under the caller's installation lock.
+	 */
+	private static function install_schema( bool $installed ) {
+		global $wpdb;
+
+		$required = [
+			self::table()                             => 'id title status schema_version version next_field_id definition created_by created_at updated_at',
+			self::entries_table()                     => 'id form_id form_version version schema_version index_version status is_read is_test origin user_id created_by answers request_key_hash request_fingerprint created_at updated_at',
+			\LogicalForms\Actions\RunStorage::table() => 'id form_id entry_id action_id trigger_key status version payload claim_token execution_started_at payload_expires_at',
+			self::index_table()                       => 'id entry_id form_id field_id component ordinal value_kind value_text value_hash',
+		];
+
+		foreach ( $required as $table => $columns ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Refuse unrelated storage before DDL.
+			$engine = $wpdb->get_var( $wpdb->prepare( 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s', $table ) );
+
+			if ( $wpdb->last_error || ( null !== $engine && 'InnoDB' !== $engine ) ) {
+				return new \WP_Error( 'logical_forms_entry_storage', __( 'Logical Forms requires InnoDB storage. Existing tables were not converted.', 'logical-forms' ) );
+			}
+
+			if ( null === $engine ) {
+				if ( $installed ) {
+					return new \WP_Error( 'logical_forms_entry_storage', __( 'Expected storage is missing. Existing data was retained.', 'logical-forms' ) );
+				}
+
+				continue;
+			}
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Verify existing owned columns before installation.
+			$existing = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $table ) );
+
+			if ( $wpdb->last_error || array_diff( explode( ' ', $columns ), $existing ) ) {
+				return new \WP_Error( 'logical_forms_entry_storage', __( 'Existing storage does not match the current schema. No conversion was attempted.', 'logical-forms' ) );
+			}
+		}
+
+		$table   = self::table();
+		$charset = $wpdb->get_charset_collate();
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		dbDelta(
+			"CREATE TABLE {$table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			title varchar(255) NOT NULL DEFAULT '',
+			status varchar(20) NOT NULL DEFAULT 'inactive',
+			schema_version int(10) unsigned NOT NULL DEFAULT 3,
+			version bigint(20) unsigned NOT NULL DEFAULT 1,
+			next_field_id bigint(20) unsigned NOT NULL DEFAULT 1,
+			definition longtext NOT NULL,
+			created_by bigint(20) unsigned NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY status_updated (status,updated_at)
+		) ENGINE=InnoDB {$charset};"
+		);
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Verify our own schema before recording its version.
+		$columns               = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $table ) );
+		$required_form_columns = [
+			'id',
+			'title',
+			'status',
+			'schema_version',
+			'next_field_id',
+			'version',
+			'definition',
+			'created_by',
+			'created_at',
+			'updated_at',
+		];
+
+		if ( $wpdb->last_error || array_diff( $required_form_columns, $columns ) ) {
+			return new \WP_Error(
+				'logical_forms_storage',
+				__( 'Form storage could not be installed.', 'logical-forms' ),
+				[
+					'status' => 503,
+				]
+			);
+		}
+
+		$result = self::install_entries();
+
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		update_option( 'lforms_db_version', self::VERSION, false );
+		return self::VERSION === get_option( 'lforms_db_version' ) ? true : new \WP_Error(
+			'logical_forms_storage',
+			__( 'The storage version could not be recorded.', 'logical-forms' ),
+			[
+				'status' => 503,
+			]
+		);
+	}
+
+	/**
+	 * Add entry tables and verify required columns, indexes and engines.
+	 *
+	 * @return true|\WP_Error Schema outcome without advancing the version on failure.
+	 */
+	private static function install_entries() {
+		global $wpdb;
+		$entries = self::entries_table();
+		$index   = self::index_table();
+		$charset = $wpdb->get_charset_collate();
+		dbDelta(
+			"CREATE TABLE {$entries} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			form_id bigint(20) unsigned NOT NULL,
+			form_version bigint(20) unsigned NOT NULL,
+			version bigint(20) unsigned NOT NULL DEFAULT 1,
+			schema_version int(10) unsigned NOT NULL DEFAULT 1,
+			index_version int(10) unsigned NOT NULL DEFAULT 1,
+			status varchar(20) NOT NULL DEFAULT 'accepted',
+			is_read tinyint(1) unsigned NOT NULL DEFAULT 0,
+			is_test tinyint(1) unsigned NOT NULL DEFAULT 0,
+			origin varchar(20) NOT NULL,
+			user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			created_by bigint(20) unsigned NOT NULL DEFAULT 0,
+			answers longtext NOT NULL,
+			request_key_hash char(64) DEFAULT NULL,
+			request_fingerprint char(64) DEFAULT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY request_identity (form_id,origin,request_key_hash),
+			KEY form_status_created (form_id,status,is_test,created_at,id),
+			KEY status_created (status,is_test,created_at,id),
+			KEY user_created (user_id,created_at,id)
+		) ENGINE=InnoDB {$charset};"
+		);
+		dbDelta(
+			"CREATE TABLE {$index} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			entry_id bigint(20) unsigned NOT NULL,
+			form_id bigint(20) unsigned NOT NULL,
+			field_id bigint(20) unsigned NOT NULL,
+			component varchar(64) NOT NULL DEFAULT '',
+			ordinal int(10) unsigned NOT NULL DEFAULT 0,
+			value_kind varchar(12) NOT NULL DEFAULT 'text',
+			value_text longtext NOT NULL,
+			value_hash char(64) NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY entry_component (entry_id,field_id,component,ordinal),
+			KEY exact_value (form_id,field_id,component(32),value_hash,entry_id),
+			KEY text_prefix (form_id,field_id,component(32),value_text(120),entry_id)
+		) ENGINE=InnoDB {$charset};"
+		);
+		dbDelta( \LogicalForms\Actions\RunStorage::schema() );
+
+		$required = [
+			\LogicalForms\Actions\RunStorage::table() => [
+				'columns' => 'id form_id entry_id action_id trigger_key reason parent_run_id type payload_version form_version entry_version status version attempt_count recovery_count next_attempt_at claim_token claimed_at execution_started_at lease_expires_at payload payload_expires_at last_command_key last_error_code last_error_summary cancel_requested created_at updated_at finished_at',
+				'indexes' => 'PRIMARY intent due owner retention leases',
+			],
+			$entries                                  => [
+				'columns' => 'id form_id form_version version schema_version index_version status is_read is_test origin user_id created_by answers request_key_hash request_fingerprint created_at updated_at',
+				'indexes' => 'PRIMARY request_identity form_status_created status_created user_created',
+			],
+			$index                                    => [
+				'columns' => 'id entry_id form_id field_id component ordinal value_kind value_text value_hash',
+				'indexes' => 'PRIMARY entry_component exact_value text_prefix',
+			],
+			self::table()                             => [
+				'columns' => 'id title status schema_version version next_field_id definition created_by created_at updated_at',
+				'indexes' => 'PRIMARY status_updated',
+			],
+		];
+
+		foreach ( $required as $table => $contract ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Verify installed owned schema, not dbDelta's text output.
+			$columns = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $table ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Check required key names and unique constraints below.
+			$indexes = $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i', $table ), ARRAY_A );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Verify rollback support.
+			$engine = $wpdb->get_var( $wpdb->prepare( 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s', $table ) );
+
+			if (
+				$wpdb->last_error
+				|| 'InnoDB' !== $engine
+				|| array_diff( explode( ' ', $contract['columns'] ), $columns )
+				|| array_diff( explode( ' ', $contract['indexes'] ), array_column( $indexes, 'Key_name' ) )
+			) {
+				return new \WP_Error( 'logical_forms_entry_storage', __( 'Entry storage did not pass schema verification. The installed version was not advanced.', 'logical-forms' ) );
+			}
+
+			$required_index_names = [
+				'PRIMARY',
+				'request_identity',
+				'entry_component',
+				'intent',
+			];
+
+			foreach ( $indexes as $key ) {
+				if ( in_array( $key['Key_name'], $required_index_names, true ) && 0 !== (int) $key['Non_unique'] ) {
+					return new \WP_Error( 'logical_forms_entry_storage', __( 'Required entry uniqueness constraints are unavailable.', 'logical-forms' ) );
+				}
+			}
+		}
+
+		return true;
+	}
+}

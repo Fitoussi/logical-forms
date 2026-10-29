@@ -1,0 +1,103 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const root=path.resolve(__dirname,'../..');
+const output=path.join(root,'artifacts/numeric-builder');
+const fixture=JSON.parse(fs.readFileSync(path.join(output,'fixture.json')));
+const session=JSON.parse(fs.readFileSync(path.join(root,'.cache/browser-session.json')));
+const checks=[],errors=[],requests=[];
+const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)};
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXECUTABLE});
+ let page,failure;
+ try {
+  const context=await browser.newContext({viewport:{width:1440,height:1000}});
+  await context.addCookies(session.cookies);
+  page=await context.newPage();
+  page.on('pageerror',error=>{if(!error.message.includes('ViewTransition opt-in disabled'))errors.push(error.message)});
+  page.on('request',request=>{if(request.url().includes('logical-forms/v1'))requests.push({url:request.url(),method:request.method()})});
+  await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id='+fixture.id,{waitUntil:'networkidle'});
+  await page.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.dataset.dragMounted==='true');
+  const invoke=(method,...args)=>page.evaluate(async({method,args})=>document.querySelector('[data-drag-prototype]').logicalFormsBuilder[method](...args),{method,args});
+  const idle=()=>invoke('whenIdle');
+  const data=()=>invoke('getForm');
+  await page.evaluate(()=>{
+   window.builderEvents=[];
+   const builder=document.querySelector('[data-drag-prototype]').logicalFormsBuilder;
+   for(const name of ['field.added','field.removed','field.duplicated','field.updated','field.moved','field.rendered','form.saved','request.failed'])builder.on(name,detail=>{
+    window.builderEvents.push({name,id:detail.fieldId,source:detail.source,attached:detail.element ? document.contains(detail.element) : null});
+   });
+  });
+  assert(await page.locator('[data-builder-input-template]').count()===0,'Real builder does not preload one generic input template per type');
+  await page.evaluate(()=>{window.stopCreate=document.querySelector('[data-drag-prototype]').logicalFormsBuilder.on('field.before_create',()=>false)});
+  const previousRequests=requests.length;
+  assert(await invoke('addField','text')===false && requests.length===previousRequests,'Before-create cancellation avoids the REST request and allocation');
+  await page.evaluate(()=>window.stopCreate());
+  const id=await invoke('addField','email');
+  assert(Number.isInteger(id)&&id>=9,'Server allocation follows the independently reserved concurrency IDs');
+  assert((await data()).definition.layout.rows[0].fields[0]===id,'Public JS API exposes numeric field IDs and numeric layout references');
+  assert(await page.locator(`[data-drag-key="${id}"] input[type=email]`).count()===1,'REST-created Email renders its PHP preview');
+  assert(await page.locator('[data-builder-options] [data-setting-key=label]').inputValue()==='Email','REST creation returns the selected options panel');
+  assert((await page.evaluate(()=>window.builderEvents.filter(e=>e.name==='field.added'))).length===1,'A successful creation fires one field.added event');
+  await page.evaluate(()=>{
+   const b=document.querySelector('[data-drag-prototype]').logicalFormsBuilder;
+   window.unblock=b.on('field.before_remove',()=>false);
+  });
+  assert(await invoke('removeField',id)===false && (await data()).definition.fields[id],'Synchronous before-remove cancellation preserves the field');
+  await page.evaluate(()=>window.unblock());
+  const duplicate=await invoke('duplicateField',id);
+  assert(duplicate>id && (await data()).definition.layout.rows[0].fields.length===2,'Duplicate requests a fresh server ID and inserts beside its source');
+  assert(await page.evaluate(()=>window.builderEvents.some(e=>e.name==='field.duplicated')),'Duplicate has an explicit lifecycle event');
+  await invoke('updateField',duplicate,{label:'Updated duplicate',placeholder:'fresh@example.test'});await idle();
+  assert(await page.locator(`[data-drag-key="${duplicate}"] input`).getAttribute('placeholder')==='fresh@example.test','Current unsaved settings refresh the server-rendered field');
+  const original=await invoke('getField',id);original.settings.label='Detached mutation';
+  assert((await invoke('getField',id)).settings.label==='Email','getField returns a detached snapshot');
+  await invoke('removeField',duplicate);
+  await page.locator('[data-drag-undo]').click();
+  assert((await invoke('getField',duplicate))!==null,'Undo restores the same allocated ID');
+  const third=await invoke('addField','paragraph');
+  assert(third>duplicate,'Removed/undone identities do not reset the allocator');
+  const rows=(await data()).definition.layout.rows;
+  await invoke('moveField',third,{kind:'beside',field:id,side:'left'});
+  assert((await data()).definition.layout.rows[0].fields[0]===third,'Programmatic numeric placement uses the same model as dragging');
+  const beforeFailure=JSON.stringify((await data()).definition);
+  await page.route('**/builder/fields',route=>route.abort('failed'));
+  let refused=false;try{await invoke('addField','text')}catch(error){refused=true}
+  await idle();await page.unroute('**/builder/fields');
+  assert(refused&&JSON.stringify((await data()).definition)===beforeFailure,'Failed field creation preserves the complete draft');
+  const retried=await invoke('addField','text');
+  assert(retried>third,'A failed request can be retried successfully');
+  const save=page.waitForResponse(response=>response.request().method()==='PUT'&&response.url().includes('/logical-forms/v1/forms/'));
+  await page.locator('[data-builder-save]').click();
+  assert((await save).status()===200,'Draft additions save with allocation proofs through the existing REST form API');
+  await page.waitForFunction(()=>document.querySelector('[data-builder-save]').disabled);
+  const stored=JSON.stringify((await data()).definition);
+  assert(await page.evaluate(()=>window.builderEvents.some(e=>e.name==='form.saved')),'form.saved fires separately from field.added');
+  assert(await page.evaluate(()=>window.builderEvents.filter(e=>e.name==='field.rendered').every(e=>e.attached)),'Rendered hooks run after their elements are attached');
+  await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.logicalFormsBuilder);
+  assert(JSON.stringify((await data()).definition)===stored,'Numeric IDs, order and settings survive save/reopen');
+  assert(await page.locator('[data-builder-input-template]').count()===0,'Reopened fields use instance-specific PHP markup');
+  const access=await page.evaluate(async()=>{
+   const c=JSON.parse(document.querySelector('[data-drag-prototype]').dataset.dragConfig);
+   const body=JSON.stringify({version:c.form.version,field:{type:'text'}});
+   return {bad:(await fetch(c.endpoint+'/builder/fields',{method:'POST',headers:{'Content-Type':'application/json','X-WP-Nonce':'bad'},body})).status,missing:(await fetch(c.endpoint+'/builder/fields',{method:'POST',headers:{'Content-Type':'application/json'},body})).status};
+  });
+  assert(access.bad===403&&access.missing===401,'Actual HTTP creation enforces cookie nonce and authentication');
+  await page.screenshot({path:path.join(output,'desktop.png')});
+  await page.setViewportSize({width:390,height:900});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Numeric builder retains the narrow layout');
+  await page.screenshot({path:path.join(output,'mobile.png')});
+  assert(requests.some(r=>r.url.endsWith('/builder/fields'))&&requests.some(r=>r.url.endsWith('/builder/render')),'Creation and rendering use explicit REST endpoints');
+  const preview=await context.newPage();
+  await preview.goto('http://gmwdev.local/logical-forms-frontend-demo/',{waitUntil:'networkidle'});
+  assert(await preview.locator('[data-logical-form="13"] .logical-forms-field').count()===4,'Existing public demo still renders its four migrated fields');
+  assert(await preview.locator('[data-logical-form="13"] [name="answers[2]"]').getAttribute('type')==='email','Public Email uses the migrated numeric input name');
+  assert(await preview.locator('[data-logical-form="13"] textarea[name="answers[3]"]').count()===1,'Existing Paragraph renderer retains the migrated field');
+  assert(await preview.locator('[data-logical-form="13"] button').isDisabled(),'Frontend remains non-submitting after the builder change');
+  await preview.close();
+  assert(errors.length===0,'No builder JavaScript errors');
+ }catch(error){failure=error;if(page)await page.screenshot({path:path.join(output,'failure.png')}).catch(()=>{});}
+ finally {fs.writeFileSync(path.join(output,'browser.json'),JSON.stringify({passed:checks.length,checks,errors,requests,fixture:fixture.id,failure:failure?.message||null},null,2));await browser.close();}
+ if(failure)throw failure;
+ console.log(JSON.stringify({passed:checks.length,id:fixture.id}));
+})().catch(error=>{console.error(error);process.exitCode=1});

@@ -1,0 +1,117 @@
+<?php
+/**
+ * Load one copied module's assets without global theme or JavaScript state.
+ *
+ * @package LogicalForms\Admin\Settings
+ */
+
+namespace LogicalForms\Admin\Settings;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Keep style prefixes and script ownership local to each host instance.
+ */
+final class Assets {
+
+	/**
+	 * Module revision, independent of the host plugin's version.
+	 *
+	 * @var string
+	 */
+	const VERSION = '0.3.0';
+
+	/**
+	 * Supply fallback copy; hosts can pass translated versions of these labels.
+	 *
+	 * @param array $overrides Host-translated strings.
+	 *
+	 * @return array Plain shared labels.
+	 */
+	public static function strings( array $overrides ): array {
+		$strings = [
+			'save'          => 'Save changes',
+			'saved'         => 'Settings saved.',
+			'unsaved'       => 'Unsaved changes',
+			'invalid_nonce' => 'Your settings session expired. Reload the page before trying again.',
+			'failed'        => 'Settings could not be saved. Your values are still shown below.',
+			'unavailable'   => 'This settings page is unavailable.',
+			'no_results'    => 'No matching options',
+			'search'        => 'Search options',
+			'remove'        => 'Remove item',
+			'remove_item'   => 'Remove %s',
+			'maker_label'   => 'A product by',
+		];
+
+		foreach ( $strings as $key => $default ) {
+			if ( isset( $overrides[ $key ] ) && is_string( $overrides[ $key ] ) ) {
+				$strings[ $key ] = $overrides[ $key ];
+			}
+		}
+
+		return $strings;
+	}
+
+	/**
+	 * Bind generated styles and the external script to one validated owner.
+	 *
+	 * CSS uses a reserved source token so the class constructor is the only
+	 * product prefix setting. No CSS source edit or global JS variable is needed.
+	 *
+	 * @param string $prefix   Validated host prefix.
+	 * @param string $instance Validated instance key.
+	 * @param array  $assets   Trusted path, URL and version.
+	 *
+	 * @return bool Whether both built files are readable.
+	 */
+	public static function enqueue( string $prefix, string $instance, array $assets ): bool {
+		$path = trailingslashit( $assets['path'] ?? '' );
+		$url  = trailingslashit( $assets['url'] ?? '' );
+		$css  = $path . 'css/settings.min.css';
+		$js   = $path . 'js/settings.min.js';
+
+		if ( ! is_readable( $css ) || ! is_readable( $js ) ) {
+			return false;
+		}
+
+		$owner   = $prefix . '-' . $instance;
+		$handle  = $owner . '-settings';
+		$version = (string) ( $assets['version'] ?? '' ) . '-' . self::VERSION . '-' . max( filemtime( $css ), filemtime( $js ) );
+
+		if ( ! wp_style_is( $handle, 'registered' ) ) {
+			wp_register_style( $handle, false, [], $version );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Read only the configured local build file.
+			$styles = file_get_contents( $css );
+			wp_add_inline_style( $handle, str_replace( 'olsettingsprefix', $prefix, $styles ) );
+		}
+
+		wp_enqueue_style( $handle );
+
+		if ( ! wp_script_is( $handle, 'registered' ) ) {
+			wp_register_script( $handle, $url . 'js/settings.min.js', [], $version, true );
+			add_filter(
+				'script_loader_tag',
+				static function ( $tag, $script_handle ) use ( $handle, $owner ) {
+					if ( $script_handle !== $handle ) {
+						return $tag;
+					}
+
+					$processor = new \WP_HTML_Tag_Processor( $tag );
+
+					if ( $processor->next_tag( 'SCRIPT' ) ) {
+						$processor->set_attribute( 'data-settings-owner', $owner );
+					}
+
+					return $processor->get_updated_html();
+				},
+				10,
+				2
+			);
+		}
+
+		wp_enqueue_script( $handle );
+		return true;
+	}
+}

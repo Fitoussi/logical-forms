@@ -1,0 +1,18 @@
+{
+  "name": "logical-forms",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "Logical Forms asset development tools.",
+  "scripts": {
+    "build": "node build.js",
+    "watch": "chokidar 'assets/js/**/*.js' 'assets/scss/**/*.scss' 'src/Admin/Settings/assets/**/*' -c 'npm run build' --initial",
+    "test:drag": "node tests/js/drag-prototype.cjs"
+  },
+  "devDependencies": {
+    "chokidar-cli": "3.0.0",
+    "esbuild": "0.28.2",
+    "sass": "1.105.2",
+    "sortablejs": "1.15.7",
+    "tom-select": "2.6.2"
+  }
+}

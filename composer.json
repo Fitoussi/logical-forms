@@ -1,0 +1,34 @@
+{
+  "name": "oddlylogical/logical-forms",
+  "type": "wordpress-plugin",
+  "description": "Logical Forms WordPress plugin skeleton.",
+  "license": "GPL-3.0-or-later",
+  "require": {
+    "php": ">=8.3"
+  },
+  "autoload": {
+    "psr-4": {
+      "LogicalForms\\": "src/"
+    }
+  },
+  "config": {
+    "autoloader-suffix": "LogicalForms",
+    "github-protocols": [
+      "https"
+    ],
+    "optimize-autoloader": true,
+    "prepend-autoloader": false,
+    "platform": {
+      "php": "8.3.0"
+    },
+    "sort-packages": true
+  },
+  "scripts": {
+    "lint": "@php tools/lint.php",
+    "phpcs": "@composer --working-dir=tools phpcs",
+    "phpcbf": "@composer --working-dir=tools phpcbf",
+    "phpcompat": "@composer --working-dir=tools phpcompat",
+    "test": "@composer --working-dir=tools test",
+    "format-tests": "@composer --working-dir=tools format-tests"
+  }
+}

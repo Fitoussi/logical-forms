@@ -1,0 +1,30 @@
+/** Real builder REST requests, session/nonce guards and persistence after central registration. */
+const fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const root=path.resolve(__dirname,'../..'),out=path.join(root,'artifacts/rest-bootstrap');
+const fixture=JSON.parse(fs.readFileSync(path.join(root,'.cache/immediate-worker-fixtures.json')));
+const checks=[],errors=[];const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label);console.log('PASS '+label);};
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXECUTABLE});let failure,page;
+try{
+ const context=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:1000}});await context.addCookies(fixture.cookies);page=await context.newPage();
+ page.on('pageerror',e=>{if(!e.message.includes('ViewTransition'))errors.push(e.message);});
+ await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id='+fixture.forms[0],{waitUntil:'networkidle'});
+ const mounted=()=>page.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.dataset.dragMounted==='true');await mounted();
+ const config=()=>page.locator('[data-drag-prototype]').evaluate(el=>JSON.parse(el.dataset.dragConfig));
+ const data=()=>page.locator('[data-drag-document]').evaluate(async el=>{await document.querySelector('[data-drag-prototype]').logicalFormsBuilder.whenIdle();return JSON.parse(el.textContent);});
+ const initial=await config();assert(initial.endpoint.includes('/logical-forms/v1/forms/'+fixture.forms[0]),'The builder receives its unchanged URL through the central namespace helper');
+ const access=await page.evaluate(async()=>{const c=JSON.parse(document.querySelector('[data-drag-prototype]').dataset.dragConfig);return {valid:(await fetch(c.endpoint,{headers:{'X-WP-Nonce':c.nonce}})).status,bad:(await fetch(c.endpoint,{headers:{'X-WP-Nonce':'invalid'}})).status,missing:(await fetch(c.endpoint)).status};});
+ assert(access.valid===200,'Real HTTP form retrieval accepts the authorized session and REST nonce');
+ assert(access.bad===403&&access.missing===401,'Real HTTP form retrieval retains invalid/missing cookie-nonce protection');
+ const anonymous=await browser.newContext({ignoreHTTPSErrors:true});const denied=await anonymous.request.get(initial.endpoint);assert(denied.status()===401,'An anonymous HTTP client cannot read form configuration');await anonymous.close();
+ const before=await data();await page.locator('[data-builder-add-tab]').click();
+ const [createdResponse]=await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/builder/fields')),page.locator('[data-drag-type="email"]').click()]);const field=await createdResponse.json();await page.locator('[data-drag-prototype]').evaluate(el=>el.logicalFormsBuilder.whenIdle());
+ assert(createdResponse.status()===201&&Number.isInteger(field.field_id)&&field.field_id>1,'A real Add field click allocates a numeric field through the centrally registered controller');
+ assert(Object.keys((await data()).fields).length===Object.keys(before.fields).length+1,'The created field appears in the existing builder draft');
+ const saveResponse=page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/logical-forms/v1/forms/'));await page.locator('[data-builder-save]').click();const savedResponse=await saveResponse;await page.waitForFunction(()=>document.querySelector('[data-builder-save-state]').textContent!=='Saving…');assert(savedResponse.status()===200,'The builder saves its draft through the existing validated REST form service');
+ await page.reload({waitUntil:'networkidle'});await mounted();assert(Object.hasOwn((await data()).fields,String(field.field_id)),'The saved field survives a fresh builder reload');
+ const stale=await page.evaluate(async old=>{const c=JSON.parse(document.querySelector('[data-drag-prototype]').dataset.dragConfig);return (await fetch(c.endpoint,{method:'PUT',headers:{'Content-Type':'application/json','X-WP-Nonce':c.nonce},body:JSON.stringify({version:old,title:'Worker QA stale browser write'})})).status;},initial.form.version);assert(stale===409,'A real stale HTTP save cannot overwrite the newly saved form');
+ assert((await config()).form.title===initial.form.title,'The rejected stale request preserves the saved form name');
+ assert(errors.length===0,'The builder reports no product JavaScript errors after the REST refactor');
+ await page.screenshot({path:path.join(out,'builder-rest.png'),fullPage:true});
+}catch(e){failure=e.stack;}finally{await browser.close();fs.writeFileSync(path.join(out,'browser.json'),JSON.stringify({passed:checks.length,checks,errors,failure},null,2));console.log(JSON.stringify({passed:checks.length,failure}));if(failure)process.exitCode=1;}})();

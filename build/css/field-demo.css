@@ -1,0 +1,57 @@
+.lforms-field-demo pre {
+  overflow: auto;
+  max-height: 320px;
+  padding: 14px;
+  border: 1px solid var(--lforms-admin-border);
+  border-radius: 6px;
+  background: var(--lforms-admin-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lforms-field-demo details {
+  margin-top: 20px;
+}
+.lforms-field-demo summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.lforms-field-demo .logical-forms-field {
+  margin: 24px 0;
+}
+.lforms-field-demo .logical-forms-field > label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.lforms-field-demo .logical-forms-field > input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid var(--lforms-admin-input-border);
+  border-radius: 6px;
+  background: var(--lforms-admin-input);
+  font-size: 14px;
+}
+.lforms-field-demo .logical-forms-field > input:focus-visible {
+  outline: 2px solid var(--lforms-admin-accent);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.lforms-field-demo .logical-forms-field > small {
+  display: block;
+  margin-top: 8px;
+  color: var(--lforms-admin-muted);
+}
+.lforms-field-demo .logical-forms-field .logical-forms-field-error {
+  color: var(--lforms-admin-danger);
+}
+.lforms-field-demo .logical-forms-field > input[aria-invalid=true] {
+  border-color: var(--lforms-admin-danger);
+}
+@media (max-width: 600px) {
+  .lforms-field-demo .logical-forms-field > input {
+    font-size: 16px;
+  }
+}

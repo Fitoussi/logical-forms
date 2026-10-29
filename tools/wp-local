@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+exec '/Users/Fitoussi/Library/Application Support/Local/lightning-services/php-8.5.3+1/bin/darwin-arm64/bin/php' \
+  -c '/Users/Fitoussi/Library/Application Support/Local/run/_UbRCkuTw/conf/php/php.ini' \
+  -d display_errors=0 -d error_reporting=22527 \
+  -d mysqli.default_socket='/Users/Fitoussi/Library/Application Support/Local/run/_UbRCkuTw/mysql/mysqld.sock' \
+  /usr/local/bin/wp --path='/Users/Fitoussi/Work/Development/Sites/Wordpress/gmw-dev/app/public' "$@"

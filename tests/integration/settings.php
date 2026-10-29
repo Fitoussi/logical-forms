@@ -1,0 +1,623 @@
+<?php
+/**
+ * Run with bash tools/wp-local --user=<administrator> eval-file tests/integration/settings.php.
+ *
+ * @package LogicalForms\Tests
+ */
+
+use LogicalForms\Admin\DemoStore;
+use LogicalForms\Admin\Settings\Assets;
+use LogicalForms\Admin\Settings\UI\Controls;
+use LogicalForms\Admin\Settings\Framework;
+use LogicalForms\Admin\Settings\Navigation;
+
+if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+	exit;
+}
+
+/**
+ * Exercise real Framework callbacks while keeping the option store test-owned.
+ */
+final class LogicalFormsSettingsFixture extends Framework {
+
+	/**
+	 * Mutable test configuration.
+	 *
+	 * @var array
+	 */
+	public array $definition;
+
+	/**
+	 * Recorded accepted callback contexts.
+	 *
+	 * @var array
+	 */
+	public array $contexts = [];
+
+	/**
+	 * Loader invocation count.
+	 *
+	 * @var int
+	 */
+	public int $loads = 0;
+
+	/**
+	 * Controlled loader failure.
+	 *
+	 * @var bool
+	 */
+	public bool $fail_load = false;
+
+	/**
+	 * Controlled invalid save result.
+	 *
+	 * @var bool
+	 */
+	public bool $fail_save = false;
+
+	/**
+	 * Test-owned store.
+	 *
+	 * @var DemoStore
+	 */
+	private DemoStore $store;
+
+	/**
+	 * Configure known editable, nested, readonly and forbidden destinations.
+	 *
+	 * @param DemoStore $store Test-owned storage.
+	 */
+	public function __construct( DemoStore $store ) {
+		$this->store       = $store;
+		$editable          = [
+			'title'  => 'General',
+			'load'   => [
+				$this,
+				'load_values',
+			],
+			'render' => [
+				$this,
+				'render_values',
+			],
+			'save'   => [
+				$this,
+				'save_values',
+			],
+		];
+		$additional_values = [
+			'title'      => 'Locked',
+			'capability' => 'do_not_allow',
+		];
+
+		$this->definition = [
+			'prefix'     => 'fixture',
+			'slug'       => 'lf-settings-fixture',
+			'title'      => 'Fixture <script>literal</script>',
+			'capability' => 'manage_options',
+			'assets'     => [
+				'path'    => LFORMS_PATH . 'build/',
+				'url'     => LFORMS_URL . 'build/',
+				'version' => 'test',
+			],
+			'pages'      => [
+				'overview' => [
+					'title'  => 'Overview',
+					'render' => [
+						$this,
+						'render_values',
+					],
+				],
+				'settings' => [
+					'title' => 'Settings',
+					'tabs'  => [
+						'general' => $editable,
+						'emails'  => [
+							'title'    => 'Emails',
+							'children' => [
+								'sender' => array_replace(
+									$editable,
+									[ 'title' => 'Sender' ]
+								),
+							],
+						],
+						'locked'  => array_replace( $editable, $additional_values ),
+					],
+				],
+			],
+		];
+	}
+
+	/**
+	 * Return the test definition.
+	 *
+	 * @return array Configuration.
+	 */
+	protected function configuration(): array {
+		return $this->definition;
+	}
+
+	/**
+	 * Load a snapshot through the real demo store.
+	 *
+	 * @param array $route Registered route.
+	 *
+	 * @return array|WP_Error Snapshot.
+	 */
+	public function load_values( array $route ) {
+		++$this->loads;
+		return $this->fail_load ? new WP_Error( 'controlled_load_failure', 'Controlled failure.' ) : $this->store->load( implode( '_', $route['tabs'] ) );
+	}
+
+	/**
+	 * Save through the real host validator and CAS command.
+	 *
+	 * @param array $input   Untrusted input.
+	 * @param array $context Prepared command context.
+	 *
+	 * @return true|false|WP_Error Controlled result.
+	 */
+	public function save_values( array $input, array $context ) {
+		$this->contexts[] = $context;
+		return $this->fail_save ? false : $this->store->save( implode( '_', $context['tabs'] ), $input, $context['version'] );
+	}
+
+	/**
+	 * Render a prepared value through the actual controls.
+	 *
+	 * @param array $view Prepared view.
+	 *
+	 * @return void
+	 */
+	public function render_values( array $view ): void {
+		$ui = $this->ui();
+		$ui->input(
+			[
+				'id'    => $ui->id( 'name' ),
+				'name'  => 'settings[name]',
+				'label' => 'Name <script>literal</script>',
+				'value' => $view['values']['name'] ?? '',
+				'error' => $view['errors']['name'] ?? '',
+			]
+		);
+	}
+}
+
+$checks            = [];
+$check             = static function ( $valid, $label ) use ( &$checks ) {
+	if ( ! $valid ) {
+		throw new RuntimeException( $label );
+	}
+
+	$checks[] = $label;
+};
+$ok                = static function ( $result ) {
+	if ( is_wp_error( $result ) ) {
+		throw new RuntimeException( $result->get_error_code() . ': ' . $result->get_error_message() );
+	}
+
+	return $result;
+};
+$is_error          = static function ( $result, $code ) {
+	return is_wp_error( $result ) && $code === $result->get_error_code();
+};
+$parse             = static function ( $html ) {
+	$dom      = new DOMDocument();
+	$previous = libxml_use_internal_errors( true );
+	$dom->loadHTML( '<!doctype html><html><body>' . $html . '</body></html>' );
+	libxml_clear_errors();
+	libxml_use_internal_errors( $previous );
+	return new DOMXPath( $dom );
+};
+$option            = 'lforms_settings_demo_test_' . str_replace( '-', '', wp_generate_uuid4() );
+$store             = new DemoStore( $option );
+$fixture           = new LogicalFormsSettingsFixture( $store );
+$prepare           = new ReflectionMethod( Framework::class, 'prepare' );
+$view_property     = new ReflectionProperty( Framework::class, 'view' );
+$redirect_property = new ReflectionProperty( Framework::class, 'redirect' );
+$render_method     = new ReflectionMethod( Framework::class, 'render' );
+$run               = static function ( $page, $query = [], $post = [], $method = 'GET' ) use ( $fixture, $prepare, $view_property ) {
+	$prepare->invoke( $fixture, $page, $query, $post, $method );
+	return $view_property->getValue( $fixture );
+};
+$input             = [
+	'name'          => 'Example 李',
+	'contact_email' => 'example@example.test',
+	'website'       => 'https://example.test/demo',
+	'priority'      => 'standard',
+	'enabled'       => '1',
+];
+$actor             = get_current_user_id();
+$before_profiles   = hash( 'sha256', serialize( get_option( 'lprofiles_settings' ) ) );
+$failure           = null;
+$copy              = get_temp_dir() . 'lforms-settings-copy-' . wp_generate_uuid4();
+
+try {
+	$check( current_user_can( 'manage_options' ), 'Existing administrator supplies the required capability' );
+	$check( true === $fixture->register() && true === $fixture->register(), 'Valid configuration registers idempotently' );
+	$check( false === get_option( $option, false ), 'Registration does not create demo storage' );
+	$view = $run( 'settings' );
+	$check(
+		[
+			'general',
+		] === $view['route']['tabs'] && $view['ready'],
+		'Missing tab selects the first permitted content'
+	);
+	$check( false === get_option( $option, false ), 'Loading defaults does not create an option' );
+	$held = $view['version'];
+	$url  = $ok(
+		$fixture->url(
+			'settings',
+			[
+				'emails',
+				'sender',
+			]
+		)
+	);
+	$check( str_contains( $url, 'fixture_tab=emails' ) && str_contains( $url, 'fixture_subtab=sender' ), 'Nested URLs use prefixed route parameters' );
+	$check(
+		$is_error(
+			$fixture->url(
+				'settings',
+				[],
+				[
+					'page' => 'unregistered',
+				]
+			),
+			'settings_definition'
+		),
+		'Additional URL arguments cannot replace route keys'
+	);
+	$view = $run(
+		'settings',
+		[
+			'fixture_tab' => 'emails',
+		]
+	);
+	$check(
+		[
+			'emails',
+			'sender',
+		] === $view['route']['tabs'],
+		'Parent tab resolves its registered child'
+	);
+
+	$queries = [
+		[
+			'fixture_tab' => 'unknown',
+		],
+		[
+			'fixture_tab' => [
+				'general',
+			],
+		],
+		[
+			'fixture_subtab' => 'sender',
+		],
+		[
+			'fixture_tab'    => 'general',
+			'fixture_subtab' => 'extra',
+		],
+	];
+
+	foreach ( $queries as $query ) {
+		$check( $is_error( $run( 'settings', $query )['error'], 'settings_not_found' ), 'Malformed or unknown explicit tab is rejected' );
+	}
+
+	$before_loads = $fixture->loads;
+	$check(
+		$is_error(
+			$run(
+				'settings',
+				[
+					'fixture_tab' => 'locked',
+				]
+			)['error'],
+			'settings_forbidden'
+		) && $before_loads === $fixture->loads,
+		'Forbidden tab never calls its loader'
+	);
+	$check( $is_error( $run( 'unknown' )['error'], 'settings_not_found' ), 'Unknown page does not select a callback' );
+
+	$bads = [
+		[
+			'prefix' => '<invalid>',
+		],
+		[
+			'default_page' => 'unknown',
+		],
+		[
+			'pages' => [
+				'bad' => [
+					'title'  => 'Bad',
+					'render' => 'not_a_callable',
+				],
+			],
+		],
+		[
+			'pages' => [
+				'bad' => [
+					'title'  => 'Bad',
+					'render' => static function () {},
+					'save'   => static function () {},
+				],
+			],
+		],
+		[
+			'pages' => [
+				'bad' => [
+					'title'  => 'Bad',
+					'render' => static function () {},
+					'tabs'   => [
+						'child' => [
+							'title'  => 'Child',
+							'render' => static function () {},
+						],
+					],
+				],
+			],
+		],
+	];
+
+	foreach ( $bads as $bad ) {
+		$check( $is_error( Navigation::create( array_replace( $fixture->definition, $bad ) ), 'settings_definition' ), 'Invalid definition is rejected before menu registration' );
+	}
+
+	$command                   = [
+		'fixture_main_action'  => 'save',
+		'fixture_main_nonce'   => wp_create_nonce( 'fixture_main_save:settings:general' ),
+		'fixture_main_version' => $held,
+		'settings'             => $input,
+		'user_id'              => 99999,
+	];
+	$bad                       = $command;
+	$bad['fixture_main_nonce'] = 'invalid';
+	$view                      = $run( 'settings', [], $bad, 'POST' );
+	$check( $is_error( $view['error'], 'settings_nonce' ) && ! $fixture->contexts && false === get_option( $option, false ), 'Bad nonce blocks saving and preserves storage' );
+	$check( $view['version'] === $held && $view['values'] === $input, 'Rejected attempt retains values and its held version' );
+	$view = $run(
+		'settings',
+		[
+			'fixture_tab'    => 'emails',
+			'fixture_subtab' => 'sender',
+		],
+		$command,
+		'POST'
+	);
+	$check( $is_error( $view['error'], 'settings_nonce' ) && ! $fixture->contexts, 'Nonce cannot be replayed into another registered tab' );
+	$run( 'settings', [], $command, 'GET' );
+	$check( ! $fixture->contexts, 'GET never dispatches a posted save command' );
+	$preview = [
+		'separate_preview' => '1',
+		'settings'         => $input,
+	];
+	$run( 'settings', [], $preview, 'POST' );
+	$check( ! $fixture->contexts, 'Independent POST is not treated as a settings save' );
+	$view = $run( 'settings', [], $command, 'POST' );
+	$check( ! $view['error'] && str_contains( $redirect_property->getValue( $fixture ), 'fixture_saved=1' ), 'Valid save prepares a registered success redirect' );
+	$check( 'Example 李' === $ok( $store->load( 'general' ) )['values']['name'], 'Canonical Unicode values persist through the host store' );
+	$check( ! isset( $fixture->contexts[0]['user_id'] ) && 'general' === $fixture->contexts[0]['tabs'][0], 'Save context comes from the registered route, not posted identity' );
+	$view = $run( 'settings', [], $command, 'POST' );
+	$check( $is_error( $view['error'], 'demo_conflict' ) && ! $redirect_property->getValue( $fixture ) && $view['version'] === $held, 'Stale form cannot overwrite or silently adopt a new digest' );
+
+	$snapshot = $ok( $store->load( 'general' ) );
+	$sender   = $ok( $store->load( 'emails_sender' ) );
+	$ok(
+		$store->save(
+			'emails_sender',
+			[
+				'sender_name'  => 'Other group',
+				'sender_email' => 'other@example.test',
+			],
+			$sender['version']
+		)
+	);
+	$input['name'] = 'Another general value';
+	$ok( $store->save( 'general', $input, $snapshot['version'] ) );
+	$check( 'Other group' === $ok( $store->load( 'emails_sender' ) )['values']['sender_name'], 'Saving one group preserves another independently changed group' );
+
+	$command['fixture_main_version']      = $ok( $store->load( 'general' ) )['version'];
+	$command['settings']['contact_email'] = 'invalid';
+	$view                                 = $run( 'settings', [], $command, 'POST' );
+	$check( $is_error( $view['error'], 'demo_validation' ) && isset( $view['errors']['contact_email'] ), 'Host validation returns associated field errors' );
+	$check( 'example@example.test' === $ok( $store->load( 'general' ) )['values']['contact_email'], 'Validation failure does not overwrite saved values' );
+	$fixture->fail_save  = true;
+	$command['settings'] = $input;
+	$view                = $run( 'settings', [], $command, 'POST' );
+	$check( $is_error( $view['error'], 'settings_save_failed' ) && ! $redirect_property->getValue( $fixture ), 'Invalid callback result never produces a success redirect' );
+	$fixture->fail_save = false;
+	$fixture->fail_load = true;
+	$before_contexts    = count( $fixture->contexts );
+	$view               = $run( 'settings', [], $command, 'POST' );
+	$check( ! $view['ready'] && count( $fixture->contexts ) === $before_contexts, 'Loader failure suppresses content and saving' );
+	$fixture->fail_load = false;
+
+	global $wpdb;
+	$before_value    = $ok( $store->load( 'general' ) );
+	$fault           = static function ( $sql ) use ( $option ) {
+		return str_starts_with( $sql, 'UPDATE ' ) && str_contains( $sql, $option ) ? 'LF_CONTROLLED_INVALID_SQL' : $sql;
+	};
+	$previous_errors = $wpdb->suppress_errors( true );
+	add_filter( 'query', $fault );
+	$input['name'] = 'Must not persist';
+	$failed        = $store->save( 'general', $input, $before_value['version'] );
+	remove_filter( 'query', $fault );
+	$wpdb->suppress_errors( $previous_errors );
+	$check( is_wp_error( $failed ) && $before_value === $ok( $store->load( 'general' ) ), 'Failed database write preserves the previous demo snapshot' );
+
+	$ui = new Controls(
+		[
+			'prefix'   => 'fixture',
+			'instance' => 'controls',
+		]
+	);
+    $types = [
+		'text',
+		'email',
+		'url',
+		'search',
+		'password',
+		'number',
+		'date',
+		'select',
+		'checkbox',
+		'textarea',
+	];
+    $allowed_types = [
+		'select',
+		'checkbox',
+		'textarea',
+	];
+
+	foreach ( $types as $type ) {
+		$args = [
+			'id'          => $ui->id( 'field' ),
+			'name'        => 'example[nested][value]',
+			'label'       => 'Label <script>literal</script>',
+			'value'       => '"<&',
+			'type'        => $type,
+			'description' => 'Help <b>literal</b>',
+			'error'       => 'Error <img src=x>',
+			'attributes'  => [
+				'onchange'         => 'alert(1)',
+				'style'            => 'color:red',
+				'aria-describedby' => 'existing',
+			],
+			'options'     => [
+				'a' => 'A',
+				'b' => 'B',
+			],
+		];
+		ob_start();
+		$method = in_array( $type, $allowed_types, true ) ? $type : 'input';
+		$ui->$method( $args );
+		$html  = ob_get_clean();
+		$xpath = $parse( $html );
+		$node  = $xpath->query( '//*[@id="fixture-controls-field"]' )->item( 0 );
+		$check( $node && 'example[nested][value]' === $node->getAttribute( 'name' ) && 0 === $xpath->query( '//script|//img' )->length, 'Escaped native control: ' . $type );
+		$check( 'existing fixture-controls-field-help fixture-controls-field-error' === $node->getAttribute( 'aria-describedby' ) && ! $node->hasAttribute( 'onchange' ) && ! $node->hasAttribute( 'style' ), 'Associated help/errors and bounded attributes: ' . $type );
+
+		if ( 'password' === $type ) {
+			$check( '' === $node->getAttribute( 'value' ), 'Password controls always render blank' );
+		}
+	}
+
+	ob_start();
+	$ui->input(
+		[
+			'id'         => $ui->id( 'malformed' ),
+			'name'       => 'x',
+			'label'      => 'X',
+			'value'      => [
+				'nested',
+			],
+			'attributes' => 'wrong shape',
+		]
+	);
+	$xpath = $parse( ob_get_clean() );
+	$check( '' === $xpath->query( '//input' )->item( 0 )->getAttribute( 'value' ), 'Malformed display arrays cannot become scalar attributes' );
+	$ui->enqueue( $fixture->definition['assets'] );
+	$styles = wp_styles()->registered['fixture-controls-settings']->extra['after'][0];
+	$check( str_contains( $styles, '.fixture-settings-field' ) && ! str_contains( $styles, 'olsettingsprefix' ) && ! str_contains( $styles, 'lprofiles' ), 'Asset styles bind only this host prefix' );
+
+	$run( 'overview' );
+	ob_start();
+	$render_method->invoke( $fixture );
+	$readonly_html = ob_get_clean();
+	$check( 0 === $parse( $readonly_html )->query( '//form[@data-settings-form]' )->length, 'Readonly content receives no automatic settings form' );
+	$run( 'settings' );
+	ob_start();
+	$render_method->invoke( $fixture );
+	$editable_html = ob_get_clean();
+	$check( 1 === $parse( $editable_html )->query( '//form[@data-settings-form]' )->length && ! str_contains( $editable_html, '<script>literal</script>' ), 'Editable content receives one escaped shared shell and form' );
+
+	$source   = LFORMS_PATH . 'src/Admin/Settings';
+	$iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $source, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST );
+	wp_mkdir_p( $copy );
+
+	foreach ( $iterator as $file ) {
+		$relative = substr( $file->getPathname(), strlen( $source ) + 1 );
+		$target   = $copy . '/' . $relative;
+
+		if ( $file->isDir() ) {
+			wp_mkdir_p( $target );
+		} else {
+			$data = file_get_contents( $file->getPathname() );
+			file_put_contents( $target, 'php' === $file->getExtension() ? str_replace( 'LogicalForms\\Admin\\Settings', 'LogicalFormsSettingsCopy', $data ) : $data );
+		}
+	}
+
+	$class_2 = [
+		'Assets',
+		'UI/Controls',
+		'Navigation',
+		'Screen',
+		'Framework',
+	];
+
+	foreach ( $class_2 as $class ) {
+		require $copy . '/' . $class . '.php';
+	}
+
+	$other = new \LogicalFormsSettingsCopy\UI\Controls(
+		[
+			'prefix'   => 'second',
+			'instance' => 'copy',
+		]
+	);
+	ob_start();
+	$other->input(
+		[
+			'id'    => $other->id( 'field' ),
+			'name'  => 'x',
+			'label' => 'Other',
+		]
+	);
+	$html = ob_get_clean();
+	$check( str_contains( $html, 'second-settings-field' ) && ! str_contains( $html, 'fixture-settings-field' ), 'An unchanged copied module accepts an independent prefix' );
+	$check( class_exists( \LogicalFormsSettingsCopy\Framework::class ) && $ui->id( 'field' ) === 'fixture-controls-field', 'Two PHP namespaces coexist without changing the original instance' );
+
+	wp_set_current_user( 0 );
+	$loads = $fixture->loads;
+	$check( $is_error( $run( 'settings' )['error'], 'settings_forbidden' ) && $loads === $fixture->loads, 'Anonymous routing cannot load private values' );
+	$check( $is_error( $store->save( 'general', $input, '' ), 'demo_forbidden' ), 'Host write API independently checks capability' );
+	wp_set_current_user( $actor );
+	$check( $before_profiles === hash( 'sha256', serialize( get_option( 'lprofiles_settings' ) ) ), 'Profiles settings remain unchanged by all integration cases' );
+} catch ( Throwable $error ) {
+	$failure = $error->getMessage();
+} finally {
+	wp_set_current_user( $actor );
+
+	if ( isset( $fault ) ) {
+		remove_filter( 'query', $fault );
+	}
+
+	if ( isset( $previous_errors ) ) {
+		$wpdb->suppress_errors( $previous_errors );
+	}
+
+	delete_option( $option );
+
+	if ( is_dir( $copy ) ) {
+		$iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $copy, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::CHILD_FIRST );
+
+		foreach ( $iterator as $file ) {
+			$file->isDir() ? rmdir( $file->getPathname() ) : unlink( $file->getPathname() );
+		}
+
+		rmdir( $copy );
+	}
+}
+
+echo wp_json_encode(
+	[
+		'passed'               => count( $checks ),
+		'checks'               => $checks,
+		'failure'              => $failure,
+		'owned_option_removed' => false === get_option( $option, false ),
+	],
+	JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
+);
+
+if ( $failure ) {
+	WP_CLI::error( $failure );
+}

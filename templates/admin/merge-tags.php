@@ -1,0 +1,38 @@
+<?php
+/**
+ * Searchable, keyboard-accessible nonmodal merge-tag picker.
+ *
+ * @package LogicalForms\Admin
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$picker_id = $editor_id . '_merge_tags';
+?>
+<div class="lforms-merge-tags" data-merge-tags data-editor-id="<?php echo esc_attr( $editor_id ); ?>">
+	<button type="button" class="lforms-merge-toggle" data-merge-open hidden aria-haspopup="dialog" aria-expanded="false" aria-controls="<?php echo esc_attr( $picker_id ); ?>"><span aria-hidden="true">{…}</span> <?php esc_html_e( 'Merge tags', 'logical-forms' ); ?></button>
+	<div class="lforms-merge-panel" id="<?php echo esc_attr( $picker_id ); ?>" data-merge-panel hidden role="dialog" aria-label="<?php esc_attr_e( 'Insert a merge tag', 'logical-forms' ); ?>">
+		<div class="lforms-merge-heading"><strong><?php esc_html_e( 'Insert a merge tag', 'logical-forms' ); ?></strong><button type="button" data-merge-close aria-label="<?php esc_attr_e( 'Close merge tags', 'logical-forms' ); ?>">×</button></div>
+		<label class="screen-reader-text" for="<?php echo esc_attr( $picker_id . '_search' ); ?>"><?php esc_html_e( 'Search merge tags', 'logical-forms' ); ?></label>
+		<input id="<?php echo esc_attr( $picker_id . '_search' ); ?>" type="search" data-merge-search placeholder="<?php esc_attr_e( 'Search by name or field ID…', 'logical-forms' ); ?>" autocomplete="off">
+		<div class="lforms-merge-results" data-merge-results>
+			<?php foreach ( $groups as $heading => $tags ) : ?>
+			<section data-merge-group><h3><?php echo esc_html( $heading ); ?></h3>
+				<?php foreach ( $tags as $merge_tag ) : ?>
+				<button type="button" data-merge-value="<?php echo esc_attr( $merge_tag['value'] ); ?>"><span><?php echo esc_html( $merge_tag['label'] ); ?></span><code><?php echo esc_html( $merge_tag['value'] ); ?></code></button>
+				<?php endforeach; ?>
+			</section>
+			<?php endforeach; ?>
+			<p data-merge-empty hidden role="status"><?php esc_html_e( 'No matching tags.', 'logical-forms' ); ?></p>
+		</div>
+	</div>
+	<noscript><details><summary><?php esc_html_e( 'Available merge tags', 'logical-forms' ); ?></summary><ul>
+		<?php foreach ( $groups as $tags ) : ?>
+			<?php foreach ( $tags as $merge_tag ) : ?>
+			<li><?php echo esc_html( $merge_tag['label'] ); ?>: <code><?php echo esc_html( $merge_tag['value'] ); ?></code></li>
+			<?php endforeach; ?>
+		<?php endforeach; ?>
+	</ul></details></noscript>
+</div>

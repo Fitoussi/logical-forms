@@ -1,0 +1,38 @@
+{
+  "folders": [
+    {
+      "name": "logical-forms",
+      "path": "."
+    },
+    {
+      "name": "wp-includes",
+      "path": "../../../wp-includes"
+    },
+    {
+      "name": "wp-admin",
+      "path": "../../../wp-admin"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/tools/vendor": true,
+      "**/node_modules": true
+    },
+    "search.exclude": {
+      "**/tools/vendor/**": true,
+      "**/node_modules/**": true
+    },
+    "files.watcherExclude": {
+      "**/tools/vendor/**": true,
+      "**/node_modules/**": true
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "emeraldwalk.runonsave",
+      "valeryanm.vscode-phpsab",
+      "bmewburn.vscode-intelephense-client",
+      "editorconfig.editorconfig"
+    ]
+  }
+}

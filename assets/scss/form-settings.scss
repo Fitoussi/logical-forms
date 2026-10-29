@@ -1,0 +1,124 @@
+// Product-owned experiment: no shared Settings tokens or other screens change.
+body.lforms-form-settings-screen {
+	--lforms-admin-canvas: #fff;
+	.lforms-app { --lforms-admin-canvas: #fff; }
+	.lforms-app .lforms-content { max-width:none; padding:0; }
+	.lforms-app > .lforms-header { display:none; }
+	.lforms-page-heading { display:none; }
+	#wpfooter { display:none; }
+	.lforms-general {
+		--general-border:#e0e2dc;
+		margin:0;
+		color:var(--lforms-admin-text);
+		*, *::before, *::after { box-sizing:border-box; }
+		[hidden] { display:none !important; }
+		a { color:var(--lforms-admin-link); text-decoration:none; }
+		a:hover { text-decoration:underline; }
+		:is(a, button, summary):focus-visible { outline:2px solid var(--lforms-admin-accent); outline-offset:3px; }
+	}
+	.lforms-general-actions {
+		display:flex; align-items:center; gap:18px; margin-left:auto; padding:12px 0;
+		[data-general-save-state] { color:var(--lforms-admin-success); font-size:12px; }
+		[data-state=dirty] { color:var(--lforms-admin-warning); }
+		.lforms-general-preview { font-size:13px; }
+	}
+	.lforms-general-save {
+		min-height:42px; padding:9px 21px; border:0; border-radius:24px;
+		color:var(--lforms-admin-on-accent); background:var(--lforms-admin-accent);
+		font:inherit; font-size:13px; font-weight:600; cursor:pointer;
+		&:hover { background:var(--lforms-admin-accent-hover); }
+		&:disabled { opacity:.65; cursor:wait; }
+	}
+	.lforms-general-layout { display:grid; grid-template-columns:170px minmax(0,1fr); gap:38px; max-width:1264px; margin:0 auto; padding:38px 32px 48px; }
+	.lforms-general-sidebar {
+		border-right:1px solid var(--general-border); padding-top:7px;
+		> a { display:block; position:relative; padding:8px 18px; color:var(--lforms-admin-text); font-weight:600; }
+		> a[aria-current]::before { position:absolute; content:''; width:5px; height:5px; left:0; top:calc(50% - 2px); border-radius:1px; background:var(--lforms-admin-accent); }
+	}
+	.lforms-general-main {
+		min-width:0; max-width:760px;
+		> h1 { padding:0; margin:0; font-size:27px; font-weight:650; letter-spacing:-.8px; }
+	}
+	.lforms-general-description { margin:7px 0 26px; color:var(--lforms-admin-muted); font-size:13px; }
+	.lforms-general-sections { padding:0; border:0; border-radius:0; background:transparent; }
+	.lforms-general-section {
+		display:grid; grid-template-columns:140px minmax(0,1fr); gap:22px; padding:28px 0;
+		> h2 { margin:3px 0 0; font-size:15px; font-weight:600; }
+		> div { min-width:0; }
+		+ .lforms-general-section { border-top:1px solid var(--general-border); }
+	}
+	.lforms-general .lforms-settings-field {
+		margin-top:20px;
+		&:first-child { margin-top:0; }
+		> input:not([type=checkbox]), > select, > textarea { background:#fff; border-color:#92978c; }
+		> select { max-width:200px; }
+		> textarea { min-height:90px; }
+		&--checkbox { margin-top:13px; }
+	}
+	.lforms-general-advanced {
+		border-top:1px solid var(--general-border);
+		> summary { display:flex; justify-content:space-between; gap:12px; padding:21px 0; list-style:none; cursor:pointer; }
+		> summary::-webkit-details-marker { display:none; }
+		> summary > span { font-size:22px; line-height:1; }
+		&[open] > summary > span { transform:rotate(90deg); }
+	}
+	.lforms-general-advanced-fields { padding:0 0 28px 162px; }
+	@media (max-width:1200px) {
+		.lforms-general-actions [data-general-save-state] { max-width:110px; text-align:right; }
+		.lforms-general-layout { grid-template-columns:135px minmax(0,1fr); gap:24px; }
+		.lforms-general-section { grid-template-columns:115px minmax(0,1fr); gap:18px; }
+		.lforms-general-advanced-fields { padding-left:133px; }
+	}
+	@media (max-width:1000px) {
+		.lforms-general-actions [data-general-save-state] { display:none; }
+		.lforms-general-actions { gap:12px; }
+		.lforms-general-section { display:block; > h2 { margin:0 0 20px; } }
+		.lforms-general-advanced-fields { padding-left:0; }
+	}
+	@media (max-width:782px) {
+		.lforms-general-layout { display:block; padding:26px 20px 34px; }
+		.lforms-general-sidebar { border:0; border-bottom:1px solid var(--general-border); padding:0 0 18px; margin-bottom:25px; > a { display:inline-block; } }
+		.lforms-general-actions { gap:10px; }
+		.lforms-general-save { font-size:12px; padding:9px 14px; }
+	}
+	@media (max-width:480px) {
+		.lforms-general-actions { width:100%; justify-content:flex-end; border-top:1px solid var(--lforms-admin-border); }
+	}
+}
+
+body.lforms-form-settings-screen .lforms-confirmations {
+ .lforms-general-sidebar > a:not([aria-current]) { font-weight:400; color:var(--lforms-admin-muted); }
+ .lforms-general-main > h2 { margin:30px 0 24px; font-size:17px; }
+ .lforms-settings-field { margin:22px 0; }
+ .lforms-settings-field > select { max-width:100%; }
+ textarea { min-height:160px; }
+ .lforms-confirmation-placeholders { margin:24px 0; }
+ .lforms-confirmation-placeholders label { display:block; margin-bottom:8px; font-weight:600; }
+ .lforms-confirmation-placeholders select { max-width:100%; }
+}
+body.lforms-form-settings-screen .lforms-general-sidebar > a:not([aria-current]) { font-weight:400; color:var(--lforms-admin-muted); }
+
+body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notifications) {
+ .lforms-editor-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; > label { margin:0; font-weight:600; } }
+ .wp-editor-wrap { clear:both; }
+ .wp-editor-container { border:1px solid var(--general-border); border-radius:4px; overflow:hidden; }
+ .wp-editor-area { box-sizing:border-box; width:100%; min-height:280px; border:0; border-radius:0; font-family:monospace; }
+ .mce-toolbar-grp { background:#f8f9f8; }
+ .lforms-merge-tags { position:relative; flex-shrink:0; font-weight:400; }
+ .lforms-merge-toggle { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--general-border); border-radius:5px; padding:6px 10px; background:#fff; color:var(--lforms-admin-text); cursor:pointer; font:inherit; > span { color:var(--lforms-admin-accent); font-weight:600; } }
+ .lforms-merge-toggle[hidden], .lforms-merge-panel[hidden], [data-merge-value][hidden], [data-merge-group][hidden] { display:none; }
+ .lforms-merge-panel { position:absolute; z-index:10010; top:calc(100% + 8px); right:0; width:350px; max-width:calc(100vw - 40px); box-sizing:border-box; padding:14px; border:1px solid var(--general-border); border-radius:8px; background:#fff; box-shadow:0 10px 30px #1e23201c; }
+ .lforms-merge-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; button { border:0; padding:0 4px; background:none; color:var(--lforms-admin-muted); cursor:pointer; font-size:24px; line-height:1; } }
+ .lforms-merge-panel input[type=search] { width:100%; min-width:0; box-sizing:border-box; margin:0 0 8px; padding:8px 10px; border:1px solid var(--general-border); border-radius:4px; }
+ .lforms-merge-results { max-height:310px; overflow:auto; }
+ [data-merge-group] h3 { margin:12px 6px 5px; color:var(--lforms-admin-muted); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.6px; }
+ [data-merge-value] { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; padding:9px 6px; border:0; border-radius:4px; background:#fff; color:var(--lforms-admin-text); text-align:left; font:inherit; cursor:pointer; span { overflow-wrap:anywhere; } code { flex-shrink:0; padding:2px 4px; color:var(--lforms-admin-muted); background:#f5f6f5; font-size:11px; } &:hover, &:focus-visible { background:#f2f5f3; } }
+ @media (max-width:480px) { .lforms-editor-heading { gap:6px; } .lforms-merge-toggle { padding:6px; font-size:12px; } }
+}
+
+body.lforms-form-settings-screen .lforms-notifications {
+ .lforms-notification-row { border-bottom:1px solid #e0e2dc; padding:20px 0; h2 { margin:0 0 8px; font-size:16px; } }
+ .lforms-notification-command { display:inline-block; margin-left:16px; }
+ .lforms-general-main > .lforms-settings-field { margin-top:22px; }
+ .lforms-general-main .lforms-settings-field > select { max-width:100%; }
+}

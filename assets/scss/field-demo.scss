@@ -1,0 +1,15 @@
+.lforms-field-demo {
+	pre { overflow: auto; max-height: 320px; padding: 14px; border: 1px solid var(--lforms-admin-border); border-radius: 6px; background: var(--lforms-admin-subtle); white-space: pre-wrap; overflow-wrap: anywhere; }
+	details { margin-top: 20px; }
+	summary { cursor: pointer; font-weight: 600; }
+	.logical-forms-field {
+		margin: 24px 0;
+		> label { display: block; margin-bottom: 8px; font-weight: 600; }
+		> input { box-sizing: border-box; width: 100%; max-width: 100%; min-height: 42px; padding: 8px 11px; border: 1px solid var(--lforms-admin-input-border); border-radius: 6px; background: var(--lforms-admin-input); font-size: 14px; }
+		> input:focus-visible { outline: 2px solid var(--lforms-admin-accent); outline-offset: 3px; box-shadow: none; }
+		> small { display: block; margin-top: 8px; color: var(--lforms-admin-muted); }
+		.logical-forms-field-error { color: var(--lforms-admin-danger); }
+		> input[aria-invalid=true] { border-color: var(--lforms-admin-danger); }
+	}
+	@media (max-width: 600px) { .logical-forms-field > input { font-size: 16px; } }
+}
