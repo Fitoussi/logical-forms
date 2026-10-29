@@ -159,7 +159,7 @@ class Confirmation extends ResponseAction {
 				return $this->invalid();
 			}
 
-			$query = QueryParameters::append( $url, array_key_exists( 'query_parameters', $settings ) ? $settings['query_parameters'] : '', static fn() => '' );
+			$query = QueryParameters::append( $url, array_key_exists( 'query_parameters', $settings ) ? $settings['query_parameters'] : '', '__return_empty_string' );
 			return is_wp_error( $query ) ? $query : true;
 		}
 
@@ -223,8 +223,11 @@ class Confirmation extends ResponseAction {
 		}
 
 		if ( 'message' !== $settings['mode'] ) {
-			$url = 'page' === $settings['mode'] ? Responses::page( $settings['page_id'] ) : $settings['url'];
-			$url = QueryParameters::append( $url, array_key_exists( 'query_parameters', $settings ) ? $settings['query_parameters'] : '', static fn( $tag ) => self::merge_value( $tag, $entry, $form ) );
+			$url                 = 'page' === $settings['mode'] ? Responses::page( $settings['page_id'] ) : $settings['url'];
+			$resolve_query_value = static function ( $tag ) use ( $entry, $form ) {
+				return self::merge_value( $tag, $entry, $form );
+			};
+			$url                 = QueryParameters::append( $url, array_key_exists( 'query_parameters', $settings ) ? $settings['query_parameters'] : '', $resolve_query_value );
 
 			if ( is_wp_error( $url ) ) {
 				return $url;

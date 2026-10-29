@@ -268,12 +268,17 @@ final class Email extends TaskAction {
 	public function prepare( array $settings, array $entry, array $form ) {
 		$resolve    = static function ( string $prefix ) use ( $settings, $entry, $form ): string {
 			$field_type = $form['definition']['fields'][ $settings[ $prefix . '_field_id' ] ]['type'] ?? null;
-			return match ( $settings[ $prefix . '_source' ] ) {
-				'admin' => (string) get_option( 'admin_email' ),
-				'static' => $settings[ 'to' === $prefix ? 'to_emails' : 'reply_email' ],
-				'field' => 'email' === $field_type ? ( $entry['answers'][ $settings[ $prefix . '_field_id' ] ] ?? '' ) : '',
-				default => '',
-			};
+			$source     = $settings[ $prefix . '_source' ];
+
+			if ( 'admin' === $source ) {
+				return (string) get_option( 'admin_email' );
+			} elseif ( 'static' === $source ) {
+				return $settings[ 'to' === $prefix ? 'to_emails' : 'reply_email' ];
+			} elseif ( 'field' === $source ) {
+				return 'email' === $field_type ? ( $entry['answers'][ $settings[ $prefix . '_field_id' ] ] ?? '' ) : '';
+			} else {
+				return '';
+			}
 		};
 		$merge      = static function ( string $template, bool $html ) use ( $entry, $form ): string {
 			return preg_replace_callback(
@@ -302,11 +307,14 @@ final class Email extends TaskAction {
 						return $tag_match[0];
 					}
 
-					$value = match ( $tag ) {
-						'form_title' => $form['title'],
-						'entry_id' => (string) $entry['id'],
-						default => isset( $form['definition']['fields'][ (int) substr( $tag, 6 ) ] ) ? ( $entry['answers'][ (int) substr( $tag, 6 ) ] ?? '' ) : '',
-					};
+					if ( 'form_title' === $tag ) {
+						$value = $form['title'];
+					} elseif ( 'entry_id' === $tag ) {
+						$value = (string) $entry['id'];
+					} else {
+						$value = isset( $form['definition']['fields'][ (int) substr( $tag, 6 ) ] ) ? ( $entry['answers'][ (int) substr( $tag, 6 ) ] ?? '' ) : '';
+					}
+
 					$value = is_string( $value ) ? $value : '';
 					return $html ? esc_html( $value ) : $value;
 				},

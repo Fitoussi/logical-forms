@@ -40,6 +40,7 @@ final class ActionRuns {
 	 * @param array $input Unslashed native POST.
 	 *
 	 * @return array|\WP_Error Safe command receipt.
+	 * @throws \UnhandledMatchError If dispatch is reached with an operation outside the verified allowlist.
 	 */
 	public function process( array $input ) {
 		$allowed_input_keys = [
@@ -116,22 +117,34 @@ final class ActionRuns {
 		$options = [
 			'acknowledge_possible_duplicate' => isset( $input['acknowledge_possible_duplicate'] ),
 		];
-		$result  = match ( $operation ) {
-			'cancel' => API::cancel_action_run( (int) $input['run_id'], (int) $input['run_version'] ),
-			'retry' => API::retry_action_run(
+
+		if ( 'cancel' === $operation ) {
+			$result = API::cancel_action_run( (int) $input['run_id'], (int) $input['run_version'] );
+		} elseif ( 'retry' === $operation ) {
+			$result = API::retry_action_run(
 				(int) $input['run_id'],
-				(int) $input['run_version'], $options + [
+				(int) $input['run_version'],
+				$options + [
 					'request_key' => $input['request_key'] ?? '',
 				]
-			),
-			'resend' => API::resend_entry_action(
+			);
+		} elseif ( 'resend' === $operation ) {
+			$result = API::resend_entry_action(
 				$entry['id'],
-				(int) $input['action_id'], (int) $input['entry_version'], (int) $input['form_version'], $input['request_key'] ?? '', $options + ( (int) $input['run_id'] ? [
+				(int) $input['action_id'],
+				(int) $input['entry_version'],
+				(int) $input['form_version'],
+				$input['request_key'] ?? '',
+				$options + ( (int) $input['run_id'] ? [
 					'parent_run_id' => (int) $input['run_id'],
 				] : [] )
-			),
-			'process' => API::process_pending_actions(),
-		};
+			);
+		} elseif ( 'process' === $operation ) {
+			$result = API::process_pending_actions();
+		} else {
+			throw new \UnhandledMatchError();
+		}
+
 		return is_wp_error( $result ) ? $result : [
 			'operation' => $operation,
 			'run_id'    => $result['id'] ?? null,
@@ -160,14 +173,13 @@ final class ActionRuns {
 			'entry_version',
 			'form_version',
 		];
+		$values             = [];
 
-		return 'lforms_run:' . implode(
-			':',
-			array_map(
-				static fn( $key ) => $input[ $key ] ?? '',
-				$command_parameters
-			)
-		);
+		foreach ( $command_parameters as $key ) {
+			$values[] = $input[ $key ] ?? '';
+		}
+
+		return 'lforms_run:' . implode( ':', $values );
 	}
 
 	/**

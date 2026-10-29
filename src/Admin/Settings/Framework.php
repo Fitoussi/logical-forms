@@ -47,6 +47,13 @@ abstract class Framework {
 	private $redirect = '';
 
 	/**
+	 * Trusted page context selected by WordPress's registered screen hook.
+	 *
+	 * @var array
+	 */
+	private array $page_hooks = [];
+
+	/**
 	 * Supply trusted identities, menus and ordinary PHP callbacks.
 	 *
 	 * @return array Product configuration.
@@ -76,12 +83,7 @@ abstract class Framework {
 			return new \WP_Error( 'settings_definition', 'The settings configuration could not be prepared.' );
 		}
 
-		add_action(
-			'admin_menu',
-			function () {
-				$this->menus();
-			}
-		);
+		add_action( 'admin_menu', [ $this, 'register_menus' ] );
 		return true;
 	}
 
@@ -118,15 +120,35 @@ abstract class Framework {
 	}
 
 	/**
+	 * Register menus through WordPress's named admin-menu callback.
+	 *
+	 * @internal
+	 *
+	 * @return void
+	 */
+	final public function register_menus(): void {
+		$this->menus();
+	}
+
+	/**
+	 * Render through WordPress's named page callback.
+	 *
+	 * @internal
+	 *
+	 * @return void
+	 */
+	final public function render_page(): void {
+		$this->render();
+	}
+
+	/**
 	 * Register root and optional WordPress submenu destinations.
 	 *
 	 * @return void
 	 */
 	private function menus(): void {
 		$config = $this->navigation->config;
-		$root   = function () {
-			$this->render();
-		};
+		$root   = [ $this, 'render_page' ];
 		$menu   = $config['menu'];
 
 		if ( null === $menu['parent'] ) {
@@ -171,38 +193,52 @@ abstract class Framework {
 			return;
 		}
 
-		add_action(
-			'load-' . $hook,
-			function () use ( $page ) {
-				$config = $this->navigation->config;
-				( new Screen( $config['prefix'], $config['notice_callbacks'] ) )->register();
-				$selected = null === $page ? $this->navigation->initial() : $page;
+		$this->page_hooks[ 'load-' . $hook ] = $page;
+		add_action( 'load-' . $hook, [ $this, 'load_page' ] );
+	}
 
-				if ( is_wp_error( $selected ) ) {
-					$this->view = $this->empty_view( $selected );
-				} else {
-					// phpcs:ignore WordPress.Security.NonceVerification -- Route reads are inert; prepare verifies the route-bound command nonce.
-					$this->prepare( $selected, wp_unslash( $_GET ), wp_unslash( $_POST ), sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) );
-				}
+	/**
+	 * Prepare only the page associated with the current registered screen hook.
+	 *
+	 * @internal
+	 *
+	 * @return void
+	 */
+	final public function load_page(): void {
+		$hook = current_filter();
 
-				$this->controls->enqueue( $this->navigation->config['assets'] );
+		if ( ! array_key_exists( $hook, $this->page_hooks ) ) {
+			return;
+		}
 
-				if ( $this->redirect ) {
-					wp_safe_redirect( $this->redirect );
-					exit;
-				}
+		$page   = $this->page_hooks[ $hook ];
+		$config = $this->navigation->config;
+		( new Screen( $config['prefix'], $config['notice_callbacks'] ) )->register();
+		$selected = null === $page ? $this->navigation->initial() : $page;
 
-				if ( is_wp_error( $this->view['error'] ?? null ) ) {
-					$code = $this->view['error']->get_error_code();
+		if ( is_wp_error( $selected ) ) {
+			$this->view = $this->empty_view( $selected );
+		} else {
+			// phpcs:ignore WordPress.Security.NonceVerification -- Route reads are inert; prepare verifies the route-bound command nonce.
+			$this->prepare( $selected, wp_unslash( $_GET ), wp_unslash( $_POST ), sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) );
+		}
 
-					if ( 'settings_forbidden' === $code ) {
-						status_header( 403 );
-					} elseif ( 'settings_not_found' === $code ) {
-						status_header( 404 );
-					}
-				}
+		$this->controls->enqueue( $this->navigation->config['assets'] );
+
+		if ( $this->redirect ) {
+			wp_safe_redirect( $this->redirect );
+			exit;
+		}
+
+		if ( is_wp_error( $this->view['error'] ?? null ) ) {
+			$code = $this->view['error']->get_error_code();
+
+			if ( 'settings_forbidden' === $code ) {
+				status_header( 403 );
+			} elseif ( 'settings_not_found' === $code ) {
+				status_header( 404 );
 			}
-		);
+		}
 	}
 
 	/**

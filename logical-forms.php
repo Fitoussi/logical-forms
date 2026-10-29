@@ -34,20 +34,10 @@ define( 'LFORMS_URL', plugin_dir_url( __FILE__ ) );
 $lforms_autoload = LFORMS_PATH . 'vendor/autoload.php';
 
 if ( ! is_readable( $lforms_autoload ) ) {
+	require_once __DIR__ . '/src/Core/Bootstrap.php';
 	add_action(
 		'admin_notices',
-		static function () {
-			if ( ! current_user_can( 'activate_plugins' ) ) {
-				return;
-			}
-
-			echo '<div class="notice notice-error"><p>';
-			esc_html_e(
-				'Logical Forms could not load its dependencies. Run composer install in the plugin directory or reinstall a complete package.',
-				'logical-forms'
-			);
-			echo '</p></div>';
-		}
+		[ \LogicalForms\Core\Bootstrap::class, 'dependency_notice' ]
 	);
 
 	return;

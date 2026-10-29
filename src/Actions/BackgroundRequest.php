@@ -209,9 +209,14 @@ final class BackgroundRequest {
 			|| ! array_is_list( $data['ids'] )
 			|| ! $data['ids']
 			|| count( $data['ids'] ) > 100
-			|| count( array_filter( $data['ids'], static fn( $id ) => is_int( $id ) && $id > 0 ) ) !== count( $data['ids'] )
 		) {
 			return self::forbidden();
+		}
+
+		foreach ( $data['ids'] as $id ) {
+			if ( ! is_int( $id ) || $id <= 0 ) {
+				return self::forbidden();
+			}
 		}
 
 		return [

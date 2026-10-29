@@ -9,6 +9,7 @@ namespace Acme\Reference;
 
 use LogicalForms\Fields\FieldOptions;
 use LogicalForms\Fields\TextField;
+use LogicalForms\Fields\Registry;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -18,6 +19,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Accept case-sensitive references with an instance-specific prefix.
  */
 class ReferenceField extends TextField {
+
+	/**
+	 * Register this bundled provider through a named WordPress action callback.
+	 *
+	 * @param Registry $registry Public field provider registry.
+	 *
+	 * @return void
+	 */
+	public static function register( Registry $registry ): void {
+		$registry->register( new self() );
+	}
 
 	/**
 	 * Add a standard text option beside its value behavior.

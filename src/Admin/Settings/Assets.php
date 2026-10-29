@@ -24,6 +24,37 @@ final class Assets {
 	const VERSION = '0.3.0';
 
 	/**
+	 * Capture script ownership independently for each registered asset handle.
+	 *
+	 * @param string $handle Registered script handle.
+	 * @param string $owner Validated Settings owner.
+	 */
+	private function __construct( private string $handle, private string $owner ) {
+	}
+
+	/**
+	 * Add the owner attribute only to this instance's script tag.
+	 *
+	 * @param string $tag Existing script markup.
+	 * @param string $script_handle Script currently being rendered.
+	 *
+	 * @return string Markup with the same owner attribute as before.
+	 */
+	public function script_loader_tag( $tag, $script_handle ) {
+		if ( $script_handle !== $this->handle ) {
+			return $tag;
+		}
+
+		$processor = new \WP_HTML_Tag_Processor( $tag );
+
+		if ( $processor->next_tag( 'SCRIPT' ) ) {
+			$processor->set_attribute( 'data-settings-owner', $this->owner );
+		}
+
+		return $processor->get_updated_html();
+	}
+
+	/**
 	 * Supply fallback copy; hosts can pass translated versions of these labels.
 	 *
 	 * @param array $overrides Host-translated strings.
@@ -91,21 +122,10 @@ final class Assets {
 
 		if ( ! wp_script_is( $handle, 'registered' ) ) {
 			wp_register_script( $handle, $url . 'js/settings.min.js', [], $version, true );
+			$owner_filter = new self( $handle, $owner );
 			add_filter(
 				'script_loader_tag',
-				static function ( $tag, $script_handle ) use ( $handle, $owner ) {
-					if ( $script_handle !== $handle ) {
-						return $tag;
-					}
-
-					$processor = new \WP_HTML_Tag_Processor( $tag );
-
-					if ( $processor->next_tag( 'SCRIPT' ) ) {
-						$processor->set_attribute( 'data-settings-owner', $owner );
-					}
-
-					return $processor->get_updated_html();
-				},
+				[ $owner_filter, 'script_loader_tag' ],
 				10,
 				2
 			);

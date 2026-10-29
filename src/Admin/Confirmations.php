@@ -72,22 +72,28 @@ final class Confirmations {
 		}
 
 		$settings = $input['settings'];
-		$keys     = match ( $settings['mode'] ?? null ) {
-			'message' => [
+		$mode     = $settings['mode'] ?? null;
+
+		if ( 'message' === $mode ) {
+			$keys = [
 				'mode',
 				'format',
 				'message',
-			],
-			'page' => [
+			];
+		} elseif ( 'page' === $mode ) {
+			$keys = [
 				'mode',
 				'page_id',
-			],
-			'redirect' => [
+			];
+		} elseif ( 'redirect' === $mode ) {
+			$keys = [
 				'mode',
 				'url',
-			],
-			default => [],
-		};
+			];
+		} else {
+			$keys = [];
+		}
+
 		$allowed_settings_keys = [
 			'mode',
 			'format',
@@ -224,7 +230,7 @@ final class Confirmations {
 		$data['editor_message'] = 'text' === $data['values']['format'] ? wpautop( esc_html( $data['values']['message'] ) ) : $data['values']['message'];
 		wp_enqueue_editor();
 		wp_enqueue_media();
-		add_filter( 'admin_body_class', static fn( $classes ) => $classes . ' lforms-form-settings-screen' );
+		add_filter( 'admin_body_class', [ $this, 'body_class' ] );
 		wp_enqueue_style( 'logical-forms-form-settings', LFORMS_URL . 'build/css/form-settings.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/form-settings.min.css' ) );
 		wp_enqueue_script(
 			'lforms-confirmations',
@@ -240,6 +246,17 @@ final class Confirmations {
 		return [
 			'data' => $data,
 		];
+	}
+
+	/**
+	 * Add the form-settings screen class through a named WordPress callback.
+	 *
+	 * @param string $classes Existing admin body classes.
+	 *
+	 * @return string Classes with the form-settings presentation scope.
+	 */
+	public function body_class( $classes ): string {
+		return $classes . ' lforms-form-settings-screen';
 	}
 
 	/**

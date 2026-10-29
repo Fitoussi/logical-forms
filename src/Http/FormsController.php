@@ -294,7 +294,13 @@ final class FormsController {
 			return $form;
 		}
 
-		$form['field_tokens']         = (object) array_combine( array_keys( $form['definition']['fields'] ), array_map( static fn( $id ) => FieldIds::token( $form['id'], $id ), array_keys( $form['definition']['fields'] ) ) );
+		$tokens = [];
+
+		foreach ( array_keys( $form['definition']['fields'] ) as $id ) {
+			$tokens[ $id ] = FieldIds::token( $form['id'], $id );
+		}
+
+		$form['field_tokens']         = (object) $tokens;
 		$form['definition']['fields'] = (object) $form['definition']['fields'];
 		return new \WP_REST_Response( $form, $status );
 	}

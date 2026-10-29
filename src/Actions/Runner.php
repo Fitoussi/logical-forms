@@ -56,18 +56,8 @@ final class Runner {
 	 * @return void
 	 */
 	public function register(): void {
-		// phpcs:disable WordPress.WP.CronInterval.CronSchedulesInterval -- Approved minute fallback with bounded claims.
-		add_filter(
-			'cron_schedules',
-			static function ( $schedules ) {
-				$schedules['logical_forms_minute'] = [
-					'interval' => MINUTE_IN_SECONDS,
-					'display'  => __( 'Logical Forms pending actions', 'logical-forms' ),
-				];
-				return $schedules;
-			}
-		);
-		// phpcs:enable WordPress.WP.CronInterval.CronSchedulesInterval
+		// phpcs:ignore WordPress.WP.CronInterval.CronSchedulesInterval -- Approved minute fallback with bounded claims.
+		add_filter( 'cron_schedules', [ $this, 'cron_schedules' ] );
 		add_action(
 			'logical_forms_action_tick',
 			[
@@ -94,6 +84,22 @@ final class Runner {
 		if ( did_action( 'init' ) ) {
 			self::schedule();
 		}
+	}
+
+	/**
+	 * Add the existing minute fallback without changing other cron intervals.
+	 *
+	 * @param array $schedules Registered WordPress intervals.
+	 *
+	 * @return array Intervals including the Logical Forms worker fallback.
+	 */
+	public function cron_schedules( $schedules ) {
+		// phpcs:ignore WordPress.WP.CronInterval.CronSchedulesInterval -- Approved minute fallback with bounded claims.
+		$schedules['logical_forms_minute'] = [
+			'interval' => MINUTE_IN_SECONDS,
+			'display'  => __( 'Logical Forms pending actions', 'logical-forms' ),
+		];
+		return $schedules;
 	}
 
 	/**

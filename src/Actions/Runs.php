@@ -121,8 +121,19 @@ final class Runs {
 
 		$total = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE ', RunStorage::table() ) . $where ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared or fixed query clauses.
 		$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE ', RunStorage::table() ) . $where . $wpdb->prepare( ' ORDER BY id DESC LIMIT %d OFFSET %d', $args['per_page'], ( $args['page'] - 1 ) * $args['per_page'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared clauses.
-		return $wpdb->last_error ? Storage::error() : [
-			'items'    => array_map( static fn( $row ) => RunStorage::public_record( RunStorage::decode( $row ) ), $rows ),
+
+		if ( $wpdb->last_error ) {
+			return Storage::error();
+		}
+
+		$items = [];
+
+		foreach ( $rows as $key => $row ) {
+			$items[ $key ] = RunStorage::public_record( RunStorage::decode( $row ) );
+		}
+
+		return [
+			'items'    => $items,
 			'total'    => (int) $total,
 			'page'     => $args['page'],
 			'per_page' => $args['per_page'],

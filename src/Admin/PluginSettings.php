@@ -259,12 +259,16 @@ final class PluginSettings extends Framework {
 	public function load_forms( array $route ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Shared shell contract.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only routing; FormSettings verifies POST independently.
 		if ( isset( $_GET['view'] ) && 'settings' === $_GET['view'] ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Inert section routing; each adapter verifies native POST.
-			return match ( $_GET['section'] ?? '' ) {
-				'confirmations' => ( new Confirmations() )->load(),
-				'notifications' => ( new Notifications() )->load(),
-				default => ( new FormSettings() )->load(),
-			};
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- Raw section is only compared with fixed strings; each adapter verifies native POST.
+			$section = $_GET['section'] ?? '';
+
+			if ( 'confirmations' === $section ) {
+				return ( new Confirmations() )->load();
+			} elseif ( 'notifications' === $section ) {
+				return ( new Notifications() )->load();
+			} else {
+				return ( new FormSettings() )->load();
+			}
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only editor subview; service checks capability.

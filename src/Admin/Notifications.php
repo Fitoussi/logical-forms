@@ -270,7 +270,7 @@ final class Notifications {
 			}
 		}
 
-		add_filter( 'admin_body_class', static fn( $classes ) => $classes . ' lforms-form-settings-screen' );
+		add_filter( 'admin_body_class', [ $this, 'body_class' ] );
 		wp_enqueue_editor();
 		wp_enqueue_media();
 		wp_enqueue_style( 'logical-forms-form-settings', LFORMS_URL . 'build/css/form-settings.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/form-settings.min.css' ) );
@@ -288,6 +288,17 @@ final class Notifications {
 		return [
 			'data' => $data,
 		];
+	}
+
+	/**
+	 * Add the form-settings screen class through a named WordPress callback.
+	 *
+	 * @param string $classes Existing admin body classes.
+	 *
+	 * @return string Classes with the form-settings presentation scope.
+	 */
+	public function body_class( $classes ): string {
+		return $classes . ' lforms-form-settings-screen';
 	}
 
 	/**

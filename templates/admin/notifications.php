@@ -144,19 +144,31 @@ if ( $data['editing'] ) {
 	echo '</details>';
 	echo '<input type="hidden" name="complete" value="1"><p><a href="' . esc_url( Notifications::url( $form['id'] ) ) . '">' . esc_html__( 'Back to notifications', 'logical-forms' ) . '</a></p>';
 } else {
-	$items = array_filter( $form['definition']['actions']['items'], static fn( $action ) => 'notifications' === $action['area'] );
+	$items = [];
+
+	foreach ( $form['definition']['actions']['items'] as $notification_id => $candidate ) {
+		if ( 'notifications' === $candidate['area'] ) {
+			$items[ $notification_id ] = $candidate;
+		}
+	}
 
 	if ( ! $items ) {
 		echo '<p>' . esc_html__( 'No notifications yet. Add one to email an administrator or send a receipt to the visitor.', 'logical-forms' ) . '</p>';
 	}
 
 	foreach ( $items as $notification ) {
-		echo '<section class="lforms-notification-row"><h2><a href="' . esc_url( Notifications::url( $form['id'], $notification['id'] ) ) . '">' . esc_html( $notification['name'] ) . '</a></h2><p>' . esc_html( $notification['enabled'] ? __( 'Active', 'logical-forms' ) : __( 'Inactive', 'logical-forms' ) ) . ' · ' . esc_html(
-			match ( $notification['settings']['to_source'] ?? '' ) {
-			'admin' => __( 'Site administrator', 'logical-forms' ),
-			'field' => __( 'Email field', 'logical-forms' ) . ' #' . $notification['settings']['to_field_id'],
-			default => __( 'Configured recipients', 'logical-forms' ) }
-		) . '</p>';
+		$row_header       = '<section class="lforms-notification-row"><h2><a href="' . esc_url( Notifications::url( $form['id'], $notification['id'] ) ) . '">' . esc_html( $notification['name'] ) . '</a></h2><p>' . esc_html( $notification['enabled'] ? __( 'Active', 'logical-forms' ) : __( 'Inactive', 'logical-forms' ) ) . ' · ';
+		$recipient_source = $notification['settings']['to_source'] ?? '';
+
+		if ( 'admin' === $recipient_source ) {
+			$recipient_label = __( 'Site administrator', 'logical-forms' );
+		} elseif ( 'field' === $recipient_source ) {
+			$recipient_label = __( 'Email field', 'logical-forms' ) . ' #' . $notification['settings']['to_field_id'];
+		} else {
+			$recipient_label = __( 'Configured recipients', 'logical-forms' );
+		}
+
+		echo $row_header . esc_html( $recipient_label ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Header components are escaped when composed above.
 		echo '<a href="' . esc_url( add_query_arg( 'duplicate', '1', Notifications::url( $form['id'], $notification['id'] ) ) ) . '" data-notification-duplicate>' . esc_html__( 'Duplicate', 'logical-forms' ) . '</a>';
 
 		$operation_labels = [

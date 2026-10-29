@@ -2,6 +2,30 @@
 
 Updated October 28, 2026, Pacific Honolulu.
 
+The owner confirmed retaining PHP 8.3 as the minimum and authorized committing
+and pushing the accumulated strict-branch, runtime-arrow and named-hook changes.
+No PHP compatibility downgrade, release packaging or deployment is included.
+
+Latest hook follow-up: the remaining 13 owned WordPress hook/menu closures use
+named methods, including the loaded Reference field registration example. Mail
+sender and script-owner contexts are per-object; Settings load routes come from
+its registered screen-hook map. The missing-dependency notice uses an explicitly
+required dependency-free Bootstrap class. Other closures and tests are unchanged.
+See the [coding-style report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/coding-style-2026-10-28/REPORT.md#named-wordpress-hooks-follow-up>).
+
+Latest runtime-arrow follow-up: all 14 runtime arrow functions are replaced by
+key-preserving loops, named callbacks or regular closures with explicit captures.
+Preexisting anonymous functions and tests/tools/examples remain unchanged. Mail
+filter removal and transactional action-intent planning retain their lifetimes.
+See the runtime-arrow follow-up in the [coding-style report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/coding-style-2026-10-28/REPORT.md#runtime-arrow-functions-follow-up>).
+
+Latest style follow-up: all eight match expressions in seven owned runtime/template
+files now use strict if/elseif/else branches. The workspace coding standard records
+this preference. Differential checks compare the actual old/new branch code and
+notification-row output without database or mail access; see the strict-branches
+follow-up in the [coding-style report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/coding-style-2026-10-28/REPORT.md#strict-branches-follow-up>).
+Callbacks and arrow functions remain unchanged.
+
 Current coding-style checkpoint: the owner authorized plugin-wide PHP adoption
 of named arrays in control/list expressions, grouped consecutive declarations,
 compact array calls and readable inline conditions. Only genuinely long compound

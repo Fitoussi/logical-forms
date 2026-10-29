@@ -47,6 +47,13 @@ final class Plugin {
 	private bool $registered = false;
 
 	/**
+	 * Keep the registration failure available until WordPress renders notices.
+	 *
+	 * @var \WP_Error|null
+	 */
+	private ?\WP_Error $settings_error = null;
+
+	/**
 	 * Field registration happens once per composed runtime.
 	 *
 	 * @var bool
@@ -244,14 +251,23 @@ final class Plugin {
 			$result   = $settings->register();
 
 			if ( is_wp_error( $result ) ) {
-				add_action(
-					'admin_notices',
-					static function () use ( $result ) {
-						echo '<div class="notice notice-error"><p>' . esc_html( $result->get_error_message() ) . '</p></div>';
-					}
-				);
+				$this->settings_error = $result;
+				add_action( 'admin_notices', [ $this, 'settings_notice' ] );
 			}
 		}
+	}
+
+	/**
+	 * Render the captured Settings registration failure through a named callback.
+	 *
+	 * @return void
+	 */
+	public function settings_notice(): void {
+		if ( null === $this->settings_error ) {
+			return;
+		}
+
+		echo '<div class="notice notice-error"><p>' . esc_html( $this->settings_error->get_error_message() ) . '</p></div>';
 	}
 
 	/**

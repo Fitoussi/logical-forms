@@ -146,15 +146,17 @@ final class Submissions {
 				'user_id'     => $context['user_id'],
 				'created_by'  => $context['user_id'],
 			],
-			static fn( $entry ) => $planner->save(
-				$entry,
-				$task_form,
-				[
-					'reason' => 'submission',
-					'key'    => $key,
-				],
-				$context
-			)
+			static function ( $entry ) use ( $planner, $task_form, $key, $context ) {
+				return $planner->save(
+					$entry,
+					$task_form,
+					[
+						'reason' => 'submission',
+						'key'    => $key,
+					],
+					$context
+				);
+			}
 		);
 
 		if ( is_wp_error( $saved ) ) {

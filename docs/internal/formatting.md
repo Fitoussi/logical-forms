@@ -5,6 +5,18 @@ owns the owner's style. The October 28 adoption applies to Logical Forms PHP,
 including its copied Settings module, examples and owned tests/tools. It does not
 apply a reformat to Logical Profiles or other plugins.
 
+Runtime PHP also follows the shared explicit-branch and no-arrow-function
+preferences: strict if/elseif/else instead of match, and local loops, named
+callbacks or regular closures with explicit captures instead of fn. These are
+reviewed code changes, not automatic whitespace fixes. Preserve key/order and
+callback lifetimes; existing anonymous functions and development tests/tools are
+outside the authorized runtime-arrow pass.
+
+The subsequent hook pass requires named methods for owned WordPress action/filter
+and admin-menu callbacks. Keep exact hook identities, priority/argument counts,
+per-instance contexts and temporary-hook cleanup. Non-hook closures and tests are
+unchanged. This semantic refactor is reviewed manually rather than auto-fixed.
+
 ## Commands and configuration
 
 ```sh

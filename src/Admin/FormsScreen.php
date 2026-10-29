@@ -223,12 +223,7 @@ final class FormsScreen {
 		}
 
 		$new = '1' === ( $input['lf_new'] ?? '' );
-		add_filter(
-			'admin_body_class',
-			static function ( $classes ) {
-				return $classes . ' lforms-management-screen';
-			}
-		);
+		add_filter( 'admin_body_class', [ $this, 'body_class' ] );
 		wp_enqueue_style( 'lforms-forms', LFORMS_URL . 'build/css/forms.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/forms.min.css' ) );
 		return [
 			'data' => $result + compact( 'state', 'counts', 'entry_counts', 'feedback', 'new' ),
@@ -357,14 +352,18 @@ final class FormsScreen {
 			return $result;
 		}
 
+		if ( 'duplicate' === $command ) {
+			$message = __( 'Form duplicated.', 'logical-forms' );
+		} elseif ( 'restore' === $command ) {
+			$message = __( 'Form restored as inactive.', 'logical-forms' );
+		} else {
+			$message = __( 'Form moved to trash. Saved entries are retained.', 'logical-forms' );
+		}
+
 		return [
 			'state'      => $state,
 			'created_id' => 'duplicate' === $command ? $result['id'] : 0,
-			'message'    => match ( $command ) {
-				'duplicate' => __( 'Form duplicated.', 'logical-forms' ),
-				'restore' => __( 'Form restored as inactive.', 'logical-forms' ),
-				default => __( 'Form moved to trash. Saved entries are retained.', 'logical-forms' ),
-			},
+			'message'    => $message,
 		];
 	}
 
@@ -510,6 +509,17 @@ final class FormsScreen {
 		}
 
 		echo '</div>';
+	}
+
+	/**
+	 * Add the existing management presentation scope.
+	 *
+	 * @param string $classes Existing admin body classes.
+	 *
+	 * @return string Classes including the management scope.
+	 */
+	public function body_class( $classes ): string {
+		return $classes . ' lforms-management-screen';
 	}
 
 	/**

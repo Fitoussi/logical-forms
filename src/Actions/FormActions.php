@@ -62,8 +62,20 @@ final class FormActions {
 		}
 
 		$collection = $form['definition']['actions'];
-		$items      = array_filter( $collection['items'], static fn( $item ) => ( ! isset( $args['area'] ) || $args['area'] === $item['area'] ) && ( ! isset( $args['type'] ) || $args['type'] === $item['type'] ) );
+		$items      = [];
 		$order      = [];
+
+		foreach ( $collection['items'] as $id => $item ) {
+			if ( isset( $args['area'] ) && $args['area'] !== $item['area'] ) {
+				continue;
+			}
+
+			if ( isset( $args['type'] ) && $args['type'] !== $item['type'] ) {
+				continue;
+			}
+
+			$items[ $id ] = $item;
+		}
 
 		foreach ( $collection['order'] as $area => $ids ) {
 			if ( ! isset( $args['area'] ) || $area === $args['area'] ) {

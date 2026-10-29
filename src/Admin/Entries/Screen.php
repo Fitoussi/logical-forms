@@ -318,16 +318,19 @@ final class Screen {
 				return self::invalid();
 			}
 
+			$clauses = [];
+
+			foreach ( $ids as $key => $id ) {
+				$clauses[ $key ] = [
+					'field'   => $id,
+					'compare' => $state['compare'],
+					'value'   => $state['search'],
+				];
+			}
+
 			$args['field_query'] = [
 				'relation' => 'OR',
-				'clauses'  => array_map(
-					static fn( $id ) => [
-						'field'   => $id,
-						'compare' => $state['compare'],
-						'value'   => $state['search'],
-					],
-					$ids
-				),
+				'clauses'  => $clauses,
 			];
 		}
 
@@ -396,29 +399,41 @@ final class Screen {
 			delete_transient( 'lforms_entries_' . get_current_user_id() . '_' . $receipt );
 		}
 
-		add_filter(
-			'admin_body_class',
-			static function ( $classes ) {
-				return $classes . ' lforms-management-screen';
-			}
-		);
+		add_filter( 'admin_body_class', [ $this, 'body_class' ] );
 		wp_enqueue_style( 'lforms-entries', LFORMS_URL . 'build/css/entries.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/entries.min.css' ) );
 		wp_enqueue_script( 'lforms-entries', LFORMS_URL . 'build/js/entries.min.js', [], (string) filemtime( LFORMS_PATH . 'build/js/entries.min.js' ), true );
 
 		if ( 'form' === $state['context'] ) {
 			FormHeader::enqueue();
-			add_filter(
-				'admin_body_class',
-				static function ( $classes ) {
-					return $classes . ' lforms-form-entries-screen';
-				}
-			);
+			add_filter( 'admin_body_class', [ $this, 'form_body_class' ] );
 		}
 
 		Display::action( 'logical_forms_entry_admin_load', $entry ? $entry['form_id'] : $state['form_id'], $context );
 		return [
 			'data' => compact( 'state', 'entry', 'form', 'result', 'context', 'feedback' ),
 		];
+	}
+
+	/**
+	 * Add the existing management presentation scope.
+	 *
+	 * @param string $classes Existing admin body classes.
+	 *
+	 * @return string Classes including the management scope.
+	 */
+	public function body_class( $classes ): string {
+		return $classes . ' lforms-management-screen';
+	}
+
+	/**
+	 * Add the existing form-specific Entries presentation scope.
+	 *
+	 * @param string $classes Existing admin body classes.
+	 *
+	 * @return string Classes including the form-specific Entries scope.
+	 */
+	public function form_body_class( $classes ): string {
+		return $classes . ' lforms-form-entries-screen';
 	}
 
 	/**
@@ -625,7 +640,7 @@ final class Screen {
 		if ( 'columns' === ( $input['command'] ?? '' ) ) {
 			$nonce = $input['_wpnonce'] ?? '';
 			$form  = API::get_form( $state['form_id'] );
-			$ids   = is_array( $input['columns'] ?? [] ) ? array_map( static fn( $id ) => self::integer( $id ), $input['columns'] ?? [] ) : null;
+			$ids   = is_array( $input['columns'] ?? [] ) ? array_map( [ self::class, 'integer' ], $input['columns'] ?? [] ) : null;
 
 			if (
 				! is_string( $nonce )

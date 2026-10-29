@@ -128,12 +128,7 @@ final class FormSettings {
 			}
 		}
 
-		add_filter(
-			'admin_body_class',
-			static function ( $classes ) {
-				return $classes . ' lforms-form-settings-screen';
-			}
-		);
+		add_filter( 'admin_body_class', [ $this, 'body_class' ] );
 
 		$kinds = [
 			'css' => 'style',
@@ -214,6 +209,17 @@ final class FormSettings {
 			],
 			(int) $input['version']
 		);
+	}
+
+	/**
+	 * Add the existing form-settings presentation scope.
+	 *
+	 * @param string $classes Existing admin body classes.
+	 *
+	 * @return string Classes including the form-settings scope.
+	 */
+	public function body_class( $classes ): string {
+		return $classes . ' lforms-form-settings-screen';
 	}
 
 	/**

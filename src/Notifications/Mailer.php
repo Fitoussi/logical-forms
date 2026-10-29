@@ -17,6 +17,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Mailer {
 
 	/**
+	 * Capture one handoff's sender without shared mutable filter state.
+	 *
+	 * @param string $sender_name Validated sender name for this handoff.
+	 */
+	private function __construct( private string $sender_name ) {
+	}
+
+	/**
+	 * Supply the captured sender name through a removable WordPress callback.
+	 *
+	 * @return string Sender name for this handoff only.
+	 */
+	public function filter_from_name(): string {
+		return $this->sender_name;
+	}
+
+	/**
 	 * Hand off one envelope; true is not inbox delivery.
 	 *
 	 * @param array $message Validated typed mail data.
@@ -49,7 +66,8 @@ final class Mailer {
 			}
 		}
 
-		$from_name = static fn() => $message['from_name'];
+		$sender    = new self( $message['from_name'] );
+		$from_name = [ $sender, 'filter_from_name' ];
 
 		if ( $message['from_name'] ) {
 			add_filter( 'wp_mail_from_name', $from_name );

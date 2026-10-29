@@ -282,3 +282,24 @@ Preserve expression order/grouping, template output, guards and owner data. Keep
 Logical Profiles and every other plugin unchanged. The workspace AGENTS.md owns
 this style; runtime retains the full WordPress ruleset, while CLI tools/tests use
 the dedicated formatting-only ruleset for their different execution boundary.
+
+The owner also authorized replacing all eight match expressions with strict
+if/elseif/else branches and recording that preference in the shared coding
+standards. Preserve selected-branch evaluation, subject values and fallback
+behavior. Callback/arrow-function changes are outside this follow-up. Keep Logical
+Profiles unchanged; see docs/internal/coding-guidelines.md and the coding-style
+report for the comparison evidence.
+
+The owner subsequently authorized replacing the 14 runtime arrow functions only.
+Use the reviewed loops/named callbacks/explicit regular closures with behavior
+unchanged. Preserve existing anonymous functions, tests, tooling and examples;
+do not expand this into their refactor. Keep mail filter cleanup and transactional
+submission planning intact, update the standards/report and test. Logical Profiles
+remains unchanged.
+
+The owner next authorized named methods for all remaining owned WordPress hook
+callbacks and menu callbacks, including the loaded Reference field example.
+Preserve each hook's priority/arguments and operation-local context. The copied
+Settings framework may change only these adapters; keep its guards and lifecycle.
+Leave other closures and tests unchanged. Update the standards/report and test
+real hook execution, cleanup and context isolation; keep Logical Profiles intact.

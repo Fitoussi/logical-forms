@@ -261,19 +261,29 @@ final class RunStorage {
 	 * @return string Safe text.
 	 */
 	public static function summary( string $code ): string {
-		return match ( $code ) {
-			'' => '',
-			'preparation_failed' => __( 'The notification could not be prepared. Review its current settings before resending.', 'logical-forms' ),
-			'provider_unavailable' => __( 'The action provider or payload version is unavailable.', 'logical-forms' ),
-			'mail_handoff_failed' => __( 'Delivery was not confirmed. Retrying may send duplicate mail.', 'logical-forms' ),
-			'execution_unknown' => __( 'Delivery is unknown. Mail may already have been sent.', 'logical-forms' ),
-			'payload_expired' => __( 'The prepared payload expired. Use Resend to compose current data.', 'logical-forms' ),
-			'owner_changed' => __( 'Canceled because the owning entry, form or action changed.', 'logical-forms' ),
-			'execution_veto' => __( 'An extension stopped this action before execution.', 'logical-forms' ),
-			'recovery_limit' => __( 'The worker could not start this action after repeated recoveries.', 'logical-forms' ),
-			'manual_cancel' => __( 'Canceled by an administrator.', 'logical-forms' ),
-			default => __( 'This action could not be completed.', 'logical-forms' ),
-		};
+		if ( '' === $code ) {
+			return '';
+		} elseif ( 'preparation_failed' === $code ) {
+			return __( 'The notification could not be prepared. Review its current settings before resending.', 'logical-forms' );
+		} elseif ( 'provider_unavailable' === $code ) {
+			return __( 'The action provider or payload version is unavailable.', 'logical-forms' );
+		} elseif ( 'mail_handoff_failed' === $code ) {
+			return __( 'Delivery was not confirmed. Retrying may send duplicate mail.', 'logical-forms' );
+		} elseif ( 'execution_unknown' === $code ) {
+			return __( 'Delivery is unknown. Mail may already have been sent.', 'logical-forms' );
+		} elseif ( 'payload_expired' === $code ) {
+			return __( 'The prepared payload expired. Use Resend to compose current data.', 'logical-forms' );
+		} elseif ( 'owner_changed' === $code ) {
+			return __( 'Canceled because the owning entry, form or action changed.', 'logical-forms' );
+		} elseif ( 'execution_veto' === $code ) {
+			return __( 'An extension stopped this action before execution.', 'logical-forms' );
+		} elseif ( 'recovery_limit' === $code ) {
+			return __( 'The worker could not start this action after repeated recoveries.', 'logical-forms' );
+		} elseif ( 'manual_cancel' === $code ) {
+			return __( 'Canceled by an administrator.', 'logical-forms' );
+		} else {
+			return __( 'This action could not be completed.', 'logical-forms' );
+		}
 	}
 
 	/**

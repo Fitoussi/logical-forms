@@ -51,20 +51,13 @@ with different settings.
 that action once during `init` at priority 10. Hook extensions before that action:
 
 ```php
-use LogicalForms\Fields\Registry;
+require_once __DIR__ . '/ReferenceField.php';
 
-add_action(
-	'logical_forms_register_fields',
-	static function ( Registry $fields ): void {
-		require_once __DIR__ . '/ReferenceField.php';
-		$result = $fields->register( new \Acme\Reference\ReferenceField() );
-
-		if ( is_wp_error( $result ) ) {
-			// Handle this extension's registration diagnostic.
-		}
-	}
-);
+add_action( 'logical_forms_register_fields', [ \Acme\Reference\ReferenceField::class, 'register' ] );
 ```
+
+The example's public static register method receives Registry and registers its
+provider. Real extensions can handle registration errors in that named method.
 
 For this local development build Core conditionally loads the example bootstrap
 from `examples/`, outside `src/Fields/`. It is an external-style source example,
