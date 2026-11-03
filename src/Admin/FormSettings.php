@@ -9,6 +9,7 @@ namespace LogicalForms\Admin;
 
 use LogicalForms\API;
 use LogicalForms\Forms\Settings;
+use LogicalForms\Forms\Appearance;
 use LogicalForms\Admin\Settings\UI\Controls;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -21,6 +22,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class FormSettings {
 
 	/**
+	 * Select one native settings editor while retaining the shared save lifecycle.
+	 *
+	 * @param string $section General or appearance, chosen by the page router.
+	 */
+	public function __construct( private string $section = 'general' ) {
+	}
+
+	/**
 	 * Page-owned settings; submit configuration is edited in the builder.
 	 *
 	 * @var array
@@ -29,18 +38,51 @@ final class FormSettings {
 		'description',
 		'show_title',
 		'show_description',
+		'honeypot',
+		'require_login',
+		'login_message',
+		'submission_method',
+		'description_position',
+		'validation_position',
+		'sub_label_position',
 		'form_class',
 	];
 
 	/**
 	 * Build a form-owned destination within the existing Forms menu.
 	 *
-	 * @param int $id Form identity.
+	 * @param int    $id Form identity.
+	 * @param string $section General or appearance destination.
 	 *
 	 * @return string General Settings URL.
 	 */
-	public static function url( int $id ): string {
-		return add_query_arg( 'view', 'settings', FormsScreen::editor_url( $id ) );
+	public static function url( int $id, string $section = 'general' ): string {
+		$url = add_query_arg( 'view', 'settings', FormsScreen::editor_url( $id ) );
+		return 'appearance' === $section ? add_query_arg( 'section', 'appearance', $url ) : $url;
+	}
+
+	/**
+	 * Keep the form's four settings destinations consistent across their pages.
+	 *
+	 * @param int    $id Form identity.
+	 * @param string $current Selected settings page.
+	 *
+	 * @return void
+	 */
+	public static function sidebar( int $id, string $current ): void {
+		$pages = [
+			'general'       => [ __( 'General', 'logical-forms' ), self::url( $id ) ],
+			'appearance'    => [ __( 'Appearance', 'logical-forms' ), self::url( $id, 'appearance' ) ],
+			'confirmations' => [ __( 'Confirmations', 'logical-forms' ), Confirmations::url( $id ) ],
+			'notifications' => [ __( 'Notifications', 'logical-forms' ), Notifications::url( $id ) ],
+		];
+		echo '<nav class="lforms-general-sidebar" aria-label="' . esc_attr__( 'Form settings sections', 'logical-forms' ) . '">';
+
+		foreach ( $pages as $key => $page ) {
+			echo '<a href="' . esc_url( $page[1] ) . '"' . ( $key === $current ? ' aria-current="page"' : '' ) . '>' . esc_html( $page[0] ) . '</a>';
+		}
+
+		echo '</nav>';
 	}
 
 	/**
@@ -73,13 +115,18 @@ final class FormSettings {
 			'status' => $form['status'],
 		];
 		$data        = [
-			'general_settings' => true,
-			'form'             => $form,
-			'values'           => array_merge( $data_values, $settings ),
-			'held_version'     => $form['version'],
-			'error'            => null,
-			'saved'            => false,
+			'general_settings'    => true,
+			'appearance_settings' => 'appearance' === $this->section,
+			'form'                => $form,
+			'values'              => array_merge( $data_values, $settings ),
+			'held_version'        => $form['version'],
+			'error'               => null,
+			'saved'               => false,
 		];
+
+		if ( 'appearance' === $this->section ) {
+			$data['values'] = $settings['appearance'];
+		}
 
 		if ( 'POST' === sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Exact target/version/nonce checked by process().
@@ -97,7 +144,7 @@ final class FormSettings {
 					],
 					MINUTE_IN_SECONDS
 				);
-				wp_safe_redirect( add_query_arg( 'settings_receipt', $receipt, self::url( $id ) ), 303 );
+				wp_safe_redirect( add_query_arg( 'settings_receipt', $receipt, self::url( $id, $this->section ) ), 303 );
 				exit;
 			}
 
@@ -142,11 +189,17 @@ final class FormSettings {
 			if ( 'style' === $kind ) {
 				wp_enqueue_style( 'logical-forms-form-settings', LFORMS_URL . $file, [], $version );
 			} else {
-				wp_enqueue_script( 'logical-forms-form-settings', LFORMS_URL . $file, [], $version, true );
+				wp_enqueue_script( 'logical-forms-form-settings', LFORMS_URL . $file, [ 'jquery' ], $version, true );
 			}
 		}
 
 		FormHeader::enqueue();
+
+		if ( 'appearance' === $this->section ) {
+			$file = 'build/js/appearance.min.js';
+			wp_enqueue_script( 'logical-forms-appearance', LFORMS_URL . $file, [ 'logical-forms-form-settings' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
+			wp_localize_script( 'logical-forms-appearance', 'logicalFormsAppearance', [ 'fields' => Appearance::fields() ] );
+		}
 
 		return [
 			'data' => $data,
@@ -154,7 +207,7 @@ final class FormSettings {
 	}
 
 	/**
-	 * Verify browser shape, capability, form/section nonce and held version.
+	 * Verify browser shape, capability, section-specific nonce and held version.
 	 *
 	 * @param array $input Unslashed native POST.
 	 * @param int   $id URL target, independent of submitted identity.
@@ -165,11 +218,17 @@ final class FormSettings {
 		$target           = (string) $id;
 		$submitted_target = $input['form_id'] ?? null;
 
-		if ( ! current_user_can( 'manage_options' ) || ! is_string( $input['nonce'] ?? null ) || ! wp_verify_nonce( $input['nonce'], 'lforms_general:' . $id ) || $target !== $submitted_target ) {
+		if (
+			! current_user_can( 'manage_options' )
+			|| ! is_string( $input['nonce'] ?? null )
+			|| ! wp_verify_nonce( $input['nonce'], 'lforms_' . $this->section . ':' . $id )
+			|| $target !== $submitted_target
+		) {
 			return new \WP_Error( 'logical_forms_settings_forbidden', __( 'This settings request could not be verified. Reload before trying again.', 'logical-forms' ) );
 		}
 
 		$settings = $input['settings'] ?? null;
+		$keys     = 'appearance' === $this->section ? array_keys( Appearance::fields() ) : self::SETTINGS;
 
 		if (
 			'1' !== ( $input['complete'] ?? null )
@@ -177,15 +236,28 @@ final class FormSettings {
 			|| ! is_string( $input['version'] ?? null )
 			|| ! ctype_digit( $input['version'] )
 			|| (int) $input['version'] < 1
-			|| array_diff_key( array_flip( self::SETTINGS ), $settings )
-			|| array_diff_key( $settings, array_flip( self::SETTINGS ) )
+			|| array_diff_key( array_flip( $keys ), $settings )
+			|| array_diff_key( $settings, array_flip( $keys ) )
 		) {
 			return new \WP_Error( 'logical_forms_settings_input', __( 'The settings request is incomplete. Nothing was saved.', 'logical-forms' ) );
+		}
+
+		if ( 'appearance' === $this->section ) {
+			foreach ( Appearance::fields() as $key => $field ) {
+				if ( isset( $field['min'] ) && is_string( $settings[ $key ] ) && ctype_digit( $settings[ $key ] ) && strlen( $settings[ $key ] ) <= 4 ) {
+					$settings[ $key ] = (int) $settings[ $key ];
+				}
+			}
+
+			$settings = Appearance::prepare( $settings );
+			return is_wp_error( $settings ) ? $settings : API::update_form_settings( $id, [ 'settings' => [ 'appearance' => $settings ] ], (int) $input['version'] );
 		}
 
 		$keys           = [
 			'show_title',
 			'show_description',
+			'honeypot',
+			'require_login',
 		];
 		$allowed_values = [
 			'0',
@@ -194,7 +266,7 @@ final class FormSettings {
 
 		foreach ( $keys as $key ) {
 			if ( ! in_array( $settings[ $key ], $allowed_values, true ) ) {
-				return new \WP_Error( 'logical_forms_settings_input', __( 'Invalid visibility settings. Nothing was saved.', 'logical-forms' ) );
+				return new \WP_Error( 'logical_forms_settings_input', __( 'Invalid checkbox settings. Nothing was saved.', 'logical-forms' ) );
 			}
 
 			$settings[ $key ] = '1' === $settings[ $key ];
@@ -231,8 +303,9 @@ final class FormSettings {
 	 * @return void
 	 */
 	public function render( array $view, Controls $ui ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Controls are used by the included template.
-		$data = $view['data'];
-		require LFORMS_PATH . 'templates/admin/form-settings.php';
+		$data     = $view['data'];
+		$template = ! empty( $data['appearance_settings'] ) ? 'appearance' : 'form-settings';
+		require LFORMS_PATH . 'templates/admin/' . $template . '.php';
 	}
 
 	/**
@@ -269,16 +342,41 @@ final class FormSettings {
 				$ui->select( $args );
 			} elseif ( Settings::choices( $key ) ) {
 				$args['options'] = Settings::choices( $key );
+
+				if ( 'submission_method' === $key ) {
+					$args['tooltip'] = __( 'AJAX and Page reload validate each page on the server before Next. JS navigation changes pages locally and checks server-only rules at final submission, which reloads the page.', 'logical-forms' );
+				}
+
+				if ( str_ends_with( $key, '_position' ) ) {
+					$args['tooltip'] = __( 'Used by fields set to Inherit from form. You can override placement in each field’s Appearance options.', 'logical-forms' );
+
+					if ( 'sub_label_position' === $key ) {
+						$args['tooltip'] .= ' ' . __( 'Time captions default to Below inputs; choose Inherit on the Time field to use this default.', 'logical-forms' );
+					}
+				}
+
 				$ui->select( $args );
-			} elseif ( str_starts_with( $key, 'show_' ) ) {
+			} elseif ( is_bool( $values[ $key ] ) ) {
 				$args['value']   = '1';
 				$args['checked'] = true === $values[ $key ];
+
+				if ( 'honeypot' === $key ) {
+					$args['description'] = __( 'Use a hidden field to help reject automated submissions.', 'logical-forms' );
+				} elseif ( 'require_login' === $key ) {
+					$args['description'] = __( 'Any logged-in user can use this form. Logged-out visitors see the message and a login link.', 'logical-forms' );
+				}
+
 				$ui->checkbox( $args );
-			} elseif ( 'description' === $key ) {
+			} elseif ( 'description' === $key || 'login_message' === $key ) {
 				$args['attributes'] = [
 					'rows'      => 3,
-					'maxlength' => 10000,
+					'maxlength' => 'login_message' === $key ? 1000 : 10000,
 				];
+
+				if ( 'login_message' === $key ) {
+					$args['description'] = __( 'Plain text. Leave blank to use the default message. A login link is added automatically.', 'logical-forms' );
+				}
+
 				$ui->textarea( $args );
 			} else {
 				$args['attributes'] = [

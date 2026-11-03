@@ -61,7 +61,7 @@ const editor=`http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&fo
   assert(await option('submit_label').inputValue()==='Send QA'&&await button().innerText()==='Send QA','Cancelable submit hook vetoes the entire button transition');
   await page.evaluate(()=>window.cancelSubmit());
   const before=await data();
-  assert(Object.keys(before.definition.fields).join(',')===fieldId&&before.definition.layout.rows.length===1,'Button edits preserve answer fields and row layout');
+  assert(Object.keys(before.definition.fields).join(',')===fieldId&&before.definition.layout.rows.length===1,'Button edits preserve value fields and row layout');
   assert(await save()===200,'Button changes save through the existing guarded form PUT');
   await page.reload({waitUntil:'networkidle'});await mounted(page);await button().click();
   assert(await option('submit_label').inputValue()==='Send QA'&&await option('button_alignment').inputValue()==='right'&&await option('button_class').inputValue()==='qa-button custom-button','Reopening restores the saved button configuration');
@@ -89,7 +89,7 @@ const editor=`http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&fo
   assert(JSON.stringify((await data()).definition)===draft&&!await page.locator('[data-builder-save]').isDisabled(),'Failed save retains all button/field edits for retry');
   await page.unroute('**/logical-forms/v1/forms/*');assert(await save()===200,'Retried button save succeeds');
   await page.locator(`[data-drag-key="${fieldId}"]`).click();
-  assert(await page.locator('[data-builder-field-heading]').innerText()===`Text · #${fieldId}`&&await page.locator('[data-builder-options] [data-setting-key=label]').count()===1,'Selecting an answer field restores its normal options');
+  assert(await page.locator('[data-builder-field-heading]').innerText()===`Text · #${fieldId}`&&await page.locator('[data-builder-options] [data-setting-key=label]').count()===1,'Selecting a value field restores its normal options');
   await button().click();await page.locator('[data-drag-clear]').click();
   assert(await button().count()===0&&await page.locator('[data-builder-add-panel]').isVisible(),'Clearing the last field hides the button and closes button options');
   await page.locator('[data-drag-undo]').click();await button().click();

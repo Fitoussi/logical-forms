@@ -11,6 +11,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-require_once __DIR__ . '/ReferenceField.php';
+require_once __DIR__ . '/Reference.php';
 
-add_action( 'logical_forms_register_fields', [ ReferenceField::class, 'register' ] );
+add_action( 'logical_forms_register_fields', [ Reference::class, 'register' ] );

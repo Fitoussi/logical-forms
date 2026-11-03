@@ -1,109 +1,123 @@
-# First Field API pass
+# Configured Field API
 
-October 26, 2026. This is the current development contract, implemented in gmw-dev.
-The [Field API preview](http://gmwdev.local/wp-admin/admin.php?page=logical-forms-fields)
-exercises Text, Email and two instances of an external-style Reference field.
-The [working builder and Forms API](forms.md) now reuse this contract for saved
-form definitions and selected-field options. Entries storage, conditional rules
-and submission actions remain later steps. This contract is not yet a released API.
+[Repeater](repeater.md) uses the configured Group/child APIs with ordered row
+values, row-aware rendering/validation context and explicit `supports_repeater()`
+extension opt-in. It does not create another field definition for each public row.
 
-For reading, adding, updating or deleting an instance within a saved form, use the
-[public field-instance methods](forms.md#field-instance-api). Field classes and
-the registry below define provider types; they do not own instance persistence.
+[Text placement](text-placement.md) adds Appearance overrides for descriptions,
+validation messages and applicable sub-labels, using form defaults and actual DOM
+order in PHP, local builder previews and JS/AJAX feedback.
 
-## Responsibilities
+[Dynamic population](prefill.md) adds opt-in initial sources through ordinary field
+settings and `supports_prefill()` / `normalize_prefill_value()`. Request/user lookup
+stays in Frontend\Prefill; configured fields retain native normalization. Initial
+population never runs submission validation or changes the entry API contract.
 
-- [Field](../../src/Fields/Field.php): provider behavior and escaped frontend input.
-- [FieldOptions](../../src/Fields/FieldOptions.php): JSON-safe option declarations,
-  native defaults and server-side setting rules. No admin UI dependency.
-- [Registry](../../src/Fields/Registry.php): one provider per type, validated catalog
-  and registration errors. Duplicate types fail rather than replace an extension.
-- [Processor](../../src/Fields/Processor.php): prepare settings; normalize, require,
-  validate and map one value; render the label/input/help/error relationships.
-- [FieldOptionsRenderer](../../src/Admin/Builder/FieldOptionsRenderer.php): the
-  builder-owned adapter to generic Settings/UI controls. It owns option names,
-  field bindings, checkbox HTTP conversion and option error locations.
-- [FieldDemo](../../src/Admin/Builder/FieldDemo.php) and
-  [FieldDemoStore](../../src/Admin/Builder/FieldDemoStore.php): temporary development
-  page and its single non-autoloaded `lforms_field_api_demo` option. They are not
-  the production Forms API or form repository.
+[File Upload](file-upload.md) adds owned WordPress attachment staging with a stable
+string-list value. [Rich Text](rich-text.md) adds a sanitized HTML string with
+readable-text validation/search. Both retain the configured Field API and shared
+entry/submission version checks.
 
-The shared Settings module has no knowledge of fields. Its PHP copy was formatted
-for the owner's block-spacing and multiline-array preferences; its behavior and
-public interface remain revision 0.2.0. Fields never call its UI helpers directly.
+Primary field labels may be empty. `get_admin_label()` returns the optional admin
+label, then configured label, then the type title and field ID. This fallback is
+administrative presentation; it does not replace or persist the public label.
+Entries use their caller-supplied fallback, and builder actions/condition sources
+and merge-tag pickers retain readable identities. A non-blocking builder hint
+recommends a descriptive label and Hide label for visually hidden naming. It does
+not certify accessibility or block saving. Required still concerns the submitted
+value, not the label setting. Existing sub-input/choice declarations are unchanged.
 
-## Email and external field
+[Page Break](multi-page.md) is a display-only, full-row marker without children or
+entry values. It configures the following page; deleting it preserves other fields.
 
-[TextField](../../src/Fields/TextField.php) declares Label, Help text, Required and
-Placeholder together. [EmailField](../../src/Fields/EmailField.php) extends it,
-changes the identity/default label/native input type, trims answers and validates
-using WordPress `is_email()`. Text and Email remain extendable classes.
+[Input masks](input-masks.md) add optional formatted Text editing and matching
+PHP/JS validation, with one saved pattern and no new value/storage type.
 
-[ReferenceField](../../examples/reference-field/ReferenceField.php) adds a Prefix
-text option using `FieldOptions::text()` and checks the instance's prefix in
-`validate()`. Its label, help, default and required/max-length rules are declared
-beside the field behavior. It has no custom editor JavaScript, Settings/UI import
-or persistence code. Case reference and Invoice reference use that same provider
-with different settings.
+[Shared validation](validation.md) adds optional Required/invalid messages and
+Text/Paragraph character limits through the configured Field lifecycle. PHP and
+JS share normalized counts/messages; existing hooks, values and versions remain.
 
-[The bootstrap example](../../examples/reference-field/bootstrap.php) registers on
-`logical_forms_register_fields`. Core registers Text, Email and Paragraph first, then fires
-that action once during `init` at priority 10. Hook extensions before that action:
+[Section groups](section-groups.md) add the Group base and full-row/child-layout
+capabilities while keeping child Field objects and values independent.
+
+[Section, Consent, Slider and Rating](section-consent-slider-rating.md) reuse the
+configured lifecycle. Section is display-only; Consent captures acceptance and
+the displayed wording in one structured entry value, retaining scalar acceptance
+projections for search/conditions. Slider/Rating extend Number with native
+range/radio presentation. `Field::render_description()` can specialize the default
+escaped description while retaining its accessible ID and layout placement.
+
+[Content and Hidden](content-hidden.md) add a display-only provider and a native
+hidden string input. `is_display_only()` / derived `display_only` metadata controls
+value participation independently of visibility. Display-only fields render and
+accept conditional target rules, but never validate/store/index submitted values.
+The Registry permits provider-specific settings without fake Description/Required
+declarations. Existing input fields retain their common settings and behavior.
+
+[Date and Time](date-time.md) extend Text with strict scalar parsing, bounds,
+minute intervals, formatted output and picker hooks. Their condition metadata
+includes type and display format; existing APIs/versions remain shared.
+Raw `accepts_input()` is separate from normalized `accepts_value()`: Date/Time
+can read named components while retaining string storage. All other providers
+inherit their existing value shape as the default input shape.
+
+[Visibility](visibility.md) is shared through common_settings(): Visible, Hidden
+and Internal. get_visibility() reads the configured mode. Presentation and
+submission-only Required handling use the existing Field lifecycle; Entry API
+validation and historical values remain unchanged.
+
+[Email confirmation](email.md) adds an optional browser-only repeat while keeping
+one string value. Its toggle, label and placeholder live together in General.
+`validate_confirmation()` is submission-only, independent of ordinary Field and
+Entry API processing. Inputs share one desktop row and stack on narrow screens.
+
+Field subclasses use concise names within `LogicalForms\Fields`: `Text`, `Email`,
+`Number`, `Paragraph`, `Name`, `Address`, `Phone`, `Url` (Website / URL), `Date`, `Time`,
+`Select` (Dropdown), `Radio`, `Checkboxes` and `MultiSelect`.
+`Field` remains the common base, `Choice` the abstract choice-field base and
+`Compound` the abstract named-input base for Name and Address.
+Each class has its matching PSR-4 filename, for example `Fields/Text.php`.
+Supporting classes `Registry`, `Choices`, `Values` and `Decimal` remain directly in Fields.
+The bundled external example is `Acme\Reference\Reference` in `Reference.php`.
+This unreleased naming cleanup has no old-class aliases. Stored type keys, numeric
+IDs, settings and field values are unchanged. Consumers can use PHP import aliases
+when needed to distinguish similarly named classes from different namespaces.
+
+Each actual field is a configured object of its registered class. A Text field
+with ID 5 and label First name is independent of another Text field with ID 6 and
+label Last name. Both use `Text`; neither stores a submitted field value or owns
+entry persistence. PHP 8.3 remains the minimum supported runtime.
+
+## Registration and configuration
+
+`Field` owns intrinsic properties (`$type`, `$title`, `$value_type`, `$value_kind`)
+and configured properties (`$id`, `$label`, `$settings`). Properties are protected;
+subclasses use them or `get_setting()`, and callers use getters. The configured
+label lives in `$label` only. `get_settings()` derives its `label` item from that
+property, so there is no second mutable copy.
+
+`definition()` collects intrinsic properties, `get_title()` and
+`get_settings_fields()`. It describes the type; it does not serialize a configured
+field. Translated type titles come from `get_title()`, independently of a form's
+configured label. `Registry::definitions()` caches the validated type catalog for
+builder palette/settings declarations.
 
 ```php
-require_once __DIR__ . '/ReferenceField.php';
-
-add_action( 'logical_forms_register_fields', [ \Acme\Reference\ReferenceField::class, 'register' ] );
+// A named registration callback receives the shared registry.
+public static function register( \LogicalForms\Fields\Registry $fields ): void {
+	$fields->register( new \Acme\Reference\Reference() );
+}
 ```
 
-The example's public static register method receives Registry and registers its
-provider. Real extensions can handle registration errors in that named method.
-
-For this local development build Core conditionally loads the example bootstrap
-from `examples/`, outside `src/Fields/`. It is an external-style source example,
-not a separately installed extension. The examples directory is excluded from a
-future distribution. A real extension owns its bootstrap, autoloading and text
-domain; the bundled example uses logical-forms for local translated demo strings.
-
-## Paragraph and frontend rendering
-
-[ParagraphField](../../src/Fields/ParagraphField.php) extends TextField with
-multiline normalization and escaped textarea markup. It inherits the same option
-schema and string lifecycle. The [frontend guide](frontend.md) describes the shared
-renderer, native builder-preview templates, shortcode and private saved Preview.
-
-## Settings to builder connection
-
-1. `definition()` returns type identity, the string/text value contract and a
-   settings map. The registry checks the entire declaration and its defaults.
-2. The builder adapter receives that declaration and a stable field-instance key.
-   It draws ordinary text, textarea, checkbox or select options using Settings/UI.
-3. Names such as `settings[contact_email][label]` identify the instance and option.
-   IDs stay scoped to the UI owner. Data attributes provide generic JS binding.
-4. The demo's generic script collects values into the selected instance's draft,
-   with native booleans for checkboxes. Label, help, required and placeholder update
-   its preview. Prefix appears in draft state without a custom JavaScript switch.
-5. Save converts the declared checkbox transport strings `0`/`1` once, calls
-   `Processor::prepare()` and persists resolved settings only after server validation.
-   All other shapes, unknown options and invalid setting values are rejected.
-6. Value testing processes the saved field. Requiredness and Prefix validation run
-   on the server regardless of the browser. Unsaved options disable testing in JS;
-   without JS, save before testing. Test answers are request-only and never entries.
-
-The separate save/test forms have capability checks, instance/action-bound nonces
-and held versions. Saves compare-and-swap the demo option. A stale editor retains
-its draft and stale version; it cannot overwrite a winning save. Saving one instance
-preserves the other instances.
-
-## Use the lifecycle without the editor
-
-Receive the initialized registry through the registration action, or explicitly
-construct one and register the required providers. No hidden global lookup is
-needed for this pass. For example, inside a callback receiving `$fields`:
+Register on `logical_forms_register_fields`, which runs during `init` after the
+core types. Register for REST and frontend requests too, not only admin.
+Registration checks the type declaration, defaults and provider settings validator.
+The registered object is an unconfigured catalog object, never a shared live field.
 
 ```php
-$processor = new \LogicalForms\Fields\Processor( $fields );
-$field     = $processor->prepare(
+$fields = \LogicalForms\Loader::fields();
+$field = $fields->create(
+	5,
 	[
 		'type'     => 'email',
 		'settings' => [
@@ -117,68 +131,257 @@ if ( is_wp_error( $field ) ) {
 	return $field;
 }
 
-$result = $processor->process( $field, ' person@example.test ' );
-
-if ( is_wp_error( $result ) ) {
-	return $result;
-}
-
-// $result['value'] is person@example.test.
-// $result['query_values'] contains pure text descriptors, with no database writes.
+$result = $field->process( ' person@example.test ' );
+$html = $field->render( '', [ 'id_prefix' => 'contact-form-a' ] );
+$stored_field = $field->to_array();
 ```
 
-`prepare()` returns the type, complete settings and empty `visible_when` list.
-Nonempty conditional rules are deliberately rejected until the full form lifecycle
-exists. The first value contract supports strings with text query descriptors;
-number/date/list/composite values will need explicit contracts in a later pass.
-Defaults are resolved into each saved instance so future default changes do not
-silently reinterpret its saved settings. Keys use lowercase letters, digits and
-underscores, starting with a letter, with a maximum of 64 characters.
+`create()` constructs a fresh instance of the registered class with
+`__construct( $id, $field_array )`, then prepares settings once. Subclasses inherit
+that constructor or preserve its signature and call the parent. Do not attach
+request-specific settings or field values to the catalog object. Each factory result
+owns its own configuration. Use the factory for validated processing/rendering;
+direct construction merely binds values and does not perform preparation.
 
-`process()` returns `field`, normalized `value` and `query_values`, or `WP_Error`.
-It checks declared shapes, requiredness, provider validation and descriptor shape
-and uniqueness. The caller supplies unslashed input and the missing empty string.
-Text uses WordPress single-line sanitization and preserves `0` as nonempty. Email
-retains malformed syntax through normalization so validation can reject it.
+`to_array()` returns `type`, complete `settings` and `conditional_logic`.
+The numeric ID remains the outer `definition.fields[ID]` map key. Form document
+schema 4 replaces the unused empty visibility placeholder; see the
+[condition contract](conditions.md) for Field source methods, Show/Hide, typed
+rules and submission/API behavior. Entry `field_values` and public field-instance
+CRUD signatures remain unchanged. Use [the Forms API](forms.md#field-instance-api) for
+persistent add/update/delete operations rather than saving executable objects.
 
-`render( $id, $field, $value, $context )` returns escaped markup or `WP_Error`.
-Context supports `id_prefix`, `surface` (frontend or builder_preview), `form` and
-`error`. Builder preview inputs are disabled. Provider markup stays independent
-of admin CSS; the development panel styles it only inside its own admin surface.
-`logical_forms_field_attributes` receives attributes, prepared field, form and
-context. Core restores names, IDs, requiredness and accessibility relationships;
-the native renderer allows bounded standard/data/ARIA attributes.
+## Text and Dropdown
 
-`format_value()` supports plain text/email/CSV values and escaped HTML. The future
-CSV exporter still owns cell quoting/formula safety. `get_query_values()` returns
-component, ordinal, kind and value descriptors. These are ordinary PHP arrays;
-this pass neither creates index tables nor writes entries/index rows.
+See [Image Choices](image-choices.md) for a dedicated `Choice`-derived image-card
+provider with single/multiple modes and one stable selection-list contract.
+Existing Radio/Checkboxes retain their original editors and value shapes.
 
-Unavailable providers preserve stored configuration and block editing. Unavailable
-custom option editors preserve values and block saving that instance while server
-processing remains usable. Only the four ordinary option editors are implemented;
-a public custom editor registration mechanism remains later work.
+See [Phone and Website / URL](phone-url.md) for native Text-derived contact
+controls, format validation, HTTPS shorthand, string storage, digits-only Phone
+search projections and provider filters. Both use the existing shared settings.
 
-## Checks and limits
+See [Number](number.md) for a Text-derived quantity field with exact decimal
+settings/values and numeric queries. Its `value_type` remains `string`;
+`value_kind` can be `text` or `number`. Numeric descriptors use the same four keys
+and a canonical decimal string (or blank), validated at the shared boundary.
 
-See [test instructions](../../tests/README.md) and the
-[dated acceptance report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/field-api-first-pass-2026-10-26/REPORT.md>).
-The runtime tested is WordPress 7.2-alpha / PHP 8.5 on gmwdev.local; the declared
-WP 6.5/PHP 8.3 runtime matrix, multisite and a production package are not accepted
-by this pass. Entry, notification and directory behavior remain later work.
-The implemented builder extension surface is documented in the JS guide below.
+See [Address and Compound](address.md) for shared named-input methods, fixed
+Address rows, country handling, validation and extension hooks.
 
+[Text](../../src/Fields/Text.php) declares `$type = 'text'`, translates its
+type title and extends the parent's settings with `$this->placeholder_setting()`.
+Its normalization uses `sanitize_text_field()`. `render_input()` reads
+`$this->get_setting( 'placeholder' )`, and the inherited renderer supplies the
+label, control container, description, errors and associations.
 
-## Numeric saved field instances and REST rendering
+[Select](../../src/Fields/Select.php) extends
+[Choice](../../src/Fields/Choice.php), declares `$type = 'select'`, and
+adds Placeholder and Enhanced control to the shared choices/defaults settings.
+Choice owns common choice settings, default selection, membership validation,
+label formatting and search projections. Select renders the select/options
+using its own `get_setting( 'choices' )`. Radio, Checkboxes and Multi-select reuse
+the same base and the [shared choices editor](choices.md).
 
-Saved forms now identify instances with numeric IDs. The generic Processor still
-accepts named demonstration keys when used independently; this does not add an
-alias to saved forms. Field type names, setting names and component names remain
-machine strings. See [Forms storage/API](forms.md#numeric-identities-and-reservations).
+[Reference](../../examples/reference-field/Reference.php) demonstrates
+an external Text subclass. It declares its type property and translated title,
+adds Prefix using the inherited declaration helper, and checks
+`$this->get_setting( 'prefix' )` in `validate( $value, $form )`. Two configured
+Reference objects can enforce different prefixes without passing field arrays to
+every method. The development panel and example bootstrap remain local examples.
 
-The same PHP provider renders initial saved instances and REST requests using
-current unsaved settings. Use `context['surface'] === 'builder_preview'` for inert
-builder presentation and `context['form']` for the supplied draft context. Register
-providers for REST as well as administration; `is_admin()` is not REST detection.
-Use [builder JS hooks](builder-javascript.md) for widget initialization/cleanup.
-No field-specific JavaScript renderer is required for ordinary PHP-rendered markup.
+## Settings and builder ownership
+
+The shared editor groups declarations by their existing `group` metadata:
+`general` (initially open), `appearance` and `advanced`. One group can be open at
+a time, or all can be collapsed; local edits, Undo and field selection retain the
+current group when available. A keyed validation error opens its group first.
+Conditional logic remains a separate section. `logical_forms_field_settings_groups`
+filters the ordered key/label map and receives the configured Field as its second
+argument. Unknown extension groups receive a readable fallback label.
+
+Extensions assign a setting's `group` key and insert that key anywhere in the
+filtered ordered map. Custom groups use the same exclusive accordion behavior;
+empty groups are omitted. No registration class or separate JS handler is needed.
+
+Main and Email confirmation placeholders belong to Appearance. Date dropdown
+placeholders use compact component rows there; Time sub-labels remain in General
+and its component placeholders belong to Appearance. Name/Address's existing
+per-input editors retain their controls together inside each input row.
+
+Providers can override protected `get_builder_setting_rows()` to return named
+collections shaped as `['label' => 'Placeholders', 'rows' => ['setting_key' => 'Hour']]`.
+The normal setting declaration still owns its group, value, attributes and rules.
+Rows reuse `render_builder_setting()` and the existing Settings UI; they do not
+introduce a new control type or storage shape. Collection row labels are concise
+native labels associated with their inputs, and errors retain their associations.
+
+All fields inherit `css_class` and `hide_label` in Appearance, plus `admin_label`
+in Advanced. Classes apply to the field wrapper. Hide label keeps the actual
+label/legend and associations available to assistive technology. Admin labels
+are optional internal names used by Entries headings, merge-tag pickers and the
+builder's condition sources; `get_admin_label()` falls back to the visible label.
+Visitor-facing labels and existing merge-tag identities do not change.
+
+Text, Paragraph and Email add `default` and `autocomplete` in Advanced. Defaults
+apply only on initial display, never as a replacement for absent submitted values.
+Email's autocomplete default is `email`; other plain text controls leave it blank
+for browser defaults. Compound inputs retain their own specific tokens. Paragraph
+adds positive integer `rows` in Appearance (default 5). Native validation and
+field value normalization continue to be owned by each field provider.
+
+Field types declare their palette category through protected `$category` and
+`get_category()`. Core Text/Paragraph/Number/choice fields use `basic`;
+Email/Name/Address use `personal`. This is type metadata, independent of edition
+and saved instances. `definition()` derives the category, and extensions may use
+their own category. `logical_forms_builder_categories` filters the ordered
+key/label map and receives the Registry; populated unknown categories get readable
+fallback labels. Empty categories are omitted. No edition gates are introduced.
+
+The parent provides `text_setting()`, `textarea_setting()`, `checkbox_setting()`,
+`select_setting()` and common label/help/required/placeholder helpers. Choice
+adds `choices_setting()` and `choice_defaults_setting()`. These convenience
+methods collect arrays; they do not store a second copy of configured values.
+
+The shared [settings contract](settings.md) owns native value shapes, custom rules,
+JSON-safe extension metadata, attributes and custom controls. The lifecycle is:
+declared defaults → `normalize_settings()` → shared native validation → nonempty
+label → `validate_settings()`. Provider validation and the existing resource limits
+remain unchanged. Saved visitor help stays `settings.help`; declaration help for
+administrators is `description`.
+
+`Field::render_builder_settings( $ui, $errors )` binds this object's ID/settings to
+existing UI helpers. `submitted_settings( $input )` converts native editor
+transport (including checkbox strings) using the same declarations.
+`supports_builder_settings()` reports whether all required controls are available.
+The builder still owns selection, state, Undo, REST requests and persistence.
+`Admin/SettingControls` owns native/custom UI adapters and their attribute policy;
+the copied `Admin/Settings/` framework remains independent and unchanged.
+
+`render_builder_input( $value, $attributes, $context )` defaults to
+`render_input()`. Override it on the field class when a builder needs distinct
+inert presentation. Builder preview inputs remain disabled, with the existing
+preview bindings. The same class owns both presentations.
+
+## Value, display and storage flow
+
+`process( $raw, $form = [], $context = [] )` returns the existing `field`, `value`
+and `query_values` array or WP_Error. It performs normalization, declared shape,
+required checks, provider validation, shared hooks and query-descriptor validation.
+The caller supplies unslashed input. Hooks keep their existing array arguments:
+`logical_forms_field_validation`, the form-specific variant and the
+form/field-specific variant. The context supplied by entry orchestration still
+contains `field_id` and `operation`; direct calls do not invent context.
+
+`empty_value()` supplies `''` or `[]` for an absent control. `default_value()` is
+only initial presentation. Neither changes submitted values implicitly. Entry
+services coordinate versions, transactions and JSON/index writes after processing.
+`Registry::accepts_value()` supports their native-shape preflight. Fields produce
+values/projections; they do not write database rows or dispatch submission Actions.
+Providers may declare `object` in addition to `string` and `string_list`. See
+[structured values and Name](name.md) for named inputs, required validation,
+input errors, storage/projections, merge tags and extension hooks.
+
+`format_value( $value, $context = 'text' )` formats stored values using current
+settings without treating old values as new submissions. `Registry::format()`
+creates a configured object without settings/value revalidation for read/display
+paths; unavailable types retain the existing raw escaped fallback. Consumers keep
+their existing exception/error behavior. CSV quoting remains the exporter's job.
+
+`get_export_columns()` supplies stable relative CSV keys/labels;
+`get_export_value($value, $column = '')` formats plain saved content through the
+existing CSV context. Compound, Consent and Repeater specialize those methods.
+See [Entry CSV](entry-export.md) for component columns, value conventions and hooks.
+
+Field errors use `div.logical-forms-field-error` in PHP and shared JS validation,
+including Compound input feedback. Error IDs, input associations and alert roles
+retain their existing contracts; the change does not alter validation timing.
+
+`render( $value = '', $context = [] )` returns escaped markup or WP_Error. Context
+supports `id_prefix`, `surface` (frontend/builder_preview), `form`, `error`,
+`initial`, `preview` and optional `wrapper_attributes` (an HTML attribute array).
+Renderer translates saved layout spans/row boundaries into wrapper CSS classes;
+Field does not interpret grid geometry or change its saved settings. It retains
+`logical_forms[fields][ID]`, the shared control wrapper, accessible associations,
+width/row-start classes and `logical_forms_field_attributes`. Multiple choices
+append `[]`. No inline grid styles or spacer elements are introduced.
+The frontend/saved Preview wrapper and completed field markup may be customized
+through the [rendering filters](frontend.md#rendering-extension-filters); they do
+not run on builder editing markup. Standalone fields can receive other layout
+classes through `wrapper_attributes` without a saved grid.
+See [frontend markup](frontend.md#public-field-markup) and
+[builder JS hooks](builder-javascript.md).
+
+A configured [Form](forms.md#configured-form-objects) exposes these objects through
+`get_field( $id )` / `get_fields()`. Its public renderer passes the predictable
+`logical-forms-FORM_ID` prefix, so field IDs/labels/ARIA references derive from
+saved form ID + field ID. Repeated copies render with the same saved identifiers;
+their documented limitations are in the frontend guide. The Field API still accepts
+an explicit render context for standalone or builder presentation.
+
+## Class map
+
+| Class | Responsibility after refactor |
+| --- | --- |
+| Field | Configured identity/settings, declaration helpers, common processing/rendering and builder settings methods |
+| Registry | Type registration/catalog, fresh configured objects and display/native-shape adapters |
+| Text / Email / Paragraph | Text-derived value and input behavior |
+| Number / Decimal | Configured quantities and shared exact decimal parsing/comparison/step arithmetic |
+| Name | Ordered named inputs, per-input settings/validation and native map formatting/projections |
+| Choice / Select / Radio / Checkboxes / MultiSelect | Shared choice behavior and concrete inputs |
+| Choices / Values | Pure choice lookup and native-value/list helpers |
+| Settings/Schema | Shared Field/Action declarations, native validation and registered rules |
+| Admin/SettingControls | Existing native widgets, custom adapter registration and attributes |
+| Admin/Builder/ChoicePresets | Builder-only insertion presets |
+
+Processor, FieldOptions, Formatting, FieldOptionsRenderer and Settings/Controls
+were consolidated into these owners and removed. No runtime compatibility aliases
+or data migration accompany this unreleased development refactor. The shared
+Settings extensibility milestone remains in place. Structured values and Name
+are implemented without a separate compound-field framework.
+
+See [tests](../../tests/README.md) and the
+[refactor acceptance report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/field-refactor-2026-10-29/REPORT.md>).
+
+Field types may declare `$icon` CSS classes and expose them through `get_icon()`
+and derived metadata. See [shared icons](icons.md) for built-in classes, Dashicons
+and custom library examples. Icons remain outside saved field configuration.
+
+## Per-form instance limits
+
+Field types inherit `protected int $max_instances = 0`. Zero permits unlimited
+configured fields of that type in one form; a positive integer sets the maximum
+across all pages and Section descendants. CAPTCHA sets it to one. Extensions may
+declare larger limits through the same property, for example:
+
+```php
+class Example extends \LogicalForms\Fields\Text {
+
+	protected string $type = 'example';
+
+	/**
+	 * Maximum configured instances in one form.
+	 *
+	 * @var int
+	 */
+	protected int $max_instances = 2;
+}
+```
+
+`get_max_instances()` exposes the intrinsic capability and `definition()` derives
+its `max_instances` metadata. Registry rejects negative values and shares the
+metadata with the builder. The capability is not an admin option, form setting
+or persisted instance attribute. It counts configured fields, not selected choice
+values, entries or any future repeated frontend rows.
+
+`Registry::validate_instance_limits($fields)` checks prepared native field maps
+and returns true or `logical_forms_field_limit` with status 400, the type and
+maximum. Definition preparation, Field API additions, builder allocation and
+CAPTCHA submission verification reuse it. Existing version, permission, field
+creation hooks, local Undo and Save paths remain authoritative. The builder checks
+both single additions and the complete proposed batch before copying a Section,
+so a rejected operation allocates no partial copy.
+
+The builder presents limit failures beside its palette/options and highlights the
+existing field. CAPTCHA placement constraints are a separate product rule; see
+[CAPTCHA](captcha.md) for automatic final-page placement.

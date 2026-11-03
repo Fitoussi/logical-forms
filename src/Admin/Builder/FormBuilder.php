@@ -7,9 +7,10 @@
 
 namespace LogicalForms\Admin\Builder;
 
-use LogicalForms\Fields\FieldOptions;
+use LogicalForms\Admin\ConditionsEditor;
+
+use LogicalForms\Settings\Schema;
 use LogicalForms\Fields\Registry;
-use LogicalForms\Fields\Processor;
 use LogicalForms\Forms;
 use LogicalForms\Forms\Settings;
 use LogicalForms\Frontend\Controller as FrontendController;
@@ -38,24 +39,16 @@ final class FormBuilder {
 	 */
 	private ?Forms $forms;
 
-	/**
-	 * Builder-owned schema-to-controls adapter.
-	 *
-	 * @var FieldOptionsRenderer
-	 */
-	private FieldOptionsRenderer $options;
 
 	/**
 	 * Receive the existing catalog without changing the Field API.
 	 *
-	 * @param Registry                  $fields Registered field providers.
-	 * @param Forms|null                $forms Optional real form persistence.
-	 * @param FieldOptionsRenderer|null $options Option presentation adapter.
+	 * @param Registry   $fields Registered field providers.
+	 * @param Forms|null $forms Optional real form persistence.
 	 */
-	public function __construct( Registry $fields, ?Forms $forms = null, ?FieldOptionsRenderer $options = null ) {
-		$this->fields  = $fields;
-		$this->forms   = $forms;
-		$this->options = $options ?? new FieldOptionsRenderer();
+	public function __construct( Registry $fields, ?Forms $forms = null ) {
+		$this->fields = $fields;
+		$this->forms  = $forms;
 	}
 
 	/**
@@ -85,6 +78,10 @@ final class FormBuilder {
 			]
 		);
 
+		\LogicalForms\UI\Icons::enqueue();
+		wp_enqueue_editor();
+		wp_enqueue_media();
+
 		$kinds = [
 			'css' => 'style',
 			'js'  => 'script',
@@ -97,7 +94,12 @@ final class FormBuilder {
 			if ( 'style' === $kind ) {
 				wp_enqueue_style( 'lforms-form-builder', LFORMS_URL . $file, [], $version );
 			} else {
-				wp_enqueue_script( 'lforms-form-builder', LFORMS_URL . $file, [], $version, true );
+				\LogicalForms\Admin\SettingControls::enqueue();
+				$dependencies = [
+					'logical-forms-setting-controls',
+					'wp-hooks',
+				];
+				wp_enqueue_script( 'lforms-form-builder', LFORMS_URL . $file, $dependencies, $version, true );
 			}
 		}
 
@@ -121,28 +123,6 @@ final class FormBuilder {
 	 */
 	public function body_class( string $classes ): string {
 		return $classes . ' lforms-builder-screen';
-	}
-
-	/**
-	 * Render a decorative icon from a closed local set.
-	 *
-	 * @param string $name Icon identity.
-	 *
-	 * @return string Static SVG markup.
-	 */
-	private function icon( string $name ): string {
-		$paths = [
-			'text'           => '<path d="M5 5h14M12 5v14M9 19h6M5 5v3M19 5v3"/>',
-			'paragraph'      => '<path d="M8 4h13M8 9h13M8 14h13M8 19h9M3 4h1M3 9h1M3 14h1M3 19h1"/>',
-			'preview'        => '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
-			'email'          => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
-			'acme_reference' => '<path d="m10 3-4 18M18 3l-4 18M4 9h17M3 15h17"/>',
-			'undo'           => '<path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12" transform="translate(0 -3)"/>',
-			'trash'          => '<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>',
-			'close'          => '<path d="m6 6 12 12M18 6 6 18"/>',
-		];
-
-		return '<svg class="lforms-builder-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ( $paths[ $name ] ?? $paths['text'] ) . '</svg>';
 	}
 
 	/**
@@ -191,56 +171,115 @@ final class FormBuilder {
 	 * @return void
 	 */
 	public function render( array $view = [] ): void {
-		$types      = [];
-		$form       = $view['data']['form'] ?? null;
-		$persistent = null !== $this->forms;
-		$list_url   = admin_url( 'admin.php?page=logical-forms-forms' );
+		$types          = [];
+		$form           = $view['data']['form'] ?? null;
+		$persistent     = null !== $this->forms;
+		$list_url       = admin_url( 'admin.php?page=logical-forms-forms' );
+		$categories     = apply_filters(
+			'logical_forms_builder_categories',
+			[
+				'basic'    => __( 'Basic', 'logical-forms' ),
+				'personal' => __( 'Personal', 'logical-forms' ),
+				'layout'   => __( 'Layout & Content', 'logical-forms' ),
+			],
+			$this->fields
+		);
+		$category_types = [];
 
 		foreach ( $this->fields->definitions() as $key => $definition ) {
-			$types[ $key ] = [
-				'label'    => $definition['label'],
-				'settings' => FieldOptions::values( [], $definition['settings'] ),
-				'editable' => $this->options->supports( $definition['settings'] ),
+			if ( ! $persistent && $this->fields->get( $key ) instanceof \LogicalForms\Fields\Choice ) {
+				continue;
+			}
+
+			$types[ $key ]                       = [
+				'icon'              => $definition['icon'],
+				'category'          => $definition['category'],
+				'label'             => $definition['label'],
+				'value_type'        => $definition['value_type'],
+				'value_kind'        => $definition['value_kind'],
+				'display_only'      => $definition['display_only'],
+				'full_row'          => $definition['full_row'] ?? false,
+				'max_instances'     => $definition['max_instances'],
+				'supports_children' => $definition['supports_children'] ?? false,
+				'repeater_child'    => $this->fields->get( $key )->supports_repeater(),
+				'settings'          => Schema::values( [], $definition['settings'], true ),
+				'editable'          => $this->fields->get( $key )->supports_builder_settings(),
 			];
+			$category                            = $definition['category'];
+			$categories[ $category ]           ??= ucwords( str_replace( '_', ' ', $category ) );
+			$category_types[ $category ][ $key ] = $types[ $key ];
 		}
 
-		$rendered = [];
+		$rendered  = [];
+		$templates = [];
 
 		if ( $form ) {
-			$renderer = new Fields( $this->forms, new Processor( $this->fields ), $this->fields );
+			$renderer = new Fields( $this->forms, $this->fields );
 
 			foreach ( $form['definition']['fields'] as $field_id => $field ) {
 				$result = $renderer->markup( $form['id'], $field_id, $field, $form );
 
 				if ( ! is_wp_error( $result ) ) {
-					$rendered[ $field_id ] = $result;
+					$templates[ $field_id ] = [
+						'preview' => $result['preview'],
+						'options' => $result['options'],
+					];
+					$rendered[ $field_id ]  = [
+						'token'           => $result['token'],
+						'conditionInputs' => $result['conditionInputs'],
+					];
 				}
 			}
 		}
 
-		$config = [
-			'settingsDefaults' => Settings::defaults(),
-			'types'            => $types,
-			'rendered'         => (object) $rendered,
-			'form'             => $form,
-			'persistent'       => $persistent,
-			'endpoint'         => $form ? \LogicalForms\Http\Routes::url( 'forms/' . $form['id'] ) : '',
-			'nonce'            => $persistent ? wp_create_nonce( 'wp_rest' ) : '',
-			'strings'          => [
+		$form_keys  = [
+			'id',
+			'title',
+			'status',
+			'version',
+			'definition',
+		];
+		$config     = [
+			'conditionStrings'   => ConditionsEditor::strings(),
+			'conditionOperators' => \LogicalForms\Conditions::operators(),
+			'choicePresets'      => $persistent ? \LogicalForms\Admin\Builder\ChoicePresets::catalog(
+				[
+					'form_id' => $form['id'] ?? null,
+					'surface' => 'builder',
+				]
+			) : [],
+			'choiceStrings'      => ChoicesEditor::strings(),
+			'settingsDefaults'   => Settings::defaults(),
+			'types'              => $types,
+			'rendered'           => (object) $rendered,
+			'form'               => $form ? array_intersect_key( $form, array_flip( $form_keys ) ) : null,
+			'persistent'         => $persistent,
+			'endpoint'           => $form ? \LogicalForms\Http\Routes::url( 'forms/' . $form['id'] ) : '',
+			'nonce'              => $persistent ? wp_create_nonce( 'wp_rest' ) : '',
+			'strings'            => [
+				'clearSelection'      => __( 'Clear selection', 'logical-forms' ),
 				'automaticWidth'      => __( 'Automatic width', 'logical-forms' ),
 				'resizeField'         => __( 'Resize field', 'logical-forms' ),
 				'resizeSubmit'        => __( 'Resize submit button', 'logical-forms' ),
 				'resizeHelp'          => __( 'Drag to resize. Use arrow keys, Home or End when focused. Delete restores automatic submit width.', 'logical-forms' ),
 				'resized'             => __( 'Width updated.', 'logical-forms' ),
 				'submitButton'        => __( 'Submit button', 'logical-forms' ),
+				'pagination'          => __( 'Pagination', 'logical-forms' ),
+				'nextEarlierSource'   => __( 'Next button conditions must use fields before this Page Break.', 'logical-forms' ),
+				'pageBreakOutside'    => __( 'Place Page Breaks between main rows, outside Sections.', 'logical-forms' ),
+				'pageEarlierSource'   => __( 'Page conditions must use fields on an earlier page.', 'logical-forms' ),
 				'buttonOptions'       => __( 'Button options', 'logical-forms' ),
 				'fieldOptions'        => __( 'Field options', 'logical-forms' ),
 				'editSubmit'          => __( 'Edit submit button', 'logical-forms' ),
 				'saved'               => __( 'Saved', 'logical-forms' ),
+				'changesSaved'        => __( 'Changes saved', 'logical-forms' ),
 				'unsaved'             => __( 'Unsaved changes', 'logical-forms' ),
 				'saving'              => __( 'Saving…', 'logical-forms' ),
+				'save'                => __( 'Save form', 'logical-forms' ),
 				'failed'              => __( 'The form could not be saved. Your edits are still here.', 'logical-forms' ),
 				'confirmFieldDelete'  => __( 'Delete this field? Its saved entry data will be permanently deleted when you save the form.', 'logical-forms' ),
+				'confirmGroupDelete'  => __( 'Delete this group and its fields? Their saved entry data will be permanently deleted when you save the form.', 'logical-forms' ),
+				'emptyGroup'          => __( 'Drag fields here to add them to this Section.', 'logical-forms' ),
 				'confirmFieldsDelete' => __( 'Delete these fields? Their saved entry data will be permanently deleted when you save the form.', 'logical-forms' ),
 				'removalCancelled'    => __( 'Removal canceled. The fields and your other edits are still here.', 'logical-forms' ),
 				'deletionCancelled'   => __( 'Save canceled. Your unsaved changes are still here.', 'logical-forms' ),
@@ -255,6 +294,7 @@ final class FormBuilder {
 				'cancelled'           => __( 'Drag cancelled. Nothing changed.', 'logical-forms' ),
 				'full'                => __( 'That row already has four fields. Drop above or below it to create a new row.', 'logical-forms' ),
 				'outside'             => __( 'Drop inside the form to place this field.', 'logical-forms' ),
+				'repeaterChild'       => __( 'This field cannot be placed inside a Repeater yet.', 'logical-forms' ),
 				'newRow'              => __( 'New row', 'logical-forms' ),
 				'inRow'               => __( 'Insert in row', 'logical-forms' ),
 				'duplicate'           => __( 'Duplicate', 'logical-forms' ),
@@ -262,16 +302,32 @@ final class FormBuilder {
 				'remove'              => __( 'Remove', 'logical-forms' ),
 				'row'                 => __( 'Row', 'logical-forms' ),
 				'fieldId'             => __( 'Field ID', 'logical-forms' ),
+				'hiddenField'         => __( 'Hidden', 'logical-forms' ),
+				'internalField'       => __( 'Internal', 'logical-forms' ),
 				'field'               => __( 'Field', 'logical-forms' ),
 				'fields'              => __( 'fields', 'logical-forms' ),
 				'rows'                => __( 'rows', 'logical-forms' ),
 				'cleared'             => __( 'Form cleared.', 'logical-forms' ),
 				'undone'              => __( 'Last change undone.', 'logical-forms' ),
 				'unchanged'           => __( 'Field stays in its current position.', 'logical-forms' ),
+				/* translators: %s: Field type title. */
+				'instanceLimitOne'    => __( 'Only one %s field is allowed per form.', 'logical-forms' ),
+				/* translators: 1: Maximum instances, 2: Field type title. */
+				'instanceLimitMany'   => __( 'This form allows a maximum of %1$d %2$s fields.', 'logical-forms' ),
+				'captchaAddedLast'    => __( 'CAPTCHA was added to the final page so visitors can verify just before submitting.', 'logical-forms' ),
+				'captchaPlacement'    => __( 'Place CAPTCHA on the final page, without field, page or Section conditions.', 'logical-forms' ),
 			],
 		];
+		$config_id  = wp_unique_id( 'lforms-builder-' );
+		$json_flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+		// Associate each editor with its own data before the enqueued builder runs.
+		wp_add_inline_script(
+			'lforms-form-builder',
+			'window.logicalFormsBuilderConfig = window.logicalFormsBuilderConfig || {}; window.logicalFormsBuilderConfig[' . wp_json_encode( $config_id ) . '] = ' . wp_json_encode( $config, $json_flags ) . ';',
+			'before'
+		);
 		?>
-		<div class="lforms-drag-prototype" data-drag-prototype data-builder-persistent="<?php echo $persistent ? 'true' : 'false'; ?>" data-drag-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>">
+		<div class="lforms-drag-prototype" data-drag-prototype data-builder-persistent="<?php echo $persistent ? 'true' : 'false'; ?>" data-builder-config="<?php echo esc_attr( $config_id ); ?>">
 			<?php
 			if ( $persistent && $form ) {
 				echo '<h1 class="screen-reader-text">' . esc_html__( 'Form builder', 'logical-forms' ) . '</h1>';
@@ -281,11 +337,11 @@ final class FormBuilder {
 					function () use ( $form ): void {
 						?>
 						<div class="lforms-builder-actions">
-							<span class="lforms-builder-mode" role="status" data-builder-save-state><?php esc_html_e( 'Saved', 'logical-forms' ); ?></span>
-							<button type="button" data-drag-undo disabled aria-label="<?php esc_attr_e( 'Undo', 'logical-forms' ); ?>"><?php echo $this->icon( 'undo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Undo', 'logical-forms' ); ?></span></button>
-							<button type="button" data-drag-clear disabled aria-label="<?php esc_attr_e( 'Clear form', 'logical-forms' ); ?>"><?php echo $this->icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Clear', 'logical-forms' ); ?></span></button>
-							<a class="lforms-builder-preview" href="<?php echo esc_url( FrontendController::preview_url( $form['id'] ) ); ?>" target="_blank" rel="noopener" aria-label="<?php esc_attr_e( 'Preview saved form', 'logical-forms' ); ?>" title="<?php esc_attr_e( 'Preview the last saved version of this form.', 'logical-forms' ); ?>"><?php echo $this->icon( 'preview' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Preview', 'logical-forms' ); ?></span></a>
-							<button type="button" class="lforms-builder-save" data-builder-save disabled><span><?php esc_html_e( 'Save form', 'logical-forms' ); ?></span></button>
+							<span class="lforms-builder-mode" role="status" data-builder-save-state data-save-state="unsaved" hidden><?php esc_html_e( 'Unsaved changes', 'logical-forms' ); ?></span>
+							<button type="button" data-drag-undo disabled aria-label="<?php esc_attr_e( 'Undo', 'logical-forms' ); ?>"><?php echo \LogicalForms\UI\Icons::render( 'logical-forms-icon-undo', 'lforms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Undo', 'logical-forms' ); ?></span></button>
+							<button type="button" data-drag-clear disabled aria-label="<?php esc_attr_e( 'Clear form', 'logical-forms' ); ?>"><?php echo \LogicalForms\UI\Icons::render( 'logical-forms-icon-trash', 'lforms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Clear', 'logical-forms' ); ?></span></button>
+							<a class="lforms-builder-preview" href="<?php echo esc_url( FrontendController::preview_url( $form['id'] ) ); ?>" target="_blank" rel="noopener" aria-label="<?php esc_attr_e( 'Preview saved form', 'logical-forms' ); ?>" title="<?php esc_attr_e( 'Preview the last saved version of this form.', 'logical-forms' ); ?>"><?php echo \LogicalForms\UI\Icons::render( 'logical-forms-icon-preview', 'lforms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Preview', 'logical-forms' ); ?></span></a>
+							<button type="button" class="lforms-builder-save" data-builder-save aria-busy="false"><span class="lforms-builder-save-spinner" data-builder-save-spinner aria-hidden="true" hidden></span><span data-builder-save-label><?php esc_html_e( 'Save form', 'logical-forms' ); ?></span></button>
 						</div>
 						<?php
 					}
@@ -298,9 +354,9 @@ final class FormBuilder {
 						<h1 class="lforms-builder-title"><?php esc_html_e( 'Untitled form', 'logical-forms' ); ?></h1><span class="lforms-builder-mode"><?php esc_html_e( 'Layout preview', 'logical-forms' ); ?></span>
 					</div>
 					<div class="lforms-builder-actions">
-						<button type="button" data-drag-undo disabled><?php echo $this->icon( 'undo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Undo', 'logical-forms' ); ?></span></button>
-						<button type="button" data-drag-clear disabled aria-label="<?php esc_attr_e( 'Clear form', 'logical-forms' ); ?>"><?php echo $this->icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Clear', 'logical-forms' ); ?></span></button>
-						<a class="lforms-builder-close" href="<?php echo esc_url( $list_url ); ?>" aria-label="<?php esc_attr_e( 'Close builder', 'logical-forms' ); ?>"><?php echo $this->icon( 'close' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?></a>
+						<button type="button" data-drag-undo disabled><?php echo \LogicalForms\UI\Icons::render( 'logical-forms-icon-undo', 'lforms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Undo', 'logical-forms' ); ?></span></button>
+						<button type="button" data-drag-clear disabled aria-label="<?php esc_attr_e( 'Clear form', 'logical-forms' ); ?>"><?php echo \LogicalForms\UI\Icons::render( 'logical-forms-icon-trash', 'lforms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Clear', 'logical-forms' ); ?></span></button>
+						<a class="lforms-builder-close" href="<?php echo esc_url( $list_url ); ?>" aria-label="<?php esc_attr_e( 'Close builder', 'logical-forms' ); ?>"><?php echo \LogicalForms\UI\Icons::render( 'logical-forms-icon-close', 'lforms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?></a>
 					</div>
 				</header>
 				<?php
@@ -309,14 +365,31 @@ final class FormBuilder {
 			<div class="lforms-drag-workspace">
 				<aside class="lforms-drag-sidebar" aria-labelledby="lforms-drag-add-heading">
 					<div class="lforms-builder-sidebar-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Builder sidebar', 'logical-forms' ); ?>"><button type="button" role="tab" aria-selected="true" aria-controls="lforms-builder-add-panel" id="lforms-builder-add-tab" data-builder-add-tab><?php esc_html_e( 'Add fields', 'logical-forms' ); ?></button><button type="button" role="tab" aria-selected="false" aria-controls="lforms-builder-options-panel" id="lforms-builder-options-tab" data-builder-options-tab disabled><?php esc_html_e( 'Field options', 'logical-forms' ); ?></button></div>
+					<div class="lforms-builder-field-message" role="status" aria-live="polite" data-builder-field-message hidden></div>
 					<div id="lforms-builder-add-panel" class="lforms-builder-add-panel" role="tabpanel" aria-labelledby="lforms-builder-add-tab" data-builder-add-panel>
 					<div class="lforms-builder-sidebar-heading"><h2 id="lforms-drag-add-heading"><?php esc_html_e( 'Add fields', 'logical-forms' ); ?></h2><label class="lforms-builder-search"><span class="screen-reader-text"><?php esc_html_e( 'Search fields', 'logical-forms' ); ?></span><input type="search" placeholder="<?php esc_attr_e( 'Search fields…', 'logical-forms' ); ?>" data-drag-search autocomplete="off"></label></div>
 					<div class="lforms-drag-palette" data-drag-palette>
 						<?php
-						foreach ( $types as $key => $type ) {
-							?>
-							<button type="button" class="lforms-drag-type" data-drag-type="<?php echo esc_attr( $key ); ?>"><?php echo $this->icon( $key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php echo esc_html( $type['label'] ); ?></span></button>
-							<?php
+						foreach ( $persistent ? $categories : [ 'all' => '' ] as $category => $label ) {
+							$buttons = $persistent ? ( $category_types[ $category ] ?? [] ) : $types;
+
+							if ( ! $buttons ) {
+								continue;
+							}
+
+							if ( $persistent ) {
+								echo '<details class="lforms-builder-category" data-field-category="' . esc_attr( $category ) . '" open><summary>' . esc_html( $label ) . '</summary><div class="lforms-builder-category-fields" data-drag-palette-items>';
+							}
+
+							foreach ( $buttons as $key => $type ) {
+								?>
+							<button type="button" class="lforms-drag-type" data-drag-type="<?php echo esc_attr( $key ); ?>"><?php echo \LogicalForms\UI\Icons::render( $type['icon'], 'lforms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php echo esc_html( $type['label'] ); ?></span></button>
+								<?php
+							}
+
+							if ( $persistent ) {
+								echo '</div></details>';
+							}
 						}
 						?>
 					</div>
@@ -333,6 +406,12 @@ final class FormBuilder {
 			</div>
 			<p class="lforms-drag-status screen-reader-text" role="status" aria-live="polite" data-drag-status><?php esc_html_e( 'Ready to add fields.', 'logical-forms' ); ?></p>
 			<?php
+			foreach ( $templates as $field_id => $markup ) {
+				// Trusted Field renderers own markup escaping; templates remain inert until mounted.
+				echo '<template data-builder-field-preview="' . esc_attr( (string) $field_id ) . '">' . $markup['preview'] . '</template>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Existing Field API output.
+				echo '<template data-builder-field-options="' . esc_attr( (string) $field_id ) . '">' . $markup['options'] . '</template>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Existing Settings UI output.
+			}
+
 			$ui = new Controls(
 				[
 					'prefix'   => LFORMS_PREFIX,
@@ -344,16 +423,19 @@ final class FormBuilder {
 				echo '<template data-builder-submit-template>';
 				$this->render_submit_options( $ui );
 				echo '</template>';
+				echo '<template data-builder-pagination-template>';
+				\LogicalForms\Admin\Pagination::render( $ui );
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The shared icon renderer returns escaped class markup.
+				echo '</template><template data-builder-page-header><button type="button" class="lforms-builder-page-header" data-builder-pagination-select>' . \LogicalForms\UI\Icons::render( 'logical-forms-icon-settings' ) . '<span data-builder-first-page></span></button></template>';
 			}
 
-			$processor = new Processor( $this->fields );
-
 			foreach ( $persistent ? [] : $this->fields->definitions() as $key => $definition ) {
-				$preview = $processor->render(
+				$preview = $this->fields->create(
 					'preview',
 					[
 						'type' => $key,
-					],
+					]
+				)->render(
 					'',
 					[
 						'id_prefix' => 'lforms-builder-native',
@@ -368,7 +450,7 @@ final class FormBuilder {
 				}
 				?>
 				</template>
-				<template data-builder-option-template="<?php echo esc_attr( $key ); ?>"><?php $this->options->render( $ui, 'selected', $definition['settings'], $types[ $key ]['settings'] ); ?></template>
+				<template data-builder-option-template="<?php echo esc_attr( $key ); ?>"><?php $this->fields->create( 'selected', [ 'type' => $key ] )->render_builder_settings( $ui ); ?></template>
 				<?php
 			}
 			?>

@@ -23,20 +23,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Confirmation extends ResponseAction {
 
 	/**
-	 * Declare the response type and its dedicated administration area.
+	 * Registered type identity.
 	 *
-	 * @return array Provider metadata.
+	 * @var string
 	 */
-	public function definition(): array {
-		return [
-			'type'      => 'confirmation',
-			'label'     => __( 'Confirmation', 'logical-forms' ),
-			'area'      => 'confirmations',
-			'events'    => [
-				'submission.accepted',
-			],
-			'execution' => 'response',
-		];
+	protected string $type = 'confirmation';
+
+	/**
+	 * Dedicated settings area.
+	 *
+	 * @var string
+	 */
+	protected string $area = 'confirmations';
+
+	/**
+	 * Return the translated type title independently of configured names.
+	 *
+	 * @return string Type title.
+	 */
+	public function get_title(): string {
+		return __( 'Confirmation', 'logical-forms' );
 	}
 
 	/**
@@ -62,7 +68,7 @@ class Confirmation extends ResponseAction {
 	public function settings_fields( array $form ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Shared provider contract.
 		return [
 			'mode'             => [
-				'control'    => 'select',
+				'type'       => 'select',
 				'value_type' => 'string',
 				'label'      => __( 'Confirmation type', 'logical-forms' ),
 				'options'    => [
@@ -72,7 +78,7 @@ class Confirmation extends ResponseAction {
 				],
 			],
 			'format'           => [
-				'control'    => 'select',
+				'type'       => 'select',
 				'value_type' => 'string',
 				'label'      => __( 'Message format', 'logical-forms' ),
 				'options'    => [
@@ -81,26 +87,27 @@ class Confirmation extends ResponseAction {
 				],
 			],
 			'message'          => [
-				'control'    => 'editor',
+				'type'       => 'editor',
 				'value_type' => 'string',
 				'max_bytes'  => Responses::MAX_MESSAGE_BYTES,
 				'label'      => __( 'Confirmation message', 'logical-forms' ),
 			],
 			'page_id'          => [
-				'control'    => 'text',
+				'type'       => 'text',
 				'value_type' => 'integer',
 				'label'      => __( 'Page', 'logical-forms' ),
 			],
 			'url'              => [
-				'control'    => 'text',
+				'type'       => 'text',
 				'value_type' => 'string',
 				'label'      => __( 'Redirect URL', 'logical-forms' ),
 			],
 			'query_parameters' => [
-				'control'    => 'text',
-				'value_type' => 'string',
-				'max_bytes'  => QueryParameters::MAX_BYTES,
-				'label'      => __( 'Query parameters (optional)', 'logical-forms' ),
+				'type'        => 'text',
+				'value_type'  => 'string',
+				'max_bytes'   => QueryParameters::MAX_BYTES,
+				'label'       => __( 'Query parameters (optional)', 'logical-forms' ),
+				'description' => __( 'Example: source=contact&reference={entry_id}. Merge tags are supported in values. A matching key replaces its existing URL values.', 'logical-forms' ),
 			],
 		];
 	}
@@ -194,29 +201,28 @@ class Confirmation extends ResponseAction {
 	}
 
 	/**
-	 * Return referenced field identities without formatting answers.
-	 *
-	 * @param array $settings Complete configuration.
+	 * Return referenced field identities without formatting field values.
 	 *
 	 * @return array Unique field IDs.
 	 */
-	public function references( array $settings ): array {
+	public function references(): array {
+		$settings  = $this->get_settings();
 		$templates = ( is_string( $settings['message'] ?? null ) ? $settings['message'] : '' ) . "\n" . ( is_string( $settings['query_parameters'] ?? null ) ? $settings['query_parameters'] : '' );
-		preg_match_all( '/\{field:([1-9][0-9]*)\}/', $templates, $matches );
+		preg_match_all( '/\{field:([1-9][0-9]*)(?:\.[a-z][a-z0-9_]{0,63})?\}/', $templates, $matches );
 		return array_values( array_unique( array_map( 'intval', $matches[1] ) ) );
 	}
 
 	/**
 	 * Resolve canonical text values with destination escaping before final KSES.
 	 *
-	 * @param array $settings Saved configuration.
 	 * @param array $entry Newly accepted entry.
 	 * @param array $form Accepted form snapshot.
 	 *
 	 * @return array|\WP_Error Prepared response descriptor.
 	 */
-	public function prepare( array $settings, array $entry, array $form ) {
-		$valid = $this->validate_settings( $settings, $form );
+	public function prepare( array $entry, array $form ) {
+		$settings = $this->get_settings();
+		$valid    = $this->validate_settings( $settings, $form );
 
 		if ( true !== $valid ) {
 			return $valid;
@@ -225,7 +231,7 @@ class Confirmation extends ResponseAction {
 		if ( 'message' !== $settings['mode'] ) {
 			$url                 = 'page' === $settings['mode'] ? Responses::page( $settings['page_id'] ) : $settings['url'];
 			$resolve_query_value = static function ( $tag ) use ( $entry, $form ) {
-				return self::merge_value( $tag, $entry, $form );
+				return \LogicalForms\MergeTags::value( $tag, $entry, $form, [ 'surface' => 'query_parameters' ] );
 			};
 			$url                 = QueryParameters::append( $url, array_key_exists( 'query_parameters', $settings ) ? $settings['query_parameters'] : '', $resolve_query_value );
 
@@ -266,29 +272,7 @@ class Confirmation extends ResponseAction {
 	 * @return string Canonical text; missing fields are empty, unknown tags stay literal.
 	 */
 	private static function merge_value( string $tag, array $entry, array $form ): string {
-		$allowed_tags = [
-			'form_title',
-			'entry_id',
-		];
-
-		if ( ! in_array( $tag, $allowed_tags, true ) && ( ! preg_match( '/^field:([1-9][0-9]*)$/', $tag, $match ) || ! FieldIds::valid( (int) $match[1] ) || (string) (int) $match[1] !== $match[1] ) ) {
-			return '{' . $tag . '}';
-		}
-
-		$value = 'form_title' === $tag ? $form['title'] : ( 'entry_id' === $tag ? (string) $entry['id'] : ( isset( $form['definition']['fields'][ (int) substr( $tag, 6 ) ] ) ? ( $entry['answers'][ (int) substr( $tag, 6 ) ] ?? '' ) : '' ) );
-		return is_string( $value ) ? $value : '';
-	}
-
-	/**
-	 * Return validated data; never emit headers or execute external work.
-	 *
-	 * @param array $payload Prepared descriptor.
-	 * @param array $context Verified submission context.
-	 *
-	 * @return array|\WP_Error Final response.
-	 */
-	public function respond( array $payload, array $context ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Shared response contract.
-		return Responses::validate( $payload );
+		return \LogicalForms\MergeTags::value( $tag, $entry, $form, [ 'surface' => 'confirmation' ] );
 	}
 
 	/**

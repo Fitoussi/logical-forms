@@ -7,7 +7,7 @@
 
 namespace LogicalForms\Forms;
 
-use LogicalForms\Fields\FieldOptions;
+use LogicalForms\Fields\Registry;
 use LogicalForms\Forms;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -27,12 +27,21 @@ final class FieldInstances {
 	private Forms $forms;
 
 	/**
+	 * Shared registered field capabilities, without another service lookup.
+	 *
+	 * @var Registry
+	 */
+	private Registry $fields;
+
+	/**
 	 * Receive the same service used by the builder and public form methods.
 	 *
-	 * @param Forms $forms Form operations.
+	 * @param Forms    $forms Form operations.
+	 * @param Registry $fields Existing field registry.
 	 */
-	public function __construct( Forms $forms ) {
-		$this->forms = $forms;
+	public function __construct( Forms $forms, Registry $fields ) {
+		$this->forms  = $forms;
+		$this->fields = $fields;
 	}
 
 	/**
@@ -41,7 +50,7 @@ final class FieldInstances {
 	 * @param int        $form_id Form identity.
 	 * @param int|string $key     Numeric field ID within that form.
 	 *
-	 * @return array|\WP_Error Stored type/settings/visible_when or failure.
+	 * @return array|\WP_Error Stored type/settings/conditional_logic or failure.
 	 */
 	public function get( int $form_id, int|string $key ) {
 		$form = $this->forms->get( $form_id );
@@ -55,7 +64,7 @@ final class FieldInstances {
 	 * row/before or beside/field/side target, without implicit overflow fallback.
 	 *
 	 * @param int   $form_id          Form identity.
-	 * @param array $field            Type and optional settings/visible_when.
+	 * @param array $field            Type and optional settings/conditional_logic.
 	 * @param array $placement        Empty, row/before, or beside/field/side.
 	 * @param int   $expected_version Held form edit version.
 	 *
@@ -68,62 +77,24 @@ final class FieldInstances {
 			return $form;
 		}
 
-		$document      = $form['definition'];
-		$rows          = $document['layout']['rows'];
-		$placement     = [] === $placement ? [
-			'kind'   => 'row',
-			'before' => null,
-		] : $placement;
-		$kind          = $placement['kind'] ?? null;
-		$row_index     = count( $rows );
-		$field_index   = 0;
-		$allowed_sides = [
-			'left',
-			'right',
-		];
-
-		if ( 'row' === $kind && count( $placement ) === 2 && array_key_exists( 'before', $placement ) ) {
-			if ( null !== $placement['before'] ) {
-				$row_index = array_search( $placement['before'], array_column( $rows, 'id' ), true );
-
-				if ( ! FieldOptions::valid_key( $placement['before'] ) || false === $row_index ) {
-					return $this->error( __( 'The target row does not exist in this form.', 'logical-forms' ), 'logical_forms_field_placement' );
-				}
-			}
-		} elseif (
-			'beside' === $kind
-			&& count( $placement ) === 3
-			&& isset( $placement['field'], $placement['side'] )
-			&& FieldIds::valid( $placement['field'] )
-			&& in_array( $placement['side'], $allowed_sides, true )
-		) {
-			$target = $this->field( $form, $placement['field'] );
-
-			if ( is_wp_error( $target ) ) {
-				return $this->error( __( 'The target field does not exist in this form.', 'logical-forms' ), 'logical_forms_field_placement' );
-			}
-
-			foreach ( $rows as $index => $row ) {
-				$position = array_search( $placement['field'], $row['fields'], true );
-
-				if ( false !== $position ) {
-					$row_index   = $index;
-					$field_index = $position + ( 'right' === $placement['side'] ? 1 : 0 );
-					break;
-				}
-			}
-
-			if ( count( $rows[ $row_index ]['fields'] ) >= 4 ) {
-				return $this->error( __( 'That row already has four fields. Choose a new row placement.', 'logical-forms' ), 'logical_forms_row_full' );
-			}
-		} else {
-			return $this->error( __( 'Use a row/before or beside/field/side placement.', 'logical-forms' ), 'logical_forms_field_placement' );
-		}
-
 		$field = $this->forms->prepare_field( $field );
 
 		if ( is_wp_error( $field ) ) {
 			return $field;
+		}
+
+		$provider = $this->fields->get( $field['type'] );
+		$document = $form['definition'];
+		$limits   = $this->fields->validate_instance_limits( array_merge( $document['fields'], [ $field ] ) );
+
+		if ( is_wp_error( $limits ) ) {
+			return $limits;
+		}
+
+		$trial = Layout::place( $document['layout'], $form['next_field_id'], $placement, $provider->is_full_row() );
+
+		if ( is_wp_error( $trial ) ) {
+			return $trial;
 		}
 
 		$allocated = $this->forms->allocate_field_id( $form_id, $expected_version );
@@ -134,32 +105,58 @@ final class FieldInstances {
 
 		$key                        = $allocated['field_id'];
 		$document['fields'][ $key ] = $field;
+		$layout                     = Layout::place( $document['layout'], $key, $placement, $provider->is_full_row() );
 
-		if ( 'row' === $kind ) {
-			$inserted_rows = [
-				[
-					'id'     => $this->identity( 'r', $document ),
-					'fields' => [
-						$key,
-					],
-				],
-			];
-
-			array_splice( $rows, $row_index, 0, $inserted_rows );
-		} else {
-			$rows[ $row_index ] = Grid::insert( $rows[ $row_index ], $key, $field_index );
+		if ( is_wp_error( $layout ) ) {
+			return $layout;
 		}
 
-		$document['layout']['rows'] = $rows;
-		return $this->save(
-			$form_id,
-			$key,
-			$document,
-			$expected_version,
-			[
-				$key => $allocated['token'],
-			]
-		);
+		if ( $provider->supports_children() ) {
+			$layout['groups'][ $key ] = [ 'rows' => [] ];
+		}
+
+		$document['layout'] = $layout;
+		return $this->save( $form_id, $key, $document, $expected_version, [ $key => $allocated['token'] ] );
+	}
+
+	/**
+	 * Move a field or complete Section through the current versioned save path.
+	 *
+	 * @param int   $form_id Owning form.
+	 * @param int   $key Field identity.
+	 * @param array $placement Main or Section row/beside target.
+	 * @param int   $expected_version Held form edit version.
+	 *
+	 * @return array|\WP_Error Saved field/form result or failure.
+	 */
+	public function move( int $form_id, int $key, array $placement, int $expected_version ) {
+		$form = $this->editable( $form_id, $expected_version );
+
+		if ( is_wp_error( $form ) ) {
+			return $form;
+		}
+
+		$field = $this->field( $form, $key );
+
+		if ( is_wp_error( $field ) ) {
+			return $field;
+		}
+
+		$provider = $this->fields->get( $field['type'] );
+
+		if ( ! $provider ) {
+			return $this->error( __( 'Register this field provider before moving it.', 'logical-forms' ) );
+		}
+
+		$document = $form['definition'];
+		$layout   = Layout::place( $document['layout'], $key, $placement, $provider->is_full_row() );
+
+		if ( is_wp_error( $layout ) ) {
+			return $layout;
+		}
+
+		$document['layout'] = $layout;
+		return $this->save( $form_id, $key, $document, $expected_version );
 	}
 
 	/**
@@ -206,7 +203,7 @@ final class FieldInstances {
 	 * @param int        $expected_version Held form edit version.
 	 *
 	 * @return array|\WP_Error Affected field_id and complete saved form, or failure.
-	 * @param array      $options Explicit confirm_delete_fields IDs for answer erasure.
+	 * @param array      $options Explicit confirm_delete_fields IDs for field value erasure.
 	 */
 	public function delete( int $form_id, int|string $key, int $expected_version, array $options = [] ) {
 		$form = $this->editable( $form_id, $expected_version );
@@ -222,18 +219,13 @@ final class FieldInstances {
 		}
 
 		$document = $form['definition'];
-		unset( $document['fields'][ $key ] );
-		$rows = [];
+		$removed  = array_merge( [ (int) $key ], Layout::ids( $document['layout'], (int) $key ) );
 
-		foreach ( $document['layout']['rows'] as $row ) {
-			$row = Grid::remove( $row, $key );
-
-			if ( $row['fields'] ) {
-				$rows[] = $row;
-			}
+		foreach ( $removed as $id ) {
+			unset( $document['fields'][ $id ] );
 		}
 
-		$document['layout']['rows'] = $rows;
+		$document['layout'] = Layout::remove( $document['layout'], (int) $key );
 		return $this->save( $form_id, $key, $document, $expected_version, [], $options );
 	}
 
@@ -281,22 +273,6 @@ final class FieldInstances {
 				'status' => 404,
 			]
 		);
-	}
-
-	/**
-	 * Generate an identity without replacing any field or row in this document.
-	 *
-	 * @param string $prefix Field or row prefix.
-	 * @param array  $document Current definition.
-	 *
-	 * @return string Unused stable machine key.
-	 */
-	private function identity( string $prefix, array $document ): string {
-		do {
-			$key = $prefix . '_' . str_replace( '-', '', wp_generate_uuid4() );
-		} while ( isset( $document['fields'][ $key ] ) || in_array( $key, array_column( $document['layout']['rows'], 'id' ), true ) );
-
-		return $key;
 	}
 
 	/**

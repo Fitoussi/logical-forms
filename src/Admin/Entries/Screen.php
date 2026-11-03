@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Adapt the existing entry API without another persistence or answer-edit route.
+ * Adapt the existing entry API without another persistence or field value-edit route.
  */
 final class Screen {
 
@@ -265,8 +265,15 @@ final class Screen {
 			return [];
 		}
 
-		$fields = array_keys( $form['definition']['fields'] );
-		$saved  = get_user_meta( get_current_user_id(), 'lforms_entry_columns_' . $form['id'], true );
+		$fields = [];
+
+		foreach ( $form['definition']['fields'] as $id => $field ) {
+			if ( ! \LogicalForms\Loader::fields()?->get( $field['type'] )?->is_display_only() ) {
+				$fields[] = $id;
+			}
+		}
+
+		$saved = get_user_meta( get_current_user_id(), 'lforms_entry_columns_' . $form['id'], true );
 		return is_array( $saved ) ? array_values( array_intersect( $fields, $saved ) ) : array_slice( $fields, 0, 3 );
 	}
 
@@ -275,10 +282,11 @@ final class Screen {
 	 *
 	 * @param array      $state Validated list state.
 	 * @param array|null $form Selected form.
+	 * @param array|null $search_fields Optional fixed summary-search identities for export.
 	 *
 	 * @return array|\WP_Error Native query arguments.
 	 */
-	public static function query_args( array $state, ?array $form ) {
+	public static function query_args( array $state, ?array $form, ?array $search_fields = null ) {
 		$allowed_views_2 = [
 			'inbox',
 			'unread',
@@ -305,14 +313,17 @@ final class Screen {
 			}
 		}
 
-		if ( $state['field'] && ! isset( $form['definition']['fields'][ $state['field'] ] ) ) {
+		if (
+			$state['field']
+			&& ( ! isset( $form['definition']['fields'][ $state['field'] ] ) || \LogicalForms\Loader::fields()?->get( $form['definition']['fields'][ $state['field'] ]['type'] )?->is_display_only() )
+		) {
 			return self::invalid();
 		}
 
 		if ( $state['search'] ) {
 			$ids = $state['field'] ? [
 				$state['field'],
-			] : self::columns( $form );
+			] : ( $search_fields ?? self::columns( $form ) );
 
 			if ( ! $ids ) {
 				return self::invalid();
@@ -366,7 +377,7 @@ final class Screen {
 
 		$id = self::integer( $input['entry_id'] ?? 0, true );
 
-		if ( null === $id || isset( $input['edit'] ) || isset( $input['answers'] ) ) {
+		if ( null === $id || isset( $input['edit'] ) || isset( $input['field_values'] ) ) {
 			return self::invalid();
 		}
 
@@ -401,7 +412,7 @@ final class Screen {
 
 		add_filter( 'admin_body_class', [ $this, 'body_class' ] );
 		wp_enqueue_style( 'lforms-entries', LFORMS_URL . 'build/css/entries.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/entries.min.css' ) );
-		wp_enqueue_script( 'lforms-entries', LFORMS_URL . 'build/js/entries.min.js', [], (string) filemtime( LFORMS_PATH . 'build/js/entries.min.js' ), true );
+		wp_enqueue_script( 'lforms-entries', LFORMS_URL . 'build/js/entries.min.js', [ 'jquery' ], (string) filemtime( LFORMS_PATH . 'build/js/entries.min.js' ), true );
 
 		if ( 'form' === $state['context'] ) {
 			FormHeader::enqueue();
@@ -521,7 +532,7 @@ final class Screen {
 	}
 
 	/**
-	 * Verify and perform one basic command; never accept submitted answers.
+	 * Verify and perform one basic command; never accept submitted field values.
 	 *
 	 * @param string $command Operation.
 	 * @param int    $id Entry ID.
@@ -776,9 +787,7 @@ final class Screen {
 			wp_die(
 				esc_html__( 'Use a POST request for entry management.', 'logical-forms' ),
 				'',
-				[
-					'response' => 405,
-				]
+				[ 'response' => 405 ]
 			);
 		}
 
@@ -789,9 +798,7 @@ final class Screen {
 			wp_die(
 				esc_html( $result->get_error_message() ),
 				'',
-				[
-					'response' => 400,
-				]
+				[ 'response' => 400 ]
 			);
 		}
 

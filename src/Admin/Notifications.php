@@ -62,6 +62,7 @@ final class Notifications {
 			'enabled',
 			'settings',
 			'complete',
+			'conditional_logic',
 		];
 
 		if (
@@ -103,36 +104,37 @@ final class Notifications {
 			);
 		}
 
+		$fields = \LogicalForms\Loader::actions()->type_fields( $form_id, 'email' );
+
+		if ( is_wp_error( $fields ) ) {
+			return $fields;
+		}
+
 		if (
 			! is_string( $input['name'] ?? null )
 			|| ! is_array( $input['settings'] ?? null )
 			|| ( isset( $input['enabled'] ) && '1' !== $input['enabled'] )
-			|| array_diff_key( $input['settings'], ( new Email() )->defaults() )
 			|| array_diff_key( ( new Email() )->defaults(), $input['settings'] )
-			|| count( array_filter( $input['settings'], 'is_string' ) ) !== count( $input['settings'] )
 		) {
 			return Storage::error( 'logical_forms_notification_input', __( 'Complete the notification settings before saving.', 'logical-forms' ), 400 );
 		}
 
-		$settings = array_replace( ( new Email() )->defaults(), $input['settings'] );
-		$keys     = [
-			'to_field_id',
-			'reply_field_id',
-		];
+		$settings = SettingControls::submitted( $input['settings'], $fields );
 
-		foreach ( $keys as $key ) {
-			if ( ! ctype_digit( $settings[ $key ] ) ) {
-				return Storage::error( 'logical_forms_notification_input', __( 'Choose a valid Email field.', 'logical-forms' ), 400 );
-			}
-
-			$settings[ $key ] = (int) $settings[ $key ];
+		if ( is_wp_error( $settings ) ) {
+			return $settings;
 		}
 
+		$settings      = array_replace( ( new Email() )->defaults(), $settings );
 		$configuration = [
 			'name'     => $input['name'],
 			'enabled'  => isset( $input['enabled'] ),
 			'settings' => $settings,
 		];
+
+		if ( array_key_exists( 'conditional_logic', $input ) ) {
+			$configuration['conditional_logic'] = is_string( $input['conditional_logic'] ) ? json_decode( $input['conditional_logic'], true ) : $input['conditional_logic'];
+		}
 
 		if ( 'add' === $command && 0 === (int) $id ) {
 			return API::add_form_action(
@@ -168,6 +170,7 @@ final class Notifications {
 		$item    = [
 			'id'       => 0,
 			'type'     => 'email',
+			'area'     => 'notifications',
 			'name'     => __( 'Email notification', 'logical-forms' ),
 			'enabled'  => true,
 			'settings' => ( new Email() )->defaults(),
@@ -200,10 +203,9 @@ final class Notifications {
 			'error'                 => null,
 			'saved'                 => false,
 			'receipt'               => [],
-			'delivery'              => $editing ? null : ( new EmailDelivery() )->load( $form_id ),
 		];
 
-		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && 'delivery' !== ( $_POST['command'] ?? null ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput, WordPress.Security.NonceVerification.Missing -- Fixed command/method comparisons; each controller verifies its own nonce.
+		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Fixed method comparison; process() verifies the command nonce.
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Exact operation/target/version/nonce checked by process().
 			$input  = wp_unslash( $_POST );
 			$result = $this->process( $input, $form_id );
@@ -250,6 +252,14 @@ final class Notifications {
 
 				$data['item']['name']    = is_string( $input['name'] ?? null ) ? $input['name'] : $item['name'];
 				$data['item']['enabled'] = isset( $input['enabled'] );
+
+				if ( is_string( $input['conditional_logic'] ?? null ) ) {
+					$logic = json_decode( $input['conditional_logic'], true );
+
+					if ( ! is_wp_error( \LogicalForms\Actions\Action::prepare_conditions( $logic ) ) ) {
+						$data['item']['conditional_logic'] = $logic;
+					}
+				}
 			}
 		}
 
@@ -274,12 +284,15 @@ final class Notifications {
 		wp_enqueue_editor();
 		wp_enqueue_media();
 		wp_enqueue_style( 'logical-forms-form-settings', LFORMS_URL . 'build/css/form-settings.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/form-settings.min.css' ) );
+		SettingControls::enqueue();
+		\LogicalForms\UI\Icons::enqueue();
 		wp_enqueue_script(
 			'lforms-notifications',
 			LFORMS_URL . 'build/js/notifications.min.js',
 			[
 				'editor',
 				'quicktags',
+				'logical-forms-setting-controls',
 			],
 			(string) filemtime( LFORMS_PATH . 'build/js/notifications.min.js' ),
 			true

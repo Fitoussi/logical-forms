@@ -300,8 +300,9 @@ final class FormsController {
 			$tokens[ $id ] = FieldIds::token( $form['id'], $id );
 		}
 
-		$form['field_tokens']         = (object) $tokens;
-		$form['definition']['fields'] = (object) $form['definition']['fields'];
+		$form['field_tokens']                   = (object) $tokens;
+		$form['definition']['fields']           = (object) $form['definition']['fields'];
+		$form['definition']['layout']['groups'] = (object) $form['definition']['layout']['groups'];
 		return new \WP_REST_Response( $form, $status );
 	}
 

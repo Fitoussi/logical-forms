@@ -55,17 +55,19 @@ final class Grid {
 	}
 
 	/**
-	 * Insert a three-column field, using spare space before shrinking neighbors.
+	 * Insert a field at its preferred width, using spare space before shrinking neighbors.
 	 *
 	 * @param array $row Readable destination with fewer than four fields.
 	 * @param int   $id Newly allocated field identity.
 	 * @param int   $position Insertion index.
+	 * @param int   $desired Preferred width, bounded by remaining minimum widths.
 	 *
 	 * @return array Row with canonical explicit spans and the new reference.
 	 */
-	public static function insert( array $row, int $id, int $position ): array {
+	public static function insert( array $row, int $id, int $position, int $desired = 3 ): array {
 		$spans     = self::spans( $row );
-		$need      = max( 0, array_sum( $spans ) + 3 - 12 );
+		$desired   = min( $desired, 12 - 3 * count( $row['fields'] ) );
+		$need      = max( 0, array_sum( $spans ) + $desired - 12 );
 		$neighbors = array_merge( array_slice( $row['fields'], $position ), array_reverse( array_slice( $row['fields'], 0, $position ) ) );
 
 		foreach ( $neighbors as $neighbor ) {
@@ -80,7 +82,7 @@ final class Grid {
 			0,
 			[ $id ]
 		);
-		$spans[ $id ] = 3;
+		$spans[ $id ] = $desired;
 		$row['spans'] = array_replace( array_fill_keys( $row['fields'], 3 ), $spans );
 		return $row;
 	}

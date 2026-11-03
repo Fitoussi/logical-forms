@@ -349,7 +349,7 @@ final class Runs {
 	}
 
 	/**
-	 * Compose a new explicit email/task from current answers and settings.
+	 * Compose a new explicit email/task from current field values and settings.
 	 *
 	 * @param int    $entry_id Entry identity.
 	 * @param int    $action_id Action identity.

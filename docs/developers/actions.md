@@ -1,24 +1,90 @@
 # Actions API and Confirmations
 
-Implemented October 28, 2026 on gmwdev.local. This is a local development contract,
+Updated November 2, 2026 on gmwdev.local. This is a local development contract,
 not a released compatibility promise. Actions are saved form configurations plus
 registered provider behavior. WordPress actions/filters are extension hooks; they
 are not saved Action instances. There is no additional Feed object or API.
 
 Confirmations, Notifications and Integrations share one catalog and configuration
-service. Core implements one required enabled Confirmation and multiple Email
+service. Core implements one required enabled default, multiple Confirmation alternatives and multiple Email
 notifications. General, Confirmations and Notifications have separate pages.
 [Notifications and task runs](notifications.md) owns the task execution, mail,
-retention and recovery contract. Multiple/conditional confirmations and an
-Integrations editor remain deferred.
+retention and recovery contract. The Integrations editor remains deferred.
+
+## Conditional actions and confirmation priority
+
+An Action may declare `conditional_logic` alongside `settings`:
+
+```json
+{"enabled":true,"relation":"all","rules":[{"field":5,"input":"","operator":"is","value":"vip"}]}
+```
+
+There is no Show/Hide member: eligibility never clears values. An absent predicate
+means Always; existing saved actions are not rewritten. Configured objects expose
+`get_conditional_logic()`, `validate_conditions($fields)` and
+`matches_conditions($field_values, $fields, $form)`. Shared `Conditions` owns
+typed operators, All/Any matching, compound input adapters and comparison filters.
+Known operands are validated on configuration Save. A missing/deleted/Internal
+source or disabled compound input never matches, including negative/is-empty rules;
+Any can still match another available rule. References are retained for repair.
+
+After successful full-form validation, Dispatcher evaluates enabled alternatives
+in `order.confirmations`; the first match wins. Default is pinned last, enabled,
+unconditional and protected from deletion. Without a match it runs; failed response
+preparation tries the default, then generic acceptance. Existing
+`logical_forms_confirmation_selected` global/form filters can select only an
+eligible exact configuration from the accepted snapshot. Final response filters
+and redirect/HTML validation still apply. Accepted-attempt replay stays generic
+and does not reselect responses or plan tasks twice.
+
+Each enabled notification/task independently evaluates the same accepted normalized
+values before preparing a payload. Sources may be on any page; static Hidden is
+available, Internal and conditionally excluded fields are unavailable. No new
+normalization/default/prefill is performed to invent missing accepted values.
+`logical_forms_action_should_run` starts with the computed match and retains its
+existing extension override contract. A nonmatch creates a Skipped run with
+`conditions_not_met` / “Conditions not met.” and no payload. Disabled tasks create
+no run. Workers and Retry retain the decision and envelope; explicit Resend checks
+current entry values, applicability, settings and predicates under existing locks
+and versions. Entry editing alone does not send anything.
+
+The separate settings pages use compact bordered rows, native enable switches and
+accessible Duplicate/Delete icons. Add is beside the page title within content
+width. Add/Duplicate confirmation drafts start inactive and allocate IDs only on
+Save. Move up/down buttons expose alternative priority with keyboard support;
+default stays last. Editors reuse `Admin/ConditionsEditor`, PHP fixed controls and
+the existing JS dynamic rule rows. Rules change locally until native Save. No-JS
+Save preserves rules; editing them requires JS. The full field builder is not loaded.
+
+`API::reorder_form_actions($form_id, $area, $ids, $expected_version)` accepts the
+complete exact permutation in one area and returns the saved form. Malformed,
+cross-area, duplicate, omitted and stale IDs are rejected. Postcommit
+`logical_forms_action_order_updated($area, $order, $saved, $previous_order)` and its
+`_FORM_ID` variant publish actual order changes, including add/delete.
+The existing `logical_forms_conditions_editor_html` presentation filter applies
+to the shared modal with an additional fourth target argument. Existing three-argument
+callbacks retain their signature. `logicalforms:conditions.open` / `.close` carry
+target, formId, actionId, area and element for action editors. Builder callers
+receive their field/next target and fieldId. `logicalforms:action.conditions.before_change`
+(cancelable) and `.change` carry that action context and the native `conditions`
+predicate, bubbling from its action wrapper;
+normal settings change/save/add/remove events continue through native forms and
+verified receipts. No additional table, schema migration or REST route is required.
 
 ## Class responsibilities
 
+Core registers its translated providers during `init`, after setting-control
+registration and before `logical_forms_register_actions`. External providers still
+register through that hook on frontend, admin and REST requests. The isolated
+`Registry::core()` convenience factory remains available after init; the runtime
+composition uses the same registry throughout and calls `register_core()` then.
+
 | Class | Responsibility |
 | --- | --- |
-| `Actions/Action` | Provider metadata, settings schema/defaults, normalization, validation and pure preparation. |
-| `Actions/ResponseAction` | Adds `respond()` returning a visitor-response descriptor. |
-| `Actions/Registry` | One registered provider catalog shared by configuration, controls and dispatch. |
+| `Actions/Action` | Configured identity/settings, type properties and derived metadata, shared settings operations and pure preparation. |
+| `Actions/ResponseAction` | Supplies response policy; preparation returns a visitor-response descriptor. |
+| `Actions/TaskAction` | Supplies task policy/payload version and frozen-payload validation/execution. |
+| `Actions/Registry` | Registered type catalog plus fresh configured-instance factory. |
 | `Actions/Configuration` | Structural reads, changed-instance validation, identity protection and postcommit configuration observers. |
 | `Actions/FormActions` | Protected instance reads/patches over the existing versioned Forms writer. |
 | `Actions/Dispatcher` | Explicitly resolve the required response after a newly accepted frontend submission. |
@@ -31,9 +97,72 @@ the facade, form record or admin page. Background providers extend `TaskAction`;
 `Planner`, `RunStorage`, `Runner`, `BackgroundRequest` and protected `Runs` keep task planning, persistence,
 execution and commands separate. See [Notifications](notifications.md).
 
+## Configured objects and type handlers
+
+Each actual saved action has its own object, following the configured Field model.
+Type properties are protected `$type`, `$title`, `$area`, `$events` and `$execution`.
+ResponseAction supplies `response`; TaskAction supplies `background` plus
+`$payload_version` (default 1). `definition()` collects those properties and
+`get_title()` into the existing native metadata array. Override `get_title()` for
+translated titles; configured `$name` remains independent of the type title.
+
+The inherited constructor binds `$id`, `$name`, `$enabled`, `$event` and `$settings`
+from a native configuration array. It performs no normalization, hooks, database
+access or default filling. Getters include `get_id()`, `get_type()`, `get_title()`,
+`get_name()`, `get_setting( $key, $fallback = null )` and `get_settings()`.
+`to_array()` returns the native configured item without writing it.
+
+Registry retains `register()`, `get()` and `all()`. `get()` returns the unconfigured
+type handler; `create( $configuration )` instantiates that registered class afresh.
+Use the inherited constructor, or preserve its optional configuration argument in
+an override. A factory candidate may contain just type/settings or a complete
+stored item. Factory construction checks native identity/shape, not the validity
+of every setting. Validation belongs to the explicit operation below.
+
+```php
+$action = $registry->create( $item );
+
+if ( is_wp_error( $action ) ) {
+	return $action;
+}
+
+$settings = $action->prepare_settings( $form );
+
+if ( is_wp_error( $settings ) ) {
+	return $settings;
+}
+
+$canonical_item = $action->to_array();
+```
+
+`prepare_settings( $form )` normalizes a candidate, composes/validates declarations,
+validates native values and provider rules, then publishes canonical settings on
+that object only. Failed preparation retains its previous settings and original
+error. `validate( $form )` checks already saved settings without normalization or
+implicit default filling. The existing patch and complete-form save boundaries
+remain separate; normalization/filter counts are preserved.
+
+Providers declare controls with `settings_fields( $form )`. Consumers call
+`get_settings_fields( $form )` for the filtered and validated declarations. This
+method owns the existing settings-fields filter and Action resource bounds while
+sharing Settings/Schema and custom controls/rules. It has no global schema cache:
+Email recipient options are specific to the current form.
+
+Preparation is now `prepare( $entry, $form )`, reading this instance's settings.
+Confirmation preparation already returns its descriptor; there is no separate
+`respond()` stage. Dispatcher validates before and after confirmation filters.
+Task execution remains `execute( $payload, $context )` on the unconfigured type
+handler after claim/lifecycle checks. It must use the saved payload, not current
+settings. `Registry` no longer owns fields/prepare_settings/validate wrappers;
+public FormActions/API reads and CRUD responses still use native arrays.
+
+No new storage, migration, old-signature adapter or additional runtime class is
+introduced. See [the acceptance report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/action-refactor-2026-10-29/REPORT.md>).
+
 ## Current versioned storage
 
-`definition.actions` is part of form **document schema 3**:
+`definition.actions` is part of form **document schema 5** (the collection itself
+is unchanged by field conditions):
 
 ```json
 {
@@ -72,7 +201,7 @@ allocates numeric task IDs on the server; deletion retains the counter. All
 mutations use the held form version. Additional Confirmations remain unavailable.
 
 New forms store this complete collection automatically. All stored forms must use
-schema 3 with a structurally valid collection. There is no schema-2 read adapter,
+schema 5 with a structurally valid collection. There is no schema-2 read adapter,
 lazy save upgrade or schema-1 numeric conversion. Corrupt/unsupported definitions
 return errors without recovery writes. Owner data from earlier development formats
 was converted once during the documented development cleanup.
@@ -81,8 +210,10 @@ A full-definition replacement on an existing form must retain `actions`, includi
 when a before-save filter transforms it. A client that omits it gets
 a reload/conflict error, rather than erasing configuration or recreating defaults.
 Partial General and Field APIs retain the collection. Current database structure
-4 now installs four tables, including action runs, directly. Form schema 3 and
-entry/index formats 1 remain unchanged. No old-development upgrade chain is added.
+5 installs four tables, including action runs and numeric indexing, directly.
+Form schema 5 includes field [conditions](conditions.md) and optional Action predicates.
+Entry/index formats remain 1. No old-development
+upgrade chain is added.
 
 Structural reads do not require the provider. Unchanged unavailable-provider
 settings survive unrelated edits. Editing unavailable settings is refused; unchanged task instances may be disabled
@@ -133,16 +264,17 @@ The field placeholder above requires a current field #1. Read results:
 - `get_form_action($form_id, $action_id)` returns the exact instance configuration.
 - `update_form_action($form_id, $action_id, $patch, $expected_version)` returns
   `action_id` and the complete canonical saved `form`. Patchable members are name,
-  enabled, event and settings; the default must remain enabled and its event must
+  enabled, event, settings and conditional_logic; the default must remain enabled and its event must
   remain submission.accepted. Supplied settings replace only those top-level keys.
   Switching the core mode clears the previous mode's union members, so supply all
   required members of the new mode. Unknown keys/native type failures are rejected.
 - `add_form_action($form_id, $configuration, $expected_version)` and
   `delete_form_action($form_id, $action_id, $expected_version)` expose the shared CRUD
-  signatures. Task creation resolves provider defaults and allocates the next ID;
+  signatures. Action creation resolves provider defaults and allocates the next ID;
   task deletion retains the counter and cancels/purges pending envelopes. The
-  default cannot be deleted; rejected adds consume no ID. Multiple confirmations
-  remain deferred.
+  default cannot be deleted; rejected adds consume no ID. New confirmations insert
+  before the required default. The UI opens new alternatives inactive; PHP callers
+  can explicitly enable them.
 
 All edits share the form version with Build and General Settings. A successful
 change increments it once; canonical no-ops retain it. Stale versions return 409
@@ -178,11 +310,15 @@ only its displayed draft to escaped HTML paragraphs/line breaks; saving explicit
 adopts HTML. API clients may retain plain text. Failed HTML input and held versions
 remain available in Code mode, and the native textarea remains usable without JS.
 
-Supported message tags are `{form_title}`, `{entry_id}` and `{field:N}`. IDs must
+Supported message tags are `{form_title}`, `{entry_id}`, `{field:N}` and
+`{field:N.input}` for declared inputs such as `{field:5.first}`. See
+[structured values and Name](name.md). IDs must
 be positive canonical numeric IDs, but a missing/deleted field does not block saving
 or reset the message. Its tag resolves to an empty value, even if an old entry still
-contains an answer under that ID. Other text/HTML/tags remain intact. Current
-canonical answers supply values; HTML substitutions are escaped before final KSES.
+contains a field value under that ID. Other text/HTML/tags remain intact. Current
+canonical field values supply provider-formatted values; Dropdown/Radio use current
+choice labels (including Checkboxes/Multi-select selections) with unavailable-value fallbacks, while entry storage/API retain raw
+values. See [choices](choices.md). HTML substitutions are escaped before final KSES.
 Unknown placeholders, ordinary braces and malformed field-tag spelling do not block
 saving; they remain literal text for content/extension filters. Core expands only
 its recognized tags. `{all_fields}` is implemented in notification bodies, not in
@@ -233,7 +369,7 @@ ordinary message content is never treated as a configuration error.
 
 `QueryParameters` splits ordered pairs without `parse_str()` key normalization.
 It decodes static query text, expands raw known tags once, then RFC 3986-encodes each
-name/value once. An answer containing `&`, `+`, `=`, `#`, Unicode or another tag cannot
+name/value once. An field value containing `&`, `+`, `=`, `#`, Unicode or another tag cannot
 add a parameter, change the destination or cause recursive expansion. In static
 query text, `+` means space; write `%2B` for a literal plus. Encoded literal braces
 remain literal rather than becoming hidden tags.
@@ -249,11 +385,11 @@ Templates are bounded to 2,048 UTF-8 bytes and 50 pairs; nonempty static paramet
 names are bounded to 128 bytes, with no braces or control characters. Native types,
 UTF-8 and control characters are checked. The assembled URL must still pass the
 existing 2,048-byte HTTP(S), no-credentials, no-header-injection response guard.
-Multiline answer values cannot be used in redirects. If resolved values exceed
+Multiline field value values cannot be used in redirects. If resolved values exceed
 these guards, the accepted submission keeps its entry and returns generic success.
 Configuration validation never submits a form or sends email.
 
-No new table, migration, endpoint or second confirmation is added. The native
+The query-parameter feature adds no new table, migration or endpoint. The native
 adapter uses the existing nonce/capability/held-version API; failed and stale saves
 retain their draft. Existing action normalization/validation/update, response filters
 and settings JS ready/change/saved/failure hooks apply. Query-picker insertion emits
@@ -287,35 +423,42 @@ a direct HTTP 303 to the validated destination. Accepted identical retries retur
 generic success before workflow/confirmation filters; they do not repeat configured
 personalization or redirect selection. Changed payloads under an accepted attempt
 return 409. Validation/spam failures dispatch nothing. Protected `create_entry()`
-and answer-edit APIs do not invoke submission Actions implicitly.
+and field value-edit APIs do not invoke submission Actions implicitly.
 
-There is no durable execution ledger or exactly-once delivery guarantee. A process
-can stop after entry commit but before response preparation. Future notifications
-and integrations need their separately reviewed task/intents/retry design.
+Confirmations have no durable execution ledger. A process can stop after entry
+commit but before response preparation. Notifications and integration tasks use
+the durable runs described in [Notifications](notifications.md); neither path
+promises exactly-once delivery.
 
 ## Extending a response provider
 
-Implement these methods on `ResponseAction`:
+Declare type/title/area properties and implement these methods on `ResponseAction`:
 
-- `definition(): array`: type, label, area, events and execution. Current supported
-  values are area confirmations, events `[submission.accepted]`, execution response.
-- `settings_fields(array $form): array`: named settings with label, control and
-  value_type; optional options map. Current scalar types are string/integer/boolean;
-  controls are text/textarea/editor/select/checkbox. String declarations may specify
+- Inherit derived `definition()`. Current supported values are area confirmations,
+  events `[submission.accepted]`, execution response.
+- `settings_fields(array $form): array`: named settings with label, type and
+  value_type; optional description, attributes and options map. `type` selects the
+  UI widget; value_type remains the native data contract. The shared
+  [settings contract](settings.md) supports native scalar/structured settings,
+  custom controls, extension metadata and registered validation rules. String declarations may specify
   max_bytes up to 65,536 (default 4,000). Shared validation checks supplied
   keys/types/bounds; the provider validates required/conditional members.
+  Description defaults to an empty string and attributes to an empty map. The
+  common Action validates them after filters; the same presentation attributes and
+  identity protections as [field settings](fields.md#setting-declarations) apply.
+  They do not change provider validation or saved values. The core native action
+  pages remain dedicated editors of core provider settings.
 - `defaults(): array`: complete initial native settings. Core collection creation
   uses its own default provider; an opt-in custom default must supply its defaults
   explicitly in the new form's collection.
 - Optional `normalize_settings(array $settings, array $form): array`: canonicalize
   provider-owned content; base returns settings unchanged. Core filters HTML using
-  WordPress post rules. Registry::prepare_settings applies normalization and final
+  WordPress post rules. Action::prepare_settings applies normalization and final
   schema/provider checks for both instance patches and complete form writes.
 - `validate_settings(array $settings, array $form)`: true or WP_Error.
-- `prepare(array $settings, array $entry, array $form)`: bounded array or WP_Error,
-  with no writes, external I/O or output.
-- `respond(array $payload, array $context)`: a final descriptor or WP_Error.
-- Optional `references(array $settings): array`: numeric field IDs used by the
+- `prepare(array $entry, array $form)`: bounded descriptor or WP_Error, reading
+  configured settings, with no writes, external I/O or output.
+- Optional `references(): array`: numeric field IDs used by this instance's
   configuration for optional provider introspection. Field deletion does not call it. The base implementation returns [].
 
 See the opt-in [complete external provider](../../examples/response-action/ExampleResponse.php).
@@ -323,14 +466,27 @@ Core does not load it. A development integration can load its own provider class
 and register it on `logical_forms_register_actions`:
 
 ```php
-add_action( 'logical_forms_register_actions', function ( $registry ) {
-	$result = $registry->register( new \Acme\Forms\ExampleResponse() );
+final class ReceiptRegistration {
 
-	if ( is_wp_error( $result ) ) {
-		// Handle the integration's registration error without exposing secrets.
-		return;
+	/**
+	 * Register the integration's response type.
+	 *
+	 * @param \LogicalForms\Actions\Registry $registry Shared action catalog.
+	 *
+	 * @return void
+	 */
+	public static function register( $registry ): void {
+		$result = $registry->register( new \Acme\Forms\ExampleResponse() );
+
+		if ( is_wp_error( $result ) ) {
+			// Handle the registration error without exposing secrets.
+			return;
+		}
 	}
-} );
+
+}
+
+add_action( 'logical_forms_register_actions', [ ReceiptRegistration::class, 'register' ] );
 ```
 
 Register on ordinary init, not only admin/AJAX requests, so public submissions use
@@ -343,6 +499,19 @@ be swapped. The core Confirmations page retains custom configuration but disable
 its editor; that provider's own editor or the protected Actions API owns editing.
 Providers are trusted PHP extensions and do not own access-control bypasses.
 
+The protected `Loader::actions()->type_fields($form_id, $type)` prepares declarations
+for an unsaved action using the composed registry, current form context and existing
+settings-fields filter. Existing `fields($form_id, $action_id)` reads that action's
+provider declarations. Both require protected form access. Notifications uses this
+shared path for both Add and Edit; it does not instantiate a separate catalog.
+
+Core Visual/Code editors retain WordPress `wp_editor()`. Declared attributes apply
+to the native Code textarea while preserving its ID/name and `wp-editor-area`
+class; descriptions are escaped and associated with that textarea. TinyMCE retains
+its own editor configuration rather than interpreting every native HTML attribute.
+The `Admin/SettingEditor` adapter uses the WordPress HTML Tag Processor and installs
+no persistent filters. There are no `control`/`help` metadata aliases or migrations.
+
 ## Hooks and page events
 
 | Hook | Arguments / contract |
@@ -351,13 +520,13 @@ Providers are trusted PHP extensions and do not own access-control bypasses.
 | `logical_forms_action_settings_fields` | `$fields, $type, $form, $context` where context contains area. Result is schema-checked before use. |
 | `logical_forms_action_settings_validation` and `_FORMID` | `$valid, $configuration, $form, $context`; true or WP_Error, with area/action_id context. Changed configurations only, after provider checks. A veto cannot bypass native checks. |
 | `logical_forms_action_added`, `_updated`, `_deleted` and each `_FORMID` variant | `$configuration, $saved_form, $context`; after actual commit only, never execution. Added/updated/deleted describe committed configuration changes; the default remains protected. Exceptions are contained with a bounded diagnostic. |
-| `logical_forms_confirmation_selected` and `_FORMID` | `$configuration, $entry, $public_form, $context`; the first milestone accepts only the same eligible required default. It is not yet a multiple/conditional selection engine. |
+| `logical_forms_confirmation_selected` and `_FORMID` | `$configuration, $entry, $public_form, $context`; initially the first matching alternative or default. A replacement must be an exact eligible configuration from that accepted snapshot. Invalid replacements try the default. |
 | Existing `logical_forms_confirmation` and `_FORMID` | `$response, $entry, $public_form, $context`; post-provider final descriptor filter, then mandatory response validation. The old plain-message shape remains supported. |
 | `logical_forms_action_page_before`, `_after` | `$area, $form, $context` with action_id; trusted escaped output around the core editor, not new persistence controls. |
 
 For global/scoped pairs the global hook runs first. Existing Forms before-save
 and postcommit hooks still apply. Selection/provider/final-filter exceptions produce
-generic success. Hooks do not grant permission to skip versions, native validation
+the configured default or generic success. Hooks do not grant permission to skip versions, native validation
 or transport verification. See submissions.md for accepted observer failure limits.
 
 The native Confirmations page uses the shared minimal header, quiet sidebar and
@@ -385,7 +554,7 @@ Cancel keeps the field and other draft edits; accepting removes only the draft
 instance. The same simple warning applies to empty or new fields. Clear has plural
 wording. Undo restores fields normally and clears their transient approvals.
 
-The protected writer still requires explicit answer-erasure IDs and performs
+The protected writer still requires explicit field value-erasure IDs and performs
 actual cleanup only on Save, under its existing form lock/version/transaction
 checks. Approved local deletions carry those IDs so normal saves repeat no dialog.
 PHP callers still deliberately supply confirm_delete_fields when necessary.

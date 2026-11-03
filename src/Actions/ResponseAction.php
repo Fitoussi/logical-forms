@@ -17,12 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 abstract class ResponseAction extends Action {
 
 	/**
-	 * Resolve a prepared response without network, writes, output or headers.
+	 * Visitor response policy; the dispatcher validates the prepared descriptor.
 	 *
-	 * @param array $payload Pure prepared values.
-	 * @param array $context Verified submission context.
-	 *
-	 * @return array|\WP_Error Message or redirect descriptor.
+	 * @var string
 	 */
-	abstract public function respond( array $payload, array $context );
+	protected string $execution = 'response';
 }

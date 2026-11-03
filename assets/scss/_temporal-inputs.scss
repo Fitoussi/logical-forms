@@ -1,0 +1,15 @@
+// Native Date/Time components share one field identity and stack only on narrow screens.
+.logical-forms-temporal-parts {
+	display: flex;
+	gap: 12px;
+	> div { flex: 1 1 0; min-width: 0; }
+	.logical-forms-temporal-sub-label { margin-top: 6px; font-size: .9em; font-weight: 400; }
+	input, select { width: 100%; }
+}
+.logical-forms-label-hidden .logical-forms-temporal-sub-label,
+.is-label-hidden .logical-forms-temporal-sub-label {
+	position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+@media (max-width: 400px) {
+	.logical-forms-temporal-parts { gap: 8px; }
+}

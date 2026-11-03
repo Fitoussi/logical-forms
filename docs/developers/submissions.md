@@ -1,5 +1,23 @@
 # Frontend submissions and hooks
 
+[Static visibility](visibility.md) keeps Hidden values subject to ordinary typed
+validation. Visitor Internal values are replaced with server defaults before
+logical_forms_submission_values; Internal skips visitor-only Required/repeat
+checks but retains provider validation. Protected Entry CRUD is unchanged.
+
+[Email confirmation](email.md) uses separate browser-only
+`logical_forms[confirmations][ID]` transport. submit() accepts that map as an
+optional third argument; active Email fields check it after primary validation.
+It enters raw attempt identity, never canonical values, indexes, Actions or receipts.
+Direct Entry CRUD continues taking one email string.
+
+Field [conditional logic](conditions.md) now resolves applicability before value
+validation. Conditionally inactive required fields are skipped; their values are excluded from
+accepted entries, projections and downstream Action/merge-tag values. Active
+candidates normalize once. Raw fingerprints, accepted replay timing and versioned
+atomic creation remain unchanged. Direct entry CRUD retains its explicit-data
+contract and does not implicitly apply frontend visibility.
+
 Implemented October 27, 2026 on gmwdev.local. An active form embedded through
 `[logical_forms id="13"]` now accepts native HTML POSTs. JavaScript is not needed.
 Preview remains a protected, non-submitting display of the saved definition.
@@ -7,21 +25,29 @@ The [Actions/Confirmations milestone](actions.md) adds saved plain/basic-HTML
 messages and published-page/static-URL redirects. Entries administration is also
 implemented. [Notifications](notifications.md) now plans durable task
 intents atomically with accepted entries; mail happens after commit in the runner.
-An integration editor and AJAX/REST submission adapter remain deferred.
+An integration editor remains deferred. The shared AJAX/reload adapter serves
+navigation and final Submit. Optional JS navigation changes pages locally and uses
+the native adapter only at final Submit; PHP-only validation is deferred until then.
+See [multi-page transport](multi-page.md#browser-request-envelope).
 
 ## Request and save flow
 
 1. Verify scalar transport controls, browser/WordPress-session binding, expiry,
-   complete-input marker and bounded native answer shapes.
-2. Look for an accepted attempt using the original raw-answer fingerprint.
+   complete-input marker and bounded native field value shapes.
+2. Look for an accepted attempt using the original field value fingerprint. Checkbox
+   lists are deduplicated and bytewise sorted independently of current choices;
+   reordering the same set is a retry, while changing it is a conflict. Bound the
+   original request before reducing repeated selections. Structured map keys are
+   recursively ordered for identity; nested lists retain order and duplicates.
    Identical retries return safe acceptance before current form validation or
-   workflow hooks. Different answers under the accepted identity return 409.
+   workflow hooks. Different field values under the accepted identity return 409.
 3. Load the active form and check the version rendered to the visitor.
 4. Filter input values, then run the shared Field API on every current field.
    Aggregate required/type/provider failures, including external providers.
 5. Run additional business validation and spam classification. Spam is rejected
-   without retaining an entry; the first detector is a server-checked honeypot.
-6. Freeze canonical answers and query descriptors. Lock/recheck the owning form
+   without retaining an entry; the core honeypot is enforced only when the form's
+   native `settings.honeypot` is true (the default).
+6. Freeze canonical field values and query descriptors. Lock/recheck the owning form
    and atomically insert entry/index rows through the shared internal writer.
 7. After commit, fire entry-created, global submission-accepted and form-specific
    submission-accepted actions. The shared Actions dispatcher resolves the required
@@ -30,19 +56,26 @@ An integration editor and AJAX/REST submission adapter remain deferred.
 8. Message responses use HTTP 303 to a short-lived, browser-bound receipt GET on
    the same page. Redirect responses use a direct 303 to a validated saved static
    destination plus explicitly configured, value-encoded query parameters. No receipt
-   secrets or implicit answers are appended. See the [Actions guide](actions.md).
+   secrets or implicit field values are appended. See the [Actions guide](actions.md).
 
-The HTTP adapter unslashes WordPress input exactly once. `answers[2]` is separate
-from `lforms[...]` controls. Current values must be strings keyed by numeric field
-ID. The raw fingerprint sorts field IDs and includes the form/version; it preserves
+The HTTP adapter unslashes WordPress input exactly once. Visitor values use
+`logical_forms[fields][2]` (or `logical_forms[fields][2][]` for multiple choices),
+alongside signed metadata under the same `logical_forms[...]` root. Malformed outer/fields containers fail
+before acceptance. The adapter passes the inner numeric-ID map to the
+submission service and entry API as `field_values`. Only the namespaced field
+transport is supported. Values match the current provider's string
+or string-list declaration, or a native map for an `object` provider. Name validates
+its inputs and returns part errors through this flow. See [Name](name.md).
+Arbitrary top-level repeater lists remain future work.
+The raw fingerprint sorts field IDs and includes the form/version; it preserves
 original value bytes. Native browsers encode textarea line breaks as CRLF. An
 integration simulating a native retry must send the same raw payload, not merely
 an equivalent normalized value. Validation errors do not consume an attempt.
 
-The shared internal `Entries/Answers` and `Entries/Creation` classes are not a
+The shared internal `Entries/FieldValues` and `Entries/Creation` classes are not a
 second public API. Protected entry APIs still require `manage_options`; anonymous
 submissions do not impersonate administrators or use permission-bypass flags.
-The internal `Loader::submissions()->submit( $controls, $answers )` verifies the
+The internal `Loader::submissions()->submit( $controls, $field_values )` verifies the
 browser context itself. Use `API::create_entry()` for trusted imports, not browser
 submission credentials. API-created entries keep origin `api`; browser entries
 use `submission`, with actor/user attribution taken from WordPress's current user.
@@ -57,12 +90,12 @@ on the same WordPress filter should preserve an earlier `WP_Error`.
 
 | Hook | Arguments | Return / timing |
 | --- | --- | --- |
-| `logical_forms_submission_values` | `$values, $form, $context` | Unslashed input answer map, before normalization/validation. Return a supported answer array. |
+| `logical_forms_submission_values` | `$values, $form, $context` | Unslashed input field value map, before normalization/validation. Return a supported field value array. |
 | `logical_forms_submission_validation` | `$result, $values, $form, $context` | Additional rules after core fields pass; initial result is `true`. Return `true` or `WP_Error`. Values are canonical and read-only for this stage. |
 | `logical_forms_submission_is_spam` | `$is_spam, $values, $form, $context` | Return a boolean before persistence. True rejects; the core filled-honeypot rejection cannot be disabled through this filter. |
 | Existing `logical_forms_entry_created` | `$entry` | Committed new record, whether from the entry API or visitor workflow. Existing signature is unchanged; no new form-specific variant was added. |
 | `logical_forms_submission_accepted` | `$entry, $form, $context` | Newly committed nonspam visitor submission only. Not edits, imports or accepted retries. |
-| `logical_forms_confirmation` | `$confirmation, $entry, $form, $context` | Final message/redirect descriptor after the selected ResponseAction. Revalidated; cannot rewrite stored answers. |
+| `logical_forms_confirmation` | `$confirmation, $entry, $form, $context` | Final message/redirect descriptor after the selected ResponseAction. Revalidated; cannot rewrite stored field values. |
 
 `$form` contains the public `id`, `version`, `title`, field definitions, layout and
 presentation settings, rather than private administrative metadata or Actions
@@ -118,11 +151,11 @@ empty sanitized messages, unavailable providers/destinations or confirmation
 exceptions fall back to generic success. Known accepted retries return generic
 success without rerunning provider/confirmation/workflow filters or repeating a
 configured redirect. Refreshing a live message receipt preserves its formatted
-message without dispatching. Protected Entry API creation/answer edits never
+message without dispatching. Protected Entry API creation/value edits never
 implicitly invoke submission Actions.
 
 Pre-save exceptions fail safely without writing. Post-commit action exceptions
-are contained and log bounded operational detail without answers or exception
+are contained and log bounded operational detail without field values or exception
 contents. A throwing callback interrupts later callbacks on that same WordPress
 hook; separate global/scoped acceptance dispatches remain isolated.
 
@@ -138,9 +171,12 @@ existing builder hooks.
 ## Browser context, feedback and caching
 
 The host-only `lforms_browser` cookie is random, HttpOnly, SameSite=Lax, and Secure
-on HTTPS. It is a session cookie, not a stored answer. Each form instance has its
+on HTTPS. It is a session cookie, not a stored field value. Each form instance has its
 own random attempt identity and a signature covering site, form ID/version,
 attempt, two-hour expiry, browser cookie and authenticated WordPress session.
+Initial repeated embeds retain separate attempts even though their DOM IDs now use
+the same saved form/field identities. Feedback still routes by saved form ID; see
+[repeated embed limitations](frontend.md#predictable-identifiers-and-repeated-embeds).
 Signing in/out invalidates earlier credentials. A WordPress guest nonce alone
 is not used as a visitor session or spam check.
 
@@ -158,7 +194,7 @@ Invalid POSTs render entered values with destination escaping, a linked error
 summary and `aria-invalid`/associated field messages. Normal validation/storage
 errors retain valid attempt controls for a safe retry. Invalid/expired credentials
 are replaced with fresh credentials in the response. A changed form returns 409;
-current labels/settings are rendered with the surviving entered answers for review.
+current labels/settings are rendered with the surviving entered field values for review.
 If a field was removed meanwhile, its unsupported value cannot be saved.
 Feedback is targeted by form ID; repeated copies of the same form on a page share
 the submitted feedback while retaining distinct DOM IDs.
@@ -167,7 +203,15 @@ Payload JSON is limited to 1 MiB before normalization; HTTP content above 2 MiB 
 refused when parsed controls are available. The final signed hidden control detects
 PHP input truncation. PHP/web-server limits can reject or discard bodies before
 the plugin runs; discarded input cannot be recovered. The token is not a bot filter;
-the honeypot and size limits are basic controls, not comprehensive rate limiting.
+the optional honeypot and size limits are basic controls, not comprehensive rate limiting.
+
+General Settings → Spam protection controls `definition.settings.honeypot`.
+When enabled, public output includes `logical_forms[website]`, the request must supply
+that string control, and a nonempty value rejects submission before persistence.
+The spam filter cannot bypass that enabled-trap result. When disabled, output
+omits the trap and its absence or supplied value is ignored. External spam filters
+still run. Cookie-bound signatures, held versions, truncation markers, validation
+and retry protections are independent and remain required in both modes.
 
 Receipts contain only a safe confirmation descriptor and form ID in a ten-minute
 WordPress transient. URLs carry a random receipt secret; lookup is bound to the
@@ -178,7 +222,7 @@ fails after commit, the current response displays success directly.
 
 Retry guarantees last while the entry's request hashes remain and credentials
 are valid. Trash retains hashes; permanent deletion ends that guarantee. Replays
-never restore earlier answers over later edits. Form deactivation does not convert
+never restore earlier field values over later edits. Form deactivation does not convert
 an already accepted attempt into a new submission. No IP/agent/referrer is saved.
 
 See [frontend rendering](frontend.md), [protected entries](entries.md),
@@ -193,7 +237,7 @@ The [database namespace guide](database.md) owns version-four rename/retry behav
 The [Notifications milestone](notifications.md) now persists prepared task intents
 inside the same entry/index transaction for the winning accepted frontend request.
 Intent storage failure rolls back acceptance. Pure preparation/eligibility failures
-record a failed/skipped/blocked intent without rejecting otherwise valid answers.
+record a failed/skipped/blocked intent without rejecting otherwise valid field values.
 No mail/network work occurs inside that transaction or submission observers.
 After commit, safe observers run and WP-Cron is requested. Accepted retries, API
 imports/edits, Preview and invalid/spam requests create no automatic task intents.
@@ -207,5 +251,5 @@ server-to-server worker request at shutdown, with cron as recovery. The site-wid
 During submission option instead attempts newly committed Email jobs in the same
 request before returning the visitor confirmation. Both share the same frozen
 payload and claim/owner/outcome guards; mail failure never rolls back an accepted
-entry. Imports/answer edits and accepted retries still do not auto-send. See the
+entry. Imports/value edits and accepted retries still do not auto-send. See the
 [Notifications guide](notifications.md) for disabled-cron behavior and hooks.

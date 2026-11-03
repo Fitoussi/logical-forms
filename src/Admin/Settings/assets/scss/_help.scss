@@ -1,0 +1,100 @@
+// Labels and help remain PHP-owned; native details also works without JS.
+@mixin controls {
+	.olsettingsprefix-settings-label-row {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin-bottom: 8px;
+		> label { margin: 0; font-size: 13px; font-weight: 500; }
+		&--boolean { margin-bottom: 0; }
+	}
+	.olsettingsprefix-config-tooltip {
+		flex: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		> summary {
+			display: grid;
+			place-items: center;
+			width: 24px;
+			height: 24px;
+			min-height: 0;
+			padding: 0;
+			border: 0;
+			list-style: none;
+			color: var(--olsettingsprefix-admin-muted);
+			cursor: pointer;
+			font: 500 12px/1 sans-serif;
+			&::-webkit-details-marker { display: none; }
+			&::marker { content: ''; }
+			> span { display: grid; place-items: center; width: 15px; height: 15px; border: 1px solid currentColor; border-radius: 50%; }
+			&:hover { color: var(--olsettingsprefix-admin-accent); }
+			&:focus-visible { outline: 2px solid var(--olsettingsprefix-admin-accent); outline-offset: 1px; border-radius: 3px; }
+		}
+		> .olsettingsprefix-config-tooltip-text {
+			position: absolute;
+			z-index: 20;
+			inset-inline-end: 0;
+			top: 100%;
+			box-sizing: border-box;
+			width: min(300px, 100%);
+			padding: 11px 13px;
+			border: 1px solid var(--olsettingsprefix-admin-border);
+			border-radius: 5px;
+			background: var(--olsettingsprefix-admin-input);
+			color: var(--olsettingsprefix-admin-text);
+			box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
+			font-size: 12px;
+			font-weight: 400;
+			line-height: 1.6;
+			overflow-wrap: anywhere;
+		}
+	}
+
+	// A switch is still an ordinary checkbox input: no JS synchronization or new value.
+	.olsettingsprefix-settings-field--checkbox.olsettingsprefix-settings-field--toggle {
+		--olsettingsprefix-checkbox-size: 34px;
+		.olsettingsprefix-config-check > input[type=checkbox] {
+			appearance: none;
+			position: relative;
+			flex: none;
+			box-sizing: border-box;
+			width: 34px;
+			min-width: 34px;
+			height: 20px;
+			min-height: 20px;
+			margin: 0;
+			padding: 0;
+			border: 1px solid var(--olsettingsprefix-admin-muted);
+			border-radius: 20px;
+			background: var(--olsettingsprefix-admin-muted);
+			box-shadow: none;
+			cursor: pointer;
+			&::before {
+				content: '';
+				display: block;
+				position: absolute;
+				inset-inline-start: 3px;
+				top: 3px;
+				width: 12px;
+				height: 12px;
+				margin: 0;
+				border-radius: 50%;
+				background: #fff;
+				filter: none;
+				transform: none;
+			}
+			&:checked { background: var(--olsettingsprefix-admin-accent); border-color: var(--olsettingsprefix-admin-accent); }
+			&:checked::before { inset-inline-start: 17px; filter: none; }
+			&:disabled { cursor: default; opacity: .5; }
+			&:focus-visible { outline: 2px solid var(--olsettingsprefix-admin-accent); outline-offset: 3px; }
+		}
+		@media (forced-colors: active) {
+			.olsettingsprefix-config-check > input[type=checkbox] { background: Canvas; border-color: ButtonText; }
+			.olsettingsprefix-config-check > input[type=checkbox]::before { background: ButtonText; }
+			.olsettingsprefix-config-check > input[type=checkbox]:checked { background: Highlight; }
+			.olsettingsprefix-config-check > input[type=checkbox]:checked::before { background: HighlightText; }
+		}
+	}
+}

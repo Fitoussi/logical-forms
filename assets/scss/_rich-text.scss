@@ -1,0 +1,13 @@
+.logical-forms-field-rich_text {
+	.wp-editor-wrap { width: 100%; min-width: 0; }
+	.wp-editor-container { border: 1px solid #bfc3be; }
+	textarea[data-rich-text] { width: 100%; }
+	.mce-tinymce button { width: auto; }
+}
+.logical-forms-rich-text-preview {
+	min-height: 120px;
+	padding: 12px;
+	border: 1px solid #bfc3be;
+	border-radius: 4px;
+	font-weight: 400;
+}

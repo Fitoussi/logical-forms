@@ -194,6 +194,7 @@ final class Navigation {
 			'menu_title',
 			'width',
 			'show_navigation',
+			'compact_header',
 			'header_actions',
 			'tabs',
 			'default_tab',
@@ -247,6 +248,10 @@ final class Navigation {
 
 			if ( ( array_key_exists( 'show_navigation', $node ) && ! is_bool( $node['show_navigation'] ) ) || ( isset( $node['header_actions'] ) && ! is_callable( $node['header_actions'] ) ) ) {
 				return self::error( 'Use a boolean navigation flag and callable heading actions.' );
+			}
+
+			if ( array_key_exists( 'compact_header', $node ) && ! is_bool( $node['compact_header'] ) ) {
+				return self::error( 'compact_header must be a boolean.' );
 			}
 
 			if ( isset( $node['width'] ) && ! in_array( $node['width'], $allowed_widths, true ) ) {

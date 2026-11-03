@@ -203,7 +203,7 @@ $assert(
 );
 $html = $ok( API::render_form( $form['id'] ) );
 $assert( str_contains( $html, 'data-processing-label="Sending QA…"' ) && str_contains( $html, 'class="qa-button"' ) && str_contains( $html, '>Send &amp; message</button>' ), 'Public rendering applies escaped text, processing label and CSS classes' );
-$assert( $definition['fields'] === $form['definition']['fields'] && $definition['layout'] === $form['definition']['layout'] && 1 === $form['next_field_id'], 'Button configuration creates no answer field, layout row or numeric allocation' );
+$assert( $definition['fields'] === $form['definition']['fields'] && $definition['layout'] === $form['definition']['layout'] && 1 === $form['next_field_id'], 'Button configuration creates no value field, layout row or numeric allocation' );
 $form = $ok(
 	API::update_form_settings(
 		$form['id'],

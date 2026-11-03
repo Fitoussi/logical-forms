@@ -3,9 +3,9 @@ const path = require('node:path');
 const {execFile} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const fixture = JSON.parse(fs.readFileSync(path.join(root,'.cache/submission-fixtures.json')));
-const run = answer => new Promise((resolve,reject) => {
+const run = value => new Promise((resolve,reject) => {
  execFile('bash',['tools/wp-local','--skip-plugins','--skip-themes','--user=1','eval','require WP_PLUGIN_DIR . "/logical-forms/logical-forms.php"; require WP_PLUGIN_DIR . "/logical-forms/tests/integration/submission-fixtures.php";'],{
-  cwd:root,env:{...process.env,LFORMS_SUBMISSION_QA_MODE:'worker',LFORMS_QA_ANSWER:answer},timeout:30000
+  cwd:root,env:{...process.env,LFORMS_SUBMISSION_QA_MODE:'worker',LFORMS_QA_ANSWER:value},timeout:30000
  },(error,out,stderr)=>{if(error)return reject(new Error(stderr||error.message));try{resolve(JSON.parse(out.trim()))}catch(e){reject(e)}});
 });
 (async()=>{

@@ -7,7 +7,7 @@ The browser-only drag experiment retains its original equal-column behavior.
 
 ## Data and validation
 
-Field identity/configuration/answers stay unchanged. An explicit `spans` map belongs to
+Field identity/configuration/field values stay unchanged. An explicit `spans` map belongs to
 each layout row, keyed by that row's existing numeric field IDs:
 
 ```php
@@ -42,7 +42,7 @@ default is zero (automatic natural width); explicit spans are integers 3–12.
 Save complete layout changes through `API::update_form($id, ['definition' =>
 $definition], $held_version)` or the existing authenticated form PUT. Existing
 capability, nonce, validation, allocation receipts and optimistic version guards
-remain authoritative. A grid resize does not create a field ID, answer or entry.
+remain authoritative. A grid resize does not create a field ID, field value or entry.
 No additional resize REST endpoint or PHP mutation facade is introduced.
 
 ## Resize interaction
@@ -81,7 +81,9 @@ separate from the strictly two-field resize gesture.
 Movement retains a field's width when it fits. If a destination cannot accommodate
 that width, it is capped to leave at least three columns per other field; neighbors
 shrink only as needed. Same-row reordering keeps widths with field IDs. Duplication
-copies the original width when capacity permits; a full row receives a new row.
+always creates a new row immediately after the original and copies its width.
+A child copy stays in its Section. Sections themselves require a complete
+12-column main row and have no resize handle.
 Removing a field erases its span reference and preserves all remaining widths,
 leaving spare space rather than redistributing. Empty rows are removed. Existing
 PHP field add/delete APIs follow the same new-field insertion/deletion rules.
@@ -89,8 +91,12 @@ PHP field add/delete APIs follow the same new-field insertion/deletion rules.
 ## Rendering and extensions
 
 The builder, saved Preview and public renderer share these widths. Public field
-markup remains owned by the Field API, inside a product-owned grid cell with a
-closed `logical-forms-span-N` class. Frontend fields stack full width below 640px;
+markup remains owned by the Field API. Each field wrapper is a direct item in one
+`.logical-forms-fields` grid (the main grid or a Section child grid), with a closed `logical-forms-span-N` width class.
+The first field in each saved row also receives `.logical-forms-row-start`, whose
+stylesheet rule sets `grid-column-start: 1`. Normal grid flow preserves row breaks
+and spare space without inline positions or spacer elements. Custom CSS can change
+these rules normally. The builder retains its editing structure. Frontend fields stack full width below 640px;
 an explicitly resized submit button fills the mobile form width, while automatic
 width remains natural. The admin keeps its visible column layout for editing.
 

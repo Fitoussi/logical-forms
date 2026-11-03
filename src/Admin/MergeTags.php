@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class MergeTags {
 
 	/**
-	 * Render supported tags from current form configuration, never submitted answers.
+	 * Render supported tags from current form configuration, never submitted field values.
 	 *
 	 * @param array  $form Protected form context.
 	 * @param string $editor_id Target editor/textarea identity.
@@ -51,12 +51,35 @@ final class MergeTags {
 		}
 
 		foreach ( $form['definition']['fields'] as $id => $field ) {
+			if ( \LogicalForms\Loader::fields()?->get( $field['type'] )?->is_display_only() ) {
+				continue;
+			}
+
+			$label                                       = $field['settings']['admin_label'] ?? '';
+			$label                                       = '' !== trim( $label ) ? $label : ( $field['settings']['label'] ?? __( 'Field', 'logical-forms' ) );
+			$label                                       = '' !== trim( $label ) ? $label : ( \LogicalForms\Loader::fields()?->get( $field['type'] )?->get_title() ?? __( 'Field', 'logical-forms' ) );
 			$groups[ __( 'Fields', 'logical-forms' ) ][] = [
-				'label' => ( $field['settings']['label'] ?? __( 'Field', 'logical-forms' ) ) . ' (#' . $id . ')',
+				'label' => $label . ' (#' . $id . ')',
 				'value' => '{field:' . $id . '}',
 			];
+			$provider                                    = \LogicalForms\Loader::fields()?->get( $field['type'] );
+
+			if ( $provider ) {
+				$class    = get_class( $provider );
+				$instance = new $class( $id, $field );
+
+				foreach ( $instance->get_inputs() as $key => $input ) {
+					if ( ! empty( $input['enabled'] ) ) {
+						$groups[ __( 'Fields', 'logical-forms' ) ][] = [
+							'label' => $label . ' — ' . $input['label'] . ' (#' . $id . ')',
+							'value' => '{field:' . $id . '.' . $key . '}',
+						];
+					}
+				}
+			}
 		}
 
+		$groups = apply_filters( 'logical_forms_merge_tags', $groups, $form, [ 'surface' => $all_fields ? 'email' : 'confirmation' ] );
 		require LFORMS_PATH . 'templates/admin/merge-tags.php';
 	}
 }

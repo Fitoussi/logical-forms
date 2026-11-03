@@ -19,6 +19,90 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class API {
 
 	/**
+	 * Describe selected-form entry export columns without loading entry values.
+	 *
+	 * @param int $form_id Saved form identity.
+	 *
+	 * @return array|\WP_Error Column descriptors or protected read failure.
+	 */
+	public static function get_entry_export_columns( int $form_id ) {
+		$forms = self::forms();
+		return is_wp_error( $forms ) ? $forms : ( new Export\Entries( $forms, Loader::entries(), Loader::fields() ) )->columns( $form_id );
+	}
+
+	/**
+	 * Export matches to a caller-owned CSV stream without HTTP or database writes.
+	 *
+	 * @param int      $form_id Saved form identity.
+	 * @param array    $args Selected columns and entry query filters.
+	 * @param resource $stream Caller-owned writable stream.
+	 *
+	 * @return array|\WP_Error Written row/column counts or failure.
+	 */
+	public static function export_entries( int $form_id, array $args, $stream ) {
+		$forms = self::forms();
+		return is_wp_error( $forms ) ? $forms : ( new Export\Entries( $forms, Loader::entries(), Loader::fields() ) )->run( $form_id, $args, $stream );
+	}
+
+	/**
+	 * Export selected saved forms as a native JSON-ready configuration bundle.
+	 *
+	 * @param array $ids Numeric form IDs.
+	 *
+	 * @return array|\WP_Error Bundle or protected read error.
+	 */
+	public static function export_forms( array $ids ) {
+		$forms = self::forms();
+		return is_wp_error( $forms ) ? $forms : ( new Export\Forms( $forms ) )->data( $ids );
+	}
+
+	/**
+	 * Inspect form dependencies and resource mappings without writing records.
+	 *
+	 * @param array $bundle Decoded forms envelope.
+	 * @param array $mappings Explicit destination resource mappings.
+	 *
+	 * @return array|\WP_Error Per-form candidates/issues or failure.
+	 */
+	public static function inspect_form_import( array $bundle, array $mappings = [] ) {
+		$forms = self::forms();
+		return is_wp_error( $forms ) ? $forms : ( new Import\Forms( $forms, Loader::fields(), Loader::action_types() ) )->inspect( $bundle, $mappings );
+	}
+
+	/**
+	 * Import configuration as new forms without importing entries or jobs.
+	 *
+	 * @param array $bundle Decoded forms envelope.
+	 * @param array $options Selected bundle indexes and explicit resource mappings.
+	 *
+	 * @return array|\WP_Error Created forms and failures, or rejected request.
+	 */
+	public static function import_forms( array $bundle, array $options = [] ) {
+		$forms = self::forms();
+		return is_wp_error( $forms ) ? $forms : ( new Import\Forms( $forms, Loader::fields(), Loader::action_types() ) )->run( $bundle, $options );
+	}
+
+	/**
+	 * Export the complete product settings snapshot, including saved keys.
+	 *
+	 * @return array|\WP_Error Native bundle or authorization/validation failure.
+	 */
+	public static function export_settings() {
+		return ( new Export\Settings() )->data();
+	}
+
+	/**
+	 * Replace product configuration using the complete settings snapshot.
+	 *
+	 * @param array $bundle Decoded settings envelope.
+	 *
+	 * @return array|\WP_Error Applied settings or failure.
+	 */
+	public static function import_settings( array $bundle ) {
+		return ( new Import\Settings() )->run( $bundle );
+	}
+
+	/**
 	 * Resolve the initialized service without creating a second registry.
 	 *
 	 * @return Forms|\WP_Error Initialized service or lifecycle error.
@@ -43,6 +127,18 @@ final class API {
 	public static function get_form( int $id ) {
 		$forms = self::forms();
 		return is_wp_error( $forms ) ? $forms : $forms->get( $id );
+	}
+
+	/**
+	 * Load one configured form with the same permissions as get_form.
+	 *
+	 * @param int $id Saved form identity.
+	 *
+	 * @return Form|\WP_Error Configured snapshot or protected read failure.
+	 */
+	public static function get_form_object( int $id ) {
+		$forms = self::forms();
+		return is_wp_error( $forms ) ? $forms : $forms->get_object( $id );
 	}
 
 	/**
@@ -75,7 +171,7 @@ final class API {
 	 * @param int   $id               Form identity.
 	 * @param array $changes          Title, status and/or complete definition.
 	 * @param int   $expected_version Held edit version.
-	 * @param array $options Explicit confirm_delete_fields IDs for answer erasure.
+	 * @param array $options Explicit confirm_delete_fields IDs for field value erasure.
 	 *
 	 * @return array|\WP_Error Exact saved record or failure, including conflicts.
 	 */
@@ -189,15 +285,31 @@ final class API {
 	}
 
 	/**
+	 * Reorder the exact action identities in one settings area.
+	 *
+	 * @param int    $form_id Owning form.
+	 * @param string $area Action area.
+	 * @param array  $ids Complete ordered action IDs.
+	 * @param int    $expected_version Held form version.
+	 *
+	 * @return array|\WP_Error Saved form or validation failure.
+	 */
+	public static function reorder_form_actions( int $form_id, string $area, array $ids, int $expected_version ) {
+		$actions = self::actions();
+		return is_wp_error( $actions ) ? $actions : $actions->reorder( $form_id, $area, $ids, $expected_version );
+	}
+
+	/**
 	 * Render an active saved form for visitors using registered field providers.
 	 *
-	 * @param int $form_id Form identity.
+	 * @param int   $form_id Form identity.
+	 * @param array $field_values Initial embed values keyed by configured parameter name.
 	 *
 	 * @return string|\WP_Error Scoped HTML or unavailable/invalid form failure.
 	 */
-	public static function render_form( int $form_id ) {
+	public static function render_form( int $form_id, array $field_values = [] ) {
 		$renderer = Loader::renderer();
-		return $renderer ? $renderer->render( $form_id ) : new \WP_Error(
+		return $renderer ? $renderer->render( $form_id, $field_values ) : new \WP_Error(
 			'logical_forms_not_ready',
 			__( 'The renderer is available after field registration during init.', 'logical-forms' ),
 			[
@@ -216,14 +328,14 @@ final class API {
 	 */
 	public static function get_field( int $form_id, int|string $field_id ) {
 		$forms = self::forms();
-		return is_wp_error( $forms ) ? $forms : ( new FieldInstances( $forms ) )->get( $form_id, $field_id );
+		return is_wp_error( $forms ) ? $forms : ( new FieldInstances( $forms, Loader::fields() ) )->get( $form_id, $field_id );
 	}
 
 	/**
 	 * Add an instance and its layout position using a generated stable identity.
 	 *
 	 * @param int   $form_id          Form identity.
-	 * @param array $field            Type and optional settings/visible_when.
+	 * @param array $field            Type and optional settings/conditional_logic.
 	 * @param array $placement        Empty to append, or row/beside target.
 	 * @param int   $expected_version Held form edit version.
 	 *
@@ -231,7 +343,7 @@ final class API {
 	 */
 	public static function add_field( int $form_id, array $field, array $placement, int $expected_version ) {
 		$forms = self::forms();
-		return is_wp_error( $forms ) ? $forms : ( new FieldInstances( $forms ) )->add( $form_id, $field, $placement, $expected_version );
+		return is_wp_error( $forms ) ? $forms : ( new FieldInstances( $forms, Loader::fields() ) )->add( $form_id, $field, $placement, $expected_version );
 	}
 
 	/**
@@ -246,7 +358,7 @@ final class API {
 	 */
 	public static function update_field( int $form_id, int|string $field_id, array $changes, int $expected_version ) {
 		$forms = self::forms();
-		return is_wp_error( $forms ) ? $forms : ( new FieldInstances( $forms ) )->update( $form_id, $field_id, $changes, $expected_version );
+		return is_wp_error( $forms ) ? $forms : ( new FieldInstances( $forms, Loader::fields() ) )->update( $form_id, $field_id, $changes, $expected_version );
 	}
 
 	/**
@@ -257,11 +369,26 @@ final class API {
 	 * @param int        $expected_version Held form edit version.
 	 *
 	 * @return array|\WP_Error Affected field_id and complete saved form, or failure.
-	 * @param array      $options Explicit confirm_delete_fields IDs for answer erasure.
+	 * @param array      $options Explicit confirm_delete_fields IDs for field value erasure.
 	 */
 	public static function delete_field( int $form_id, int|string $field_id, int $expected_version, array $options = [] ) {
 		$forms = self::forms();
-		return is_wp_error( $forms ) ? $forms : ( new FieldInstances( $forms ) )->delete( $form_id, $field_id, $expected_version, $options );
+		return is_wp_error( $forms ) ? $forms : ( new FieldInstances( $forms, Loader::fields() ) )->delete( $form_id, $field_id, $expected_version, $options );
+	}
+
+	/**
+	 * Persist a field or complete Section at a main or child layout position.
+	 *
+	 * @param int   $form_id Owning form identity.
+	 * @param int   $field_id Moving field identity.
+	 * @param array $placement Row/beside target with optional group identity.
+	 * @param int   $expected_version Held form edit version.
+	 *
+	 * @return array|\WP_Error Saved field/form or failure.
+	 */
+	public static function move_field( int $form_id, int $field_id, array $placement, int $expected_version ) {
+		$forms = self::forms();
+		return is_wp_error( $forms ) ? $forms : ( new FieldInstances( $forms, Loader::fields() ) )->move( $form_id, $field_id, $placement, $expected_version );
 	}
 
 	/**
@@ -277,6 +404,69 @@ final class API {
 				'status' => 503,
 			]
 		);
+	}
+
+	/**
+	 * Stage a PHP HTTP upload for an authorized entry API caller.
+	 *
+	 * @param int   $form_id Form identity.
+	 * @param int   $field_id Upload field identity.
+	 * @param array $php_upload Native PHP upload record.
+	 * @param int   $expected_form_version Held form version.
+	 *
+	 * @return array|\WP_Error Staged attachment descriptor.
+	 */
+	public static function upload_file( int $form_id, int $field_id, array $php_upload, int $expected_form_version ) {
+		$target = Uploads::target( $form_id, $field_id, $expected_form_version );
+		return is_wp_error( $target ) ? $target : Uploads::stage( $target, $php_upload, Uploads::api_owner() );
+	}
+
+	/**
+	 * Read safe file metadata through the existing entry permission check.
+	 *
+	 * @param int $entry_id Entry identity.
+	 * @param int $field_id Field identity.
+	 *
+	 * @return array|\WP_Error File descriptors, including missing-file markers.
+	 */
+	public static function get_entry_files( int $entry_id, int $field_id ) {
+		$entry = self::get_entry( $entry_id );
+
+		if ( is_wp_error( $entry ) ) {
+			return $entry;
+		}
+
+		$form = self::get_form( $entry['form_id'] );
+
+		if ( is_wp_error( $form ) || 'file_upload' !== ( $form['definition']['fields'][ $field_id ]['type'] ?? '' ) ) {
+			return is_wp_error( $form ) ? $form : new \WP_Error( 'logical_forms_upload_field', __( 'This is not a File Upload field.', 'logical-forms' ) );
+		}
+
+		$files = [];
+
+		foreach ( $entry['field_values'][ $field_id ] ?? [] as $id ) {
+			$files[] = Uploads::descriptor( (int) $id ) ?? [
+				'id'      => (int) $id,
+				'missing' => true,
+			];
+		}
+
+		return $files;
+	}
+
+	/**
+	 * Delete only an unclaimed file staged by this API account.
+	 *
+	 * @param int $attachment_id Attachment identity.
+	 * @param int $form_id Form identity.
+	 * @param int $field_id Upload field identity.
+	 * @param int $expected_form_version Held form version.
+	 *
+	 * @return true|\WP_Error Removal outcome.
+	 */
+	public static function delete_temporary_upload( int $attachment_id, int $form_id, int $field_id, int $expected_form_version ) {
+		$target = Uploads::target( $form_id, $field_id, $expected_form_version );
+		return is_wp_error( $target ) ? $target : Uploads::delete_temporary( $attachment_id, $form_id, $field_id, Uploads::api_owner() );
 	}
 
 	/**
@@ -304,27 +494,27 @@ final class API {
 	}
 
 	/**
-	 * Record validated answers without triggering submission actions.
+	 * Record validated field values without triggering submission actions.
 	 *
 	 * @param int   $form_id Form identity.
-	 * @param array $answers Numeric field IDs mapped to unslashed strings.
+	 * @param array $field_values Numeric field IDs mapped to unslashed strings.
 	 * @param int   $expected_form_version Held saved form version.
 	 * @param array $options Optional is_test, user_id and request_key.
 	 *
 	 * @return array|\WP_Error Saved or identically replayed record.
 	 */
-	public static function create_entry( int $form_id, array $answers, int $expected_form_version, array $options = [] ) {
+	public static function create_entry( int $form_id, array $field_values, int $expected_form_version, array $options = [] ) {
 		$entries = self::entries();
-		return is_wp_error( $entries ) ? $entries : $entries->create( $form_id, $answers, $expected_form_version, $options );
+		return is_wp_error( $entries ) ? $entries : $entries->create( $form_id, $field_values, $expected_form_version, $options );
 	}
 
 	/**
-	 * Update metadata and explicit answer changes with optimistic concurrency.
+	 * Update metadata and explicit field value changes with optimistic concurrency.
 	 *
 	 * @param int      $id Entry identity.
-	 * @param array    $changes Native is_read/status and optional partial answers.
+	 * @param array    $changes Native is_read/status and optional partial field values.
 	 * @param int      $expected_version Held entry version.
-	 * @param int|null $expected_form_version Current form version, required for answers.
+	 * @param int|null $expected_form_version Current form version, required for field values.
 	 *
 	 * @return array|\WP_Error Saved record or validation/conflict failure.
 	 */
@@ -450,7 +640,7 @@ final class API {
 	}
 
 	/**
-	 * Queue a new run using current entry answers and current action settings.
+	 * Queue a new run using current entry field values and current action settings.
 	 *
 	 * @param int    $entry_id Entry identity.
 	 * @param int    $action_id Action identity.

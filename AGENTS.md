@@ -1,4 +1,620 @@
+Global Messages live under Settings → Messages. Messages owns sparse site
+overrides; explicit field messages win and blanks retain translated provider text.
+Resolve contextual limits/formats on PHP and share the resulting strings with JS;
+preserve error codes, input keys, hook errors and validation timing. Reuse native
+Settings guards and include Messages in full settings transfer. Messages uses
+General/Limits/Date and Time/File Upload child routes. Submit only the selected
+category, merge through the existing writer and preserve the held digest check
+and other category values. Product Settings controls retain a 640px cap and a
+left-aligned Save area. Messages category headings are visually hidden.
+Plugin Settings shares the approved pale canvas/white panel; keep presentation product-scoped.
+Leave Logical Profiles unchanged. See docs/developers/validation.md.
+
+Configuration transfer is implemented under Tools → Import/Export. Export is the
+shared parent; Forms/Settings specialize it, while importers remain independent.
+Use the existing protected form writer and registered providers; preserve local
+field/action/layout identities and create new outer form records only. Never
+adopt foreign image/Page IDs by number alone or download resources implicitly.
+Settings copy is complete and direct, including keys/blanks, without a diff or
+selection screen. Preserve destination versioning, ordinary blank-secret Save
+behavior, partial-write reporting and after-commit outcomes. JSON files are bounded;
+native actions require capability/nonce and redirect after writes. No new table,
+legacy adapter or Profiles changes. See configuration-transfer.md.
+
+Entry CSV is implemented through Tools → Export and a form-specific Entries
+shortcut. Export/Entries owns selected columns, protected 100-entry ID-cursor
+batches and private stream generation; Field objects own export columns/values.
+Keep one row per entry, component columns, canonical numeric/temporal values,
+Consent snapshots, readable Repeater cells and formula protection after filters.
+Native downloads require capability/nonce and work without JS. No entry writes,
+JSON size limit, persistent job/file, new table or Profiles changes. See
+docs/developers/entry-export.md and the November 2 CSV report.
+
+Tools presentation now matches the Form Settings trial: pale canvas, one white
+bordered working panel, compact header and reserved sidebar alignment on Import.
+Export registers Forms/Entries/Site settings as child routes and renders only the
+selected exporter. Entry selectors/filter reloads/shortcuts retain the entries
+child; native export failures return to their own child. Style only Tools through
+lforms-tools-screen in product CSS. Do not change the generic Settings renderer,
+ordinary plugin Settings, builder, frontend or Logical Profiles for this layout.
+
+Appearance lives under Form Settings and uses Clean/Soft classes in the single
+frontend stylesheet. Forms/Appearance owns bounded native overrides; blank means
+inherit preset. Keep CSS variables scoped per form, never field style attributes.
+The iframe preview updates locally; native explicit Save uses existing guards.
+Preserve grid widths, builder chrome and Profiles. See developers/appearance.md.
+
+Consent now extends Field and captures acceptance plus displayed label, checkbox
+wording and description in one structured entry value. Browser tokens remain 1/
+empty strings; never trust browser-supplied snapshots. Protected API round trips
+preserve saved snapshots. Conditions/search use acceptance only. General has Label,
+Checkbox label, optional Visual/Code Description and Required. Preserve the PHP
+description node in local previews; show a separate bordered block below by default.
+Entry details use saved wording; ordinary mail/tags stay compact and explicit
+field:ID.description exposes longer text. No form revision subsystem/new table.
+This supersedes the initial batch's no-history policy; no historical local values
+required conversion in the November 2 audit. Preserve owner data and Profiles.
+
+Repeater rows have per-row Add/Remove, insertion immediately after the clicked
+row and stable positive numeric string IDs (no r prefix). Native names use
+logical_forms[fields][parent][row][child]; the _row marker retains empty rows.
+Normalize this compact transport to the unchanged canonical rows/id/fields tree.
+Keep one shared outer border with row separators. Builder buttons are disabled
+sample controls, locally updated from settings; never duplicate child definitions.
+The one old development collection's IDs/index paths were converted once; do not
+add a permanent compatibility adapter. Preserve row order, values and Profiles.
+
+Repeater's first milestone is implemented; docs/developers/repeater.md owns its
+contract. Keep one-level Group layout, same-entry ordered rows, fixed child IDs,
+row-aware names/contexts/indexes and PHP/JS parity. Unsupported child features fail
+visibly; whole-group conditions remain separate from future row-scoped logic.
+DB version 6 declares the row-path index directly; no permanent dev converter.
+Preserve Section behavior, owner records and Logical Profiles.
+
+Field::max_instances is an intrinsic nonnegative integer type capability: zero
+means unlimited configured instances per form; CAPTCHA uses one. Registry derives
+metadata and validates complete native field maps. Field APIs and builder creation
+check limits before allocation; complete saves and CAPTCHA verification share the
+same guard. Builder additions/duplications/group copies use the same metadata and
+show visible sidebar feedback with the existing field highlighted. Adding a new
+CAPTCHA from any builder page/Section target appends a standalone main row on the
+final page and explains it. Keep existing final-page/unconditional restrictions
+for moves/saves; preserve hooks, Undo, held versions and owner data. This capability
+is not a saved field option or new schema. See docs/developers/fields.md.
+
+Turnstile CAPTCHA is implemented; see docs/developers/captcha.md. Global manual
+keys and the protected setup test live under Settings → Captcha. Settings → Email
+is the single editor for the existing site-wide sending preference; per-form
+Notifications links there. Preserve its global nonce, capability, version/receipt
+guards, hooks and native no-JS Save. The real Settings screen opts into the compact
+header with category tabs and a white canvas; the H1 is visually hidden. Registered
+child tabs use a left submenu; desktop content always reserves its width. Settings
+demo remains a separate development route using the full header. Product styling
+stays outside the shared Settings folder. The presentation-only compact_header
+page flag is default false; never add product storage or worker logic to the shell.
+See docs/developers/plugin-settings.md. One display-only,
+full-row CAPTCHA per form, on its unconditional final page; its containing Section
+must also be unconditional. Reject invalid complete saves/API commands and builder
+duplicates/moves/resizes. Keep tokens in logical_forms[verification], never field
+values/entries/indexes/feedback/actions. Verify on final Submit outside DB locks,
+after ordinary validation/honeypot and before acceptance. Preserve accepted replay,
+version/login guards and independent protected entry APIs. Mount widgets lazily
+per actual root, reset explicit rejection/expiry, retain uncertain-attempt recovery.
+Turnstile requires JS: fail closed with clear no-JS/blocked-script feedback.
+Official dummy keys are development-only and temporary QA configuration must be
+restored. Upload staging remains before final verification. No production keys,
+new table, migration, other provider or Logical Profiles changes.
+
+Login-required forms are implemented; see docs/developers/login-required.md.
+General → Access owns require_login (false by default) and plain login_message.
+Forms::check_public_access is shared by public configuration, page validation and
+browser upload staging. Denied rendering emits only an escaped notice/login link
+before fields, prefills or credentials. Preserve actor-bound attempts/REST nonces,
+PHP checks in every transport, current version/commit guards and independent
+protected entry/API permissions. Any logged-in role may submit. JS navigation
+stays local until final PHP submission; it does not poll login state. Never claim
+that this makes attachment URLs private or replaces external cache exclusions.
+No role UI, migration, owner rewrite or Logical Profiles change.
+
+Text placement is implemented; see docs/developers/text-placement.md. General →
+Layout owns description_position, validation_position and sub_label_position
+defaults (above/below). Fields use Appearance overrides with inherit/above/below.
+Name/Address sub-labels inherit; Time captions default below and can explicitly
+inherit. Date dropdown prompts, main label placement and display-only fields stay
+as designed. Move actual PHP/JS nodes, preserve IDs/associations and error timing;
+do not implement visual-only CSS reordering. Shared _field-layout.js places new
+errors for shared validation, temporal, repeated Email and AJAX feedback. Local
+builder previews use the same resolved classes without REST refreshes and retain
+Undo/Save. No schema version bump, migration, owner-record rewrite or change to
+Logical Profiles. Below is supported without prominent accessibility warnings.
+
+Dynamic value prefill is implemented. Supported fields declare Advanced controls
+for Disabled / Parameter / Current user through Field's ordinary settings API.
+Frontend/Prefill resolves initial values only, before conditions/page eligibility;
+submitted/recovered values, including blanks, always win afterward. Explicit
+render/embed parameter values override URL values; generic/form/field filters run
+after lookup and before provider normalization. Keep the binding separate from
+numeric field identity. No entry API population, new table, migration or REST
+hydration. Internal, Consent, Upload and display-only fields cannot receive public
+prefill. Name maps enabled first/last user properties; Address uses parameters.
+Use canonical Date/Time strings and exact saved choice values. Number keeps its
+configured step base separately from render/reset values. Per-render values must
+not enter shared localized maps keyed by form ID. See docs/developers/prefill.md
+for shapes, hooks, encoded shortcode keys, cache exclusions and extension opt-in.
+Leave Logical Profiles unchanged.
+
+Pagination has one editor: the fixed first-page builder header. There is no
+Settings → Pagination page/menu item or native pagination POST handler. Keep
+Admin/Pagination's PHP controls, form-owned storage/settings API and the builder's
+existing Save/Undo and validation. General saves must preserve pagination.
+
+AJAX and page-reload submission/navigation are implemented. General's
+submission_method selects ajax (default), reload or js. JS navigation changes pages
+locally, with JS checks only; final submission uses native POST. AJAX/reload Next
+validates the applicable current page on PHP, including provider hooks and No
+duplicates. No-JS uses PHP-backed native pagination in all modes. Server requests
+use one logical_forms envelope and Submissions::request/Navigation; only final
+Submit validates everything and creates entries/Actions.
+Keep all real page controls mounted, root-scoped JS state, error-page review
+targets, value/upload recovery and signed/version/retry guards. Error transients
+hold feedback only, never submitted values or completed-page approvals. The old
+lforms HTTP envelope is removed without a compatibility adapter. See
+docs/developers/multi-page.md and the multi-page report. Leave Logical Profiles
+unchanged; URL/history and durable unfinished-form saving remain deferred.
+
+File Upload presentation uses a transparent drop area and a separate bordered
+file list with names, sizes, full-width progress and accessible X removal. Keep
+native keyboard access and no-JS chooser/removal fallback. Shared field errors
+use div.logical-forms-field-error in PHP and JS, retaining IDs/associations.
+
+File Upload and Rich Text are implemented; see docs/developers/file-upload.md,
+rich-text.md and the upload-rich-text-2026-11-01 report. Uploads owns attachment
+staging/claims/cleanup, outside pure Field normalization. Keep signed attempt/API
+ownership, native multipart fallback, version/transaction checks and public-by-link
+disclosure. Rich Text stores sanitized scalar HTML, uses readable text for
+Required/length/search/conditions and plain merge tags, and supports HTML details
+and intentional HTML all_fields only. Use the Classic editor handle, not the
+block-editor bundle. Predictable repeated IDs retain a native fallback rather
+than sharing a global editor. Do not change Content or Logical Profiles.
+
+Radio clear selection is opt-in through the General checkbox show_clear_selection,
+default false. Keep PHP/local preview/Undo/Save in agreement; Required suppresses
+clearing, and public JS shows the button only for a selected optional group. Do
+not make native radio re-clicks toggle off. Rating hover is presentation-only CSS
+for fine pointers; never change values or emit events on hover. Rating has no clear
+button: repeat click/Space on its selected star clears it, with ordinary input/change
+events. Keep arrows/reset and Required validation. See the November 1
+radio-rating report. Image Choices shares the default-off preference in single
+mode; hide the setting/control in multiple mode while retaining it, and suppress
+clearing when Required. Keep string-list storage, other clear controls and Profiles intact.
+
+Frontend shared validation uses empty data-validation markers and one localized
+logicalFormsValidation defaults/forms map, collected on Renderer per form ID.
+Keep Field::get_validation_options complete for providers and builder previews;
+compact only public transport. Omit inactive bounds and ordinary defaults, retain
+explicit zero/custom messages/unknown metadata, and clone nested options per actual
+root. Preserve PHP validation, native attributes and submit-first timing. See
+validation.md and the November 1 validation-metadata report. Profiles is unchanged.
+
+Frontend condition configuration is compact and localized once per request through
+Renderer on the frontend script handle, keyed by form ID. data-conditions is an
+empty activation marker; enabled Next groups live in the same map's pages member.
+Keep public field identities/hook labels and provider comparison metadata; omit
+defaults, dormant rules, choice presentation and row IDs/spans. Clone metadata and
+groups per actual root so repeated forms retain independent values/hooks/state.
+No legacy JSON-attribute adapter. See conditions.md and the November 1 report.
+
+Next button conditions are independent from page exclusion. Each Page Break's
+settings.next_button_logic and next_label control the button immediately before
+that break. There is no pagination.next_button_logic setting or runtime adapter;
+the obsolete disabled local key was removed once. Share typed operators/matching;
+allow public sources before the boundary and reject following-page sources when
+enabled. Hiding Next never clears
+or disables values, blocks Previous, or replaces final PHP validation. Keep the
+last eligible page's Submit and no-JS long-form behavior. See multi-page.md and its
+November 1 follow-up. Preserve owner data and leave Logical Profiles unchanged.
+
+Configured primary field labels are optional. Do not impose a universal nonempty
+label check. Offer non-blocking accessibility guidance for visible input fields,
+retain ordinary string/length validation, and keep administrative type/ID fallbacks
+separate from stored/public labels. Display-only and native Hidden fields need no
+hint. See docs/developers/fields.md and the optional-labels follow-up report.
+
+The owner approved a dedicated Image Choices field, not an image mode on existing
+Radio/Checkboxes. ImageChoices extends Choice, uses a stable string_list value in
+both single/multiple modes, and stores optional integer attachment IDs in choices.
+Keep shared PHP modal scaffolds, local media edits/preview/Undo, native accessible
+cards, multiple selection bounds and current labels in entries/tags. No new table,
+value-framework refactor or image snapshots. Edition remains undecided. See
+docs/developers/image-choices.md and the October 31 implementation report. List/Table
+is still proposal only. Preserve owner forms/entries and Logical Profiles.
+
+The approved builder/configuration and selection-limit batch is implemented:
+WordPress-managed inline configuration plus PHP inert templates replaces the
+large data-drag-config attribute; retain local settings, REST creation/refresh,
+hooks, Undo and protected Save. Checkboxes/Multi-select have optional min/max
+selection bounds in Advanced, with PHP/JS parity and unchanged string-list values.
+See docs/developers/builder-javascript.md and choices.md. CAPTCHA is proposal only
+in the editor-selection-captcha-2026-10-31 planning report; review provider/setup
+and submission-verification boundaries before implementation. Preserve owner forms
+and entries; leave Logical Profiles unchanged.
+
+New forms default to Active through the shared Forms::create() API used by the
+dashboard and REST. Explicit inactive/trash arguments, existing saved statuses,
+inactive duplicates and Restore as inactive remain unchanged. The installer uses
+the same Active column default. See the October 31 status-default report; no
+permanent compatibility migration or schema-version bump is needed.
+
+The owner approved scalar No duplicates: unique=false beside Required in General,
+optional duplicate_message in Advanced, same form/field accepted-entry matching,
+test/live separation, current-entry exclusion and accepted-state restore checks.
+Run authoritative current reads under the existing form row lock after replay/
+version checks and before any entry/index/task write. Keep provider-specific
+matching (Phone extensions, decimal equality, exact choices/URLs), blank versus
+zero, current normalization, and no typing-time AJAX. No new table/migration.
+No duplicates may move to Pro before release; edition is undecided. Develop in
+core for now and maintain docs/internal/edition-review.md, separating confirmed
+boundaries from review candidates. See docs/developers/no-duplicates.md and its
+acceptance report. Preserve owner data and leave Logical Profiles unchanged.
+
+The owner approved Text input masks, including SSN, with one None/preset/Custom
+selector and a pattern textbox only for Custom. Input mask leads Advanced; an
+enabled mask hides/supersedes retained min/max character limits in PHP and JS.
+Keep one formatted scalar, whole optional suffix acceptance, no silent bulk data
+loss, submit-first feedback, versioned APIs and native no-JS validation. Use owned
+IMask 7.6.1 only when needed; keep the fixed Settings UI in PHP and draft/Undo
+local. Formatted Text subclasses opt out unless explicitly overridden. See
+docs/developers/input-masks.md and input-mask-2026-10-31/REPORT.md. No duplicates
+is documented in the accepted milestone above. Leave Logical Profiles and owner data unchanged.
+
+The owner approved shared Settings UI tooltip metadata and optional boolean toggles.
+The November 1 follow-up moves built-in field-option explanations explicitly to
+tooltip declarations and uses 18px option spacing. Do not automatically convert
+extension descriptions: the description parameter still renders visible text.
+Keep validation errors visible and tooltip escaped behind a
+keyboard/touch/click/hover help disclosure. Checkboxes remain default; use switches
+selectively for on/off features (email confirmation, enhanced controls, conditional
+logic, notification enablement). Preserve native booleans, POST conversion, local
+previews/Undo and guarded Save. No autosave, value/schema migration, new dependency
+or changes to Logical Profiles. See docs/developers/settings.md and the
+settings-help-2026-10-31 acceptance report.
+
+The owner approved builder Save always available for clean/edited forms, except
+active Save/allocation/resize operations. Use a button spinner, Saving… and busy
+state during requests. No baseline Saved label: show Unsaved changes for edits,
+then Changes saved for three seconds after successful Save. Preserve version,
+permission, nonce, deletion and cancellation guards. Character limits lead
+Advanced; Required stays General. Choices must hide values when Show values is
+off; Name drag placeholders should be invisible like Choices. See builder guide
+and save-button-2026-10-31 report. Leave Logical Profiles unchanged.
+
+The owner approved shared validation: Text/Paragraph minimum/maximum characters
+(blank unlimited) lead Advanced, before optional Required/invalid messages. Count
+normalized Unicode code points consistently in PHP/JS, reject without truncation,
+keep initial editing quiet then revalidate after Submit, and retain immediate
+email-repeat feedback. Preserve provider error codes/input details, validation
+hooks, API versions, current values, conditions and Internal behavior. See
+docs/developers/validation.md and shared-validation-2026-10-31 acceptance.
+
+Preserve the builder canvas scroll position across settings rerenders. Appearance
+places main/component placeholders first, then Hide label and other settings.
+
+The owner approved General/Appearance/Advanced field options with one group open
+at a time (or all closed), including custom groups in filtered map order. Main
+and confirmation placeholders belong to Appearance. Date dropdown placeholders
+and Time placeholders use compact PHP Settings UI rows in Appearance; Time
+sub-label rows remain General. Keep local format ordering/visibility, Undo,
+keyed-error reveal, native labels/attributes, existing hooks and data unchanged.
+Name/Address per-input settings remain together. See field-options acceptance.
+
+The owner approved Date dropdown prompts without visible sub-labels, and Time
+placeholders with optional sub-labels below the inputs. Keep component accessible
+names independent, local builder edits/Undo, picker behavior and canonical values.
+Old local Date caption settings were converted once to prompt keys; default Time
+captions became blank, custom captions were retained. No runtime compatibility
+adapter, value schema change or Logical Profiles change. See date-time.md and
+the date-time-prompts-2026-10-31 report.
+
+The owner approved explicit Section/Group containers. Sections occupy one full
+main row and own child layout rows while fields/values remain flat. Support
+dragging children in/out/between Sections, whole-group move/duplicate/delete,
+inherited public conditions and versioned APIs. Deleting a Section also deletes
+its children; warn before local removal and clean entry values only on Save.
+All duplicates start a new row in the same parent and keep their widths. Live
+resize previews must cover child rows as well as main rows. Schema-4 local data
+was converted once to schema 5, with no permanent compatibility adapter. Preserve
+owner changes and leave Logical Profiles unchanged. See section-groups.md and
+the section-group-2026-10-31 report.
+
+The owner approved a bounded overnight batch: Section, Consent, Number Slider and
+simple Rating, with comparison, docs/report and testing. Section is display-only;
+Consent is an unchecked native checkbox with 1/empty string storage, safe inline
+agreement HTML and no historical wording ledger. Slider/Rating extend Number and
+share canonical strings/numeric indexing. Preserve local edits, REST creation/
+duplicates, Undo, versions, conditions, JS/no-JS POSTs and owner data. No tables,
+new value framework/dependency, historical consent feature, survey reporting or
+release. Leave Logical Profiles unchanged. See section-consent-slider-rating.md.
+
+The owner approved Content/Hidden with intrinsic display_only support. Content
+has a PHP-owned Visual/Code editor, restricted presentation HTML, caption-only
+default shortcode handling and no entry value/index/source/aggregate output.
+Arbitrary shortcodes require a frontend filter opt-in; output stays sanitized,
+and the builder never executes them. Hidden uses native hidden string input,
+static initial defaults, ordinary storage/search/tags and Include/Exclude target
+wording. Preserve direct API/version checks, local preview/Undo/editor cleanup,
+normal deletion cleanup and current owner data. No new table/migration or shared
+dynamic population engine. Leave Logical Profiles unchanged. See content-hidden.md.
+
+The owner approved PHP-owned fixed Conditional logic controls and a modal editor
+opened by a settings-icon trigger with an enabled/rule-count summary. JS retains
+dynamic rule rows and local interactions. Keep Show/Hide, All/Any, typed operators,
+missing-source warnings, cancellation, Undo, versioned Save and runtime evaluation
+unchanged. Use aligned 40px Field/Comparison/Value controls, compact +/- actions,
+responsive stacking and a scrolling body with accessible header/footer. Close,
+Done and Escape retain the local draft; cleanup closes dialogs on panel unmount.
+Expose the fixed PHP presentation filter. Leave Profiles and owner data unchanged.
+
+The owner approved PHP-owned fixed Choices controls, with dynamic choice/preset
+rows in JS and a modal-only editor. Sidebar shows count + Manage choices; Radio/
+Checkbox canvas shows five choices + remaining count without truncating settings,
+frontend or Preview. Keep local edits/Undo, defaults, presets, safe attributes and
+versioned Save. Bulk supports Label || value (label fallback, exact-value dedup).
+Use shared icons, accent preset button, compact row gaps and native choice marks
+without overlapping WordPress pseudo-elements. Conditional markup is implemented
+in the milestone above. Leave Logical Profiles unchanged and preserve owner data.
+
+The owner approved automatic admin Allowed countries enhancement with the existing
+bundled Tom Select through the settings-control lifecycle; retain PHP/native
+options, stable code arrays, empty=all, per-change Undo and cleanup on unmount.
+Frontend Country enhancement remains separate. Builder row padding is 6px 0;
+action icons and sidebar icon/title spacing were tightened at the owner's request.
+The owner approved moving predefined Name/Address sub-input settings to PHP and
+the existing Settings UI. Compound shares rendering; Address specializes Country
+default choices. Keep one hidden JSON transport and existing data/validation.
+The presentation follow-up removes nested Advanced: show Label, Placeholder,
+Description, Default value, Required directly. Match Name/Address header heights,
+use breathing room below the heading/above the first setting, and omit reorder
+status text. Name remains draggable; Address stays fixed order.
+JS only hydrates unsaved values, binds local edits and moves existing Name rows;
+preserve disclosures, enablement, Undo, zero automatic REST refreshes and PHP
+presentation modifications. Choices/Conditional editor changes remain later work.
+See settings.md and the PHP compound-settings acceptance report. Leave Logical
+Profiles unchanged and preserve concurrent owner data.
+
+The owner approved revised Date/Time styles: Date Calendar picker (default) or
+Dropdowns; Time Hour and minute (default) or Time picker. Picker styles always
+include the widget and allow typing; remove Enhanced control. Keep canonical
+scalar storage, normalize native part maps in PHP/JS, retain incomplete redisplay,
+local preview/Undo, typed conditions/queries and no-JS submissions. Include editable
+component captions with format-controlled order/AM-PM and show only relevant
+settings. Move Hide label below Placeholder. Show errors only after a submission
+attempt, then clear/update on correction; report actual syntax/bounds/interval
+failures separately. One-time local enhanced-setting conversion is not runtime
+compatibility. Preserve owner data and leave Logical Profiles unchanged.
+
+The owner approved separate Date and Time fields, extending Text and storing
+canonical YYYY-MM-DD / HH:MM strings without timezones. Include fixed bounds,
+validated defaults, 12/24-hour display, minute intervals and optional locally
+bundled Flatpickr with typed/no-JS fallback. Interval uses a native number editor
+(1–1440, step 1) while retaining string settings. Keep local standard edits,
+typed text-index queries/conditions, provider/picker hooks, current visibility,
+API versions and raw retries. The later input-style milestone above supersedes
+the original picker-only scope. No new table/schema,
+duplicate prevention or scheduling features. Preserve owner data and leave Logical
+Profiles unchanged. See docs/developers/date-time.md and the October 30 report.
+
+The owner approved field visibility: Advanced Visible/Hidden/Internal, local
+badge/Undo editing and public-mode Preview. Hidden retains typed controls,
+defaults, Required validation and applicable condition values. Internal is entry-
+only: no public markup/configuration, ignore visitor candidates, seed server
+defaults before the existing trusted submission-values hook. Skip Internal
+visitor Required (including Compound) and repeat checks only; preserve provider
+validation, direct Entry API validation/permissions/versions and raw retries.
+Retain but deactivate Internal field rules, omit private browser metadata, repair
+displayed row starts and keep general invisible-value errors. Email all_fields
+omits Internal; explicit tags remain intentional. No schema/migration/new framework
+or Logical Profiles change. See docs/developers/visibility.md.
+
+The owner approved Email confirmation: optional toggle, label and placeholder
+together in General, side-by-side desktop inputs and narrow-screen stacking.
+Use JS/PHP matching on trimmed strings and retain one stored email. Keep repeat
+transport separate from field_values and Actions; skip hidden-field checks.
+Preserve Entry API single-string/version behavior, local previews and retries.
+No ownership/delivery check, schema change or Logical Profiles change.
+See docs/developers/email.md and the Email confirmation acceptance report.
+
+The owner approved US as-you-type Phone formatting. Keep the single native named
+tel input, optional +1/1 prefixes, x/ext extensions and extension zeros. Scope the
+formatter to US; preserve malformed bulk input for PHP rather than truncating it.
+Keep PHP validation/API/no-JS storage semantics and existing records unchanged.
+Reuse the pure local formatter for inert previews; retain cursor/deletion/reset/
+composition/Undo behavior and no automatic requests. No new dependency, table or
+setting. Leave Logical Profiles unchanged. See docs/developers/phone-url.md.
+
+The owner approved native Phone and Website/URL. Keep Fields/Phone and Fields/Url
+Text-derived, type phone/url, Personal category and string values. Phone offers
+flexible/unformatted and US validation, preserving extensions and a digits text
+projection. Website normalizes shorthand to HTTPS with paired JS/PHP conditions
+and no-JS behavior. Preserve provider default validation, shared hooks/APIs,
+versions/retries and local previews. No new table/schema, enhanced phone picker,
+IDNA conversion or edition gates. Leave Logical Profiles unchanged. See
+docs/developers/phone-url.md and the contact-field acceptance report.
+
+The owner approved shared field settings and organization: Basic/Personal palette
+categories and General/Appearance/Advanced option groups, with Conditional logic
+separate. Keep css_class, accessible hide_label, optional admin_label, initial text
+defaults/autocomplete and positive Paragraph rows on the existing Field contract.
+Preserve the saved help key, local preview/focus/disclosure/Undo behavior, explicit
+REST creation/refresh and versioned Save. No edition gates, text limits/custom
+validation messages, new fields or migrations were approved in this milestone.
+Leave Logical Profiles and owner data unchanged. See the Field and builder guides
+and the shared-field-settings October 30 acceptance report.
+
+The owner approved first-milestone field conditional logic. Form document schema
+4 stores conditional_logic beside field type/settings; the unused visible_when
+placeholder was converted once on local forms. No runtime compatibility adapter
+or table change; database structure remains 5. Conditions owns typed All/Any
+matching and dependency ordering; configured Fields own source metadata/value
+adapters; Form exposes visibility. Keep rule editing local, Build cards visible
+and Preview interactive. Submission preparation normalizes active values once,
+skips hidden validation/projections and preserves raw retry/version behavior.
+Direct entry CRUD retains full-create/partial-update semantics without implicit
+pruning. Preserve simple Delete warnings, historical reads, owner data and Logical
+Profiles. Action conditions/multiple confirmations remain separately scoped.
+See docs/developers/conditions.md and the October 30 acceptance report.
+
+The owner approved Number, numeric indexing and PHP search. Number extends Text
+with decimal-string default/min/max/step, using Fields/Decimal for exact validation.
+Capacity is 35 integer and 30 fractional digits. Schema 5 adds nullable DECIMAL(65,30)
+and numeric_value to the existing entry index; local DDL was one-time with no
+runtime old-version adapter. Numeric field_query clauses use type=number with
+=/!=/>/>=/</<= and string operands. Keep local previews, current versions/retries,
+historical reads and rendering hooks. See number.md and the October 30 report.
+No numeric query UI, sorting/calculations or Logical Profiles change is included.
+
+The owner approved Compound and Address. Name and Address extend Fields/Compound,
+sharing named string-input settings, maps, validation, projections and rendering
+helpers. Preserve Name's existing errors, markup, drag/order and JS hooks. Address
+has fixed Line1, Line2, City/State, Postal/Country rows, no input dragging, per-input
+settings, allowed-country/default controls and optional existing Tom Select.
+Reuse the licensed country catalog through Data/Countries; no new database schema,
+input objects, fixed-country inference or geocoder behavior. See address.md and
+address-field-implementation-2026-10-29. Keep Logical Profiles and owner data intact.
+
+The owner approved applying the readable JavaScript standard to all remaining
+owned development sources. Runtime assets and this plugin's Settings/build sources
+are formatted and documented; production build/js bundles remain minified and
+must be regenerated through the build. Keep native submit/custom-event, pointer/
+capture and library callback semantics. Use practical jQuery with declared
+dependencies for routine admin UI work. See the canonical JavaScript source
+standard and js-readability-2026-10-29 report. Preserve Logical Profiles and data.
+
+Standard builder field settings now update locally in JavaScript, including
+choices/defaults and ordered Name inputs. Keep REST for field creation/duplication,
+explicit refreshField() calls and authoritative versioned Save validation.
+whenIdle() waits for actual queued work; it never schedules a preview request.
+Retain PHP preview scaffolds and unrelated provider attributes. Extensions that
+need server-derived markup request an explicit refresh. See the builder JavaScript
+guide and local-builder-previews acceptance report. Preserve Logical Profiles,
+shared Settings and owner records.
+
+Structured values and Name are implemented. Name now extends Compound and uses
+one numeric ID with stable first/middle/last parts. Its ordered inputs setting
+supports draggable enablement, label/required/placeholder/default/description;
+no layout presets or second parent Required editor. Core object values keep
+native maps/lists/leaves and provider-owned validation/projections. Map retry
+keys sort recursively; nested lists retain order. Existing tables, API signatures,
+versions and accepted replay timing stay unchanged. Shared merge-tag resolution
+adds field:ID.part; callers retain destination escaping. See docs/developers/name.md
+and the structured-values-implementation acceptance report. Preserve current Form
+loading, shared Settings, owner records and Logical Profiles; no migration.
+
+The approved bootstrap/rendering cleanup is implemented. Core Action registration
+runs with Field registration at init; translated admin configuration waits until
+init priority 20, and REST controllers/builder adapters are constructed only on
+rest_api_init. Keep Form loading unchanged. Reference is an opt-in example excluded
+from distribution; gmw-dev preserves it through a local MU registration bridge.
+Forms own the boolean honeypot setting (default true); output and submission checks
+honor it without weakening signed browser verification. Renderer converts layout
+spans into generic wrapper_attributes; Field has no grid-specific render contract.
+Public wrapper/field/form markup filters run on frontend and saved Preview, not
+builder editing markup, with public form arrays. No template override loader.
+See docs/developers/frontend.md and the rendering-bootstrap-cleanup acceptance.
+Leave Logical Profiles unchanged and preserve existing worktree changes.
+
+Competitor reviews now use Gravity Forms, WPForms and Formidable as the regular
+set before major milestones. Include Ninja Forms when it offers a relevant
+alternative; use all four for the Form objects and multiple instances assessment.
+The canonical planning coding guide owns this policy. The owner approved the Form
+class and predictable saved form ID + field ID attributes. Form is a loaded
+configuration snapshot with lazy configured fields/actions; Forms retains guarded
+persistence, Renderer retains output and Submissions retains execution. Existing
+array APIs/hooks/storage stay unchanged. Public objects contain no private actions.
+Repeated forms must still render; do not add placement keys or block duplicates.
+Shared feedback and duplicate DOM IDs for repeated copies are documented limits.
+See docs/developers/forms.md and the Form-object implementation report.
+
+The owner authorized shared class-based SVG icons. Keep artwork in one
+assets/icons.svg map, compiled into shared CSS masks with embedded data URLs.
+Field icon classes are type metadata, not saved settings. Support custom classes
+and Dashicons without a closed icon-name list; keep accessible names on controls.
+Frontend artwork is available but does not add input decoration automatically.
+Field subclasses now omit the redundant Field suffix (Text, Email, Paragraph,
+Select, Radio, Checkboxes, MultiSelect and abstract Choice); base Field stays.
+The bundled example is Acme\Reference\Reference. Preserve stored type keys and
+behavior; no old-class aliases or migration are needed. Leave Profiles unchanged.
+See docs/developers/icons.md and the shared-icons acceptance report.
+
+The owner authorized the configured Action API refactor from the October 29
+assessment. Action now owns configured properties/getters, derived definitions
+and shared settings preparation/validation; Registry owns type registration and
+independent construction. Response preparation returns the final descriptor;
+there is no redundant respond() stage. Keep public CRUD/hook arrays and stored
+documents unchanged. Task handlers execute frozen payloads without current settings;
+permissions, versioned writes, planning, worker/REST/cron and storage remain with
+their existing owners. Preserve normalization and hook timing, missing providers,
+Logical Profiles and shared Settings. No migration/compatibility layer or new
+runtime class is needed. See docs/developers/actions.md and the acceptance report.
+
+The owner subsequently authorized replacing answer/answers naming throughout the
+plugin, including the entry API and database. Use $field_values for an ID-to-value
+map, $value/$field_value for one value, Entries/FieldValues for preparation, and
+field_values for the entry property, update patch and JSON database column. The
+frontend transport remains logical_forms[fields][ID]. The local development column
+was renamed once with exact data verification; no permanent old-key/class/schema
+adapter or migration belongs in runtime code. Preserve owner records, validation,
+versions, retries, shared Settings and Logical Profiles.
+
+The owner authorized the configured-object Field refactor on October 29. It is
+implemented: Field owns configured properties, inherited setting helpers, derived
+definition(), processing/rendering and builder settings methods; Registry creates
+independent actual fields from the registered classes. See docs/developers/fields.md.
+Preserve native documents, entry answers, validation, hooks, versions and output.
+Keep custom settings rules/controls and existing resource bounds; removing rules
+or fixing unrelated duplicate-default/retry behavior is outside this preservation
+refactor. No compatibility facade or migration. Keep Logical Profiles and copied
+Admin/Settings unchanged. Update the dated refactor acceptance report with checks.
+
+The owner authorized shared Field/Action settings extensibility: custom controls,
+JSON-safe extension metadata, native setting shapes, registered custom rules and
+provider normalization/validation. Use docs/developers/settings.md as the contract.
+Keep structured entry answers for the next milestone. Preserve owner data, versions,
+Logical Profiles and the copied Admin/Settings framework; no permanent development
+compatibility adapters or migrations are needed.
+
 # Logical Forms development guidance
+
+The owner authorized field/action setting declaration metadata `type` and
+`description` in place of `control` and `help`, with optional safe scalar
+`attributes`. Preserve saved visitor `settings.help`, values, permissions and
+versions; no aliases or data migration. Keep core setting IDs/names/bindings owned
+by their adapters. All frontend fields now have one shared input-area
+`.logical-forms-control` between label/legend and help/errors; choice providers
+reuse that element for their existing classes rather than adding a duplicate.
+Preserve Logical Profiles and the shared Settings framework. See the maintained
+Fields/Actions/frontend guides and the settings-schema acceptance report.
+
+The owner authorized simplifying frontend/saved Preview markup to one fields grid
+with direct field wrappers and namespaced `logical_forms[fields][ID]` controls.
+The owner subsequently required width and row-start classes instead of inline
+grid positions. Use stylesheet-defined spans and first-field row-start classes,
+without spacer elements or per-field inline grid styles.
+Keep saved row breaks/partial spans, semantic groups, accessible associations and
+native enhanced-control fallback. Public CSS hooks replace frontend builder-only
+bindings; the builder keeps its editing DOM. The HTTP adapter maps field values
+to the unchanged entry API `answers` contract; signed metadata and database formats
+remain unchanged. No legacy POST adapter/migration is needed. Preserve owner data,
+shared Settings and Logical Profiles. See docs/developers/frontend.md.
+
+The owner authorized the shared choices editor, Dropdown/Radio fields, defaults
+and insertion-only presets, followed by Checkboxes with native multiple-answer
+support and multiple defaults, followed by Multi-select on that same foundation.
+The owner approved per-field Enhanced control using bundled Tom Select: on by
+default for Multi-select, off by default for Dropdown. Single Dropdown closes after
+selection; Multi-select stays open. Preserve native fallback, permissions, versions,
+owner records and Profiles. Dynamic
+choices, raw-value merge modifiers and conditions remain later work. The current
+contract is docs/developers/choices.md; see the dated choices/checkboxes/multiselect reports.
 
 Work in this gmw-dev plugin directory. The logical-forms.local site is competitor
 research and holds an earlier experimental implementation; it is not the source
@@ -244,8 +860,8 @@ unchanged; never send test mail or alter the owner's live notification jobs.
 
 The owner authorized immediate protected background worker requests, cron fallback
 and a synchronous email sending option, with cron-disabled acceptance, docs/report
-and preservation. The feature-owned site-wide preference appears on Notifications
-lists and uses its own versioned option; do not rewrite form definitions or drain
+and preservation. The feature-owned site-wide preference now appears in Settings →
+Email, linked from Notifications lists, and uses its own versioned option; do not rewrite form definitions or drain
 old jobs on preference Save. Background dispatch uses server-selected IDs and a
 short-lived single-use internal ticket, never public caller payloads/user nonces.
 All execution modes share the existing claim/owner/marker/outcome guards; no automatic

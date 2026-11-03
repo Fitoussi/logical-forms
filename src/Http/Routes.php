@@ -7,6 +7,11 @@
 
 namespace LogicalForms\Http;
 
+use LogicalForms\Forms;
+use LogicalForms\Fields\Registry;
+use LogicalForms\Actions\BackgroundRequest;
+use LogicalForms\Admin\Builder\Fields;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -33,12 +38,15 @@ final class Routes {
 	private bool $registered = false;
 
 	/**
-	 * Receive controllers backed by the plugin's shared services.
+	 * Keep shared services ready without constructing REST-only adapters yet.
 	 *
-	 * @param FormsController        $forms Form and builder HTTP adapter.
-	 * @param ActionWorkerController $worker Internal worker HTTP adapter.
+	 * @param Forms                           $forms      Form operations.
+	 * @param Registry                        $fields     Registered field types.
+	 * @param BackgroundRequest               $background Existing worker dispatch service.
+	 * @param \LogicalForms\Submissions       $submissions Browser workflow.
+	 * @param \LogicalForms\Frontend\Renderer $renderer Shared safe error/confirmation presentation.
 	 */
-	public function __construct( private FormsController $forms, private ActionWorkerController $worker ) {
+	public function __construct( private Forms $forms, private Registry $fields, private BackgroundRequest $background, private \LogicalForms\Submissions $submissions, private \LogicalForms\Frontend\Renderer $renderer ) {
 	}
 
 	/**
@@ -67,8 +75,11 @@ final class Routes {
 	 * @return void
 	 */
 	public function register_routes(): void {
-		$this->forms->register();
-		$this->worker->register();
+		( new FormsController( $this->forms, new Fields( $this->forms, $this->fields ) ) )->register();
+		( new ActionWorkerController( $this->background ) )->register();
+		( new UploadsController() )->register();
+		( new CaptchaController() )->register();
+		( new SubmissionsController( $this->forms, $this->submissions, $this->renderer ) )->register();
 	}
 
 	/**

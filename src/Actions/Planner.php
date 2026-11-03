@@ -38,14 +38,16 @@ final class Planner {
 	 * @return array|\WP_Error Persisted runs or storage error.
 	 */
 	public function save( array $entry, array $form, array $trigger, array $context, ?int $only = null ) {
-		$runs = [];
+		$runs   = [];
+		$fields = null;
+		$values = [];
 
 		foreach ( $form['definition']['actions']['items'] as $action ) {
 			if ( 'confirmations' === $action['area'] || ! $action['enabled'] || ( null !== $only && $only !== $action['id'] ) ) {
 				continue;
 			}
 
-			$provider = $this->registry->get( $action['type'] );
+			$provider = $this->registry->create( $action );
 			$metadata = $this->registry->all()[ $action['type'] ] ?? [];
 			$payload  = null;
 			$status   = 'queued';
@@ -55,15 +57,28 @@ final class Planner {
 					$status = 'blocked';
 					$code   = 'provider_unavailable';
 				} else {
-					$eligible = Hooks::filter( 'logical_forms_action_should_run', true, $form['id'], $action, $entry, $form, $context );
+					$matches = true;
+
+					if ( $provider->get_conditional_logic()['enabled'] ) {
+						if ( null === $fields ) {
+							$fields   = Action::condition_fields( $form );
+							$resolved = \LogicalForms\Conditions::resolve( $fields, $entry['field_values'], $form, false );
+							$values   = is_wp_error( $resolved ) ? [] : $resolved['field_values'];
+						}
+
+						$matches = $provider->matches_conditions( $values, $fields, $form );
+					}
+
+					$eligible = Hooks::filter( 'logical_forms_action_should_run', $matches, $form['id'], $action, $entry, $form, $context );
 
 					if ( false === $eligible ) {
 						$status = 'skipped';
-					} elseif ( true !== $eligible || true !== $this->registry->validate( $action['type'], $action['settings'], $form ) ) {
+						$code   = $matches ? 'execution_veto' : 'conditions_not_met';
+					} elseif ( true !== $eligible || true !== $provider->validate( $form ) ) {
 						$status = 'failed';
 						$code   = 'preparation_failed';
 					} else {
-						$prepared = $provider->prepare( $action['settings'], $entry, $form );
+						$prepared = $provider->prepare( $entry, $form );
 
 						if ( $provider instanceof Providers\Email && is_array( $prepared ) ) {
 							$prepared = Hooks::filter( 'logical_forms_email_message', $prepared, $form['id'], $action, $entry, $form, $context );

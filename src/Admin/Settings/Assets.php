@@ -21,7 +21,7 @@ final class Assets {
 	 *
 	 * @var string
 	 */
-	const VERSION = '0.3.0';
+	const VERSION = '0.4.0';
 
 	/**
 	 * Capture script ownership independently for each registered asset handle.
@@ -74,6 +74,7 @@ final class Assets {
 			'remove'        => 'Remove item',
 			'remove_item'   => 'Remove %s',
 			'maker_label'   => 'A product by',
+			'help_for'      => 'Help for %s',
 		];
 
 		foreach ( $strings as $key => $default ) {

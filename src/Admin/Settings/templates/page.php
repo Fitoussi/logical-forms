@@ -11,17 +11,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $prefix          = $config['prefix'];
 $page_definition = $view['route'] ? $config['pages'][ $view['route']['page'] ] : [];
+$compact_header  = $page_definition['compact_header'] ?? false;
+$parent          = $page_definition['tabs'][ $view['route']['tabs'][0] ?? '' ] ?? [];
+$has_children    = ! empty( $parent['children'] );
 $ui->scope_start();
 ?>
-<header class="<?php echo esc_attr( $prefix . '-header' ); ?>">
+<header class="<?php echo esc_attr( $prefix . '-header' . ( $compact_header ? ' ' . $prefix . '-header--compact' : '' ) ); ?>">
 	<div class="<?php echo esc_attr( $prefix . '-brand' ); ?>">
+		<?php if ( $compact_header ) : ?>
+			<img src="<?php echo esc_url( trailingslashit( $config['assets']['url'] ) . 'images/settings-symbol.svg' ); ?>" width="25" height="25" alt="">
+		<?php endif; ?>
 		<span><?php echo esc_html( $config['title'] ); ?></span>
-		<small><?php echo esc_html( $config['description'] ); ?></small>
+		<?php if ( ! $compact_header ) : ?>
+			<small><?php echo esc_html( $config['description'] ); ?></small>
+		<?php endif; ?>
 	</div>
-	<div class="<?php echo esc_attr( $prefix . '-maker' ); ?>">
-		<img src="<?php echo esc_url( trailingslashit( $config['assets']['url'] ) . 'images/settings-symbol.svg' ); ?>" width="34" height="34" alt="">
-		<span><small><?php echo esc_html( $config['strings']['maker_label'] ); ?></small><strong>Oddly Logical</strong></span>
-	</div>
+	<?php if ( $compact_header ) { ?>
+		<?php if ( ! empty( $page_definition['tabs'] ) ) { ?>
+			<nav class="<?php echo esc_attr( $prefix . '-tabs' ); ?>" aria-label="<?php echo esc_attr( $page_definition['title'] ); ?>">
+				<?php $this->links( $page_definition['tabs'] ); ?>
+			</nav>
+		<?php } ?>
+		<div class="<?php echo esc_attr( $prefix . '-header-actions' ); ?>"><?php $this->header_actions( $page_definition ); ?></div>
+	<?php } else { ?>
+		<div class="<?php echo esc_attr( $prefix . '-maker' ); ?>">
+			<img src="<?php echo esc_url( trailingslashit( $config['assets']['url'] ) . 'images/settings-symbol.svg' ); ?>" width="34" height="34" alt="">
+			<span><small><?php echo esc_html( $config['strings']['maker_label'] ); ?></small><strong>Oddly Logical</strong></span>
+		</div>
+	<?php } ?>
 </header>
 <?php if ( $page_definition['show_navigation'] ?? $config['show_navigation'] ) : ?>
 <nav class="<?php echo esc_attr( $prefix . '-navigation' ); ?>" aria-label="<?php echo esc_attr( $config['title'] ); ?>">
@@ -30,23 +47,35 @@ $ui->scope_start();
 <?php endif; ?>
 <hr class="wp-header-end">
 <main class="<?php echo esc_attr( $prefix . '-content' . ( 'wide' === ( $page_definition['width'] ?? '' ) ? ' ' . $prefix . '-content--wide' : '' ) ); ?>">
-	<div class="<?php echo esc_attr( $prefix . '-page-heading' ); ?>"><h1><?php echo esc_html( $page_definition['title'] ?? $config['title'] ); ?></h1><?php $this->header_actions( $page_definition ); ?></div>
+	<div class="<?php echo esc_attr( $compact_header ? 'screen-reader-text' : $prefix . '-page-heading' ); ?>">
+		<h1><?php echo esc_html( $page_definition['title'] ?? $config['title'] ); ?></h1>
+		<?php
+		if ( ! $compact_header ) {
+			$this->header_actions( $page_definition );
+		}
+		?>
+	</div>
 	<?php
 	if ( ! empty( $page_definition['description'] ) ) {
 		echo '<p class="' . esc_attr( $prefix . '-introduction' ) . '">' . esc_html( $page_definition['description'] ) . '</p>';
 	}
 
-	if ( ! empty( $page_definition['tabs'] ) ) {
-		?>
-		<nav class="<?php echo esc_attr( $prefix . '-tabs' ); ?>" aria-label="<?php echo esc_attr( $page_definition['title'] ); ?>">
-			<?php $this->links( $page_definition['tabs'] ); ?>
-		</nav>
-		<?php
-		$parent = $page_definition['tabs'][ $view['route']['tabs'][0] ?? '' ] ?? [];
+	if ( $compact_header ) {
+		echo '<div class="' . esc_attr( $prefix . '-settings-layout' . ( $has_children ? ' ' . $prefix . '-settings-layout--sidebar' : '' ) ) . '">';
+	}
 
-		if ( ! empty( $parent['children'] ) ) {
+	if ( ! empty( $page_definition['tabs'] ) ) {
+		if ( ! $compact_header ) {
 			?>
-			<nav class="<?php echo esc_attr( $prefix . '-tabs ' . $prefix . '-tabs--children' ); ?>" aria-label="<?php echo esc_attr( $parent['title'] ); ?>">
+			<nav class="<?php echo esc_attr( $prefix . '-tabs' ); ?>" aria-label="<?php echo esc_attr( $page_definition['title'] ); ?>">
+				<?php $this->links( $page_definition['tabs'] ); ?>
+			</nav>
+			<?php
+		}
+
+		if ( $has_children ) {
+			?>
+			<nav class="<?php echo esc_attr( $prefix . '-tabs ' . $prefix . '-tabs--children' . ( $compact_header ? ' ' . $prefix . '-settings-sidebar' : '' ) ); ?>" aria-label="<?php echo esc_attr( $parent['title'] ); ?>">
 				<?php
 				$this->links(
 					$parent['children'],
@@ -58,6 +87,10 @@ $ui->scope_start();
 			</nav>
 			<?php
 		}
+	}
+
+	if ( $compact_header ) {
+		echo '<div class="' . esc_attr( $prefix . '-settings-content' ) . '">';
 	}
 
 	if ( $view['error'] ) {
@@ -92,6 +125,10 @@ $ui->scope_start();
 		}
 
 		$this->content( 'after_render' );
+	}
+
+	if ( $compact_header ) {
+		echo '</div></div>';
 	}
 	?>
 </main>

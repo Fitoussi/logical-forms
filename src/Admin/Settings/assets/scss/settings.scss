@@ -1,6 +1,7 @@
 // The reserved prefix token is bound by Assets.php after strict identity validation.
 @use 'tokens';
 @use 'selects';
+@use 'help';
 
 // Only registered full-page screens own the WordPress canvas and wrapper spacing.
 body.olsettingsprefix-settings-screen {
@@ -104,12 +105,13 @@ body.olsettingsprefix-settings-screen {
 		:is(input, select, textarea):focus-visible { outline: 2px solid var(--olsettingsprefix-admin-accent); outline-offset: 3px; box-shadow: none; }
 	}
 	.olsettingsprefix-config-help > a { color: var(--olsettingsprefix-admin-link); }
+	@include help.controls;
 	.olsettingsprefix-settings-field--checkbox {
 		--olsettingsprefix-checkbox-size: 16px;
-		> .olsettingsprefix-config-check { display: grid; grid-template-columns: var(--olsettingsprefix-checkbox-size) minmax(0, 1fr); gap: 10px; font-size: 13px; font-weight: 600; }
-		> .olsettingsprefix-config-check > input { margin-inline: 0; accent-color: var(--olsettingsprefix-admin-link); }
-		> .olsettingsprefix-config-check > input:checked { border-color: var(--olsettingsprefix-admin-link); background-color: var(--olsettingsprefix-admin-accent); }
-		> .olsettingsprefix-config-check > input:checked::before { filter: brightness(0) invert(1); }
+		.olsettingsprefix-config-check { display: grid; align-items: center; grid-template-columns: var(--olsettingsprefix-checkbox-size) minmax(0, 1fr); gap: 10px; font-size: 13px; font-weight: 500; }
+		.olsettingsprefix-config-check > input { margin-inline: 0; accent-color: var(--olsettingsprefix-admin-link); }
+		&:not(.olsettingsprefix-settings-field--toggle) .olsettingsprefix-config-check > input:checked { border-color: var(--olsettingsprefix-admin-link); background-color: var(--olsettingsprefix-admin-accent); }
+		&:not(.olsettingsprefix-settings-field--toggle) .olsettingsprefix-config-check > input:checked::before { filter: brightness(0) invert(1); }
 		> .olsettingsprefix-config-help { margin-inline-start: calc(var(--olsettingsprefix-checkbox-size) + 10px); }
 	}
 	.olsettingsprefix-button.button {

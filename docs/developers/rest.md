@@ -1,8 +1,15 @@
 # REST registration and controllers
 
+The builder uses REST for field creation/duplication and explicitly requested
+server rendering. Standard setting edits use local JavaScript previews; Save
+still uses the versioned form PUT with full PHP validation. No route or guard
+was removed. See [builder previews](builder-javascript.md#local-previews-and-explicit-server-refresh).
+
 `Http/Routes` owns the current `logical-forms/v1` namespace, URL resolution and
 single plugin-owned `rest_api_init` callback. `Core/Plugin` composes it with ready
-feature controllers backed by the existing form service and runner. Calling
+form/field services and the existing runner's BackgroundRequest. It constructs
+FormsController, its builder adapter and ActionWorkerController inside
+`register_routes()` on `rest_api_init`, so ordinary page requests do not load them. Calling
 register() again on that same bootstrap does not install another callback.
 
 ```text
@@ -11,11 +18,14 @@ Core/Plugin
     → rest_api_init → Routes::register_routes()
       → Http/FormsController::register()
       → Http/ActionWorkerController::register()
+      → Http/UploadsController::register()
+      → Http/SubmissionsController::register()
 ```
 
 Route declarations and permission callbacks remain with their feature controllers.
 There is no shared permissive permission callback or second route registry. New
-controllers should be composed in Core/Plugin and explicitly added to Routes.
+controllers should be explicitly constructed and registered in Routes at REST
+initialization, using dependencies supplied by Core/Plugin.
 Use Routes::API_NAMESPACE when declaring routes, and Routes::url($path) for plugin
 endpoint URLs; the helper delegates to WordPress rest_url() for pretty/plain
 permalinks. The builder endpoint and internal worker dispatch use that same helper.
@@ -29,6 +39,14 @@ form/action APIs.
 | /forms/{id}/builder/fields | POST | FormsController; capability, held form version and shared draft allocator |
 | /forms/{id}/builder/render | POST | FormsController; capability, held version and shared provider rendering |
 | /actions/worker | POST | ActionWorkerController; exact JSON-only, site-bound single-use ticket |
+| /forms/{id}/fields/{field}/uploads | POST | UploadsController; signed browser session or authorized upload API origin |
+| /forms/{id}/fields/{field}/uploads/{attachment} | DELETE | UploadsController; same identity and upload ownership |
+| /forms/{id}/submissions | POST | SubmissionsController; signed browser/session/expiry, body/route identity and existing version/acceptance checks |
+
+The browser submission controller delegates to the same `Submissions::request()`
+workflow as native POST. Page checks, value/file recovery and final entry creation
+are transport-independent; see [multi-page forms](multi-page.md). This endpoint
+does not loosen protected Entry CRUD or worker-ticket permissions.
 
 WordPress cookie-authenticated form requests retain REST nonce checks. Anonymous
 worker transport does not grant anonymous form management. Administrator sessions

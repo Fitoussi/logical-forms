@@ -1,9 +1,23 @@
 # Working form builder and Forms API
 
+[Multi-page forms](multi-page.md) add derived `Form::get_pages()`, `get_page()` and
+`get_field_page()` methods. Page Breaks use existing Field CRUD; pagination uses
+the versioned form settings API and creates no new entry storage.
+
+[Section groups](section-groups.md) add explicit child layout rows, whole-group
+moves/copies and cascade deletion while retaining flat field/value identities.
+
 October 27, 2026. Local development milestone on gmwdev.local; this API is not a
 released compatibility promise yet. Start at [Forms](http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms).
 Choose Add New to create a named form, or use Edit to reopen it. Its editor URL is the same
 Forms page with a numeric form_id query parameter. GET never creates a form.
+
+The Forms list uses the 1110px outer width of the combined Form Settings/sidebar
+layout, with matching pale canvas and a compact logo header. Add New stays in that
+header; the Forms H1 remains visible above the list. The compact shell is enabled
+only for the list/create screen, not saved-form builder/settings routes. Product
+styles are scoped to `lforms-forms-list-screen` in forms.scss; table/search/status
+and lifecycle behavior are unchanged.
 
 The editor keeps the reviewed full-window design. Click a field to replace Add
 fields with Field options; the tabs switch back without showing both at once.
@@ -20,8 +34,8 @@ A blocked fifth field uses a muted drag preview with an × badge, without a long
 visible popup. Its source and destination remain unchanged.
 
 Each field has duplicate and trash icons on hover/focus/selection, always available
-on touch. Duplicate deeply copies configuration into a new field ID, beside the
-original if possible or in a new row immediately below a full row. The copies are
+on touch. Duplicate deeply copies configuration into a new field ID, in a new row
+immediately after the original, retaining its width and Section membership. The copies are
 independent. Trash removes the field and empty row. Undo retains up to 30 document
 changes, including field options; it does not include form-name changes. Clear and
 Undo preserve form-level settings. Enter/Space opens a focused field's options;
@@ -31,17 +45,18 @@ Reload starts from the saved record; unsaved edits prompt before navigation.
 ## Storage
 
 One owned table, wp_logical_forms_forms (using the current site's actual WordPress
-prefix), stores form configuration. Database version 4 retains the two
-[entry tables](entries.md). New/edited form documents use schema 3 with the
-[Actions collection](actions.md). Stored definitions must use the complete current
+prefix), stores form configuration. Database version 5 retains the two
+[entry tables](entries.md) and Action runs. New/edited form documents use schema 4
+with the [Actions collection](actions.md) and field [conditional logic](conditions.md).
+Stored definitions must use the complete current
 format; reads do not adapt or rewrite earlier development documents.
 
 | Column | Purpose |
 | --- | --- |
 | id | Unsigned bigint primary identity |
 | title | Form name, up to 255 Unicode characters |
-| status | inactive, active or trash; creation defaults to inactive |
-| schema_version | Definition format version, currently 3; other stored formats are rejected |
+| status | inactive, active or trash; new forms default to active |
+| schema_version | Definition format version, currently 4; other stored formats are rejected |
 | version | Optimistic edit version; changes increment it |
 | next_field_id | Server-owned next numeric field ID; reservations do not change the edit version |
 | definition | Canonical JSON: fields map, layout.rows, form settings and actions |
@@ -74,6 +89,67 @@ The separate render_form method provides active-only [public rendering](frontend
 Configuration methods return native arrays or WP_Error; render_form returns HTML
 or WP_Error. Create returns the complete saved record, not just its ID.
 Always check is_wp_error before reading a returned record.
+
+## Configured Form objects
+
+`API::get_form_object( $id )` returns a configured `LogicalForms\Form` or WP_Error
+using exactly the capability/read guards of `get_form()`. Call after registration,
+normally init priority 20 or later. `get_form()` and the other management APIs,
+REST payloads and PHP hooks continue to use their existing native arrays.
+
+```php
+$form = \LogicalForms\API::get_form_object( 47 );
+
+if ( is_wp_error( $form ) ) {
+	return;
+}
+
+$settings = $form->get_settings();
+$field = $form->get_field( 5 );
+
+if ( ! is_wp_error( $field ) ) {
+	$label = $field->get_setting( 'label' );
+}
+```
+
+Form holds one authoritative loaded snapshot. `get_id()`, `get_title()`,
+`get_status()` and `get_version()` expose its identity/metadata. `get_settings()`,
+`get_setting( $key, $fallback = null )` and `get_layout()` expose configuration.
+`to_array()` returns the exact snapshot, including loaded metadata and unavailable
+provider configuration. Editing the returned array does not mutate the object.
+Construction performs no queries, normalization, hooks, saves or action execution.
+It is a read model; save through the existing versioned APIs and reload it.
+
+`get_field( $id )` lazily creates a configured Field through the existing Registry,
+including its existing settings preparation. `get_fields()` returns all fields
+keyed by saved ID in field-map order; visual order remains in `get_layout()`.
+`get_action( $id )` and `get_actions( $area = null )` resolve configured actions in
+saved area order, including disabled configurations. Resolution does not prepare
+task payloads, send mail or enqueue anything. Each Form caches its own derived
+objects; another Form never shares those instances. Missing IDs/providers return
+WP_Error; collection access returns the first failure rather than silently skipping
+an item. Failed resolution leaves the original snapshot intact.
+
+`Forms::get_object()` backs protected object access. Internally,
+`Forms::get_public_object()` uses the active-only public loading path and retains
+only the existing visitor projection. Such an object has no private action
+collection or administrative columns: `get_status()` returns null, `get_actions()`
+returns an empty array, and nothing fetches omitted data implicitly.
+`to_public_array()` produces the bounded public identity, fields, layout and display
+settings used by the renderer and existing field hooks. Protected Preview loads
+through the administrator path but renders this same bounded context.
+
+`get_html_id()` returns `logical-forms-form-FORM_ID` and
+`get_field_html_id( $id )` returns `logical-forms-FORM_ID-FIELD_ID`.
+These are predictable saved identities, not per-placement identifiers. See
+[frontend identity and repeated embeds](frontend.md#predictable-identifiers-and-repeated-embeds).
+
+Form owns configuration access; Forms owns permissions/SQL/versioned writes,
+Definition owns save validation, Renderer owns HTML, and Submissions/Entries/Actions
+retain their orchestration and persistence. No classes were moved or removed for
+this milestone, and no schema migration or old-format adapter was introduced.
+
+## Array API examples
 
 ```php
 use LogicalForms\API;
@@ -147,11 +223,11 @@ API::delete_field( $form_id, $field_id, $expected_version );
 
 `update_form()` and `delete_field()` accept an optional fourth `$options`
 argument containing `confirm_delete_fields`, the native IDs explicitly approved for
-answer erasure. Missing approval for an affected answer returns
+field value erasure. Missing approval for an affected field value returns
 `logical_forms_field_deletion_confirmation` (409), without committing changes.
 The builder asks a simple local Delete question before removing the draft field,
 then carries the approved IDs into Save. It displays no entry count or field list
-and makes no deletion-inspection request. Actual answer/index cleanup still commits
+and makes no deletion-inspection request. Actual field value/index cleanup still commits
 with the form save. Confirmations are neither scanned nor reset; absent field tags
 render empty. The obsolete nonempty reset_confirmations option requires a reload.
 See [entry cleanup](entries.md#confirmed-deletion-when-saving-a-form).
@@ -165,7 +241,7 @@ layout edits; Forms still owns validation, hooks, canonical values and persisten
 Field types continue to be registered separately through the existing registry.
 
 **Read result:** get_field returns the exact stored configuration (type, settings,
-visible_when) or WP_Error. It does not invoke the provider, resolve new defaults or
+conditional_logic) or WP_Error. It does not invoke the provider, resolve new defaults or
 write a record. Read the form when you also need its held version or layout. Numeric IDs
 are scoped to that form. Native integers and canonical positive decimal strings
 are accepted by PHP field methods; prefixed, padded or arbitrary keys are rejected.
@@ -179,7 +255,7 @@ version for the next operation. After deletion the ID is absent from its form's
 field map. As with update_form, pre-save extensions can transform a candidate;
 the returned form is authoritative.
 
-Add accepts the usual type/settings/visible_when configuration and generates a
+Add accepts the usual type/settings/conditional_logic configuration and generates a
 fresh server-allocated numeric field ID. Do not pass an id/key inside the field configuration.
 Provider defaults and custom validation are applied by the normal form pipeline.
 Its required placement argument accepts:
@@ -293,7 +369,7 @@ JSON field maps encode as objects, including when empty.
 
 ## Boundaries and checks
 
-Fields/ owns provider/schema/validation behavior. Builder/FieldOptionsRenderer
+Fields/ owns configured field behavior and shared processing. Field::render_builder_settings()
 maps declared settings to generic controls. The real FormBuilder renders saved
 instances initially and receives actual instance markup/options through REST.
 The browser binds native setting values through stable option names; only the
@@ -351,12 +427,17 @@ Both endpoints require `manage_options` and normal REST authentication. Cookie
 requests send `X-WP-Nonce`. These routes return markup; they do not save the draft.
 
 - `POST /logical-forms/v1/forms/{id}/builder/fields`: body contains native positive
-  `version`, `field` (`type`, optional native `settings`/`visible_when`), optional
+  `version`, `field` (`type`, optional native `settings`/`conditional_logic`), optional
   current draft `definition` and `title`. Returns 201 with `field_id`, prepared
   `field`, allocation `token`, PHP `preview` and `options` markup.
 - `POST /logical-forms/v1/forms/{id}/builder/render`: same context plus numeric
   `field_id` and, for an unsaved instance, its allocation `token`. Returns the same
   envelope at 200 without allocating or saving. Uses the actual unsaved settings.
+
+The render route is explicit (`builder.refreshField(id)`), for settings that need
+PHP/server data. Standard builder setting edits update locally without requests.
+Creation/duplication still use server allocation and initial PHP markup. Save
+retains complete provider normalization/validation. See [builder previews](builder-javascript.md#local-previews-and-explicit-server-refresh).
 
 Field schemas and provider normalization/validation remain authoritative. Stale
 versions return 409; malformed commands, missing providers and render failures

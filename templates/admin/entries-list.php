@@ -76,16 +76,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 	?>
 </nav>
 <section class="lforms-entry-list-panel">
+<?php if ( $form ) : ?>
+<p><a class="button lforms-button" href="<?php echo esc_url( \LogicalForms\Admin\Tools::entry_url( $state, $form ) ); ?>"><?php esc_html_e( 'Export entries', 'logical-forms' ); ?></a></p>
+<?php endif; ?>
 <form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="lforms-entry-filters">
 	<input type="hidden" name="page" value="logical-forms-entries"><input type="hidden" name="form_id" value="<?php echo esc_attr( (string) $state['form_id'] ); ?>"><input type="hidden" name="view" value="<?php echo esc_attr( $state['view'] ); ?>">
 	<?php if ( 'form' === $state['context'] ) : ?>
 	<input type="hidden" name="context" value="form">
 	<?php endif; ?>
 	<?php if ( $form ) : ?>
-	<label class="screen-reader-text" for="entry-search"><?php esc_html_e( 'Search answers', 'logical-forms' ); ?></label><input id="entry-search" name="search" type="search" value="<?php echo esc_attr( $state['search'] ); ?>" placeholder="<?php esc_attr_e( 'Search answers…', 'logical-forms' ); ?>">
+	<label class="screen-reader-text" for="entry-search"><?php esc_html_e( 'Search field values', 'logical-forms' ); ?></label><input id="entry-search" name="search" type="search" value="<?php echo esc_attr( $state['search'] ); ?>" placeholder="<?php esc_attr_e( 'Search field values…', 'logical-forms' ); ?>">
 	<label class="screen-reader-text" for="entry-field"><?php esc_html_e( 'Search field', 'logical-forms' ); ?></label><select name="field" id="entry-field"><option value="0"><?php esc_html_e( 'Summary fields', 'logical-forms' ); ?></option>
 		<?php
 		foreach ( $form['definition']['fields'] as $field_id => $field ) {
+			if ( \LogicalForms\Loader::fields()?->get( $field['type'] )?->is_display_only() ) {
+				continue;
+			}
+
 			echo '<option value="' . esc_attr( (string) $field_id ) . '"' . selected( $state['field'], $field_id, false ) . '>' . esc_html( $field['settings']['label'] ?? '#' . $field_id ) . '</option>';
 		}
 		?>
@@ -140,6 +147,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<p><?php esc_html_e( 'Choose up to three summary fields. These preferences apply only to your account.', 'logical-forms' ); ?></p>
 	<?php
 	foreach ( $form['definition']['fields'] as $field_id => $field ) {
+		if ( \LogicalForms\Loader::fields()?->get( $field['type'] )?->is_display_only() ) {
+			continue;
+		}
+
 		echo '<label><input type="checkbox" name="columns[]" value="' . esc_attr( (string) $field_id ) . '"' . checked( in_array( $field_id, Screen::columns( $form ), true ), true, false ) . '> ' . esc_html( $field['settings']['label'] ?? '#' . $field_id ) . '</label> ';
 	}
 	?>

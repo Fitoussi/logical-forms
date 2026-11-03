@@ -110,7 +110,7 @@ try {
 		$hooks[] = $entry['id'];
 	};
 	add_action( 'logical_forms_entry_created', $created_hook );
-	$answer  = [
+	$field_value  = [
 		1 => 'Alex',
 		2 => 'Alex@example.test',
 		3 => "First line.\r\nSecond line.",
@@ -119,13 +119,13 @@ try {
 	$options = [
 		'request_key' => 'entry-qa-1',
 	];
-	$entry   = $ok( API::create_entry( $id, $answer, $form['version'], $options ) );
+	$entry   = $ok( API::create_entry( $id, $field_value, $form['version'], $options ) );
 	$assert( 1 === $entry['version'] && 'accepted' === $entry['status'] && 'api' === $entry['origin'], 'Creation returns native record and independent entry version' );
 	$assert( false === $entry['is_read'] && false === $entry['is_test'] && 0 === $entry['user_id'] && $user === $entry['created_by'], 'Creator and attributed submitter are separate native metadata' );
-	$assert( sanitize_textarea_field( $answer[3] ) === $entry['answers'][3], 'Paragraph uses the existing provider and preserves line breaks' );
-	$assert( ! isset( $entry['request_key_hash'], $entry['request_fingerprint'] ) && $entry == API::get_entry( $entry['id'] ), 'Reads preserve answers and hide internal request hashes' );
-	$assert( 4 === $count_rows( Installer::index_table(), $id ), 'Every supplied answer receives its provider index values' );
-	$assert( count( $hooks ) === 1 && $entry == API::create_entry( $id, $answer, 1, $options ) && count( $hooks ) === 1, 'Identical keyed retries return the saved entry without hooks or duplicate rows' );
+	$assert( sanitize_textarea_field( $field_value[3] ) === $entry['field_values'][3], 'Paragraph uses the existing provider and preserves line breaks' );
+	$assert( ! isset( $entry['request_key_hash'], $entry['request_fingerprint'] ) && $entry == API::get_entry( $entry['id'] ), 'Reads preserve values and hide internal request hashes' );
+	$assert( 4 === $count_rows( Installer::index_table(), $id ), 'Every supplied value receives its provider index values' );
+	$assert( count( $hooks ) === 1 && $entry == API::create_entry( $id, $field_value, 1, $options ) && count( $hooks ) === 1, 'Identical keyed retries return the saved entry without hooks or duplicate rows' );
 	$assert(
 		$error(
 			API::create_entry(
@@ -152,7 +152,7 @@ try {
 			),
 			'logical_forms_entry_arguments'
 		),
-		'Unknown answer IDs are rejected'
+		'Unknown value IDs are rejected'
 	);
 	$assert(
 		$error(
@@ -178,7 +178,7 @@ try {
 			),
 			'logical_forms_entry_arguments'
 		),
-		'Null answers are rejected rather than silently made empty'
+		'Null values are rejected rather than silently made empty'
 	);
 	$assert(
 		$error(
@@ -234,7 +234,7 @@ try {
 			1
 		)
 	);
-	$assert( '0' === $zero['answers'][1] && '' === $zero['answers'][2] && ! array_key_exists( 3, $zero['answers'] ), 'Zero, explicit empty and omitted answers remain distinct' );
+	$assert( '0' === $zero['field_values'][1] && '' === $zero['field_values'][2] && ! array_key_exists( 3, $zero['field_values'] ), 'Zero, explicit empty and omitted values remain distinct' );
 	$test = $ok(
 		API::create_entry(
 			$id,
@@ -305,7 +305,7 @@ try {
 		'Strict exact matching verifies the complete saved value'
 	);
 	$assert( 1 === $ok( $query( 2, 'alex', 'starts_with' ) )['total'] && 1 === $ok( $query( 3, 'Second', 'contains' ) )['total'], 'Prefix and contains filters use generated values' );
-	$assert( ! isset( $ok( $query( 1, 'Alex' ) )['items'][0]['answers'] ), 'Summary queries omit answer payloads' );
+	$assert( ! isset( $ok( $query( 1, 'Alex' ) )['items'][0]['field_values'] ), 'Summary queries omit value payloads' );
 	$assert(
 		isset(
 			$ok(
@@ -317,7 +317,7 @@ try {
 						'include' => 'full',
 					]
 				)
-			)['items'][0]['answers']
+			)['items'][0]['field_values']
 		),
 		'Full queries load payloads in the same page query'
 	);
@@ -348,7 +348,7 @@ try {
 			'order' => 'DROP',
 		],
 		[
-			'orderby' => 'answers',
+			'orderby' => 'field_values',
 		],
 		[
 			'created_after' => '2026-02-30 00:00:00',
@@ -451,7 +451,7 @@ try {
 			1
 		)
 	);
-	$assert( 2 === $updated['version'] && $updated['answers'] === $entry['answers'], 'Metadata updates advance entry version without changing answers' );
+	$assert( 2 === $updated['version'] && $updated['field_values'] === $entry['field_values'], 'Metadata updates advance entry version without changing values' );
 	$assert(
 		$updated === API::update_entry(
 			$entry['id'],
@@ -480,7 +480,7 @@ try {
 			API::update_entry(
 				$entry['id'],
 				[
-					'answers' => [
+					'field_values' => [
 						1 => 'Changed',
 					],
 				],
@@ -488,10 +488,10 @@ try {
 			),
 			'logical_forms_entry_arguments'
 		),
-		'An answer patch requires an explicit current form version'
+		'An value patch requires an explicit current form version'
 	);
 	$trashed = $ok( API::trash_entry( $entry['id'], 2 ) );
-	$assert( 'trash' === $trashed['status'] && $trashed['answers'] === $entry['answers'], 'Trash retains answers and index rows' );
+	$assert( 'trash' === $trashed['status'] && $trashed['field_values'] === $entry['field_values'], 'Trash retains values and index rows' );
 	$assert( 0 === $ok( $query( 2, 'alex@example.test' ) )['total'], 'Default queries exclude trash' );
 	$assert(
 		1 === $ok(
@@ -506,7 +506,7 @@ try {
 		)['total'],
 		'Explicit trash queries can find retained data'
 	);
-	$assert( $trashed === API::create_entry( $id, $answer, 1, $options ), 'A retry of a trashed entry does not create another entry' );
+	$assert( $trashed === API::create_entry( $id, $field_value, 1, $options ), 'A retry of a trashed entry does not create another entry' );
 	$restored = $ok( API::restore_entry( $entry['id'], 'spam', 3 ) );
 	$assert( 'spam' === $restored['status'] && 4 === $restored['version'], 'Restore accepts an explicit target classification' );
 	$assert( $error( API::restore_entry( $entry['id'], 'accepted', 4 ), 'logical_forms_entry_arguments' ), 'Restore rejects a nontrashed entry' );
@@ -535,7 +535,7 @@ try {
 			1
 		)
 	)['form'];
-	$assert( $entry['answers'] === API::get_entry( $entry['id'] )['answers'] && 1 === API::get_entry( $entry['id'] )['form_version'], 'Renaming a field preserves saved values and creation form version' );
+	$assert( $entry['field_values'] === API::get_entry( $entry['id'] )['field_values'] && 1 === API::get_entry( $entry['id'] )['form_version'], 'Renaming a field preserves saved values and creation form version' );
 	$assert(
 		$error(
 			API::create_entry(
@@ -550,8 +550,8 @@ try {
 		'New entry creation checks the current form version'
 	);
 	$confirm = API::delete_field( $id, 2, $renamed['version'] );
-	$assert( $error( $confirm, 'logical_forms_field_deletion_confirmation' ) && 2 === $confirm->get_error_data()['affected_entries'], 'Saved-field deletion requests confirmation including explicitly empty answers' );
-	$assert( isset( API::get_form( $id )['definition']['fields'][2] ) && isset( API::get_entry( $entry['id'] )['answers'][2] ), 'Unconfirmed deletion leaves form and entry values unchanged' );
+	$assert( $error( $confirm, 'logical_forms_field_deletion_confirmation' ) && 2 === $confirm->get_error_data()['affected_entries'], 'Saved-field deletion requests confirmation including explicitly empty values' );
+	$assert( isset( API::get_form( $id )['definition']['fields'][2] ) && isset( API::get_entry( $entry['id'] )['field_values'][2] ), 'Unconfirmed deletion leaves form and entry values unchanged' );
 	$assert(
 		$error(
 			API::delete_field(
@@ -581,10 +581,10 @@ try {
 		)
 	)['form'];
 	$after_delete = $ok( API::get_entry( $entry['id'] ) );
-	$assert( ! isset( $deleted['definition']['fields'][2], $after_delete['answers'][2] ) && $after_delete['answers'][1] === $entry['answers'][1], 'Confirmed save removes only selected field answers' );
+	$assert( ! isset( $deleted['definition']['fields'][2], $after_delete['field_values'][2] ) && $after_delete['field_values'][1] === $entry['field_values'][1], 'Confirmed save removes only selected field values' );
 	$assert( $after_delete['version'] === $entry['version'] + 1 && 0 === $ok( $query( 2, 'alex@example.test' ) )['total'], 'Field cleanup advances affected entry versions and removes searchable rows' );
-	$replayed = $ok( API::create_entry( $id, $answer, 1, $options ) );
-	$assert( ! isset( $replayed['answers'][2] ) && $replayed['id'] === $entry['id'], 'Retry after field deletion never resurrects erased answers' );
+	$replayed = $ok( API::create_entry( $id, $field_value, 1, $options ) );
+	$assert( ! isset( $replayed['field_values'][2] ) && $replayed['id'] === $entry['id'], 'Retry after field deletion never resurrects erased values' );
 	$assert(
 		$error(
 			API::delete_field(
@@ -686,7 +686,7 @@ try {
 		]
 	);
 	$empty_entry = $ok( API::create_entry( $empty_form['id'], [], 1 ) );
-	$assert( [] === $empty_entry['answers'] && is_object( json_decode( $wpdb->get_var( $wpdb->prepare( 'SELECT answers FROM %i WHERE id=%d', Installer::entries_table(), $empty_entry['id'] ) ) ) ), 'Empty answers persist as a JSON object' );
+	$assert( [] === $empty_entry['field_values'] && is_object( json_decode( $wpdb->get_var( $wpdb->prepare( 'SELECT field_values FROM %i WHERE id=%d', Installer::entries_table(), $empty_entry['id'] ) ) ) ), 'Empty field_values persist as a JSON object' );
 	$ok(
 		API::update_form(
 			$empty_form['id'],
@@ -700,9 +700,9 @@ try {
 
 	// Multiple component rows and zero-descriptor values use the same storage lifecycle.
 	$registry = new LogicalForms\Fields\Registry();
-	$registry->register( new LogicalForms\Fields\TextField() );
+	$registry->register( new LogicalForms\Fields\Text() );
 	$registry->register(
-		new class() extends LogicalForms\Fields\TextField {
+		new class() extends LogicalForms\Fields\Text {
 			/**
 			 * Declare a test-only projection provider.
 			 *
@@ -721,7 +721,7 @@ try {
 			 *
 			 * @return array Test query descriptors.
 			 */
-			public function get_query_values( $value, array $field ) {
+			public function get_query_values( $value ) {
 				return 'unindexed' === $value ? [] : [
 					[
 						'component' => 'part',
@@ -739,8 +739,8 @@ try {
 			}
 		}
 	);
-	$processor       = new LogicalForms\Fields\Processor( $registry );
-	$custom_forms    = new LogicalForms\Forms( new LogicalForms\Forms\Definition( $processor ) );
+	$processor       = $registry;
+	$custom_forms    = new LogicalForms\Forms( new LogicalForms\Forms\Definition( $processor ), $processor, \LogicalForms\Actions\Registry::core() );
 	$custom_entries  = new LogicalForms\Entries( $custom_forms, $processor );
 	$custom_form     = $ok(
 		$custom_forms->create(
@@ -806,7 +806,7 @@ try {
 	];
 	$assert( 1 === $ok( API::query_entries( $component_query ) )['total'], 'Multiple component/ordinal matches count the entry once' );
 	$custom_deleted = API::delete_field( $custom_form['id'], 1, 1 );
-	$assert( $error( $custom_deleted, 'logical_forms_field_deletion_confirmation' ) && 2 === $custom_deleted->get_error_data()['affected_entries'], 'Confirmation checks canonical answers even when a provider emits no index rows' );
+	$assert( $error( $custom_deleted, 'logical_forms_field_deletion_confirmation' ) && 2 === $custom_deleted->get_error_data()['affected_entries'], 'Confirmation checks canonical values even when a provider emits no index rows' );
 	$ok(
 		API::delete_field(
 			$custom_form['id'],
@@ -819,7 +819,7 @@ try {
 			]
 		)
 	);
-	$assert( [] === API::get_entry( $custom_entry['id'] )['answers'] && [] === API::get_entry( $unindexed['id'] )['answers'] && 0 === $count_rows( Installer::index_table(), $custom_form['id'] ), 'Cleanup removes all components and retains entry records that become empty' );
+	$assert( [] === API::get_entry( $custom_entry['id'] )['field_values'] && [] === API::get_entry( $unindexed['id'] )['field_values'] && 0 === $count_rows( Installer::index_table(), $custom_form['id'] ), 'Cleanup removes all components and retains entry records that become empty' );
 
 	$batch_form = $new_form(
 		[

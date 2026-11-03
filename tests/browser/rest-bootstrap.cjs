@@ -10,10 +10,10 @@ try{
  page.on('pageerror',e=>{if(!e.message.includes('ViewTransition'))errors.push(e.message);});
  await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id='+fixture.forms[0],{waitUntil:'networkidle'});
  const mounted=()=>page.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.dataset.dragMounted==='true');await mounted();
- const config=()=>page.locator('[data-drag-prototype]').evaluate(el=>JSON.parse(el.dataset.dragConfig));
+ const config=()=>page.locator('[data-drag-prototype]').evaluate(el=>window.logicalFormsBuilderConfig[el.dataset.builderConfig]);
  const data=()=>page.locator('[data-drag-document]').evaluate(async el=>{await document.querySelector('[data-drag-prototype]').logicalFormsBuilder.whenIdle();return JSON.parse(el.textContent);});
  const initial=await config();assert(initial.endpoint.includes('/logical-forms/v1/forms/'+fixture.forms[0]),'The builder receives its unchanged URL through the central namespace helper');
- const access=await page.evaluate(async()=>{const c=JSON.parse(document.querySelector('[data-drag-prototype]').dataset.dragConfig);return {valid:(await fetch(c.endpoint,{headers:{'X-WP-Nonce':c.nonce}})).status,bad:(await fetch(c.endpoint,{headers:{'X-WP-Nonce':'invalid'}})).status,missing:(await fetch(c.endpoint)).status};});
+ const access=await page.evaluate(async()=>{const c=window.logicalFormsBuilderConfig[document.querySelector('[data-drag-prototype]').dataset.builderConfig];return {valid:(await fetch(c.endpoint,{headers:{'X-WP-Nonce':c.nonce}})).status,bad:(await fetch(c.endpoint,{headers:{'X-WP-Nonce':'invalid'}})).status,missing:(await fetch(c.endpoint)).status};});
  assert(access.valid===200,'Real HTTP form retrieval accepts the authorized session and REST nonce');
  assert(access.bad===403&&access.missing===401,'Real HTTP form retrieval retains invalid/missing cookie-nonce protection');
  const anonymous=await browser.newContext({ignoreHTTPSErrors:true});const denied=await anonymous.request.get(initial.endpoint);assert(denied.status()===401,'An anonymous HTTP client cannot read form configuration');await anonymous.close();
@@ -23,7 +23,7 @@ try{
  assert(Object.keys((await data()).fields).length===Object.keys(before.fields).length+1,'The created field appears in the existing builder draft');
  const saveResponse=page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/logical-forms/v1/forms/'));await page.locator('[data-builder-save]').click();const savedResponse=await saveResponse;await page.waitForFunction(()=>document.querySelector('[data-builder-save-state]').textContent!=='Saving…');assert(savedResponse.status()===200,'The builder saves its draft through the existing validated REST form service');
  await page.reload({waitUntil:'networkidle'});await mounted();assert(Object.hasOwn((await data()).fields,String(field.field_id)),'The saved field survives a fresh builder reload');
- const stale=await page.evaluate(async old=>{const c=JSON.parse(document.querySelector('[data-drag-prototype]').dataset.dragConfig);return (await fetch(c.endpoint,{method:'PUT',headers:{'Content-Type':'application/json','X-WP-Nonce':c.nonce},body:JSON.stringify({version:old,title:'Worker QA stale browser write'})})).status;},initial.form.version);assert(stale===409,'A real stale HTTP save cannot overwrite the newly saved form');
+ const stale=await page.evaluate(async old=>{const c=window.logicalFormsBuilderConfig[document.querySelector('[data-drag-prototype]').dataset.builderConfig];return (await fetch(c.endpoint,{method:'PUT',headers:{'Content-Type':'application/json','X-WP-Nonce':c.nonce},body:JSON.stringify({version:old,title:'Worker QA stale browser write'})})).status;},initial.form.version);assert(stale===409,'A real stale HTTP save cannot overwrite the newly saved form');
  assert((await config()).form.title===initial.form.title,'The rejected stale request preserves the saved form name');
  assert(errors.length===0,'The builder reports no product JavaScript errors after the REST refactor');
  await page.screenshot({path:path.join(out,'builder-rest.png'),fullPage:true});

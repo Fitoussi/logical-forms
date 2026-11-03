@@ -23,7 +23,7 @@ final class Installer {
 	 *
 	 * @var string
 	 */
-	const VERSION = '4';
+	const VERSION = '6';
 
 	/**
 	 * Resolve complete entry storage for the current site.
@@ -142,9 +142,9 @@ final class Installer {
 
 		$required = [
 			self::table()                             => 'id title status schema_version version next_field_id definition created_by created_at updated_at',
-			self::entries_table()                     => 'id form_id form_version version schema_version index_version status is_read is_test origin user_id created_by answers request_key_hash request_fingerprint created_at updated_at',
+			self::entries_table()                     => 'id form_id form_version version schema_version index_version status is_read is_test origin user_id created_by field_values request_key_hash request_fingerprint created_at updated_at',
 			\LogicalForms\Actions\RunStorage::table() => 'id form_id entry_id action_id trigger_key status version payload claim_token execution_started_at payload_expires_at',
-			self::index_table()                       => 'id entry_id form_id field_id component ordinal value_kind value_text value_hash',
+			self::index_table()                       => 'id entry_id form_id field_id component ordinal row_path value_kind value_text value_number value_hash',
 		];
 
 		foreach ( $required as $table => $columns ) {
@@ -173,13 +173,14 @@ final class Installer {
 
 		$table   = self::table();
 		$charset = $wpdb->get_charset_collate();
+		$schema  = Definition::VERSION;
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta(
 			"CREATE TABLE {$table} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			title varchar(255) NOT NULL DEFAULT '',
-			status varchar(20) NOT NULL DEFAULT 'inactive',
-			schema_version int(10) unsigned NOT NULL DEFAULT 3,
+			status varchar(20) NOT NULL DEFAULT 'active',
+			schema_version int(10) unsigned NOT NULL DEFAULT '{$schema}',
 			version bigint(20) unsigned NOT NULL DEFAULT 1,
 			next_field_id bigint(20) unsigned NOT NULL DEFAULT 1,
 			definition longtext NOT NULL,
@@ -255,7 +256,7 @@ final class Installer {
 			origin varchar(20) NOT NULL,
 			user_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			created_by bigint(20) unsigned NOT NULL DEFAULT 0,
-			answers longtext NOT NULL,
+			field_values longtext NOT NULL,
 			request_key_hash char(64) DEFAULT NULL,
 			request_fingerprint char(64) DEFAULT NULL,
 			created_at datetime NOT NULL,
@@ -273,18 +274,28 @@ final class Installer {
 			entry_id bigint(20) unsigned NOT NULL,
 			form_id bigint(20) unsigned NOT NULL,
 			field_id bigint(20) unsigned NOT NULL,
+			row_path varchar(128) NOT NULL DEFAULT '',
 			component varchar(64) NOT NULL DEFAULT '',
 			ordinal int(10) unsigned NOT NULL DEFAULT 0,
 			value_kind varchar(12) NOT NULL DEFAULT 'text',
 			value_text longtext NOT NULL,
+			value_number decimal(65,30) DEFAULT NULL,
 			value_hash char(64) NOT NULL,
 			PRIMARY KEY  (id),
-			UNIQUE KEY entry_component (entry_id,field_id,component,ordinal),
+			UNIQUE KEY entry_component (entry_id,field_id,component,ordinal,row_path),
 			KEY exact_value (form_id,field_id,component(32),value_hash,entry_id),
-			KEY text_prefix (form_id,field_id,component(32),value_text(120),entry_id)
+			KEY text_prefix (form_id,field_id,component(32),value_text(120),entry_id),
+			KEY numeric_value (form_id,field_id,component(32),value_number,entry_id)
 		) ENGINE=InnoDB {$charset};"
 		);
 		dbDelta( \LogicalForms\Actions\RunStorage::schema() );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Numeric precision is part of the query contract, not just the column's name.
+		$number_column = $wpdb->get_row( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $index, $wpdb->esc_like( 'value_number' ) ), ARRAY_A );
+
+		if ( ! $number_column || 'decimal(65,30)' !== strtolower( $number_column['Type'] ) || 'YES' !== $number_column['Null'] ) {
+			return new \WP_Error( 'logical_forms_entry_storage', __( 'Numeric entry storage did not pass precision verification.', 'logical-forms' ) );
+		}
 
 		$required = [
 			\LogicalForms\Actions\RunStorage::table() => [
@@ -292,12 +303,12 @@ final class Installer {
 				'indexes' => 'PRIMARY intent due owner retention leases',
 			],
 			$entries                                  => [
-				'columns' => 'id form_id form_version version schema_version index_version status is_read is_test origin user_id created_by answers request_key_hash request_fingerprint created_at updated_at',
+				'columns' => 'id form_id form_version version schema_version index_version status is_read is_test origin user_id created_by field_values request_key_hash request_fingerprint created_at updated_at',
 				'indexes' => 'PRIMARY request_identity form_status_created status_created user_created',
 			],
 			$index                                    => [
-				'columns' => 'id entry_id form_id field_id component ordinal value_kind value_text value_hash',
-				'indexes' => 'PRIMARY entry_component exact_value text_prefix',
+				'columns' => 'id entry_id form_id field_id component ordinal row_path value_kind value_text value_number value_hash',
+				'indexes' => 'PRIMARY entry_component exact_value text_prefix numeric_value',
 			],
 			self::table()                             => [
 				'columns' => 'id title status schema_version version next_field_id definition created_by created_at updated_at',

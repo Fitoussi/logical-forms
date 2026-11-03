@@ -62,7 +62,7 @@ const assert = (value, label) => { if (!value) throw new Error(label); checks.pu
   await page.waitForLoadState('networkidle');
   assert(await header.count() === 1 && await tabs.locator('[aria-current]').innerText() === 'Entries', 'Entry detail retains the same form header and current navigation');
   assert(new URL(page.url()).searchParams.get('context') === 'form', 'List-to-detail navigation retains workspace context');
-  assert(await page.locator('.lforms-entry-answers input,.lforms-entry-answers textarea').count() === 0, 'Contextual entry detail remains read-only');
+  assert(await page.locator('.lforms-entry-values input,.lforms-entry-values textarea').count() === 0, 'Contextual entry detail remains read-only');
   const command = page.getByRole('button', { name: /^Mark (unread|read)$/, exact: true });
   await command.click();
   await page.waitForLoadState('networkidle');
@@ -113,7 +113,7 @@ const assert = (value, label) => { if (!value) throw new Error(label); checks.pu
   await page.waitForLoadState('networkidle');
   assert(await page.locator('#entry-form').isVisible() && await header.count() === 0, 'Global form filtering keeps the dashboard context');
   await go(`${entries}&entry_id=${fixture.entries[6]}`);
-  assert(await page.locator('.lforms-entry-answers').count() === 0, 'Contextual routing still rejects a foreign entry');
+  assert(await page.locator('.lforms-entry-values').count() === 0, 'Contextual routing still rejects a foreign entry');
   await go(`${admin}?page=logical-forms-entries&context=form`);
   assert(await header.count() === 0 && await page.locator('[data-entries-root]').count() === 0, 'Workspace context without a form is rejected');
   await go(`${admin}?page=logical-forms-forms`);

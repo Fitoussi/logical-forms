@@ -26,6 +26,18 @@ final class Delivery {
 	public const OPTION = 'lforms_email_delivery';
 
 	/**
+	 * Check a portable sending mode without changing any jobs or settings.
+	 *
+	 * @param mixed $mode Candidate mode.
+	 *
+	 * @return bool Whether the native mode is supported.
+	 */
+	public static function valid_mode( $mode ): bool {
+		$modes = [ 'background', 'synchronous' ];
+		return in_array( $mode, $modes, true );
+	}
+
+	/**
 	 * Read the current preference without writing defaults.
 	 *
 	 * @return array|\WP_Error Mode and held version, or invalid stored data.
@@ -88,12 +100,7 @@ final class Delivery {
 			return $current;
 		}
 
-		$allowed_modes_2 = [
-			'background',
-			'synchronous',
-		];
-
-		if ( ! in_array( $mode, $allowed_modes_2, true ) || $version !== $current['version'] ) {
+		if ( ! self::valid_mode( $mode ) || $version !== $current['version'] ) {
 			return Storage::error( 'logical_forms_delivery_conflict', __( 'Email sending settings changed or are invalid. Reload before saving.', 'logical-forms' ), 409 );
 		}
 

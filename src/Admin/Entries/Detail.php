@@ -1,6 +1,6 @@
 <?php
 /**
- * Read-only answers and extensible entry detail panels.
+ * Read-only field values and extensible entry detail panels.
  *
  * @package LogicalForms\Admin\Entries
  */
@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Render current field labels without editing or revalidating saved answers.
+ * Render current field labels without editing or revalidating saved field values.
  */
 final class Detail {
 
@@ -44,16 +44,16 @@ final class Detail {
 		$form               = $data['form'];
 		$context            = $data['context'];
 		$boxes              = [
-			'answers'     => [
-				'title'    => __( 'Submitted answers', 'logical-forms' ),
+			'field_values' => [
+				'title'    => __( 'Submitted field values', 'logical-forms' ),
 				'context'  => 'normal',
 				'priority' => 'high',
 				'callback' => [
 					$this,
-					'answers',
+					'render_field_values',
 				],
 			],
-			'information' => [
+			'information'  => [
 				'title'    => __( 'Entry information', 'logical-forms' ),
 				'context'  => 'side',
 				'priority' => 'high',
@@ -62,7 +62,7 @@ final class Detail {
 					'information',
 				],
 			],
-			'actions'     => [
+			'actions'      => [
 				'title'    => __( 'Manage entry', 'logical-forms' ),
 				'context'  => 'side',
 				'priority' => 'default',
@@ -151,7 +151,7 @@ final class Detail {
 	}
 
 	/**
-	 * Display answers in current saved layout order, including empty-state detail.
+	 * Display field values in current saved layout order, including empty-state detail.
 	 *
 	 * @param array $entry Saved entry.
 	 * @param array $form Current form.
@@ -159,8 +159,8 @@ final class Detail {
 	 *
 	 * @return void
 	 */
-	public function answers( array $entry, array $form, array $context ): void {
-		echo '<details class="lforms-entry-empty-toggle"><summary>' . esc_html__( 'Display options', 'logical-forms' ) . '</summary><label><input type="checkbox" data-hide-empty> ' . esc_html__( 'Hide empty answers', 'logical-forms' ) . '</label></details><dl class="lforms-entry-answers">';
+	public function render_field_values( array $entry, array $form, array $context ): void {
+		echo '<details class="lforms-entry-empty-toggle"><summary>' . esc_html__( 'Display options', 'logical-forms' ) . '</summary><label><input type="checkbox" data-hide-empty> ' . esc_html__( 'Hide empty values', 'logical-forms' ) . '</label></details><dl class="lforms-entry-values">';
 		$ids = [];
 
 		foreach ( $form['definition']['layout']['rows'] as $row ) {
@@ -168,15 +168,26 @@ final class Detail {
 		}
 
 		foreach ( array_unique( array_merge( $ids, array_keys( $form['definition']['fields'] ) ) ) as $id ) {
-			$field   = $form['definition']['fields'][ $id ];
-			$present = array_key_exists( $id, $entry['answers'] );
-			$value   = $entry['answers'][ $id ] ?? '';
-			echo '<div class="lforms-entry-answer"' . ( '' === $value ? ' data-empty-answer' : '' ) . '><dt>' . esc_html( $field['settings']['label'] ?? '#' . $id ) . '</dt><dd>';
+			$field  = $form['definition']['fields'][ $id ];
+			$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], (int) $id );
 
-			if ( '' === $value ) {
-				echo '<span class="lforms-entry-muted">' . esc_html( $present ? __( 'Empty answer', 'logical-forms' ) : __( 'No answer stored', 'logical-forms' ) ) . '</span>';
+			if ( null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type'] && ! array_key_exists( $id, $entry['field_values'] ) ) {
+				continue;
+			}
+
+			if ( \LogicalForms\Loader::fields()?->get( $field['type'] )?->is_display_only() ) {
+				continue;
+			}
+
+			$present = array_key_exists( $id, $entry['field_values'] );
+			$value   = $entry['field_values'][ $id ] ?? '';
+			$empty   = ! $present || $this->display->is_empty( $value, $field, $form, (int) $id );
+			echo '<div class="lforms-entry-value"' . ( $empty ? ' data-empty-value' : '' ) . '><dt>' . esc_html( $this->display->label( $field, '#' . $id ) ) . '</dt><dd>';
+
+			if ( $empty ) {
+				echo '<span class="lforms-entry-muted">' . esc_html( $present ? __( 'Empty value', 'logical-forms' ) : __( 'No value stored', 'logical-forms' ) ) . '</span>';
 			} else {
-				echo $this->display->value( $value, $field, $entry, $form, $context ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Passive HTML allowlist in shared formatter.
+				echo $this->display->value( $value, $field, $entry, $form, array_replace( $context, [ 'field_id' => $id ] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Passive HTML allowlist in shared formatter.
 			}
 
 			echo '</dd></div>';
@@ -243,6 +254,6 @@ final class Detail {
 			echo '<label class="lforms-entry-confirm"><input type="checkbox" name="confirm_delete" value="yes"> ' . esc_html__( 'I confirm permanent deletion. This cannot be undone.', 'logical-forms' ) . '</label>';
 		}
 
-		echo '</form><details class="lforms-entry-pro"><summary>' . esc_html__( 'Edit answers · Pro', 'logical-forms' ) . '</summary><p>' . esc_html__( 'Editing submitted answers in the dashboard and frontend is reserved for Logical Forms Pro.', 'logical-forms' ) . '</p></details>';
+		echo '</form><details class="lforms-entry-pro"><summary>' . esc_html__( 'Edit values · Pro', 'logical-forms' ) . '</summary><p>' . esc_html__( 'Editing submitted values in the dashboard and frontend is reserved for Logical Forms Pro.', 'logical-forms' ) . '</p></details>';
 	}
 }

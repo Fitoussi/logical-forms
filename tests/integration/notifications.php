@@ -179,9 +179,9 @@ try {
 		2 === count( $private['payload']['to'] ) && 'qa@example.test' === $private['payload']['reply_to'] && [
 			'private@example.test',
 		] === $private['payload']['bcc'],
-		'Typed To, Reply-To and BCC resolve from canonical answers'
+		'Typed To, Reply-To and BCC resolve from canonical values'
 	);
-	$assert( str_contains( $private['payload']['message'], 'QA &amp; visitor' ) && ! str_contains( $private['payload']['message'], '<script>' ), 'All-fields content escapes user answers and current labels' );
+	$assert( str_contains( $private['payload']['message'], 'QA &amp; visitor' ) && ! str_contains( $private['payload']['message'], '<script>' ), 'All-fields content escapes user values and current labels' );
 	$ok(
 		$update(
 			[
@@ -278,7 +278,7 @@ try {
 		return $request;
 	};
 	$request                    = $issue();
-	$answers                    = [
+	$field_values                    = [
 		1 => 'Submission visitor',
 		2 => 'submit@example.test',
 		3 => 'Hello',
@@ -286,10 +286,10 @@ try {
 	$assert( is_wp_error( Loader::submissions()->submit( $request, [] ) ) && count( $latest() ) === $before_count, 'Invalid submission queues no notification' );
 	$spam            = $issue();
 	$spam['website'] = 'spam';
-	$assert( is_wp_error( Loader::submissions()->submit( $spam, $answers ) ) && count( $latest() ) === $before_count, 'Spam rejection queues no notification' );
-	$accepted = $ok( Loader::submissions()->submit( $request, $answers ) );
+	$assert( is_wp_error( Loader::submissions()->submit( $spam, $field_values ) ) && count( $latest() ) === $before_count, 'Spam rejection queues no notification' );
+	$accepted = $ok( Loader::submissions()->submit( $request, $field_values ) );
 	$assert( $accepted['accepted'] && count( $latest() ) === $before_count + 1, 'Valid submission atomically persists exactly one enabled task intent' );
-	$ok( Loader::submissions()->submit( $request, $answers ) );
+	$ok( Loader::submissions()->submit( $request, $field_values ) );
 	$assert( count( $latest() ) === $before_count + 1, 'Accepted browser retry creates no new task intent' );
 	$queued = $latest()[0];
 	$assert( 'submission' === $queued['reason'] && 'queued' === $queued['status'], 'Confirmation returns while notification remains queued' );
@@ -297,7 +297,7 @@ try {
 	$entry_count = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE form_id=%d', Installer::entries_table(), $qa_id ) );
 	add_filter( 'query', $fail_insert );
 	$prior  = $wpdb->suppress_errors();
-	$result = Loader::submissions()->submit( $issue(), $answers );
+	$result = Loader::submissions()->submit( $issue(), $field_values );
 	$wpdb->suppress_errors( $prior );
 	remove_filter( 'query', $fail_insert );
 	$assert( is_wp_error( $result ) && $entry_count === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE form_id=%d', Installer::entries_table(), $qa_id ) ), 'Run-intent insert failure rolls back entry and indexes without sending' );
@@ -305,7 +305,7 @@ try {
 		throw new RuntimeException( 'Observer failed' );
 	};
 	add_action( 'logical_forms_submission_accepted', $throw_observer );
-	$ok( Loader::submissions()->submit( $issue(), $answers ) );
+	$ok( Loader::submissions()->submit( $issue(), $field_values ) );
 	remove_action( 'logical_forms_submission_accepted', $throw_observer );
 	$assert( 'queued' === $latest()[0]['status'], 'Postcommit observer failure cannot lose a durable intent' );
 
@@ -422,7 +422,7 @@ try {
 			]
 		)
 	);
-	$assert( null === RunStorage::get( $run['id'] )['payload'] && ! isset( API::get_entry( $entry['id'] )['answers'][3] ), 'Saved field deletion erases canonical answers and retained outgoing payloads' );
+	$assert( null === RunStorage::get( $run['id'] )['payload'] && ! isset( API::get_entry( $entry['id'] )['field_values'][3] ), 'Saved field deletion erases canonical values and retained outgoing payloads' );
 	$assert(
 		is_wp_error(
 			API::retry_action_run(

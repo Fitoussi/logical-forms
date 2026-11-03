@@ -530,6 +530,27 @@ try {
 	$editable_html = ob_get_clean();
 	$check( 1 === $parse( $editable_html )->query( '//form[@data-settings-form]' )->length && ! str_contains( $editable_html, '<script>literal</script>' ), 'Editable content receives one escaped shared shell and form' );
 
+	$compact = new LogicalFormsSettingsFixture( $store );
+	$compact->definition['pages']['settings']['compact_header'] = true;
+	$ok( $compact->register() );
+	$prepare->invoke( $compact, 'settings', [], [], 'GET' );
+	ob_start();
+	$render_method->invoke( $compact );
+	$compact_html = $parse( ob_get_clean() );
+	$check( 1 === $compact_html->query( '//header/nav[contains(@class,"fixture-tabs")]' )->length, 'Compact pages put main tabs inside the header' );
+	$check( 0 === $compact_html->query( '//nav[contains(@class,"fixture-settings-sidebar")]' )->length, 'Compact pages do not invent an empty submenu' );
+	$check( 1 === $compact_html->query( '//div[@class="screen-reader-text"]/h1' )->length, 'Compact pages retain a visually hidden accessible page title' );
+	$prepare->invoke( $compact, 'settings', [ 'fixture_tab' => 'emails' ], [], 'GET' );
+	ob_start();
+	$render_method->invoke( $compact );
+	$compact_html = $parse( ob_get_clean() );
+	$check( 1 === $compact_html->query( '//main//nav[contains(@class,"fixture-settings-sidebar")]/a[@aria-current="page"]' )->length, 'Registered child tabs become the selected left submenu' );
+	$check( 1 === $compact_html->query( '//div[contains(@class,"fixture-settings-content")]//form[@data-settings-form]' )->length, 'Nested compact content retains the existing guarded native form' );
+	$invalid_compact = $compact->definition;
+	$invalid_compact['pages']['settings']['compact_header'] = 'yes';
+	$check( is_wp_error( Navigation::create( $invalid_compact ) ), 'Compact header configuration requires a boolean' );
+	remove_action( 'admin_menu', [ $compact, 'register_menus' ] );
+
 	$source   = LFORMS_PATH . 'src/Admin/Settings';
 	$iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $source, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST );
 	wp_mkdir_p( $copy );

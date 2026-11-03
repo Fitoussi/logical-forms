@@ -82,7 +82,7 @@ if ( 'setup' === $mode ) {
 		file_put_contents( $path, wp_json_encode( $fixture ) );
 
 		if ( 'concurrent' !== $purpose ) {
-			$answers_2 = [
+			$field_values_2 = [
 				[
 					1 => 'Alice',
 					2 => 'alice@example.test',
@@ -98,8 +98,8 @@ if ( 'setup' === $mode ) {
 				],
 			];
 
-			foreach ( $answers_2 as $answers ) {
-				$entry                            = $unwrap( API::create_entry( $form['id'], $answers, 1 ) );
+			foreach ( $field_values_2 as $field_values ) {
+				$entry                            = $unwrap( API::create_entry( $form['id'], $field_values, 1 ) );
 				$fixture['entries'][ $purpose ][] = $entry;
 			}
 		}

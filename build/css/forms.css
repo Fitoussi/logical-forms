@@ -17,6 +17,12 @@ body.lforms-settings-screen.lforms-management-screen .lforms-app {
   --lforms-management-active:#b63f21;
   color: var(--lforms-admin-text);
 }
+body.lforms-settings-screen.lforms-management-screen .lforms-app > .lforms-header {
+  padding-inline: max(var(--lforms-content-gutter), (100% - var(--lforms-content-width)) / 2);
+}
+body.lforms-settings-screen.lforms-management-screen .lforms-app:has(.lforms-content--wide) > .lforms-header {
+  --lforms-content-width:1600px;
+}
 body.lforms-settings-screen.lforms-management-screen .lforms-app a:hover {
   color: var(--lforms-admin-accent-hover);
 }
@@ -261,5 +267,73 @@ body.lforms-settings-screen.lforms-management-screen .lforms-app .lforms-button:
   .lforms-app .lforms-forms-create input[type=text] {
     min-width: 0;
     width: 100%;
+  }
+}
+
+body.lforms-settings-screen.lforms-forms-list-screen {
+  --lforms-admin-canvas: #f7f7f4;
+  background: #f7f7f4;
+}
+body.lforms-settings-screen.lforms-forms-list-screen #wpfooter {
+  display: none;
+}
+body.lforms-settings-screen.lforms-forms-list-screen .lforms-app {
+  --lforms-admin-canvas: #f7f7f4;
+  --lforms-content-width: 1046px;
+}
+body.lforms-settings-screen.lforms-forms-list-screen .lforms-app .lforms-content {
+  max-width: 1110px;
+  padding: 38px 32px 48px;
+}
+body.lforms-settings-screen.lforms-forms-list-screen .lforms-app .lforms-header--compact {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 74px;
+  padding: 0 max(32px, (100% - var(--lforms-content-width)) / 2);
+}
+body.lforms-settings-screen.lforms-forms-list-screen .lforms-app .lforms-header--compact .lforms-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+body.lforms-settings-screen.lforms-forms-list-screen .lforms-app .lforms-header--compact .lforms-brand img {
+  display: block;
+  flex-shrink: 0;
+}
+body.lforms-settings-screen.lforms-forms-list-screen .lforms-app .lforms-header--compact .lforms-header-actions {
+  display: flex;
+  align-items: center;
+}
+body.lforms-settings-screen.lforms-forms-list-screen .lforms-app .lforms-content > .screen-reader-text {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  white-space: normal;
+}
+body.lforms-settings-screen.lforms-forms-list-screen .lforms-app .lforms-content > .screen-reader-text h1 {
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.3;
+  font-weight: 650;
+}
+@media (max-width: 782px) {
+  body.lforms-settings-screen.lforms-forms-list-screen .lforms-app .lforms-content {
+    padding: 26px 20px 34px;
+  }
+  body.lforms-settings-screen.lforms-forms-list-screen .lforms-app .lforms-header--compact {
+    padding-inline: 20px;
+    gap: 12px;
+  }
+  body.lforms-settings-screen.lforms-forms-list-screen .lforms-app .lforms-header--compact .lforms-brand {
+    font-size: 15px;
   }
 }

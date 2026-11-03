@@ -5,12 +5,14 @@
   "description": "Logical Forms asset development tools.",
   "scripts": {
     "build": "node build.js",
-    "watch": "chokidar 'assets/js/**/*.js' 'assets/scss/**/*.scss' 'src/Admin/Settings/assets/**/*' -c 'npm run build' --initial",
+    "watch": "chokidar 'assets/js/**/*.js' 'assets/scss/**/*.scss' 'assets/icons.svg' 'src/Admin/Settings/assets/**/*' -c 'npm run build' --initial",
     "test:drag": "node tests/js/drag-prototype.cjs"
   },
   "devDependencies": {
     "chokidar-cli": "3.0.0",
     "esbuild": "0.28.2",
+    "flatpickr": "4.6.13",
+    "imask": "7.6.1",
     "sass": "1.105.2",
     "sortablejs": "1.15.7",
     "tom-select": "2.6.2"

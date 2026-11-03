@@ -19,7 +19,7 @@ $values         = $data['values'];
 $settings_error = $data['error'];
 $control_errors = is_wp_error( $settings_error ) ? ( $settings_error->get_error_data()['settings'] ?? [] ) : [];
 $groups         = [
-	'details'  => [
+	'details'    => [
 		'title'  => __( 'Form details', 'logical-forms' ),
 		'fields' => [
 			'title'       => __( 'Form name', 'logical-forms' ),
@@ -27,14 +27,37 @@ $groups         = [
 			'status'      => __( 'Status', 'logical-forms' ),
 		],
 	],
-	'display'  => [
+	'display'    => [
 		'title'  => __( 'Display', 'logical-forms' ),
 		'fields' => [
 			'show_title'       => __( 'Show form title', 'logical-forms' ),
 			'show_description' => __( 'Show form description', 'logical-forms' ),
 		],
 	],
-	'advanced' => [
+	'layout'     => [
+		'title'  => __( 'Layout', 'logical-forms' ),
+		'fields' => [
+			'description_position' => __( 'Field description placement', 'logical-forms' ),
+			'validation_position'  => __( 'Validation message placement', 'logical-forms' ),
+			'sub_label_position'   => __( 'Sub-label placement', 'logical-forms' ),
+		],
+	],
+	'access'     => [
+		'title'  => __( 'Access', 'logical-forms' ),
+		'fields' => [
+			'require_login' => __( 'Require login', 'logical-forms' ),
+			'login_message' => __( 'Logged-out message', 'logical-forms' ),
+		],
+	],
+	'spam'       => [
+		'title'  => __( 'Spam protection', 'logical-forms' ),
+		'fields' => [ 'honeypot' => __( 'Enable honeypot protection', 'logical-forms' ) ],
+	],
+	'submission' => [
+		'title'  => __( 'Submission', 'logical-forms' ),
+		'fields' => [ 'submission_method' => __( 'Submission method', 'logical-forms' ) ],
+	],
+	'advanced'   => [
 		'title'  => __( 'Advanced', 'logical-forms' ),
 		'fields' => [
 			'form_class' => __( 'Form CSS classes', 'logical-forms' ),
@@ -53,7 +76,8 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 	$control_errors['title'] = $settings_error->get_error_message();
 }
 ?>
-<form class="lforms-general" method="post" action="<?php echo esc_url( FormSettings::url( $form['id'] ) ); ?>" data-general-settings data-form-id="<?php echo esc_attr( (string) $form['id'] ); ?>" data-saved="<?php echo $data['saved'] ? 'true' : 'false'; ?>" data-has-error="<?php echo $settings_error ? 'true' : 'false'; ?>" data-strings="<?php echo esc_attr( wp_json_encode( $strings ) ); ?>">
+<form class="lforms-general" method="post" action="<?php echo esc_url( FormSettings::url( $form['id'] ) ); ?>" data-settings-section="general" data-general-settings data-form-id="<?php echo esc_attr( (string) $form['id'] ); ?>" data-saved="<?php echo $data['saved'] ? 'true' : 'false'; ?>" data-has-error="<?php echo $settings_error ? 'true' : 'false'; ?>" data-strings="<?php echo esc_attr( wp_json_encode( $strings ) ); ?>">
+	<input type="hidden" name="section" value="general">
 	<input type="hidden" name="form_id" value="<?php echo esc_attr( (string) $form['id'] ); ?>">
 	<input type="hidden" name="version" value="<?php echo esc_attr( (string) $data['held_version'] ); ?>">
 	<?php wp_nonce_field( 'lforms_general:' . $form['id'], 'nonce', false ); ?>
@@ -73,7 +97,7 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 	);
 	?>
 	<div class="lforms-general-layout">
-		<nav class="lforms-general-sidebar" aria-label="<?php esc_attr_e( 'Form settings sections', 'logical-forms' ); ?>"><a href="<?php echo esc_url( FormSettings::url( $form['id'] ) ); ?>" aria-current="page"><?php esc_html_e( 'General', 'logical-forms' ); ?></a><a href="<?php echo esc_url( \LogicalForms\Admin\Confirmations::url( $form['id'] ) ); ?>"><?php esc_html_e( 'Confirmations', 'logical-forms' ); ?></a><a href="<?php echo esc_url( \LogicalForms\Admin\Notifications::url( $form['id'] ) ); ?>"><?php esc_html_e( 'Notifications', 'logical-forms' ); ?></a></nav>
+		<?php FormSettings::sidebar( $form['id'], 'general' ); ?>
 		<div class="lforms-general-main">
 			<h1><?php esc_html_e( 'General settings', 'logical-forms' ); ?></h1>
 			<p class="lforms-general-description"><?php esc_html_e( 'Manage form details and display.', 'logical-forms' ); ?></p>

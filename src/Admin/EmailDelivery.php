@@ -1,6 +1,6 @@
 <?php
 /**
- * Native site-wide sending preference alongside form Notifications.
+ * Native site-wide sending preference on the plugin Settings page.
  *
  * @package LogicalForms\Admin
  */
@@ -21,17 +21,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class EmailDelivery {
 
 	/**
-	 * Verify an explicit site setting command from a known form's Notifications page.
+	 * Verify an explicit site setting command independently of any form.
 	 *
 	 * @param array $input Unslashed native POST command.
-	 * @param int   $form_id Current protected page context.
 	 *
 	 * @return array|\WP_Error Committed preference or guarded error.
 	 */
-	public function process( array $input, int $form_id ) {
+	public function process( array $input ) {
 		$allowed_input_keys = [
 			'nonce',
-			'form_id',
 			'command',
 			'mode',
 			'version',
@@ -42,9 +40,8 @@ final class EmailDelivery {
 			array_diff( array_keys( $input ), $allowed_input_keys )
 			|| 'delivery' !== ( $input['command'] ?? null )
 			|| '1' !== ( $input['complete'] ?? null )
-			|| ( $input['form_id'] ?? null ) !== (string) $form_id
 			|| ! is_string( $input['nonce'] ?? null )
-			|| ! wp_verify_nonce( $input['nonce'], 'lforms_email_delivery:' . $form_id )
+			|| ! wp_verify_nonce( $input['nonce'], 'lforms_email_delivery' )
 			|| ! is_string( $input['mode'] ?? null )
 			|| ! is_string( $input['version'] ?? null )
 			|| ! ctype_digit( $input['version'] )
@@ -58,11 +55,9 @@ final class EmailDelivery {
 	/**
 	 * Load values, retain failed drafts and verify a short-lived user-bound receipt.
 	 *
-	 * @param int $form_id Protected form page.
-	 *
 	 * @return array Native page state.
 	 */
-	public function load( int $form_id ): array {
+	public function load(): array {
 		$settings = Delivery::settings();
 		$data     = [
 			'settings' => is_wp_error( $settings ) ? [] : $settings,
@@ -73,11 +68,11 @@ final class EmailDelivery {
 
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Fixed native method comparison.
 		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- process() checks capability, exact target, nonce and held version.
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- process() checks capability, command, nonce and held version.
 			$input = wp_unslash( $_POST );
 
 			if ( 'delivery' === ( $input['command'] ?? null ) ) {
-				$result = $this->process( $input, $form_id );
+				$result = $this->process( $input );
 
 				if ( ! is_wp_error( $result ) ) {
 					$token = bin2hex( random_bytes( 16 ) );
@@ -85,12 +80,11 @@ final class EmailDelivery {
 						'lforms_delivery_receipt_' . hash( 'sha256', $token ),
 						[
 							'user'    => get_current_user_id(),
-							'form'    => $form_id,
 							'version' => $result['version'],
 						],
 						MINUTE_IN_SECONDS
 					);
-					wp_safe_redirect( add_query_arg( 'delivery_receipt', $token, Notifications::url( $form_id ) ), 303 );
+					wp_safe_redirect( add_query_arg( 'delivery_receipt', $token, self::url() ), 303 );
 					exit;
 				}
 
@@ -108,7 +102,7 @@ final class EmailDelivery {
 
 		if ( ! $data['error'] && preg_match( '/^[a-f0-9]{32}$/D', $token ) ) {
 			$proof         = get_transient( 'lforms_delivery_receipt_' . hash( 'sha256', $token ) );
-			$data['saved'] = is_array( $proof ) && get_current_user_id() === $proof['user'] && $form_id === $proof['form'] && $data['settings']['version'] === $proof['version'];
+			$data['saved'] = is_array( $proof ) && get_current_user_id() === $proof['user'] && $data['settings']['version'] === $proof['version'];
 		}
 
 		global $wpdb;
@@ -118,16 +112,30 @@ final class EmailDelivery {
 	}
 
 	/**
-	 * Render a small native form without nesting it in the notification editor.
+	 * Return the single site-wide email settings destination.
+	 *
+	 * @return string Global Email tab URL.
+	 */
+	public static function url(): string {
+		return add_query_arg(
+			[
+				'page'       => 'logical-forms-settings',
+				'lforms_tab' => 'email',
+			],
+			admin_url( 'admin.php' )
+		);
+	}
+
+	/**
+	 * Render the native sending form on the global Email tab.
 	 *
 	 * @param array    $data Prepared state.
-	 * @param int      $form_id Current form context.
 	 * @param Controls $ui Existing shared controls.
 	 *
 	 * @return void
 	 */
-	public static function render( array $data, int $form_id, Controls $ui ): void {
-		echo '<section class="lforms-general-advanced"><h2>' . esc_html__( 'Email sending', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Applies to notifications from every form on this site. Changing this setting does not send existing queued emails.', 'logical-forms' ) . '</p>';
+	public static function render( array $data, Controls $ui ): void {
+		echo '<p>' . esc_html__( 'Applies to notifications from every form on this site. Changing this setting does not send existing queued emails.', 'logical-forms' ) . '</p>';
 
 		if ( $data['error'] ) {
 			$ui->notice( $data['error']->get_error_message(), 'error' );
@@ -142,10 +150,9 @@ final class EmailDelivery {
 		}
 
 		if ( $data['settings'] ) {
-			echo '<form method="post" action="' . esc_url( Notifications::url( $form_id ) ) . '" data-email-delivery data-saved="' . ( $data['saved'] ? 'true' : 'false' ) . '" data-has-error="' . ( $data['error'] ? 'true' : 'false' ) . '">';
+			echo '<form method="post" action="' . esc_url( self::url() ) . '" data-email-delivery data-saved="' . ( $data['saved'] ? 'true' : 'false' ) . '" data-has-error="' . ( $data['error'] ? 'true' : 'false' ) . '">';
 
 			$key_values = [
-				'form_id'  => $form_id,
 				'command'  => 'delivery',
 				'version'  => $data['settings']['version'],
 				'complete' => 1,
@@ -155,7 +162,7 @@ final class EmailDelivery {
 				echo '<input type="hidden" name="' . esc_attr( $key ) . '" value="' . esc_attr( (string) $value ) . '">';
 			}
 
-			wp_nonce_field( 'lforms_email_delivery:' . $form_id, 'nonce', false );
+			wp_nonce_field( 'lforms_email_delivery', 'nonce', false );
 			$ui->select(
 				[
 					'id'          => 'lforms-email-delivery-mode',
@@ -171,7 +178,5 @@ final class EmailDelivery {
 			);
 			echo '<button type="submit" class="button lforms-button">' . esc_html__( 'Save sending settings', 'logical-forms' ) . '</button></form>';
 		}
-
-		echo '</section>';
 	}
 }

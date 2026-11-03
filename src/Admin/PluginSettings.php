@@ -84,11 +84,24 @@ final class PluginSettings extends Framework {
 	}
 
 	/**
-	 * Define the demonstration navigation and callback map.
+	 * Define product settings and the separate development callback map.
 	 *
 	 * @return array Settings configuration.
 	 */
 	protected function configuration(): array {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- Read-only route flags compared with a fixed string, never rendered; saved-form editors keep their own header.
+		$compact_forms = ! isset( $_GET['form_id'] ) && 'settings' !== ( $_GET['view'] ?? '' );
+		$message_tabs  = [];
+
+		foreach ( \LogicalForms\Messages::groups() as $id => $title ) {
+			$message_tabs[ $id ] = [
+				'title'  => $title,
+				'load'   => [ $this, 'load_messages' ],
+				'render' => [ $this, 'render_messages' ],
+				'save'   => [ $this, 'save_messages' ],
+			];
+		}
+
 		return [
 			'prefix'          => LFORMS_PREFIX,
 			'instance'        => 'main',
@@ -106,7 +119,8 @@ final class PluginSettings extends Framework {
 			'assets'          => $this->assets(),
 			'strings'         => $this->strings(),
 			'pages'           => [
-				'forms'     => [
+				'forms'         => [
+					'compact_header' => $compact_forms,
 					'title'          => __( 'Forms', 'logical-forms' ),
 					'menu_title'     => __( 'Forms', 'logical-forms' ),
 					'header_actions' => [
@@ -122,7 +136,7 @@ final class PluginSettings extends Framework {
 						'render_forms',
 					],
 				],
-				'entries'   => [
+				'entries'       => [
 					'menu_title' => __( 'Entries', 'logical-forms' ),
 					'title'      => __( 'Entries', 'logical-forms' ),
 					'width'      => 'wide',
@@ -135,7 +149,64 @@ final class PluginSettings extends Framework {
 						'render_entries',
 					],
 				],
-				'overview'  => [
+				'settings'      => [
+					'compact_header' => true,
+					'title'          => __( 'Settings', 'logical-forms' ),
+					'menu_title'     => __( 'Settings', 'logical-forms' ),
+					'default_tab'    => 'captcha',
+					'tabs'           => [
+						'captcha'  => [
+							'title'  => __( 'Captcha', 'logical-forms' ),
+							'load'   => [ $this, 'load_plugin_settings' ],
+							'render' => [ $this, 'render_captcha' ],
+						],
+						'email'    => [
+							'title'  => __( 'Email', 'logical-forms' ),
+							'load'   => [ $this, 'load_email_settings' ],
+							'render' => [ $this, 'render_email_settings' ],
+						],
+						'messages' => [
+							'title'         => __( 'Messages', 'logical-forms' ),
+							'default_child' => 'general',
+							'children'      => $message_tabs,
+						],
+					],
+				],
+				'tools'         => [
+					'compact_header' => true,
+					'title'          => __( 'Tools', 'logical-forms' ),
+					'menu_title'     => __( 'Tools', 'logical-forms' ),
+					'default_tab'    => 'import',
+					'tabs'           => [
+						'import' => [
+							'title'  => __( 'Import', 'logical-forms' ),
+							'load'   => [ $this, 'load_tools' ],
+							'render' => [ $this, 'render_tools' ],
+						],
+						'export' => [
+							'title'         => __( 'Export', 'logical-forms' ),
+							'default_child' => 'forms',
+							'children'      => [
+								'forms'    => [
+									'title'  => __( 'Forms', 'logical-forms' ),
+									'load'   => [ $this, 'load_tools' ],
+									'render' => [ $this, 'render_tools' ],
+								],
+								'entries'  => [
+									'title'  => __( 'Entries', 'logical-forms' ),
+									'load'   => [ $this, 'load_tools' ],
+									'render' => [ $this, 'render_tools' ],
+								],
+								'settings' => [
+									'title'  => __( 'Site settings', 'logical-forms' ),
+									'load'   => [ $this, 'load_tools' ],
+									'render' => [ $this, 'render_tools' ],
+								],
+							],
+						],
+					],
+				],
+				'overview'      => [
 					'title'       => __( 'Overview', 'logical-forms' ),
 					'menu_title'  => __( 'Overview', 'logical-forms' ),
 					'description' => __( 'A working preview of the shared Oddly Logical settings interface.', 'logical-forms' ),
@@ -144,7 +215,7 @@ final class PluginSettings extends Framework {
 						'render_overview',
 					],
 				],
-				'settings'  => [
+				'settings-demo' => [
 					'title'       => __( 'Settings demo', 'logical-forms' ),
 					'menu_title'  => __( 'Settings demo', 'logical-forms' ),
 					'description' => __( 'These are development examples. Saved values do not configure forms or send email.', 'logical-forms' ),
@@ -165,7 +236,7 @@ final class PluginSettings extends Framework {
 						'controls' => $this->form( __( 'Controls', 'logical-forms' ), 'render_controls' ),
 					],
 				],
-				'isolation' => [
+				'isolation'     => [
 					'title'       => __( 'Isolation demo', 'logical-forms' ),
 					'menu_title'  => __( 'Isolation demo', 'logical-forms' ),
 					'description' => __( 'Two independently prefixed panels share this page. Their selections and unsaved indicators work separately.', 'logical-forms' ),
@@ -179,7 +250,7 @@ final class PluginSettings extends Framework {
 						'render_isolation',
 					],
 				],
-				'drag'      => [
+				'drag'          => [
 					'title'       => __( 'Drag prototype', 'logical-forms' ),
 					'menu_title'  => __( 'Drag prototype', 'logical-forms' ),
 					'description' => __( 'Try adding fields and arranging rows before the full builder.', 'logical-forms' ),
@@ -193,7 +264,7 @@ final class PluginSettings extends Framework {
 						'render_drag',
 					],
 				],
-				'fields'    => [
+				'fields'        => [
 					'title'       => __( 'Field API preview', 'logical-forms' ),
 					'menu_title'  => __( 'Field API preview', 'logical-forms' ),
 					'description' => __( 'Configure and test individual field instances. The full form builder is a later step.', 'logical-forms' ),
@@ -266,6 +337,8 @@ final class PluginSettings extends Framework {
 				return ( new Confirmations() )->load();
 			} elseif ( 'notifications' === $section ) {
 				return ( new Notifications() )->load();
+			} elseif ( 'appearance' === $section ) {
+				return ( new FormSettings( 'appearance' ) )->load();
 			} else {
 				return ( new FormSettings() )->load();
 			}
@@ -426,19 +499,23 @@ final class PluginSettings extends Framework {
 	 * @return array Shared translated labels.
 	 */
 	private function strings(): array {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- Read-only fixed route comparison for product versus demo labels.
+		$product = 'logical-forms-settings' === ( $_GET['page'] ?? '' );
 		return [
-			'save'          => __( 'Save demo values', 'logical-forms' ),
-			'saved'         => __( 'Demo values saved.', 'logical-forms' ),
+			'save'          => $product ? __( 'Save settings', 'logical-forms' ) : __( 'Save demo values', 'logical-forms' ),
+			'saved'         => $product ? __( 'Settings saved.', 'logical-forms' ) : __( 'Demo values saved.', 'logical-forms' ),
 			'unsaved'       => __( 'Unsaved changes', 'logical-forms' ),
 			'invalid_nonce' => __( 'Your settings session expired. Reload the page before trying again.', 'logical-forms' ),
-			'failed'        => __( 'Demo values could not be saved. Your changes are still shown below.', 'logical-forms' ),
-			'unavailable'   => __( 'This demo view is unavailable.', 'logical-forms' ),
+			'failed'        => $product ? __( 'Settings could not be saved. Your changes are still shown below.', 'logical-forms' ) : __( 'Demo values could not be saved. Your changes are still shown below.', 'logical-forms' ),
+			'unavailable'   => $product ? __( 'These settings are unavailable.', 'logical-forms' ) : __( 'This demo view is unavailable.', 'logical-forms' ),
 			'no_results'    => __( 'No matching options', 'logical-forms' ),
 			'search'        => __( 'Search options', 'logical-forms' ),
 			'remove'        => __( 'Remove item', 'logical-forms' ),
 			/* translators: %s: Selected option label. */
 			'remove_item'   => __( 'Remove %s', 'logical-forms' ),
 			'maker_label'   => __( 'A product by', 'logical-forms' ),
+			/* translators: %s: Setting label. */
+			'help_for'      => __( 'Help for %s', 'logical-forms' ),
 		];
 	}
 
@@ -511,7 +588,7 @@ final class PluginSettings extends Framework {
 		);
 		echo '<p>' . esc_html__( 'The header, navigation, panels, controls, colors and interactions come from the isolated Settings folder.', 'logical-forms' ) . '</p>';
 		echo '<p>' . esc_html__( 'The plugin adapter supplies the pages, callbacks and example values.', 'logical-forms' ) . '</p>';
-		$url = $this->url( 'settings' );
+		$url = $this->url( 'settings-demo' );
 		echo '<p><a class="button lforms-button" href="' . esc_url( $url ) . '">' . esc_html__( 'Open settings demo', 'logical-forms' ) . '</a></p>';
 		$ui->panel_end();
 		$ui->panel_start(
@@ -548,6 +625,192 @@ final class PluginSettings extends Framework {
 				'attributes' => $attrs,
 			]
 		);
+	}
+
+	/**
+	 * Load the plugin-wide CAPTCHA surface and its existing credentials command.
+	 *
+	 * @return array|\WP_Error Page feedback.
+	 */
+	public function load_plugin_settings() {
+		$this->prepare_plugin_settings();
+		return CaptchaSettings::load();
+	}
+
+	/**
+	 * Load the existing site-wide sending preference on its own tab.
+	 *
+	 * @return array Prepared email feedback.
+	 */
+	public function load_email_settings(): array {
+		$this->prepare_plugin_settings();
+		$file = 'build/js/email-delivery.min.js';
+		wp_enqueue_script( 'logical-forms-email-delivery', LFORMS_URL . $file, [], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
+		return [ 'data' => ( new EmailDelivery() )->load() ];
+	}
+
+	/**
+	 * Load global message preferences through the existing native Settings flow.
+	 *
+	 * @param array $route Trusted registered sidebar route.
+	 *
+	 * @return array|\WP_Error Section messages and held version.
+	 */
+	public function load_messages( array $route ) {
+		$this->prepare_plugin_settings();
+		$settings = \LogicalForms\Messages::settings();
+
+		if ( ! is_wp_error( $settings ) ) {
+			$settings['values'] = array_intersect_key( $settings['values'], \LogicalForms\Messages::group_fields( $route['tabs'][1] ) );
+		}
+
+		return $settings;
+	}
+
+	/**
+	 * Save authorized message edits; Framework verifies the route-bound nonce.
+	 *
+	 * @param array $input Unslashed message settings.
+	 * @param array $context Trusted route and held version.
+	 *
+	 * @return true|\WP_Error Save outcome.
+	 */
+	public function save_messages( array $input, array $context ) {
+		$fields = \LogicalForms\Messages::group_fields( $context['tabs'][1] );
+
+		if ( ! $fields || array_diff_key( $input, $fields ) || array_diff_key( $fields, $input ) ) {
+			return new \WP_Error( 'logical_forms_messages_settings', __( 'The message settings request was incomplete or contained another section. Nothing was saved.', 'logical-forms' ) );
+		}
+
+		$current = \LogicalForms\Messages::settings();
+
+		if ( is_wp_error( $current ) ) {
+			return $current;
+		}
+
+		return \LogicalForms\Messages::save( array_replace( $current['values'], $input ), $context['version'] );
+	}
+
+	/**
+	 * Render grouped plain-text messages without a new editor or nested form.
+	 *
+	 * @param array $view Shared Settings state.
+	 *
+	 * @return void
+	 */
+	public function render_messages( array $view ): void {
+		$ui    = $this->ui();
+		$group = '';
+		$title = \LogicalForms\Messages::groups()[ $view['route']['tabs'][1] ];
+		echo '<section class="lforms-plugin-settings" aria-label="' . esc_attr__( 'Messages', 'logical-forms' ) . '">';
+		echo '<h2 class="screen-reader-text">' . esc_html( $title ) . '</h2>';
+		echo '<p>' . esc_html__( 'Set validation messages for every form on this site. Leave blank to use the translated default. A field’s custom message takes priority.', 'logical-forms' ) . '</p>';
+
+		foreach ( \LogicalForms\Messages::group_fields( $view['route']['tabs'][1] ) as $key => $field ) {
+			if ( $group !== $field['group'] ) {
+				$group = $field['group'];
+
+				if ( $group !== $title ) {
+					echo '<h3>' . esc_html( $group ) . '</h3>';
+				}
+			}
+
+			$ui->input(
+				[
+					'id'          => $ui->id( 'message-' . $key ),
+					'name'        => 'settings[' . $key . ']',
+					'label'       => $field['label'],
+					'value'       => $view['values'][ $key ] ?? '',
+					'error'       => $view['errors'][ $key ] ?? '',
+					'attributes'  => [ 'placeholder' => $field['example'] ],
+					/* translators: %s: Supported literal placeholders, for example {min}. */
+					'description' => $field['tokens'] ? sprintf( __( 'Available placeholders: %s', 'logical-forms' ), $field['tokens'] ) : '',
+				]
+			);
+		}
+
+		echo '</section>';
+	}
+
+	/**
+	 * Prepare native configuration transfer commands before rendering headers.
+	 *
+	 * @return array Transfer feedback and optional form review.
+	 */
+	public function load_tools(): array {
+		$this->prepare_plugin_settings();
+		add_filter( 'admin_body_class', [ $this, 'tools_body_class' ] );
+		return [ 'data' => Tools::load() ];
+	}
+
+	/**
+	 * Limit the working-panel presentation to the real Tools screen.
+	 *
+	 * @param string $classes Existing administration classes.
+	 *
+	 * @return string Scoped administration classes.
+	 */
+	public function tools_body_class( string $classes ): string {
+		return $classes . ' lforms-tools-screen';
+	}
+
+	/**
+	 * Render product-owned Tools controls in the shared shell.
+	 *
+	 * @param array $view Prepared page state.
+	 *
+	 * @return void
+	 */
+	public function render_tools( array $view ): void {
+		Tools::render( $view );
+	}
+
+	/**
+	 * Enqueue presentation only for the real plugin settings surface.
+	 *
+	 * @return void
+	 */
+	private function prepare_plugin_settings(): void {
+		$file = 'build/css/plugin-settings.min.css';
+		wp_enqueue_style( 'logical-forms-plugin-settings', LFORMS_URL . $file, [], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ) );
+		add_filter( 'admin_body_class', [ $this, 'plugin_settings_body_class' ] );
+	}
+
+	/**
+	 * Scope the lighter global settings canvas to this screen.
+	 *
+	 * @param string $classes Existing administration classes.
+	 *
+	 * @return string Administration classes.
+	 */
+	public function plugin_settings_body_class( string $classes ): string {
+		return $classes . ' lforms-plugin-settings-screen';
+	}
+
+	/**
+	 * Render product-owned CAPTCHA settings through shared controls.
+	 *
+	 * @param array $view Prepared view.
+	 *
+	 * @return void
+	 */
+	public function render_captcha( array $view ): void {
+		echo '<section class="lforms-plugin-settings" aria-label="' . esc_attr__( 'Captcha', 'logical-forms' ) . '">';
+		CaptchaSettings::render( $this->ui(), $view );
+		echo '</section>';
+	}
+
+	/**
+	 * Render global email controls without a form-action editor or nested form.
+	 *
+	 * @param array $view Prepared state.
+	 *
+	 * @return void
+	 */
+	public function render_email_settings( array $view ): void {
+		echo '<section class="lforms-plugin-settings" aria-label="' . esc_attr__( 'Email', 'logical-forms' ) . '">';
+		EmailDelivery::render( $view['data'], $this->ui() );
+		echo '</section>';
 	}
 
 	/**

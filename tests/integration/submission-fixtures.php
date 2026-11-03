@@ -130,7 +130,7 @@ $fixture = json_decode( file_get_contents( $path ), true );
 if ( 'worker' === $mode ) {
 	wp_set_current_user( 0 );
 	$_COOKIE[ Browser::COOKIE ] = $fixture['cookie'];
-	$answer                     = getenv( 'LFORMS_QA_ANSWER' ) ?: 'Concurrent';
+	$field_value                     = getenv( 'LFORMS_QA_ANSWER' ) ?: 'Concurrent';
 	$events                     = [];
 	add_action(
 		'logical_forms_entry_created',
@@ -147,7 +147,7 @@ if ( 'worker' === $mode ) {
 	$result = Loader::submissions()->submit(
 		$fixture['request'],
 		[
-			1 => $answer,
+			1 => $field_value,
 			2 => 'worker@example.test',
 			3 => 'Concurrent message',
 		]
@@ -164,7 +164,7 @@ if ( 'worker' === $mode ) {
 }
 
 if ( 'snapshot' === $mode ) {
-	$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id,answers,version,origin FROM %i WHERE form_id=%d ORDER BY id', Installer::entries_table(), $fixture['forms'][0] ), ARRAY_A );
+	$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id,field_values,version,origin FROM %i WHERE form_id=%d ORDER BY id', Installer::entries_table(), $fixture['forms'][0] ), ARRAY_A );
 	echo wp_json_encode( $rows ) . "\n";
 	return;
 }

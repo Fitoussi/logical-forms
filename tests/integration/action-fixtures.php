@@ -50,7 +50,7 @@ $snapshot = static function () use ( $wpdb ): array {
 
 if ( 'snapshot' === $mode ) {
 	$fixture = json_decode( file_get_contents( $ledger ), true );
-	$rows    = $wpdb->get_results( $wpdb->prepare( 'SELECT id,answers,status,version FROM %i WHERE form_id=%d ORDER BY id', Installer::entries_table(), $fixture['forms'][0] ), ARRAY_A );
+	$rows    = $wpdb->get_results( $wpdb->prepare( 'SELECT id,field_values,status,version FROM %i WHERE form_id=%d ORDER BY id', Installer::entries_table(), $fixture['forms'][0] ), ARRAY_A );
 	echo wp_json_encode( $rows );
 	return;
 }

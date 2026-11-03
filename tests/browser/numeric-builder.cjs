@@ -49,7 +49,8 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   assert(duplicate>id && (await data()).definition.layout.rows[0].fields.length===2,'Duplicate requests a fresh server ID and inserts beside its source');
   assert(await page.evaluate(()=>window.builderEvents.some(e=>e.name==='field.duplicated')),'Duplicate has an explicit lifecycle event');
   await invoke('updateField',duplicate,{label:'Updated duplicate',placeholder:'fresh@example.test'});await idle();
-  assert(await page.locator(`[data-drag-key="${duplicate}"] input`).getAttribute('placeholder')==='fresh@example.test','Current unsaved settings refresh the server-rendered field');
+  assert(await page.locator(`[data-drag-key="${duplicate}"] input`).getAttribute('placeholder')==='fresh@example.test','Current unsaved settings update the preview locally');
+  assert(await invoke('refreshField',duplicate),'An explicit server refresh remains available');await idle();
   const original=await invoke('getField',id);original.settings.label='Detached mutation';
   assert((await invoke('getField',id)).settings.label==='Email','getField returns a detached snapshot');
   await invoke('removeField',duplicate);
@@ -78,7 +79,7 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   assert(JSON.stringify((await data()).definition)===stored,'Numeric IDs, order and settings survive save/reopen');
   assert(await page.locator('[data-builder-input-template]').count()===0,'Reopened fields use instance-specific PHP markup');
   const access=await page.evaluate(async()=>{
-   const c=JSON.parse(document.querySelector('[data-drag-prototype]').dataset.dragConfig);
+   const c=window.logicalFormsBuilderConfig[document.querySelector('[data-drag-prototype]').dataset.builderConfig];
    const body=JSON.stringify({version:c.form.version,field:{type:'text'}});
    return {bad:(await fetch(c.endpoint+'/builder/fields',{method:'POST',headers:{'Content-Type':'application/json','X-WP-Nonce':'bad'},body})).status,missing:(await fetch(c.endpoint+'/builder/fields',{method:'POST',headers:{'Content-Type':'application/json'},body})).status};
   });
@@ -91,8 +92,8 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   const preview=await context.newPage();
   await preview.goto('http://gmwdev.local/logical-forms-frontend-demo/',{waitUntil:'networkidle'});
   assert(await preview.locator('[data-logical-form="13"] .logical-forms-field').count()===4,'Existing public demo still renders its four migrated fields');
-  assert(await preview.locator('[data-logical-form="13"] [name="answers[2]"]').getAttribute('type')==='email','Public Email uses the migrated numeric input name');
-  assert(await preview.locator('[data-logical-form="13"] textarea[name="answers[3]"]').count()===1,'Existing Paragraph renderer retains the migrated field');
+  assert(await preview.locator('[data-logical-form="13"] [name="logical_forms[fields][2]"]').getAttribute('type')==='email','Public Email uses the migrated numeric input name');
+  assert(await preview.locator('[data-logical-form="13"] textarea[name="logical_forms[fields][3]"]').count()===1,'Existing Paragraph renderer retains the migrated field');
   assert(await preview.locator('[data-logical-form="13"] button').isDisabled(),'Frontend remains non-submitting after the builder change');
   await preview.close();
   assert(errors.length===0,'No builder JavaScript errors');

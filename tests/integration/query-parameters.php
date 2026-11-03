@@ -69,8 +69,8 @@ try {
 	];
 	$qa_form    = $qa_ok( $qa_update( $qa_message ) )['form'];
 	$qa_assert( $qa_message === $qa_form['definition']['actions']['items'][1]['settings'], 'Unknown message placeholders save unchanged through the shared API' );
-	$qa_rendered = $qa_ok( $qa_provider->prepare( $qa_message, $qa_entry, $qa_form ) );
-	$qa_assert( str_contains( $qa_rendered['message'], '{custom_tag} {all_fields} {field:01}' ) && ! str_contains( $qa_rendered['message'], '{field:999}' ) && str_contains( $qa_rendered['message'], esc_html( $qa_entry['answers'][1] ) ), 'Unknown message tags stay literal, recognized missing fields are empty and known answers remain escaped' );
+	$qa_rendered = $qa_ok( ( new Confirmation( [ 'settings' => $qa_message ] ) )->prepare( $qa_entry, $qa_form ) );
+	$qa_assert( str_contains( $qa_rendered['message'], '{custom_tag} {all_fields} {field:01}' ) && ! str_contains( $qa_rendered['message'], '{field:999}' ) && str_contains( $qa_rendered['message'], esc_html( $qa_entry['field_values'][1] ) ), 'Unknown message tags stay literal, recognized missing fields are empty and known values remain escaped' );
 	$qa_email                     = new \LogicalForms\Actions\Providers\Email();
 	$qa_email_settings            = $qa_email->defaults();
 	$qa_email_settings['subject'] = '{custom_subject} {entry_id}';
@@ -86,8 +86,8 @@ try {
 		)
 	)['form'];
 	$qa_assert( $qa_form['definition']['actions']['items'][2]['settings'] === $qa_email_settings, 'Email all_fields and unknown body/subject tags save without a tag whitelist' );
-	$qa_mail = $qa_ok( $qa_email->prepare( $qa_email_settings, $qa_entry, $qa_form ) );
-	$qa_assert( str_contains( $qa_mail['message'], '<table>' ) && str_contains( $qa_mail['message'], esc_html( $qa_entry['answers'][1] ) ) && ! str_contains( $qa_mail['message'], '{all_fields}' ), 'Email all_fields expands to escaped current labels and canonical answers without sending mail' );
+	$qa_mail = $qa_ok( ( new \LogicalForms\Actions\Providers\Email( [ 'settings' => $qa_email_settings ] ) )->prepare( $qa_entry, $qa_form ) );
+	$qa_assert( str_contains( $qa_mail['message'], '<table>' ) && str_contains( $qa_mail['message'], esc_html( $qa_entry['field_values'][1] ) ) && ! str_contains( $qa_mail['message'], '{all_fields}' ), 'Email all_fields expands to escaped current labels and canonical values without sending mail' );
 	$qa_assert( str_contains( $qa_mail['message'], '{custom_tag} {field:01}' ) && '{custom_subject} ' . $qa_entry['id'] === $qa_mail['subject'], 'Unknown email body and subject tags survive for extension filters' );
 	$qa_native_email               = new \LogicalForms\Admin\Notifications();
 	$qa_native_settings            = array_map( 'strval', $qa_email_settings );
@@ -122,14 +122,14 @@ try {
 			]
 		)
 	)['form'];
-	$qa_payload = $qa_ok( $qa_provider->prepare( $qa_form['definition']['actions']['items'][1]['settings'], $qa_entry, $qa_form ) );
+	$qa_payload = $qa_ok( ( new Confirmation( [ 'settings' => $qa_form['definition']['actions']['items'][1]['settings'] ] ) )->prepare( $qa_entry, $qa_form ) );
 	$qa_url     = $qa_payload['url'];
 	$qa_assert( str_starts_with( $qa_url, 'https://example.test/thanks?keep=a%2Bb&replace=' ) && str_ends_with( $qa_url, '#result' ), 'Existing unrelated query bytes and fragment are preserved' );
-	$qa_assert( ! str_contains( $qa_url, 'replace=old' ) && str_contains( $qa_url, 'replace=' . rawurlencode( $qa_entry['answers'][1] ) ), 'Explicit keys replace all old occurrences and canonical answers are encoded once' );
+	$qa_assert( ! str_contains( $qa_url, 'replace=old' ) && str_contains( $qa_url, 'replace=' . rawurlencode( $qa_entry['field_values'][1] ) ), 'Explicit keys replace all old occurrences and canonical values are encoded once' );
 	$qa_assert( str_contains( $qa_url, 'reference=' . $qa_entry['id'] ) && str_contains( $qa_url, 'form=' . rawurlencode( $qa_form['title'] ) ), 'Entry ID and form title resolve with query-value encoding' );
 	$qa_assert( str_contains( $qa_url, 'literal=a%26b%20%2B' ) && ! str_contains( $qa_url, '&amp;' ), 'Encoded static text and plus/spaces use URL encoding rather than HTML escaping' );
 	$qa_assert( str_contains( $qa_url, 'tags%5B%5D=a&tags%5B%5D=b&dotted.key=yes' ), 'Repeated/bracket/dotted names retain their intended spelling and order' );
-	$qa_assert( str_contains( $qa_url, '%7Bentry_id%7D' ), 'Merge tag text inside an answer remains literal and is never recursively expanded' );
+	$qa_assert( str_contains( $qa_url, '%7Bentry_id%7D' ), 'Merge tag text inside a value remains literal and is never recursively expanded' );
 	$qa_assert( Responses::validate( $qa_payload ) === $qa_payload, 'Final redirect descriptor passes the existing transport validator' );
 	$qa_assert( QueryParameters::append( $qa_base, '', static fn() => '' ) === $qa_base, 'An omitted query template preserves the exact original static URL' );
 	$qa_assert( QueryParameters::append( $qa_base, '?source=contact&flag', static fn() => '' ) === 'https://example.test/thanks?keep=a%2Bb&replace=old&replace=older&source=contact&flag=#result', 'Optional leading question mark and empty flag values are handled' );
@@ -189,7 +189,7 @@ try {
 			]
 		)
 	)['form'];
-	$qa_payload = $qa_ok( $qa_provider->prepare( $qa_form['definition']['actions']['items'][1]['settings'], $qa_entry, $qa_form ) );
+	$qa_payload = $qa_ok( ( new Confirmation( [ 'settings' => $qa_form['definition']['actions']['items'][1]['settings'] ] ) )->prepare( $qa_entry, $qa_form ) );
 	$qa_assert( $qa_fixture['target_url'] . '?reference=' . $qa_entry['id'] . '&missing=&email=qa%2Btag%40example.test' === $qa_payload['url'], 'Page selection supports query tags and missing field tags render empty' );
 	$qa_ok(
 		wp_update_post(
@@ -202,7 +202,7 @@ try {
 	);
 	$qa_fixture['target_url'] = get_permalink( $qa_fixture['pages'][1] );
 	file_put_contents( LFORMS_PATH . '.cache/query-parameter-fixtures.json', wp_json_encode( $qa_fixture ) );
-	$qa_payload = $qa_ok( $qa_provider->prepare( $qa_form['definition']['actions']['items'][1]['settings'], $qa_entry, $qa_form ) );
+	$qa_payload = $qa_ok( ( new Confirmation( [ 'settings' => $qa_form['definition']['actions']['items'][1]['settings'] ] ) )->prepare( $qa_entry, $qa_form ) );
 	$qa_assert( str_starts_with( $qa_payload['url'], $qa_fixture['target_url'] . '?' ), 'Page redirects resolve the current permalink from the stored page ID' );
 	$qa_held = $qa_form['version'];
 	$qa_form = $qa_ok(
@@ -235,7 +235,7 @@ try {
 			]
 		)
 	)['form'];
-	$qa_assert( is_wp_error( $qa_provider->prepare( $qa_form['definition']['actions']['items'][1]['settings'], $qa_entry, $qa_form ) ), 'Resolved control characters cannot bypass existing redirect safety guards' );
+	$qa_assert( is_wp_error( ( new Confirmation( [ 'settings' => $qa_form['definition']['actions']['items'][1]['settings'] ] ) )->prepare( $qa_entry, $qa_form ) ), 'Resolved control characters cannot bypass existing redirect safety guards' );
 	$qa_form                = $qa_ok(
 		$qa_update(
 			[
@@ -244,8 +244,8 @@ try {
 		)
 	)['form'];
 	$qa_large               = $qa_entry;
-	$qa_large['answers'][1] = str_repeat( 'x', 3000 );
-	$qa_assert( is_wp_error( $qa_provider->prepare( $qa_form['definition']['actions']['items'][1]['settings'], $qa_large, $qa_form ) ), 'Resolved destinations remain bounded to the existing 2048-byte URL limit' );
+	$qa_large['field_values'][1] = str_repeat( 'x', 3000 );
+	$qa_assert( is_wp_error( ( new Confirmation( [ 'settings' => $qa_form['definition']['actions']['items'][1]['settings'] ] ) )->prepare( $qa_large, $qa_form ) ), 'Resolved destinations remain bounded to the existing 2048-byte URL limit' );
 	$qa_held = $qa_form['version'];
 	$qa_assert(
 		is_wp_error(
@@ -328,7 +328,7 @@ try {
 			]
 		)
 	);
-	$qa_assert( $qa_fixture['target_url'] . '?reference=' . $qa_submitted_id . '&visitor=A%20%26%20B' === $qa_result['confirmation']['url'], 'Winning accepted submission resolves the actual entry and encoded canonical answers' );
+	$qa_assert( $qa_fixture['target_url'] . '?reference=' . $qa_submitted_id . '&visitor=A%20%26%20B' === $qa_result['confirmation']['url'], 'Winning accepted submission resolves the actual entry and encoded canonical values' );
 	$qa_retry = $qa_ok(
 		Loader::submissions()->submit(
 			$qa_request,

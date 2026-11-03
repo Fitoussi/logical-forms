@@ -189,7 +189,7 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   assert(!(await denied.text()).includes('data-drag-prototype'),'Anonymous visitors cannot access the admin prototype');await anonymous.close();
   await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-fields&lforms_field=email',{waitUntil:'networkidle'});
   assert(await page.locator('[data-field-demo]').count()===1&&await page.locator('[data-drag-prototype]').count()===0,'The existing Field API page remains independent');
-  await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-settings&lforms_tab=controls',{waitUntil:'networkidle'});
+  await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-settings-demo&lforms_tab=controls',{waitUntil:'networkidle'});
   assert(await page.locator('[data-settings-owner=\"lforms-main\"][data-settings-prefix]').count()===1,'The existing Settings controls still render');
   await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-isolation',{waitUntil:'networkidle'});
   assert(await page.locator('[data-settings-owner=\"alpha-demo\"][data-settings-prefix]').count()===1&&await page.locator('[data-settings-owner=\"beta-demo\"][data-settings-prefix]').count()===1,'The existing independent Settings panels still render');

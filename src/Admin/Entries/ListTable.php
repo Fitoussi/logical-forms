@@ -83,7 +83,7 @@ final class ListTable extends \WP_List_Table {
 		if ( $form ) {
 			foreach ( Screen::columns( $form ) as $id ) {
 				$columns[ 'field_' . $id ] = [
-					'label' => $form['definition']['fields'][ $id ]['settings']['label'] ?? '#' . $id,
+					'label' => $this->formatter->label( $form['definition']['fields'][ $id ], '#' . $id ),
 				];
 			}
 		} else {
@@ -328,8 +328,12 @@ final class ListTable extends \WP_List_Table {
 			$id = (int) substr( $column_name, 6 );
 
 			if ( isset( $form['definition']['fields'][ $id ] ) ) {
-				$field = $form['definition']['fields'][ $id ];
-				$html  = esc_html( wp_html_excerpt( $this->formatter->value( $item['answers'][ $id ] ?? '', $field, $item, $form, $this->data['context'] ), 160, '…' ) );
+				$field  = $form['definition']['fields'][ $id ];
+				$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], $id );
+				$value  = null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type']
+					? esc_html( \LogicalForms\MergeTags::value( 'field:' . $id, $item, $form ) )
+					: $this->formatter->value( $item['field_values'][ $id ] ?? '', $field, $item, $form, array_replace( $this->data['context'], [ 'field_id' => $id ] ) );
+				$html   = esc_html( wp_html_excerpt( wp_strip_all_tags( $value ), 160, '…' ) );
 			}
 		} elseif ( 'created_at' === $column_name ) {
 			$html = esc_html( Display::date( $item['created_at'] ) );

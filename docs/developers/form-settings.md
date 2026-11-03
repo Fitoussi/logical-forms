@@ -1,28 +1,59 @@
 # General form settings
 
+General → Layout now provides [field text placement](text-placement.md) defaults
+for descriptions, validation messages and applicable sub-labels. Per-field
+Appearance overrides share the existing versioned settings APIs.
+
 The first product settings page is available from each Forms row's **Settings**
 link and the saved builder's Settings link. Its URL is
 `admin.php?page=logical-forms-forms&form_id=ID&view=settings`. It currently contains
-General and the separate [Visual/Code Confirmations editor](actions.md), backed by the shared
-Actions API. Notifications and Integrations remain later milestones.
+General, [Appearance](appearance.md), [Confirmations](actions.md) and [Notifications](notifications.md)
+pages, backed by the shared Actions API. The Integrations editor remains deferred.
+
+Confirmations now has an ordered alternatives list and protected default fallback;
+Notifications evaluates each enabled action independently. Both use bordered
+horizontal rows with switches and icon commands, with Add beside the list title.
+Their rule editors share the existing field condition modal and native Save, not
+the full builder. See [conditional actions](actions.md#conditional-actions-and-confirmation-priority).
 
 The October 27 implementation now uses the reviewed minimal form-workspace header:
 small Logical Forms identity linking back to Forms, current form name, ordinary
 centered Build/Settings/Entries links, text Preview action and rounded orange Save button.
 The larger product banner is hidden only on this page. The quiet sidebar starts
-directly with General; its accessible navigation label remains. Content uses a
-flat white surface with section headings and thin dividers, without an enclosing card.
+directly with General; its accessible navigation label remains. The November 2
+design trial uses a pale warm-gray canvas and one white working panel with a thin
+neutral border, 5px corners and no shadow. Section headings and thin dividers remain
+inside it; the separate sidebar has no desktop vertical border. This applies only
+to form General, Appearance, Confirmations and Notifications screens.
 The shared product-owned `Admin/FormHeader` template and
 `assets/scss/form-header.scss` own the header also used by Build and contextual
 Entries. General content styles remain in `assets/scss/form-settings.scss`. They intentionally
 do not change the isolated Settings module, other admin screens or Logical Profiles.
 The installed page is a working design-review surface, not a finalized global theme.
 
+Non-builder headers retain the full-width warm background while their identity,
+navigation and actions share the content's centered working width. Form Settings
+uses a 1110px outer layout with 32px horizontal gutters, giving the header a
+1046px inner width. The header's identity divider aligns with the sidebar column boundary
+on desktop. The main column has no separate 760px cap; ordinary selects use the
+same available width as text inputs. Global Settings
+uses its 1100px content token. Entries headers use the 1600px management width without
+narrowing the contextual table. Responsive gutters and the stacked mobile navigation
+remain. Only Build renders the close X; the brand remains the return-to-Forms link.
+These are product-owned styles, with no change to the builder's full-width header
+or the shared Settings renderer.
+
+Confirmations and Notifications list pages place their Add link in the header's
+action area, using sentence case and a decorative plus: “+ Add confirmation” and
+“+ Add notification”. Editors retain Save changes in that slot and the enabled
+toggle beside their content title. Moving the links does not change their URLs,
+permissions, native no-JS navigation or persistence behavior.
+
 ## Storage and defaults
 
 The existing form record's `title`, `status` and `version` remain authoritative.
 Form settings live in `definition.settings`, using native values. General edits
-only description, title/description visibility and form CSS classes; submit settings
+description, title/description visibility, honeypot protection, submission method and form CSS classes; submit-button settings
 are edited in the builder and remain available through the same PHP APIs:
 
 | Key | Default | Validation/behavior |
@@ -30,8 +61,12 @@ are edited in the builder and remain available through the same PHP APIs:
 | description | Empty string | Plain multiline text, up to 10,000 characters; escaped on output. |
 | show_title | true | Boolean; a hidden visual title still names the form accessibly. |
 | show_description | true | Boolean; empty descriptions emit no paragraph. |
+| honeypot | true | Native boolean; General → Spam protection. Controls both hidden-trap output and server enforcement. Signed browser credentials stay required when disabled. |
+| require_login | false | General → Access; requires an authenticated WordPress user for public rendering, navigation, browser uploads and final submission. Any logged-in role may use it. |
+| login_message | Please log in to use this form. | Plain multiline text, at most 1,000 characters. Blank uses the default. A WordPress login link returns to the containing page. |
+| submission_method | ajax | General → Submission: `ajax` (AJAX), `reload` (Page reload), or `js` (JS navigation). JS navigation validates/changes pages locally, then submits through native POST; the other modes validate each Next through PHP. No-JS uses native POST in every mode. Existing local records are not rewritten merely to apply the default. |
 | submit_label | Submit | Nonempty plain text, up to 255 characters. Existing saved labels are retained. |
-| processing_label | Sending… | Nonempty plain text, up to 255 characters. Native POST enhancement only. |
+| processing_label | Sending… | Nonempty plain text, up to 255 characters. Pending submission feedback. |
 | button_span | 0 | Native integer: zero for natural width or 3–12 columns. Edited by the builder edge; retained by General Settings. |
 | button_alignment | left | Closed choice: left, center or right; physical alignment in builder, public form and saved Preview. |
 | form_class | Empty string | WordPress-compatible HTML class tokens separated by whitespace, up to 1,024 characters. No arbitrary CSS. |
@@ -39,13 +74,21 @@ are edited in the builder and remain available through the same PHP APIs:
 
 `Forms/Settings.php` owns defaults and validation; administration reuses
 `Admin/Settings/UI/Controls`. Defaults are applied to new form input and partial
-settings commands before writing. Stored definitions contain all current settings;
-reads do not fill missing legacy settings. Form schema 3 includes the Actions
-collection; three tables and database version 4 remain unchanged.
+settings commands before writing. Saved optional presentation settings use current
+defaults when read/rendered; adding a new option does not invalidate an existing
+definition or rewrite its stored row. Obsolete document formats still have no
+runtime compatibility adapter. Form schema 4 includes the Actions
+collection and field conditional groups; the action-runs table is the fourth
+table (current database version 5).
+The three preexisting local development forms were updated once to store
+`honeypot: true`, retaining their edit versions and entry values. There is no
+runtime migration, old-key adapter or missing-setting repair path.
 
 Inactive forms stop public rendering/submission under the existing workflow.
 Their entries remain stored and saved Preview remains available to administrators.
 Trashed forms must be restored before General Settings can be edited.
+See [login-required forms](login-required.md) for the shared public access boundary,
+session expiry, no-cache behavior, API permissions and notice filter.
 
 ## PHP API
 
@@ -87,9 +130,15 @@ route or autosave.
 
 ## Native administration and guards
 
+[Pagination](multi-page.md) is edited only through the fixed first-page builder
+header. Its form-owned storage and settings API remain available. General,
+Confirmations and Notifications have no duplicate Pagination page or menu item;
+the native pagination-specific POST handler is removed. General saves preserve
+the optional `pagination` block through the same partial-merge writer.
+
 `Admin/FormSettings.php` owns load, POST parsing, assets and rendering. The shell
 routes this subview without adding product business logic to reusable Settings/.
-The native page patches only `description`, `show_title`, `show_description` and
+The native page patches only `description`, `show_title`, `show_description`, `honeypot`, `submission_method` and
 `form_class`, plus root title/status. Button values are neither displayed nor
 resubmitted as hidden inputs. Unsupported page keys (including button settings)
 are rejected; the underlying settings API continues accepting all documented keys.
@@ -101,7 +150,7 @@ The POST verifies capability, URL/submitted form identity, the form-specific
 `lforms_general:ID` nonce, the held version, complete native control set and final
 completion sentinel. A successful save redirects with HTTP 303. A short-lived,
 user/form/version-bound receipt supplies verified saved feedback; it contains no
-answers or settings. Refreshing the resulting page does not repeat the write.
+field values or settings. Refreshing the resulting page does not repeat the write.
 
 Validation/conflicts retain submitted controls **and their original held version**.
 A stale editor cannot silently fetch a new version and overwrite current data.
@@ -123,7 +172,7 @@ Hiding the visual form title retains a visually hidden heading and `aria-labelle
 
 `assets/js/frontend.js` progressively changes button text during a native submit,
 marks the form busy and prevents repeated clicks. It respects another listener's
-cancellation, leaves request verification/answer validation on PHP and resets on
+cancellation, leaves request verification/value validation on PHP and resets on
 back/forward restoration. It does not convert submission transport to AJAX. Server
 validation errors rerender a usable form; Preview is always non-submitting.
 
@@ -138,7 +187,7 @@ validation errors rerender a usable form; Preview is always non-submitting.
   `logical_forms_form_settings_after($form, $ui)` are trusted page render actions.
 - `logical_forms_form_settings_section_before($section, $form, $ui)` and
   `logical_forms_form_settings_section_after($section, $form, $ui)` wrap details,
-  display and advanced. Output must be escaped by the extension. These
+  display, spam protection (`spam`) and advanced. Output must be escaped by the extension. These
   render slots do not register additional persisted settings keys.
 
 Bubbling JS events originate on `[data-general-settings]`:
@@ -149,9 +198,9 @@ Bubbling JS events originate on `[data-general-settings]`:
 - `logicalforms:settings.saved`, only on the verified receipt response, with version
 - `logicalforms:settings.save.failed`, on a returned validation/conflict response
 
-All include `formId`, `section: 'general'` and the form `element`. Observe them on
+All include `formId`, `section` (`general` or `appearance`) and the form `element`. Observe them on
 `document` before the page script executes to receive initial lifecycle events.
-Saved payloads contain no nonce, answers or provider credentials. A JS cancellation
+Saved payloads contain no nonce, field values or provider credentials. A JS cancellation
 does not replace server authorization.
 
 ## Acceptance
@@ -173,7 +222,7 @@ available canvas width with matching inner alignment; the sidebar remains separa
 to replace Add fields with Button options. The sidebar edits `submit_label`,
 `processing_label`, `button_alignment` and `button_class` in the
 same `definition.settings` used here. There is no second button object, field ID,
-answer value or allocation request. The button cannot be dragged, duplicated or
+field value value or allocation request. The button cannot be dragged, duplicated or
 deleted; it stays at the end of the form for this milestone.
 
 Changes update the canvas immediately and participate in the existing dirty state,

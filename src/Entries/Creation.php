@@ -17,17 +17,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- Internal owned writer and request replay reads.
 
 /**
- * Persist only prepared answers; callers own authorization and post-commit events.
+ * Persist only prepared field values; callers own authorization and post-commit events.
  *
  * @internal
  */
 final class Creation {
 
 	/**
-	 * Insert canonical answers/indexes under the owning form lock.
+	 * Insert canonical field values/indexes under the owning form lock.
 	 *
 	 * @param array         $form Verified form and version.
-	 * @param array         $prepared Frozen answer/index candidate.
+	 * @param array         $prepared Frozen field value/index candidate.
 	 * @param array         $identity Internal origin, actor and request hashes.
 	 *
 	 * @param callable|null $tasks Internal pure planner/persistence composed by the submission workflow.
@@ -68,6 +68,12 @@ final class Creation {
 				return Storage::error( 'logical_forms_form_conflict', __( 'The form changed. Review it before submitting again.', 'logical-forms' ), 409 );
 			}
 
+			$unique = Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'] ?? [], (bool) $identity['is_test'] );
+
+			if ( is_wp_error( $unique ) ) {
+				return $unique;
+			}
+
 			$now = current_time( 'mysql', true );
 			$row = [
 				'form_id'             => $form_id,
@@ -81,7 +87,7 @@ final class Creation {
 				'origin'              => $identity['origin'],
 				'user_id'             => $identity['user_id'],
 				'created_by'          => $identity['created_by'],
-				'answers'             => $json,
+				'field_values'        => $json,
 				'request_key_hash'    => $identity['key'],
 				'request_fingerprint' => $identity['fingerprint'],
 				'created_at'          => $now,
@@ -99,8 +105,14 @@ final class Creation {
 				return $indexed;
 			}
 
-			$record = Storage::decode( $row );
-			$runs   = $tasks && ! is_wp_error( $record ) ? $tasks( $record ) : [];
+			$record          = Storage::decode( $row );
+			$claimed_uploads = is_wp_error( $record ) ? $record : \LogicalForms\Uploads::claim( $record, $form, $identity['upload_owner'] ?? '' );
+
+			if ( is_wp_error( $claimed_uploads ) ) {
+				return $claimed_uploads;
+			}
+
+			$runs = $tasks && ! is_wp_error( $record ) ? $tasks( $record ) : [];
 
 			if ( is_wp_error( $record ) || is_wp_error( $runs ) ) {
 				return is_wp_error( $record ) ? $record : $runs;
@@ -120,6 +132,7 @@ final class Creation {
 		}
 
 		$record = Storage::decode( $row );
+		\LogicalForms\Uploads::committed( $claimed_uploads, $record, $form );
 		return is_wp_error( $record ) ? $record : [
 			'entry'   => $record,
 			'created' => true,
@@ -133,7 +146,7 @@ final class Creation {
 	 * @param int         $form_id Form identity.
 	 * @param string      $origin Verified operation origin.
 	 * @param string|null $key Scoped hashed attempt identity.
-	 * @param string|null $fingerprint Original raw-answer fingerprint.
+	 * @param string|null $fingerprint Original raw-field value fingerprint.
 	 *
 	 * @return array|\WP_Error|null Prior record, conflict, failure or no match.
 	 */

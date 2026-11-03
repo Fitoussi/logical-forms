@@ -119,6 +119,7 @@ final class LogicalFormsInstanceBoundary {
 	 */
 	public function allocate_field_id( int $id, int $version ): array {
 		static $next = 2;
+		$this->record['next_field_id'] = $next + 1;
 		return [
 			'field_id' => $next++,
 			'token'    => 'test-only',
@@ -158,10 +159,11 @@ final class LogicalFormsInstanceBoundary {
 class_alias( LogicalFormsInstanceBoundary::class, LogicalForms\Forms::class );
 $boundary         = new LogicalFormsInstanceBoundary();
 $boundary->record = [
-	'id'         => 5,
-	'version'    => 1,
-	'title'      => 'Unchanged',
-	'definition' => [
+	'id'            => 5,
+	'version'       => 1,
+	'next_field_id' => 2,
+	'title'         => 'Unchanged',
+	'definition'    => [
 		'fields'   => [
 			1 => [
 				'type'     => 'email',
@@ -187,7 +189,14 @@ $boundary->record = [
 		],
 	],
 ];
-$helper           = new LogicalForms\Forms\FieldInstances( $boundary );
+// The recording boundary bypasses registration; only capability reads are needed.
+$registry = new LogicalForms\Fields\Registry();
+$types_property = new ReflectionProperty( $registry, 'types' );
+$types_property->setValue( $registry, [
+	'text'  => new LogicalForms\Fields\Text(),
+	'email' => new LogicalForms\Fields\Email()
+] );
+$helper = new LogicalForms\Forms\FieldInstances( $boundary, $registry );
 $checks           = [];
 $assert           = static function ( $condition, string $label ) use ( &$checks ): void {
 	if ( ! $condition ) {

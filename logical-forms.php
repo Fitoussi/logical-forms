@@ -61,6 +61,7 @@ register_deactivation_hook(
 		'unschedule',
 	]
 );
+register_deactivation_hook( __FILE__, [ \LogicalForms\Uploads::class, 'unschedule' ] );
 
 if ( did_action( 'plugins_loaded' ) ) {
 	\LogicalForms\Loader::load();

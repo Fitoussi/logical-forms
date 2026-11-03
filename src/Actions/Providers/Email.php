@@ -23,21 +23,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Email extends TaskAction {
 
 	/**
-	 * Declare the task provider.
+	 * Registered type identity.
 	 *
-	 * @return array Registry metadata.
+	 * @var string
 	 */
-	public function definition(): array {
-		return [
-			'type'            => 'email',
-			'label'           => __( 'Email notification', 'logical-forms' ),
-			'area'            => 'notifications',
-			'events'          => [
-				'submission.accepted',
-			],
-			'execution'       => 'background',
-			'payload_version' => 1,
-		];
+	protected string $type = 'email';
+
+	/**
+	 * Dedicated settings area.
+	 *
+	 * @var string
+	 */
+	protected string $area = 'notifications';
+
+	/**
+	 * Return the translated type title independently of configured names.
+	 *
+	 * @return string Type title.
+	 */
+	public function get_title(): string {
+		return __( 'Email notification', 'logical-forms' );
 	}
 
 	/**
@@ -90,19 +95,20 @@ final class Email extends TaskAction {
 			$fields[ $key ] = [
 				'label'      => $label,
 				'value_type' => str_ends_with( $key, '_id' ) ? 'integer' : 'string',
-				'control'    => 'message' === $key ? 'editor' : 'text',
+				'type'       => 'message' === $key ? 'editor' : 'text',
 				'max_bytes'  => 'message' === $key ? 65536 : 4000,
 			];
 		}
 
-		$fields['to_source']['control']    = 'select';
-		$fields['reply_source']['control'] = 'select';
-		$fields['to_source']['options']    = [
+		$fields['to_source']['type']         = 'select';
+		$fields['from_email']['description'] = __( 'Leave blank to use WordPress/SMTP defaults. Use a sender allowed by your mail service; use the visitor’s Email field in Reply-To.', 'logical-forms' );
+		$fields['reply_source']['type']      = 'select';
+		$fields['to_source']['options']      = [
 			'admin'  => __( 'Site administrator', 'logical-forms' ),
 			'static' => __( 'Email addresses', 'logical-forms' ),
 			'field'  => __( 'Email field', 'logical-forms' ),
 		];
-		$fields['reply_source']['options'] = [
+		$fields['reply_source']['options']   = [
 			'none'   => __( 'Default', 'logical-forms' ),
 			'static' => __( 'Email address', 'logical-forms' ),
 			'field'  => __( 'Email field', 'logical-forms' ),
@@ -114,13 +120,15 @@ final class Email extends TaskAction {
 		];
 
 		foreach ( $field_reference_keys as $key ) {
-			$fields[ $key ]['control'] = 'select';
+			$fields[ $key ]['type']    = 'select';
 			$fields[ $key ]['options'] = [
 				0 => __( 'Choose an Email field', 'logical-forms' ),
 			];
 
 			foreach ( $form['definition']['fields'] as $id => $field ) {
-				if ( 'email' === $field['type'] ) {
+				$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], (int) $id );
+
+				if ( 'email' === $field['type'] && ( null === $parent || 'repeater' !== $form['definition']['fields'][ $parent ]['type'] ) ) {
 					$fields[ $key ]['options'][ $id ] = $field['settings']['label'] . ' (#' . $id . ')';
 				}
 			}
@@ -196,6 +204,14 @@ final class Email extends TaskAction {
 				return self::invalid();
 			}
 
+			if ( 'field' === $source ) {
+				$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], $settings[ $prefix . '_field_id' ] );
+
+				if ( null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type'] ) {
+					return new \WP_Error( 'logical_forms_repeater_recipient', __( 'Choose an Email field outside the Repeater for the recipient or Reply-To address.', 'logical-forms' ) );
+				}
+			}
+
 			if ( 'reply' === $prefix && 'static' === $source && 1 !== count( self::addresses( $address ) ) ) {
 				return self::invalid();
 			}
@@ -257,15 +273,15 @@ final class Email extends TaskAction {
 	}
 
 	/**
-	 * Freeze canonical answers and resolved recipients without external I/O.
+	 * Freeze canonical field values and resolved recipients without external I/O.
 	 *
-	 * @param array $settings Saved settings.
 	 * @param array $entry Accepted entry.
 	 * @param array $form Accepted private form context.
 	 *
 	 * @return array|\WP_Error Prepared email.
 	 */
-	public function prepare( array $settings, array $entry, array $form ) {
+	public function prepare( array $entry, array $form ) {
+		$settings   = $this->get_settings();
 		$resolve    = static function ( string $prefix ) use ( $settings, $entry, $form ): string {
 			$field_type = $form['definition']['fields'][ $settings[ $prefix . '_field_id' ] ]['type'] ?? null;
 			$source     = $settings[ $prefix . '_source' ];
@@ -275,7 +291,7 @@ final class Email extends TaskAction {
 			} elseif ( 'static' === $source ) {
 				return $settings[ 'to' === $prefix ? 'to_emails' : 'reply_email' ];
 			} elseif ( 'field' === $source ) {
-				return 'email' === $field_type ? ( $entry['answers'][ $settings[ $prefix . '_field_id' ] ] ?? '' ) : '';
+				return 'email' === $field_type ? ( $entry['field_values'][ $settings[ $prefix . '_field_id' ] ] ?? '' ) : '';
 			} else {
 				return '';
 			}
@@ -290,32 +306,26 @@ final class Email extends TaskAction {
 						$output = '<table>';
 
 						foreach ( $form['definition']['fields'] as $id => $field ) {
-							$value   = $entry['answers'][ $id ] ?? '';
-							$output .= '<tr><th>' . esc_html( $field['settings']['label'] ) . '</th><td>' . nl2br( esc_html( is_string( $value ) ? $value : '' ) ) . '</td></tr>';
+							$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], (int) $id );
+
+							if ( null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type'] ) {
+								continue;
+							}
+
+							if ( 'internal' === ( $field['settings']['visibility'] ?? 'visible' ) || \LogicalForms\Loader::fields()?->get( $field['type'] )?->is_display_only() ) {
+								continue;
+							}
+
+							$rich    = 'rich_text' === $field['type'] || 'file_upload' === $field['type'];
+							$value   = ( \LogicalForms\Loader::fields()?->format( $entry['field_values'][ $id ] ?? '', $field, $rich ? 'html' : 'text', $form, (int) $id ) ?? \LogicalForms\Fields\Values::text( $entry['field_values'][ $id ] ?? '' ) );
+							$display = is_string( $value ) ? ( $rich ? wp_kses_post( $value ) : nl2br( esc_html( $value ) ) ) : '';
+							$output .= '<tr><th>' . esc_html( $field['settings']['label'] ) . '</th><td>' . $display . '</td></tr>';
 						}
 
 						return $output . '</table>';
 					}
 
-					$id           = str_starts_with( $tag, 'field:' ) ? substr( $tag, 6 ) : '';
-					$allowed_tags = [
-						'form_title',
-						'entry_id',
-					];
-
-					if ( ! in_array( $tag, $allowed_tags, true ) && ( ! ctype_digit( $id ) || ! FieldIds::valid( (int) $id ) || (string) (int) $id !== $id ) ) {
-						return $tag_match[0];
-					}
-
-					if ( 'form_title' === $tag ) {
-						$value = $form['title'];
-					} elseif ( 'entry_id' === $tag ) {
-						$value = (string) $entry['id'];
-					} else {
-						$value = isset( $form['definition']['fields'][ (int) substr( $tag, 6 ) ] ) ? ( $entry['answers'][ (int) substr( $tag, 6 ) ] ?? '' ) : '';
-					}
-
-					$value = is_string( $value ) ? $value : '';
+					$value = \LogicalForms\MergeTags::value( $tag, $entry, $form, [ 'surface' => $html ? 'email_body' : 'email_subject' ] );
 					return $html ? esc_html( $value ) : $value;
 				},
 				$template

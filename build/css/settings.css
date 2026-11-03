@@ -283,25 +283,165 @@ body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app {
 .olsettingsprefix-app .olsettingsprefix-config-help > a {
   color: var(--olsettingsprefix-admin-link);
 }
+.olsettingsprefix-app .olsettingsprefix-settings-label-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.olsettingsprefix-app .olsettingsprefix-settings-label-row > label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.olsettingsprefix-app .olsettingsprefix-settings-label-row--boolean {
+  margin-bottom: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-config-tooltip {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-config-tooltip > summary {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  list-style: none;
+  color: var(--olsettingsprefix-admin-muted);
+  cursor: pointer;
+  font: 500 12px/1 sans-serif;
+}
+.olsettingsprefix-app .olsettingsprefix-config-tooltip > summary::-webkit-details-marker {
+  display: none;
+}
+.olsettingsprefix-app .olsettingsprefix-config-tooltip > summary::marker {
+  content: "";
+}
+.olsettingsprefix-app .olsettingsprefix-config-tooltip > summary > span {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.olsettingsprefix-app .olsettingsprefix-config-tooltip > summary:hover {
+  color: var(--olsettingsprefix-admin-accent);
+}
+.olsettingsprefix-app .olsettingsprefix-config-tooltip > summary:focus-visible {
+  outline: 2px solid var(--olsettingsprefix-admin-accent);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+.olsettingsprefix-app .olsettingsprefix-config-tooltip > .olsettingsprefix-config-tooltip-text {
+  position: absolute;
+  z-index: 20;
+  inset-inline-end: 0;
+  top: 100%;
+  box-sizing: border-box;
+  width: min(300px, 100%);
+  padding: 11px 13px;
+  border: 1px solid var(--olsettingsprefix-admin-border);
+  border-radius: 5px;
+  background: var(--olsettingsprefix-admin-input);
+  color: var(--olsettingsprefix-admin-text);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox.olsettingsprefix-settings-field--toggle {
+  --olsettingsprefix-checkbox-size: 34px;
+}
+.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox.olsettingsprefix-settings-field--toggle .olsettingsprefix-config-check > input[type=checkbox] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 34px;
+  min-width: 34px;
+  height: 20px;
+  min-height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--olsettingsprefix-admin-muted);
+  border-radius: 20px;
+  background: var(--olsettingsprefix-admin-muted);
+  box-shadow: none;
+  cursor: pointer;
+}
+.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox.olsettingsprefix-settings-field--toggle .olsettingsprefix-config-check > input[type=checkbox]::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset-inline-start: 3px;
+  top: 3px;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  border-radius: 50%;
+  background: #fff;
+  filter: none;
+  transform: none;
+}
+.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox.olsettingsprefix-settings-field--toggle .olsettingsprefix-config-check > input[type=checkbox]:checked {
+  background: var(--olsettingsprefix-admin-accent);
+  border-color: var(--olsettingsprefix-admin-accent);
+}
+.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox.olsettingsprefix-settings-field--toggle .olsettingsprefix-config-check > input[type=checkbox]:checked::before {
+  inset-inline-start: 17px;
+  filter: none;
+}
+.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox.olsettingsprefix-settings-field--toggle .olsettingsprefix-config-check > input[type=checkbox]:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox.olsettingsprefix-settings-field--toggle .olsettingsprefix-config-check > input[type=checkbox]:focus-visible {
+  outline: 2px solid var(--olsettingsprefix-admin-accent);
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  .olsettingsprefix-app .olsettingsprefix-settings-field--checkbox.olsettingsprefix-settings-field--toggle .olsettingsprefix-config-check > input[type=checkbox] {
+    background: Canvas;
+    border-color: ButtonText;
+  }
+  .olsettingsprefix-app .olsettingsprefix-settings-field--checkbox.olsettingsprefix-settings-field--toggle .olsettingsprefix-config-check > input[type=checkbox]::before {
+    background: ButtonText;
+  }
+  .olsettingsprefix-app .olsettingsprefix-settings-field--checkbox.olsettingsprefix-settings-field--toggle .olsettingsprefix-config-check > input[type=checkbox]:checked {
+    background: Highlight;
+  }
+  .olsettingsprefix-app .olsettingsprefix-settings-field--checkbox.olsettingsprefix-settings-field--toggle .olsettingsprefix-config-check > input[type=checkbox]:checked::before {
+    background: HighlightText;
+  }
+}
 .olsettingsprefix-app .olsettingsprefix-settings-field--checkbox {
   --olsettingsprefix-checkbox-size: 16px;
 }
-.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox > .olsettingsprefix-config-check {
+.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox .olsettingsprefix-config-check {
   display: grid;
+  align-items: center;
   grid-template-columns: var(--olsettingsprefix-checkbox-size) minmax(0, 1fr);
   gap: 10px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
-.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox > .olsettingsprefix-config-check > input {
+.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox .olsettingsprefix-config-check > input {
   margin-inline: 0;
   accent-color: var(--olsettingsprefix-admin-link);
 }
-.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox > .olsettingsprefix-config-check > input:checked {
+.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox:not(.olsettingsprefix-settings-field--toggle) .olsettingsprefix-config-check > input:checked {
   border-color: var(--olsettingsprefix-admin-link);
   background-color: var(--olsettingsprefix-admin-accent);
 }
-.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox > .olsettingsprefix-config-check > input:checked::before {
+.olsettingsprefix-app .olsettingsprefix-settings-field--checkbox:not(.olsettingsprefix-settings-field--toggle) .olsettingsprefix-config-check > input:checked::before {
   filter: brightness(0) invert(1);
 }
 .olsettingsprefix-app .olsettingsprefix-settings-field--checkbox > .olsettingsprefix-config-help {

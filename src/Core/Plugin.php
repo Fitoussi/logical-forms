@@ -12,21 +12,17 @@ use LogicalForms\Fields\Registry;
 use LogicalForms\Forms;
 use LogicalForms\Forms\Definition;
 use LogicalForms\Database\Installer;
-use LogicalForms\Http\FormsController;
-use LogicalForms\Http\ActionWorkerController;
 use LogicalForms\Http\Routes;
 use LogicalForms\Admin\FormsScreen;
 use LogicalForms\Admin\Builder\FormBuilder;
-use LogicalForms\Fields\Processor;
-use LogicalForms\Fields\TextField;
-use LogicalForms\Fields\EmailField;
-use LogicalForms\Fields\ParagraphField;
+use LogicalForms\Fields\Text;
+use LogicalForms\Fields\Email;
+use LogicalForms\Fields\Paragraph;
 use LogicalForms\Frontend\Renderer;
 use LogicalForms\Frontend\Controller as FrontendController;
 use LogicalForms\Admin\Builder\FieldDemo;
 use LogicalForms\Admin\Builder\DragPrototype;
 use LogicalForms\Admin\Builder\FieldDemoStore;
-use LogicalForms\Admin\Builder\FieldOptionsRenderer;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -66,6 +62,15 @@ final class Plugin {
 	 * @var Registry
 	 */
 	private Registry $fields;
+
+	/**
+	 * Access registered providers for shared value formatting after initialization.
+	 *
+	 * @return Registry|null Ready provider catalog.
+	 */
+	public function fields(): ?Registry {
+		return $this->fields_registered ? $this->fields : null;
+	}
 
 	/**
 	 * Shared form operations used by PHP, REST and administration.
@@ -130,9 +135,18 @@ final class Plugin {
 		return $this->fields_registered ? $this->actions : null;
 	}
 
+	/**
+	 * Access registered action types for configuration transfer validation.
+	 *
+	 * @return \LogicalForms\Actions\Registry|null Initialized providers.
+	 */
+	public function action_types(): ?\LogicalForms\Actions\Registry {
+		return $this->fields_registered ? $this->action_registry : null;
+	}
+
 
 	/**
-	 * Entry persistence shares the form service and field processor.
+	 * Entry persistence shares the form service and field registry.
 	 *
 	 * @var \LogicalForms\Entries|null
 	 */
@@ -200,19 +214,18 @@ final class Plugin {
 
 		$this->registered      = true;
 		$this->fields          = new Registry();
-		$processor             = new Processor( $this->fields );
-		$this->action_registry = \LogicalForms\Actions\Registry::core();
-		$this->forms           = new Forms( new Definition( $processor, $this->action_registry ) );
+		$this->action_registry = new \LogicalForms\Actions\Registry();
+		$this->forms           = new Forms( new Definition( $this->fields, $this->action_registry ), $this->fields, $this->action_registry );
 		$this->actions         = new \LogicalForms\Actions\FormActions( $this->forms, $this->action_registry );
 		$this->runs            = new \LogicalForms\Actions\Runs( $this->forms, $this->action_registry );
 		$this->runner          = new \LogicalForms\Actions\Runner( $this->action_registry );
 		$this->runner->register();
-		$this->entries     = new \LogicalForms\Entries( $this->forms, $processor );
-		$this->renderer    = new Renderer( $this->forms, $processor );
-		$this->submissions = new \LogicalForms\Submissions( $this->forms, $processor, new \LogicalForms\Actions\Dispatcher( $this->action_registry ), new \LogicalForms\Actions\Planner( $this->action_registry ) );
+		\LogicalForms\Uploads::register();
+		$this->entries     = new \LogicalForms\Entries( $this->forms, $this->fields );
+		$this->renderer    = new Renderer( $this->forms );
+		$this->submissions = new \LogicalForms\Submissions( $this->forms, $this->fields, new \LogicalForms\Actions\Dispatcher( $this->action_registry ), new \LogicalForms\Actions\Planner( $this->action_registry ) );
 		( new FrontendController( $this->renderer, $this->submissions ) )->register();
-		$controller = new FormsController( $this->forms, new \LogicalForms\Admin\Builder\Fields( $this->forms, $processor, $this->fields ) );
-		( new Routes( $controller, new ActionWorkerController( $this->runner->background() ) ) )->register();
+		( new Routes( $this->forms, $this->fields, $this->runner->background(), $this->submissions, $this->renderer ) )->register();
 		add_action(
 			'admin_init',
 			[
@@ -220,11 +233,6 @@ final class Plugin {
 				'maybe_install',
 			]
 		);
-		$example = LFORMS_PATH . 'examples/reference-field/bootstrap.php';
-
-		if ( is_readable( $example ) ) {
-			require_once $example;
-		}
 
 		if ( did_action( 'init' ) ) {
 			$this->register_fields();
@@ -240,20 +248,33 @@ final class Plugin {
 		}
 
 		if ( is_admin() ) {
-			$processor    = new Processor( $this->fields );
-			$demo         = new FieldDemo( $this->fields, $processor, new FieldDemoStore( $processor ), new FieldOptionsRenderer() );
-			$forms_screen = new FormsScreen( $this->forms );
-			$forms_screen->register();
-			( new \LogicalForms\Admin\ActionRuns() )->register();
-			$entries_screen = new \LogicalForms\Admin\Entries\Screen( new \LogicalForms\Admin\Entries\Display( $this->fields ) );
-			$entries_screen->register();
-			$settings = new \LogicalForms\Admin\PluginSettings( new \LogicalForms\Admin\DemoStore(), $demo, new DragPrototype( $this->fields ), $forms_screen, new FormBuilder( $this->fields, $this->forms ), $entries_screen );
-			$result   = $settings->register();
-
-			if ( is_wp_error( $result ) ) {
-				$this->settings_error = $result;
-				add_action( 'admin_notices', [ $this, 'settings_notice' ] );
+			if ( did_action( 'init' ) ) {
+				$this->register_admin();
+			} else {
+				add_action( 'init', [ $this, 'register_admin' ], 20 );
 			}
+		}
+	}
+
+	/**
+	 * Prepare translated admin settings after types register and before admin_init.
+	 *
+	 * @return void
+	 */
+	public function register_admin(): void {
+		$demo         = new FieldDemo( $this->fields, new FieldDemoStore( $this->fields ) );
+		$forms_screen = new FormsScreen( $this->forms );
+		$forms_screen->register();
+		( new \LogicalForms\Admin\ActionRuns() )->register();
+		( new \LogicalForms\Admin\Tools() )->register();
+		$entries_screen = new \LogicalForms\Admin\Entries\Screen( new \LogicalForms\Admin\Entries\Display( $this->fields ) );
+		$entries_screen->register();
+		$settings = new \LogicalForms\Admin\PluginSettings( new \LogicalForms\Admin\DemoStore(), $demo, new DragPrototype( $this->fields ), $forms_screen, new FormBuilder( $this->fields, $this->forms ), $entries_screen );
+		$result   = $settings->register();
+
+		if ( is_wp_error( $result ) ) {
+			$this->settings_error = $result;
+			add_action( 'admin_notices', [ $this, 'settings_notice' ] );
 		}
 	}
 
@@ -281,9 +302,39 @@ final class Plugin {
 		}
 
 		$this->fields_registered = true;
-		$this->fields->register( new TextField() );
-		$this->fields->register( new EmailField() );
-		$this->fields->register( new ParagraphField() );
+		\LogicalForms\Fields\Name::register_control();
+		\LogicalForms\Fields\Address::register_control();
+		\LogicalForms\Fields\FileUpload::register_control();
+		\LogicalForms\Admin\SettingControls::register( 'next_button_logic', [ \LogicalForms\Admin\ConditionsEditor::class, 'render_next_setting' ], [ \LogicalForms\Admin\ConditionsEditor::class, 'submitted_next' ] );
+		do_action( 'logical_forms_register_setting_controls' );
+		$this->action_registry->register_core();
+
+		$this->fields->register( new Text() );
+		$this->fields->register( new \LogicalForms\Fields\Captcha() );
+		$this->fields->register( new \LogicalForms\Fields\Content() );
+		$this->fields->register( new \LogicalForms\Fields\Section() );
+		$this->fields->register( new \LogicalForms\Fields\Repeater() );
+		$this->fields->register( new \LogicalForms\Fields\PageBreak() );
+		$this->fields->register( new \LogicalForms\Fields\Hidden() );
+		$this->fields->register( new \LogicalForms\Fields\Consent() );
+		$this->fields->register( new Email() );
+		$this->fields->register( new \LogicalForms\Fields\Phone() );
+		$this->fields->register( new \LogicalForms\Fields\Url() );
+		$this->fields->register( new \LogicalForms\Fields\Number() );
+		$this->fields->register( new \LogicalForms\Fields\Slider() );
+		$this->fields->register( new \LogicalForms\Fields\Rating() );
+		$this->fields->register( new \LogicalForms\Fields\Date() );
+		$this->fields->register( new \LogicalForms\Fields\Time() );
+		$this->fields->register( new Paragraph() );
+		$this->fields->register( new \LogicalForms\Fields\RichText() );
+		$this->fields->register( new \LogicalForms\Fields\FileUpload() );
+		$this->fields->register( new \LogicalForms\Fields\Name() );
+		$this->fields->register( new \LogicalForms\Fields\Address() );
+		$this->fields->register( new \LogicalForms\Fields\Select() );
+		$this->fields->register( new \LogicalForms\Fields\Radio() );
+		$this->fields->register( new \LogicalForms\Fields\Checkboxes() );
+		$this->fields->register( new \LogicalForms\Fields\ImageChoices() );
+		$this->fields->register( new \LogicalForms\Fields\MultiSelect() );
 		do_action( 'logical_forms_register_fields', $this->fields );
 		do_action( 'logical_forms_register_actions', $this->action_registry );
 	}

@@ -1,0 +1,128 @@
+<?php
+/**
+ * Browser-bound REST transport for navigation and final submission.
+ *
+ * @package LogicalForms\Http
+ */
+
+namespace LogicalForms\Http;
+
+use LogicalForms\Forms;
+use LogicalForms\Submissions;
+use LogicalForms\Submissions\Browser;
+use LogicalForms\Frontend\Renderer;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Adapt one verified body to the same workflow used by native POST.
+ */
+final class SubmissionsController {
+
+	/**
+	 * Receive shared services without duplicating validation or persistence.
+	 *
+	 * @param Forms       $forms Public form reads.
+	 * @param Submissions $submissions Browser workflow.
+	 * @param Renderer    $renderer Shared summary and confirmation HTML.
+	 */
+	public function __construct( private Forms $forms, private Submissions $submissions, private Renderer $renderer ) {
+	}
+
+	/**
+	 * Register the public endpoint with browser-bound permission checks.
+	 *
+	 * @return void
+	 */
+	public function register(): void {
+		register_rest_route(
+			Routes::API_NAMESPACE,
+			'/forms/(?P<form_id>[1-9][0-9]*)/submissions',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => [ $this, 'permission' ],
+				'callback'            => [ $this, 'process' ],
+			]
+		);
+	}
+
+	/**
+	 * Read the body only; query/route parameters cannot replace signed metadata.
+	 *
+	 * @param \WP_REST_Request $request Current request.
+	 *
+	 * @return array Native form envelope.
+	 */
+	private function input( \WP_REST_Request $request ): array {
+		$body = $request->is_json_content_type() ? $request->get_json_params() : $request->get_body_params();
+		return is_array( $body['logical_forms'] ?? null ) ? $body['logical_forms'] : [];
+	}
+
+	/**
+	 * Require the same signed session and route identity as native submission.
+	 *
+	 * @param \WP_REST_Request $request Current request.
+	 *
+	 * @return true|\WP_Error Permission result.
+	 */
+	public function permission( \WP_REST_Request $request ) {
+		$context = Browser::verify( Browser::controls( $this->input( $request ) ) );
+
+		if ( is_wp_error( $context ) ) {
+			return $context;
+		}
+
+		return $context['form_id'] === (int) $request['form_id'] ? true : new \WP_Error( 'logical_forms_submission_target', __( 'Invalid submission target.', 'logical-forms' ), [ 'status' => 403 ] );
+	}
+
+	/**
+	 * Return safe feedback without returning entry IDs, values or internal errors.
+	 *
+	 * @param \WP_REST_Request $request Browser navigation/submission.
+	 *
+	 * @return \WP_REST_Response|\WP_Error Feedback for the actual form instance.
+	 */
+	public function process( \WP_REST_Request $request ) {
+		$permission = $this->permission( $request );
+
+		if ( is_wp_error( $permission ) ) {
+			return $permission;
+		}
+
+		$result = $this->submissions->request( $this->input( $request ), $request->get_file_params()['logical_forms'] ?? [] );
+		$error  = $result['error'] ?? null;
+		$status = $result['status'] ?? ( is_wp_error( $error ) ? ( $error->get_error_data()['status'] ?? 422 ) : 200 );
+		$body   = [
+			'accepted'       => ! empty( $result['accepted'] ),
+			'navigated'      => ! empty( $result['navigated'] ),
+			'page'           => $result['page'] ?? 1,
+			'eligible_pages' => $result['eligible_pages'] ?? [],
+			'errors'         => [],
+			'error_html'     => '',
+			'message'        => is_wp_error( $error ) ? $error->get_error_message() : '',
+		];
+		$model  = $this->forms->get_public_object( (int) $request['form_id'] );
+
+		if ( is_wp_error( $error ) && ! is_wp_error( $model ) ) {
+			$body['error_html'] = $this->renderer->error_summary( $model, $error );
+
+			foreach ( $error->get_error_data()['fields'] ?? [] as $id => $details ) {
+				$field = $model->get_field( $id );
+
+				if ( ! is_wp_error( $field ) && 'visible' === $field->get_visibility() && 'hidden' !== $field->get_type() ) {
+					$body['errors'][ $id ] = $details;
+				}
+			}
+		}
+
+		if ( ! empty( $result['accepted'] ) ) {
+			$body['confirmation'] = $result['confirmation'];
+			$this->renderer->response( (int) $request['form_id'], $result );
+			$body['confirmation_html'] = $this->renderer->render( (int) $request['form_id'] );
+		}
+
+		return new \WP_REST_Response( $body, (int) $status, [ 'Cache-Control' => 'no-store' ] );
+	}
+}

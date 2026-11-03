@@ -7,7 +7,7 @@
 
 use LogicalForms\API;
 use LogicalForms\Fields\Registry;
-use LogicalForms\Fields\TextField;
+use LogicalForms\Fields\Text;
 use LogicalForms\Admin\Entries\Screen;
 use LogicalForms\Admin\Entries\Display;
 
@@ -31,7 +31,7 @@ $ok       = static function ( $result ) {
 	return $result;
 };
 $registry = new Registry();
-$registry->register( new TextField() );
+$registry->register( new Text() );
 $display     = new Display( $registry );
 $screen      = new Screen( $display );
 $user        = get_current_user_id();
@@ -88,7 +88,7 @@ try {
 			'search' => 'x',
 		],
 		[
-			'orderby' => 'answers',
+			'orderby' => 'field_values',
 		],
 	];
 
@@ -111,13 +111,13 @@ try {
 		is_wp_error(
 			$screen->process(
 				$post( $command( 'read', $entry ) ) + [
-					'answers' => [
+					'field_values' => [
 						1 => 'Changed',
 					],
 				]
 			)
 		),
-		'Free handler rejects answer payloads'
+		'Free handler rejects value payloads'
 	);
 	$assert( is_wp_error( $screen->perform( 'read', $entry['id'], $entry['version'], 'invalid', $state ) ), 'Invalid target nonce refused' );
 	$foreign = array_replace(
@@ -154,7 +154,7 @@ try {
 		'Hooks run globally then per-form after guards'
 	);
 	$fresh = $ok( API::get_entry( $entry['id'] ) );
-	$assert( $fresh['is_read'] && $fresh['answers'] === $entry['answers'], 'Read action preserves all answers' );
+	$assert( $fresh['is_read'] && $fresh['field_values'] === $entry['field_values'], 'Read action preserves all values' );
 	$stale = $ok( $screen->process( $post( $command( 'trash', $entry ) ) ) );
 	$assert( $stale['failures'][0]['code'] === 'logical_forms_entry_conflict' && API::get_entry( $entry['id'] )['status'] === 'accepted', 'Stale management has no automatic version retry' );
 	$other   = $ok(

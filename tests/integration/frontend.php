@@ -7,15 +7,17 @@
 
 use LogicalForms\API;
 use LogicalForms\Database\Installer;
-use LogicalForms\Fields\EmailField;
-use LogicalForms\Fields\ParagraphField;
-use LogicalForms\Fields\Processor;
+use LogicalForms\Fields\Email;
+use LogicalForms\Fields\Paragraph;
+use LogicalForms\Tests\FieldOperations;
 use LogicalForms\Fields\Registry;
-use LogicalForms\Fields\TextField;
+use LogicalForms\Fields\Text;
 
 if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;
 }
+
+require_once WP_PLUGIN_DIR . '/logical-forms/tests/support/Fields.php';
 
 global $wpdb;
 $checks           = [];
@@ -53,24 +55,24 @@ $attribute_filter = null;
 
 try {
 	$registry = new Registry();
-	$registry->register( new TextField() );
-	$registry->register( new EmailField() );
-	$assert( true === $registry->register( new ParagraphField() ), 'Paragraph registers through the existing Field API' );
+	$registry->register( new Text() );
+	$registry->register( new Email() );
+	$assert( true === $registry->register( new Paragraph() ), 'Paragraph registers through the existing Field API' );
 	do_action( 'logical_forms_register_fields', $registry );
-	$processor = new Processor( $registry );
+	$processor = new FieldOperations( $registry );
 	$paragraph = $processor->prepare(
 		[
 			'type' => 'paragraph',
 		]
 	);
 	$assert( 'Paragraph' === $paragraph['settings']['label'] && false === $paragraph['settings']['required'], 'Paragraph uses the common option declarations and native defaults' );
-	$answer = $processor->process( $paragraph, "First line\n\nSecond line" );
-	$assert( "First line\n\nSecond line" === $answer['value'], 'Paragraph normalization preserves internal line breaks' );
-	$assert( $answer['query_values'][0]['value'] === $answer['value'], 'Paragraph uses the existing string query-value contract' );
+	$field_value = $processor->process( $paragraph, "First line\n\nSecond line" );
+	$assert( "First line\n\nSecond line" === $field_value['value'], 'Paragraph normalization preserves internal line breaks' );
+	$assert( $field_value['query_values'][0]['value'] === $field_value['value'], 'Paragraph uses the existing string query-value contract' );
 	$assert( is_wp_error( $processor->process( $paragraph, [] ) ) && is_wp_error( $processor->process( $paragraph, false ) ), 'Paragraph rejects incompatible value shapes' );
 	$paragraph['settings']['required'] = true;
 	$assert( is_wp_error( $processor->process( $paragraph, '' ) ), 'Paragraph participates in the shared required check' );
-	$assert( '0' === $processor->process( $paragraph, '0' )['value'], 'Paragraph preserves zero as a nonempty answer' );
+	$assert( '0' === $processor->process( $paragraph, '0' )['value'], 'Paragraph preserves zero as a nonempty value' );
 	$clean = $processor->process( $paragraph, "Hello <b>there</b>\nAnother line" );
 	$assert( "Hello there\nAnother line" === $clean['value'], 'Multiline normalization removes markup without flattening lines' );
 	$markup = $processor->render(
@@ -82,7 +84,7 @@ try {
 			'error'     => 'Invalid <value>',
 		]
 	);
-	$assert( str_contains( $markup, '<textarea rows="5"' ) && ! str_contains( $markup, '<script>' ) && str_contains( $markup, '&lt;/textarea&gt;' ), 'Paragraph renders escaped textarea content through the shared wrapper' );
+	$assert( str_contains( $markup, '<textarea ' ) && str_contains( $markup, ' rows="5"' ) && ! str_contains( $markup, '<script>' ) && str_contains( $markup, '&lt;/textarea&gt;' ), 'Paragraph renders escaped textarea content through the shared wrapper' );
 	$assert( str_contains( $markup, 'aria-invalid="true"' ) && str_contains( $markup, 'paragraph-fixture-f_message-error' ) && str_contains( $markup, 'for="paragraph-fixture-f_message"' ), 'Paragraph retains label, required and error associations' );
 	$disabled = $processor->render(
 		'f_message',
@@ -157,6 +159,7 @@ try {
 	$form     = $create(
 		[
 			'definition' => $document,
+			'status'     => 'inactive',
 		]
 	);
 	$id       = $form['id'];
@@ -176,24 +179,24 @@ try {
 	$assert( $failed( API::get_form( $id ), 403 ) && $failed( API::query_forms(), 403 ) && $failed( API::get_field( $id, 2 ), 403 ), 'Rendering does not loosen the administrative read APIs' );
 	$assert( $failed( LogicalForms\Loader::renderer()->preview( $id ), 403 ), 'Preview service independently requires administrator capability' );
 	$assert( strpos( $html, 'Your name' ) < strpos( $html, 'Contact email' ) && strpos( $html, 'Contact email' ) < strpos( $html, 'Case reference' ) && strpos( $html, 'Case reference' ) < strpos( $html, 'Message' ), 'Rendered field order follows saved rows rather than field-map insertion order' );
-	$assert( str_contains( $html, 'logical-forms-columns-2' ) && substr_count( $html, 'logical-forms-columns-1' ) === 2, 'Saved row widths become scoped layout classes' );
-	$assert( str_contains( $html, 'type="email"' ) && str_contains( $html, '<textarea rows="5"' ) && str_contains( $html, 'Your message' ) && str_contains( $html, 'Tell us more.' ), 'Native field types and saved Paragraph options reach frontend markup' );
-	$assert( str_contains( $html, 'Send message' ) && str_contains( $html, 'type="submit"' ) && str_contains( $html, 'method="post"' ) && str_contains( $html, 'lforms[token]' ), 'Public rendering has a signed native POST form and enabled submission button' );
+	$assert( str_contains( $html, 'logical-forms-fields' ) && substr_count( $html, 'logical-forms-span-6' ) === 2 && substr_count( $html, 'logical-forms-span-12' ) === 2 && ! str_contains( $html, 'logical-forms-cell' ), 'Saved widths belong to direct grid-item fields without cell wrappers' );
+	$assert( str_contains( $html, 'type="email"' ) && str_contains( $html, '<textarea ' ) && str_contains( $html, ' rows="5"' ) && str_contains( $html, 'Your message' ) && str_contains( $html, 'Tell us more.' ), 'Native field types and saved Paragraph options reach frontend markup' );
+	$assert( str_contains( $html, 'Send message' ) && str_contains( $html, 'type="submit"' ) && str_contains( $html, 'method="post"' ) && str_contains( $html, 'logical_forms[token]' ), 'Public rendering has a signed native POST form and enabled submission button' );
 	$assert( wp_style_is( 'logical-forms-frontend', 'enqueued' ) && ! wp_style_is( 'lforms-main-settings', 'enqueued' ), 'Frontend assets are separate from the reusable admin Settings UI' );
 	$shortcode = do_shortcode( '[logical_forms id="' . $id . '"]' );
 	$assert( str_contains( $shortcode, 'Contact email' ) && str_contains( $shortcode, '<textarea' ), 'Registered shortcode uses the same frontend renderer' );
 	$assert( 1 === count( array_filter( wp_styles()->queue, static fn( $handle ) => 'logical-forms-frontend' === $handle ) ), 'Repeated instances enqueue the frontend stylesheet once' );
 	preg_match_all( '/\sid="([^"]+)"/', $html . $shortcode, $matches );
-	$assert( count( $matches[1] ) === count( array_unique( $matches[1] ) ), 'Repeated renders use unique input, title and help identities' );
+	$assert( count( $matches[1] ) === 2 * count( array_unique( $matches[1] ) ) && str_contains( $html, 'id="logical-forms-form-' . $id . '"' ), 'Repeated renders remain allowed and retain predictable saved-form identities' );
 	preg_match_all( '/\sfor="([^"]+)"/', $html . $shortcode, $labels );
-	$assert( [] === array_diff( $labels[1], $matches[1] ), 'Every rendered label resolves to an input in its own instance' );
+	$assert( [] === array_diff( $labels[1], $matches[1] ), 'Every rendered label references its predictable field identity' );
 	$assert( '' === do_shortcode( '[logical_forms]' ) && '' === do_shortcode( '[logical_forms id="-1"]' ) && '' === do_shortcode( '[logical_forms id="bad"]' ), 'Malformed shortcode identities do not query or emit a form' );
 	$assert( $failed( API::render_form( 0 ), 404 ) && $failed( API::render_form( PHP_INT_MAX ), 404 ), 'Missing numeric forms return controlled public errors' );
-	$_POST['answers'] = [
-		3 => 'Should never be reflected',
+	$_POST['logical_forms'] = [
+		'fields' => [ 3 => 'Should never be reflected' ],
 	];
-	$assert( ! str_contains( API::render_form( $id ), 'Should never be reflected' ), 'The rendering path ignores unprocessed POST answers' );
-	unset( $_POST['answers'] );
+	$assert( ! str_contains( API::render_form( $id ), 'Should never be reflected' ), 'The rendering path ignores unprocessed POST values' );
+	unset( $_POST['logical_forms'] );
 	wp_set_current_user( $user );
 	$assert( $form == API::get_form( $id ), 'Rendering and shortcode reads never mutate the saved form or version' );
 	$preview   = LogicalForms\Loader::renderer()->preview( $id );
@@ -328,7 +331,7 @@ try {
 	throw $error;
 } finally {
 	wp_set_current_user( $user );
-	unset( $_POST['answers'] );
+	unset( $_POST['logical_forms'] );
 
 	if ( $attribute_filter ) {
 		remove_filter( 'logical_forms_field_attributes', $attribute_filter );

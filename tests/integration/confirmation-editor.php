@@ -148,7 +148,7 @@ $request = new WP_REST_Request( 'POST', '/logical-forms/v1/forms/' . $form['id']
 $assert( rest_do_request( $request )->get_status() === 404, 'Delete no longer has an entry-count or dependency-inspection endpoint' );
 $assert( $before === $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id=%d', Installer::table(), $form['id'] ), ARRAY_A ), 'Inspection changes no form data or version' );
 $blocked = API::delete_field( $form['id'], 1, $form['version'] );
-$assert( is_wp_error( $blocked ) && 'logical_forms_field_deletion_confirmation' === $blocked->get_error_code(), 'The only field-deletion conflict concerns actual saved answer values' );
+$assert( is_wp_error( $blocked ) && 'logical_forms_field_deletion_confirmation' === $blocked->get_error_code(), 'The only field-deletion conflict concerns actual saved value values' );
 $saved = $ok(
 	API::delete_field(
 		$form['id'],
@@ -162,9 +162,9 @@ $saved = $ok(
 	)
 )['form'];
 $assert( $saved['definition']['actions'] === $form['definition']['actions'], 'Deleting a used field preserves the entire confirmation configuration' );
-$assert( ! isset( API::get_entry( $entry['id'] )['answers'][1] ), 'Approved field deletion still cleans stored answers' );
+$assert( ! isset( API::get_entry( $entry['id'] )['field_values'][1] ), 'Approved field deletion still cleans stored values' );
 $public              = \LogicalForms\Loader::forms()->get_public( $saved['id'] );
-$entry['answers'][1] = 'Stale value must not appear';
+$entry['field_values'][1] = 'Stale value must not appear';
 $response            = ( new Dispatcher( Registry::core() ) )->after_submission( $entry, $public, [], $saved['definition']['actions'] );
 $assert( $response['message'] === str_replace( '{field:1}', '', $settings['message'] ), 'A deleted field tag renders empty without replacing the surrounding rich message' );
 $unknown            = $settings;

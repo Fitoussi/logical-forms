@@ -1,10 +1,27 @@
 # Entries administration
 
+An optional field `admin_label` replaces the visible label in selected summary
+column headings and entry detail headings. Blank internal labels fall back to the
+current visible label. This does not change stored values, field IDs, visitor
+labels, merge-tag syntax or the free view/basic-management boundary.
+
+Structured Name values display compactly in lists and with current input labels
+in entry detail. Provider empty-value semantics drive detail empty states. Saved
+hidden parts remain readable; unavailable providers use escaped JSON fallback.
+No answer editor is added. See [Name](name.md).
+
+Repeater entry details show one mini card per saved row, with separate child labels
+and formatted values. Existing child detail formatters handle compound inputs and
+choice labels; unavailable children retain a field-ID label and escaped fallback.
+The display-value filter also receives each child's field ID, repeater ID, row ID
+and row path. List summaries, notification text, merge tags and stored values keep
+their existing formats. See [Repeater](repeater.md).
+
 The free Entries screen is available at `admin.php?page=logical-forms-entries`.
 The Forms list, saved builder and General Settings link to a selected-form workspace
 with `form_id` and `context=form`. List and detail use
 the existing protected [entry APIs](entries.md), current form configuration and
-Field API formatting. No table, database version, answer-edit endpoint or
+Field API formatting. No table, database version, field value-edit endpoint or
 submission/notification action was added.
 
 ## Pages and edition boundary
@@ -16,7 +33,7 @@ submission/notification action was added.
 - Inbox means accepted; Unread means accepted and unread. Spam/Trash are explicit
   stored classifications. Current honeypot failures still are not retained as spam.
 - Search uses a selected field or an OR group over summary fields, supporting
-  contains, starts-with and equality. All-form answer search is unavailable.
+  contains, starts-with and equality. All-form field value search is unavailable.
 - From/Through are inclusive site-local dates, converted to UTC lower/exclusive
   next-day upper bounds. Entry dates display with the site's timezone/formats.
 - Paging defaults to 20 and accepts 1–100. ID/submitted sorting uses supported
@@ -24,14 +41,14 @@ submission/notification action was added.
   links and management redirects. Previous/next follows the filtered result order,
   including adjacent pages; entries outside the current filtered results retain
   Back to entries but no misleading neighbor links.
-- Detail shows current labels and saved answers, using `Field::format_value`
-  without revalidating historical data. Absent and explicitly empty answers have
+- Detail shows current labels and saved field values, using `Field::format_value`
+  without revalidating historical data. Absent and explicitly empty field values have
   distinct labels; an optional browser-only switch hides empty rows. Missing
   providers/formatter failures display an escaped raw value and explanation.
 - Opening detail does **not** mark an entry read. Read/unread is an explicit action.
 - Free includes read/unread, spam/inbox, trash, restore-to-inbox/restore-to-spam and
-  confirmed permanent deletion. Answer editing in dashboard/frontend is reserved
-  for Pro. The existing trusted PHP answer-update API is unchanged; eventual
+  confirmed permanent deletion. Value editing in dashboard/frontend is reserved
+  for Pro. The existing trusted PHP field value-update API is unchanged; eventual
   distribution packaging and Pro controllers remain separate decisions.
 
 ## Selected-form workspace and shared header
@@ -42,7 +59,10 @@ detail). Build / Settings / Entries are centered independently of the left form
 identity and right page actions. Header CSS is in `assets/scss/form-header.scss`;
 small screens place navigation on a centered second row. Build retains its title
 input and save/Undo/Clear controls; Settings retains native Save/dirty handling.
-Close/product identity return to Forms; Preview always targets the saved form.
+Product identity returns to Forms; only Build has the close X. Preview always
+targets the saved form. Non-builder header contents are centered within the page's
+working width, retaining the full-width background. Entries uses the 1600px
+management header width; contextual tables keep their existing fluid width.
 
 `Screen::form_url( $form_id )` returns the contextual Entries route. This optional
 `context=form` is validated navigation state, not a query/permission option, and
@@ -55,7 +75,7 @@ The contextual view hides the large product banner, redundant visible Entries
 heading and form picker. A screen-reader page heading remains. Its table has a
 white surface, light header, row dividers and no surrounding card; repeated footer
 headings are hidden while bottom bulk actions/pagination remain. Detail uses the
-same header with white answer/information/management panels and neutral borders.
+same header with white field value/information/management panels and neutral borders.
 
 The dashboard Entries route retains its heading, picker and existing layout.
 Selecting a form through that picker stays in dashboard context. Existing URLs
@@ -100,8 +120,8 @@ Management goes through `admin-post.php?action=lforms_entries` using POST, then 
 context, held entry version and command/entry/version-bound nonce. Bulk commands
 add a screen nonce and accept at most 100 explicitly checked targets. The final
 atomic write/version checks are still the existing domain APIs. No GET mutation,
-SQL in templates, direct answer edits or silent fresh-version retry is added.
-Unexpected POST keys (including answers/edit payloads) are rejected.
+SQL in templates, direct field value edits or silent fresh-version retry is added.
+Unexpected POST keys (including field values/edit payloads) are rejected.
 
 Bulk outcomes are independent per entry, not an all-or-nothing batch transaction.
 The page reports success/failure counts and each failed ID/message. Visible failed
@@ -111,7 +131,7 @@ requires a checked confirmation, including without JavaScript. Only trash entrie
 can be permanently erased from this UI.
 
 Results are carried through a random five-minute, user-bound, single-use transient
-receipt. Answers and credentials do not appear in the URL or JavaScript feedback.
+receipt. Field values and credentials do not appear in the URL or JavaScript feedback.
 A forged `receipt` query parameter cannot create verified success/failure events.
 Receipt expiry/refresh removes feedback, not the committed operation. Native forms
 work without JavaScript; the script only supplies lifecycle events and hide-empty.
@@ -138,10 +158,10 @@ Presentation hooks do not grant access or bypass validation/version checks.
 | `logical_forms_entry_detail_before` / `after` | Actions `$entry,$form,$context`. |
 
 Display return shapes are validated. Passive HTML permits a/href/title/rel,
-p/br/span.class/strong/em/code/ul/ol/li. Scripts, inline events, inputs, arbitrary
+p/br/span.class/strong/em/code/ul/ol/li and div.class/dl.class/dt/dd. Scripts, inline events, inputs, arbitrary
 attributes and unsafe URL protocols are stripped. Invalid non-string display
 results fall back to native formatting. Rich interactive integrations belong in
-trusted meta-box callbacks with their own escaping/assets. List answers are concise
+trusted meta-box callbacks with their own escaping/assets. List field values are concise
 160-character text excerpts; detail retains complete formatted values.
 
 ```php
@@ -199,7 +219,7 @@ Entry detail now shows the latest 20 safe task summaries with guarded native
 Retry same email, Send using current settings, Cancel and bounded Process pending
 actions (site). Opening detail stays read-only. Metadata/JS receipts contain no mail
 bodies, addresses/BCC or claim credentials. Retry uses retained payload; resend
-uses current settings/answers and held entry/form versions. Uncertain attempts
+uses current settings/field values and held entry/form versions. Uncertain attempts
 require duplicate-risk acknowledgement. Native POST/no-JS, capability, owner,
 operation-bound nonce, versions and request-key deduplication remain authoritative.
 See [Notifications](notifications.md) for all methods, statuses and hooks.

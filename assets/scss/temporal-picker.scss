@@ -1,0 +1,8 @@
+@use '../../node_modules/flatpickr/dist/flatpickr.min.css';
+
+.flatpickr-calendar.logical-forms-picker {
+	font-family: inherit;
+	.flatpickr-day.selected, .flatpickr-day.selected:hover,
+	.flatpickr-day.selected:focus { background: #cb4827; border-color: #cb4827; }
+	.flatpickr-day:focus-visible { outline: 2px solid #cb4827; outline-offset: -2px; }
+}

@@ -33,12 +33,30 @@ final class Forms {
 	private Definition $definition;
 
 	/**
+	 * Shared field catalog for configured form objects.
+	 *
+	 * @var \LogicalForms\Fields\Registry
+	 */
+	private \LogicalForms\Fields\Registry $fields;
+
+	/**
+	 * Shared action catalog for configured form objects.
+	 *
+	 * @var \LogicalForms\Actions\Registry
+	 */
+	private \LogicalForms\Actions\Registry $actions;
+
+	/**
 	 * Receive the form validator without querying or installing storage.
 	 *
-	 * @param Definition $definition Canonical document contract.
+	 * @param Definition                     $definition Canonical document contract.
+	 * @param \LogicalForms\Fields\Registry  $fields     Existing field providers.
+	 * @param \LogicalForms\Actions\Registry $actions    Existing action providers.
 	 */
-	public function __construct( Definition $definition ) {
+	public function __construct( Definition $definition, \LogicalForms\Fields\Registry $fields, \LogicalForms\Actions\Registry $actions ) {
 		$this->definition = $definition;
+		$this->fields     = $fields;
+		$this->actions    = $actions;
 	}
 
 	/**
@@ -90,6 +108,30 @@ final class Forms {
 		}
 
 		return $this->read( $id );
+	}
+
+	/**
+	 * Load a protected configured object through the same authorized read path.
+	 *
+	 * @param int $id Saved form identity.
+	 *
+	 * @return Form|\WP_Error Loaded snapshot or access/read failure.
+	 */
+	public function get_object( int $id ) {
+		$form = $this->get( $id );
+		return is_wp_error( $form ) ? $form : new Form( $form, $this->fields, $this->actions );
+	}
+
+	/**
+	 * Load an active render object without private action configuration.
+	 *
+	 * @param int $id Saved form identity.
+	 *
+	 * @return Form|\WP_Error Public snapshot or unavailable form.
+	 */
+	public function get_public_object( int $id ) {
+		$form = $this->get_public( $id );
+		return is_wp_error( $form ) ? $form : new Form( $form, $this->fields, $this->actions );
 	}
 
 	/**
@@ -220,19 +262,39 @@ final class Forms {
 		}
 
 		$form = $this->read( $id, true );
+
+		if ( ! is_wp_error( $form ) ) {
+			$access = self::check_public_access( $form );
+
+			if ( is_wp_error( $access ) ) {
+				return $access;
+			}
+		}
+
 		return is_wp_error( $form ) ? $form : [
 			'actions' => $form['definition']['actions'],
-			'form'    => [
-				'id'         => $form['id'],
-				'version'    => $form['version'],
-				'title'      => $form['title'],
-				'definition' => [
-					'fields'   => $form['definition']['fields'],
-					'layout'   => $form['definition']['layout'],
-					'settings' => array_intersect_key( $form['definition']['settings'], Settings::defaults() ),
-				],
-			],
+			'form'    => ( new Form( $form, $this->fields, $this->actions ) )->to_public_array(),
 		];
+	}
+
+	/**
+	 * Enforce visitor access independently of protected form and entry APIs.
+	 *
+	 * @param array $form Current saved form or public projection.
+	 *
+	 * @return true|\WP_Error Access result for the current WordPress user.
+	 */
+	public static function check_public_access( array $form ) {
+		if ( empty( $form['definition']['settings']['require_login'] ) || is_user_logged_in() ) {
+			return true;
+		}
+
+		$message = trim( $form['definition']['settings']['login_message'] ?? '' );
+		return new \WP_Error(
+			'logical_forms_login_required',
+			'' !== $message ? $message : __( 'Please log in to use this form.', 'logical-forms' ),
+			[ 'status' => 403 ]
+		);
 	}
 
 	/**
@@ -412,7 +474,7 @@ final class Forms {
 
 		$form_defaults = [
 			'title'      => __( 'Untitled form', 'logical-forms' ),
-			'status'     => 'inactive',
+			'status'     => 'active',
 			'definition' => [
 				'fields' => [],
 				'layout' => [
@@ -456,7 +518,7 @@ final class Forms {
 	 * @param int   $id               Form identity.
 	 * @param array $changes          Title, status and/or complete definition.
 	 * @param int   $expected_version Version originally loaded by the caller.
-	 * @param array $options Explicit confirm_delete_fields IDs for answer erasure.
+	 * @param array $options Explicit confirm_delete_fields IDs for field value erasure.
 	 *
 	 * @return array|\WP_Error Exact saved record or a validation/conflict failure.
 	 */

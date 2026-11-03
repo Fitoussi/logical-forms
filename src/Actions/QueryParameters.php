@@ -8,7 +8,6 @@
 namespace LogicalForms\Actions;
 
 use LogicalForms\Entries\Storage;
-use LogicalForms\Forms\FieldIds;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -87,18 +86,12 @@ final class QueryParameters {
 	 * @return string Decoded value, ready for one RFC 3986 encoding pass.
 	 */
 	private static function value( string $template, callable $resolve ): string {
-		$parts        = preg_split( '/(\{[^{}]*\})/', $template, -1, PREG_SPLIT_DELIM_CAPTURE );
-		$value        = '';
-		$allowed_tags = [
-			'form_title',
-			'entry_id',
-		];
+		$parts = preg_split( '/(\{[^{}]*\})/', $template, -1, PREG_SPLIT_DELIM_CAPTURE );
+		$value = '';
 
 		foreach ( $parts as $part ) {
 			$tag    = str_starts_with( $part, '{' ) ? substr( $part, 1, -1 ) : '';
-			$id     = str_starts_with( $tag, 'field:' ) ? substr( $tag, 6 ) : '';
-			$known  = in_array( $tag, $allowed_tags, true ) || ( ctype_digit( $id ) && FieldIds::valid( (int) $id ) && (string) (int) $id === $id );
-			$value .= $known ? $resolve( $tag ) : urldecode( $part );
+			$value .= '' !== $tag ? $resolve( $tag ) : urldecode( $part );
 		}
 
 		return $value;
@@ -155,7 +148,7 @@ final class QueryParameters {
 	}
 
 	/**
-	 * Report a safe configuration/assembly error without echoing answer data.
+	 * Report a safe configuration/assembly error without echoing field value data.
 	 *
 	 * @return \WP_Error Bounded error.
 	 */

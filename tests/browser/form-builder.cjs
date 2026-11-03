@@ -129,7 +129,7 @@ const session=JSON.parse(fs.readFileSync(path.join(root,'.cache/browser-session.
   assert(await stale.locator('[data-builder-title]').inputValue()==='Unsaved stale draft','A conflict keeps the losing editor draft visible');
   stale.on('dialog',d=>d.accept());await stale.close({runBeforeUnload:false});
   const access=await page.evaluate(async()=>{
-   const c=JSON.parse(document.querySelector('[data-drag-prototype]').dataset.dragConfig);
+   const c=window.logicalFormsBuilderConfig[document.querySelector('[data-drag-prototype]').dataset.builderConfig];
    const headers={'Content-Type':'application/json','X-WP-Nonce':'invalid'};
    return {bad:(await fetch(c.endpoint,{method:'PUT',headers,body:JSON.stringify({version:1,title:'Blocked'})})).status,missing:(await fetch(c.endpoint)).status};
   });

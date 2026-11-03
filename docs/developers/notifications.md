@@ -1,12 +1,32 @@
 # Notifications and durable task runs
 
+[Internal fields](visibility.md) are omitted from automatic email {all_fields}
+output. Hidden fields retain normal output, and explicit field/part tags may
+deliberately include Internal values. Existing payload freezing and retries remain.
+
 Implemented October 28, 2026. Notifications is a separate form settings page over
 [shared Actions](actions.md), alongside General and Confirmations. Multiple basic
-email notifications and entry-level recovery are Free. Answer editing UI remains
-Pro. No conditions, attachments, SMTP service, bulk resend or global run dashboard
-is included.
+email notifications and entry-level recovery are Free. Value editing UI remains
+Pro. [Shared action predicates](actions.md#conditional-actions-and-confirmation-priority)
+now select each notification independently. Attachments, SMTP service, bulk resend
+and a global run dashboard remain deferred.
+
+The Notifications list uses compact bordered rows with the enable switch before
+the name and Duplicate/Delete icons on the right. Add notification sits beside
+the list title within its content width. Conditions use the same PHP-rendered
+modal and typed field inputs as Confirmations and the builder, with All/Any but
+no Show/Hide effect. Editing is local; native Save retains nonce/version guards.
+No-JS Save preserves the configured predicate. Nonmatches create Skipped runs
+without payloads, labelled “Conditions not met.” Retry cannot bypass a skipped
+decision. Resend re-evaluates current configuration/values; Retry keeps a retained
+original payload and does not re-evaluate predicates.
 
 ## Configuration and Email provider
+
+Name/structured values use the existing frozen-payload flow. Whole-field tags
+format the complete Name; `{field:ID.first}` and other declared inputs work in
+subject/body, and `{all_fields}` includes one formatted Name row. Execution does
+not reload the entry or provider. See [structured values and Name](name.md).
 
 New forms receive required Confirmation #1 and enabled Admin notification #2;
 `next_id` starts at 3. Existing local development records were preserved exactly.
@@ -49,7 +69,7 @@ including configuration and run reads, require `manage_options` and ready storag
 | `cc`, `bcc` | Optional comma-separated static addresses under Advanced. |
 
 Use a site-authorized From address and the visitor's Email field as Reply-To.
-Recipient/Reply-To fields must actually be Email fields; arbitrary answer tags are
+Recipient/Reply-To fields must actually be Email fields; arbitrary field value tags are
 not accepted as address templates. At most 25 distinct To/CC/BCC addresses share one
 envelope. No arbitrary headers, attachments, recipient override or credentials are
 accepted. CR/LF/NUL/header injection, malformed shapes and unsafe HTML fail
@@ -59,8 +79,11 @@ payloads are checked after all planning filters and
 again immediately before execution.
 
 Subject supports `{form_title}`, `{entry_id}`, `{field:N}`. Body also supports
-`{all_fields}`. Answer/title substitutions are escaped as text in HTML; all-fields
-uses current field labels and canonical answers in a table. Missing field tags
+`{all_fields}`. Value/title substitutions are escaped as text in HTML; all-fields
+uses current field labels and provider-formatted field values in a table. Dropdown/Radio
+field values display current choice labels, including Checkboxes/Multi-select selections,
+retaining an unavailable-value fallback;
+the entry API still returns saved values. See [choices](choices.md). Missing field tags
 render empty. A missing/empty recipient fails that run; it never silently emails
 the administrator instead. WordPress post-content filtering sanitizes configured
 HTML. Prepared envelopes are bounded to 256 KiB. Sender name is bounded to 255
@@ -79,11 +102,18 @@ the independent visitor response, resolved after commit.
 
 Only the winning accepted submission plans original intents. Browser retries,
 receipt refresh, validation/spam rejection, Preview, protected entry creation/import
-and answer editing do not automatically dispatch notifications. An importer may
+and field value editing do not automatically dispatch notifications. An importer may
 explicitly request a protected current-data resend after creating an entry. Saving an Email configuration never
 sends it.
 
 `Actions/TaskAction` extends `Action` with `validate_payload()` and `execute()`.
+Action type properties/derived definitions and configured-object settings are
+documented in [Actions](actions.md#configured-objects-and-type-handlers).
+Planner creates a fresh object per saved action, calls `validate( $form )` without
+normalization, then `prepare( $entry, $form )`. Email reads its own settings and
+freezes the same resolved envelope. Runner deliberately uses the unconfigured
+type handler to execute that saved envelope; retry never reparses current settings.
+Explicit resend still prepares a new run from current settings and values.
 `Planner` freezes the prepared envelope; `RunStorage` stores private intents;
 `Runner` claims and executes; `BackgroundRequest` starts bounded site-local work; `Runs` owns protected management. The public API is a
 facade, not the class for extensions to inherit. See the opt-in
@@ -94,14 +124,15 @@ there is no generic Integrations editor in this milestone.
 
 ### Sending mode and immediate background execution
 
-The **Email sending** section on each form's Notifications list is explicitly
-**site-wide**. Background is the default; **During submission** is the synchronous
+**Logical Forms → Settings → Email** is the single **site-wide** sending editor;
+each form's Notifications list links there. Background is the default; **During submission** is the synchronous
 option for installations where loopback requests cannot run. This preference uses
 its own non-autoloaded `lforms_email_delivery` option and held integer version.
 It does not rewrite forms, allocate field/action IDs, or drain existing jobs when
-saved. Native POST requires manage_options, the page-bound nonce, an exact command
+saved. Native POST requires manage_options, the global `lforms_email_delivery` nonce, an exact command
 and the held settings version; failed/stale drafts retain their original version.
-It works without JavaScript. The shared Settings framework remains unchanged.
+It works without JavaScript. Success uses a user/version-bound receipt and redirects
+back to the global Email tab. This UI relocation does not change the delivery service.
 
 ```php
 use LogicalForms\Notifications\Delivery;
@@ -118,7 +149,7 @@ to background. Invalid filter output cannot introduce an unsupported mode.
 **Background:** after entry/intents commit, the composed runner collects only
 just-committed queued IDs. At PHP shutdown it initiates a nonblocking site-local
 POST immediately. The POST contains only an unpredictable 256-bit ticket; there are
-no user cookies, recipients, answers, message content or caller-selected run IDs.
+no user cookies, recipients, field values, message content or caller-selected run IDs.
 The server stores only the ticket's hash as an option name, with its owning blog,
 five-minute expiry and bounded server-selected IDs. Options are non-autoloaded.
 
@@ -236,7 +267,7 @@ Native entry detail shows the latest 20 runs with applicable recovery controls.
 
 **Retry** requeues the same retained payload/run and does not rerun planning filters.
 It immediately dispatches that run using the current sending mode.
-**Resend** creates a new intent from current form configuration and current answers,
+**Resend** creates a new intent from current form configuration and current field values,
 with both held versions. Provide `parent_run_id` when correlating a particular prior
 attempt. Either operation needs a new opaque 16–128-character request key for each
 intentional command. Repeated identical commands are deduplicated. An uncertain
@@ -256,7 +287,7 @@ expire after seven days; queued/blocked work becomes Expired rather than sending
 late. Safe terminal metadata expires after 30 days during maintenance. This is a
 bounded operational envelope, not a historical field-definition archive.
 
-Saved field-answer cleanup cancels pending work and purges retained envelopes for
+Saved field-value cleanup cancels pending work and purges retained envelopes for
 affected entries in the same transaction. Entry spam/trash, disabled/deleted actions
 and form trash also cancel/purge owned work. Permanent entry deletion erases owned
 runs. Restore never resurrects canceled sends. Inactive forms may finish work

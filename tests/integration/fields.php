@@ -5,23 +5,25 @@
  * @package LogicalForms\Tests
  */
 
-use LogicalForms\Fields\EmailField;
-use LogicalForms\Fields\FieldOptions;
-use LogicalForms\Fields\Processor;
+use LogicalForms\Fields\Email;
+use LogicalForms\Tests\SettingDeclarations;
+use LogicalForms\Tests\FieldOperations;
 use LogicalForms\Fields\Registry;
-use LogicalForms\Fields\TextField;
+use LogicalForms\Fields\Text;
 use LogicalForms\Admin\Builder\FieldDemoStore;
-use LogicalForms\Admin\Builder\FieldOptionsRenderer;
+use LogicalForms\Tests\BuilderControls;
 use LogicalForms\Admin\Settings\UI\Controls;
 
 if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;
 }
 
+require_once WP_PLUGIN_DIR . '/logical-forms/tests/support/Fields.php';
+
 /**
  * Deliberately broken extensions exercise controlled public failures.
  */
-final class LogicalFormsFieldFixture extends TextField {
+final class LogicalFormsFieldFixture extends Text {
 
 	/**
 	 * One failure mode per instance.
@@ -29,6 +31,18 @@ final class LogicalFormsFieldFixture extends TextField {
 	 * @var string
 	 */
 	public string $mode = '';
+
+	/**
+	 * Bind the mode carried by this test type.
+	 *
+	 * @param int|string $id Field key.
+	 * @param array      $field Candidate settings.
+	 */
+	public function __construct( int|string $id = 0, array $field = [] ) {
+		parent::__construct( $id, $field );
+		$this->mode = isset( $field['type'] ) ? substr( $field['type'], strlen( 'fixture_' ) ) : '';
+	}
+
 
 	/**
 	 * Give each fixture an independent type and optionally unsupported control.
@@ -40,21 +54,21 @@ final class LogicalFormsFieldFixture extends TextField {
 		$definition['type'] = 'fixture_' . $this->mode;
 
 		if ( 'control' === $this->mode ) {
-			$definition['settings']['extra'] = FieldOptions::text(
+			$definition['settings']['extra'] = SettingDeclarations::make( 'text', [
 				[
-					'label'   => 'Extra',
-					'control' => 'custom_editor',
-				]
-			);
+					'label' => 'Extra',
+					'type'  => 'custom_editor',
+				],
+			] );
 		}
 
 		if ( 'schema' === $this->mode ) {
-			$definition['settings']['extra'] = FieldOptions::text(
+			$definition['settings']['extra'] = SettingDeclarations::make( 'text', [
 				[
 					'label'   => 'Extra',
 					'default' => false,
-				]
-			);
+				],
+			] );
 		}
 
 		return $definition;
@@ -63,42 +77,42 @@ final class LogicalFormsFieldFixture extends TextField {
 	/**
 	 * Optionally return an invalid normalized shape or throw.
 	 *
-	 * @param mixed $raw Candidate answer.
+	 * @param mixed $raw Candidate value.
 	 * @param array $field Instance configuration.
 	 *
 	 * @return mixed Test outcome.
 	 */
-	public function normalize_value( $raw, array $field ) {
+	public function normalize_value( $raw ) {
 		if ( 'throw' === $this->mode ) {
 			throw new RuntimeException( 'Private implementation details.' );
 		}
 
-		return 'shape' === $this->mode ? [] : parent::normalize_value( $raw, $field );
+		return 'shape' === $this->mode ? [] : parent::normalize_value( $raw );
 	}
 
 	/**
 	 * Optionally return an invalid validation outcome.
 	 *
-	 * @param mixed $value Normalized answer.
+	 * @param mixed $value Normalized value.
 	 * @param array $field Instance configuration.
 	 * @param array $form Form context.
 	 *
 	 * @return mixed Test outcome.
 	 */
-	public function validate( $value, array $field, array $form ) {
+	public function validate( $value, array $form ) {
 		return 'result' === $this->mode ? false : true;
 	}
 
 	/**
 	 * Optionally return duplicate descriptors.
 	 *
-	 * @param mixed $value Normalized answer.
+	 * @param mixed $value Normalized value.
 	 * @param array $field Instance configuration.
 	 *
 	 * @return array Test descriptors.
 	 */
-	public function get_query_values( $value, array $field ) {
-		$rows = parent::get_query_values( $value, $field );
+	public function get_query_values( $value ) {
+		$rows = parent::get_query_values( $value );
 		return 'mapping' === $this->mode ? array_merge( $rows, $rows ) : $rows;
 	}
 }
@@ -122,24 +136,24 @@ $tables_before   = $GLOBALS['wpdb']->get_col( 'SHOW TABLES' );
 $registry        = new Registry();
 
 try {
-	$assert( true === $registry->register( new TextField() ), 'Text registers' );
-	$assert( true === $registry->register( new EmailField() ), 'Email registers' );
+	$assert( true === $registry->register( new Text() ), 'Text registers' );
+	$assert( true === $registry->register( new Email() ), 'Email registers' );
 	do_action( 'logical_forms_register_fields', $registry );
 	$assert( null !== $registry->get( 'acme_reference' ), 'External registration hook supplies Reference' );
-	$assert( ! ( new ReflectionClass( EmailField::class ) )->isFinal(), 'Email remains extendable' );
-	$assert( is_wp_error( $registry->register( new TextField() ) ) && 1 === count( $registry->errors() ), 'Duplicate registration is rejected and recorded' );
+	$assert( ! ( new ReflectionClass( Email::class ) )->isFinal(), 'Email remains extendable' );
+	$assert( is_wp_error( $registry->register( new Text() ) ) && 1 === count( $registry->errors() ), 'Duplicate registration is rejected and recorded' );
 	$copy = $registry->definitions();
 	$copy['email']['settings']['label']['default'] = 'Changed copy';
 	$assert( 'Email' === $registry->definitions()['email']['settings']['label']['default'], 'Catalog reads cannot mutate registered declarations' );
-	$processor = new Processor( $registry );
-	$renderer  = new FieldOptionsRenderer();
-	$store     = new FieldDemoStore( $processor, $option );
+	$processor = new FieldOperations( $registry );
+	$renderer  = new BuilderControls();
+	$store     = new FieldDemoStore( $registry, $option );
 	$email     = $processor->prepare(
 		[
 			'type' => 'email',
 		]
 	);
-	$assert( false === $email['settings']['required'] && 'Email' === $email['settings']['label'] && [] === $email['visible_when'], 'Preparation resolves native defaults' );
+	$assert( false === $email['settings']['required'] && 'Email' === $email['settings']['label'] && \LogicalForms\Conditions::defaults() === $email['conditional_logic'], 'Preparation resolves native defaults' );
 	$assert(
 		$error(
 			$processor->prepare(
@@ -178,7 +192,7 @@ try {
 		'Core settings require native booleans'
 	);
 	$assert(
-		is_wp_error(
+		! is_wp_error(
 			$processor->prepare(
 				[
 					'type'     => 'email',
@@ -188,7 +202,7 @@ try {
 				]
 			)
 		),
-		'Empty field labels are rejected'
+		'Empty field labels remain permitted by the current optional-label contract'
 	);
 	$assert(
 		is_wp_error(
@@ -305,7 +319,7 @@ try {
 		'Custom option rules run without admin UI'
 	);
 	$assert( 1 === count( $processor->process( $case['field'], 'CASE-42' )['query_values'] ), 'Value mapping returns pure query descriptors' );
-	$assert( '&lt;b&gt;old&lt;/b&gt;' === $registry->get( 'email' )->format_value( '<b>old</b>', [], 'html' ), 'Historical HTML formatting escapes stored content' );
+	$assert( '&lt;b&gt;old&lt;/b&gt;' === $registry->format( '<b>old</b>', [ 'type' => 'email' ], 'html' ), 'Historical HTML formatting escapes stored content' );
 
 	$modes = [
 		'schema',
@@ -357,8 +371,8 @@ try {
 			'error'     => 'Invalid <b>value</b>',
 		]
 	);
-	$assert( str_contains( $html, 'type="email"' ) && str_contains( $html, 'name="answers[email]"' ), 'Field owns native frontend input markup' );
-	$assert( str_contains( $html, 'for="test-email"' ) && str_contains( $html, 'aria-describedby="test-email-help test-email-error"' ), 'Label, help and error associations are generated' );
+	$assert( str_contains( $html, 'type="email"' ) && str_contains( $html, 'name="logical_forms[fields][email]"' ), 'Field owns native frontend input markup' );
+	$assert( str_contains( $html, 'for="test-email"' ) && str_contains( $html, '<div class="logical-forms-field-description"' ) && str_contains( $html, 'aria-describedby="test-email-description test-email-error"' ), 'Label, description div and error associations are generated' );
 	$assert( str_contains( $html, 'aria-invalid="true"' ) && ! str_contains( $html, '<script>' ) && str_contains( $html, '&lt;b&gt;value&lt;/b&gt;' ), 'Failed values and errors are escaped' );
 	$filter = static function ( $attributes ) {
 		$filter_values = [
@@ -399,7 +413,7 @@ try {
 		]
 	);
 	$markup = ob_get_clean();
-	$assert( 4 === substr_count( $markup, 'data-setting-key=' ) && str_contains( $markup, 'name="settings[email][required]"' ), 'Builder adapter generates four Email controls with bound names' );
+	$assert( count( $schema ) === substr_count( $markup, 'data-setting-key=' ) && str_contains( $markup, 'name="settings[email][required]"' ), 'Builder adapter generates the current Email schema controls with bound names' );
 	$assert( str_contains( $markup, 'Label error' ) && str_contains( $markup, 'fixture-fields-email-label' ), 'Generated options retain UI labels and errors' );
 	$settings           = $case['field']['settings'];
 	$settings['prefix'] = 'TICKET-';
@@ -433,8 +447,8 @@ try {
 
 	$assert( is_wp_error( $failed ) && $current === $store->load( 'reference' ), 'Failed database write preserves the previous field snapshot' );
 	$without_extension = new Registry();
-	$without_extension->register( new TextField() );
-	$missing_store = new FieldDemoStore( new Processor( $without_extension ), $option );
+	$without_extension->register( new Text() );
+	$missing_store = new FieldDemoStore( $without_extension, $option );
 	$unavailable   = $missing_store->load( 'reference' );
 	$assert( $error( $unavailable['provider_error'], 'logical_forms_missing_provider' ) && 'TICKET-' === $unavailable['field']['settings']['prefix'], 'Missing provider retains saved configuration for review' );
 	$assert( is_wp_error( $missing_store->save( 'reference', [], $unavailable['version'] ) ), 'Missing provider prevents overwriting saved configuration' );
@@ -445,7 +459,7 @@ try {
 	$assert( $tables_before === $GLOBALS['wpdb']->get_col( 'SHOW TABLES' ), 'No production tables were created' );
 
 	$choices = [
-		'kind' => FieldOptions::select(
+		'kind' => SettingDeclarations::make( 'select', [
 			[
 				'label'   => 'Kind',
 				'default' => 'one',
@@ -453,13 +467,13 @@ try {
 					'one' => 'One',
 					'two' => 'Two',
 				],
-			]
-		),
+			],
+		] ),
 	];
-	$assert( true === FieldOptions::schema( $choices ), 'Select option declarations validate stable choices and defaults' );
+	$assert( true === SettingDeclarations::schema( $choices ), 'Select option declarations validate stable choices and defaults' );
 	$assert(
 		is_wp_error(
-			FieldOptions::values(
+			SettingDeclarations::values(
 				[
 					'kind' => 'other',
 				],

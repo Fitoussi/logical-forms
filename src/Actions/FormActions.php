@@ -56,7 +56,7 @@ final class FormActions {
 		if (
 			array_diff( array_keys( $args ), $allowed_args_keys )
 			|| ( array_key_exists( 'area', $args ) && ! in_array( $args['area'], $allowed_areas, true ) )
-			|| ( array_key_exists( 'type', $args ) && ! \LogicalForms\Fields\FieldOptions::valid_key( $args['type'] ) )
+			|| ( array_key_exists( 'type', $args ) && ! \LogicalForms\Settings\Schema::valid_key( $args['type'] ) )
 		) {
 			return Storage::error( 'logical_forms_action_arguments', __( 'Invalid action collection filters.', 'logical-forms' ), 400 );
 		}
@@ -122,7 +122,35 @@ final class FormActions {
 
 		$item = $form['definition']['actions']['items'][ $action_id ] ?? null;
 		try {
-			return $item ? $this->registry->fields( $item['type'], $form ) : Storage::error( 'logical_forms_action_not_found', __( 'Action not found.', 'logical-forms' ), 404 );
+			if ( ! $item ) {
+				return Storage::error( 'logical_forms_action_not_found', __( 'Action not found.', 'logical-forms' ), 404 );
+			}
+
+			$instance = $this->registry->create( $item );
+			return is_wp_error( $instance ) ? $instance : $instance->get_settings_fields( $form );
+		} catch ( \Throwable $failure ) {
+			return Storage::error( 'logical_forms_action_schema', __( 'The provider could not prepare its controls. Its configuration was retained.', 'logical-forms' ), 400 );
+		}
+	}
+
+	/**
+	 * Prepare a provider editor before its action instance has been created.
+	 *
+	 * @param int    $form_id Protected current form identity.
+	 * @param string $type Registered provider type.
+	 *
+	 * @return array|\WP_Error Validated declarations from the composed registry.
+	 */
+	public function type_fields( int $form_id, string $type ) {
+		$form = $this->forms->get( $form_id );
+
+		if ( is_wp_error( $form ) ) {
+			return $form;
+		}
+
+		try {
+			$provider = $this->registry->get( $type );
+			return $provider ? $provider->get_settings_fields( $form ) : Storage::error( 'logical_forms_action_missing', __( 'This action provider is unavailable. Its configuration was retained.', 'logical-forms' ), 400 );
 		} catch ( \Throwable $failure ) {
 			return Storage::error( 'logical_forms_action_schema', __( 'The provider could not prepare its controls. Its configuration was retained.', 'logical-forms' ), 400 );
 		}
@@ -173,14 +201,11 @@ final class FormActions {
 			'name',
 			'enabled',
 			'settings',
+			'conditional_logic',
 		];
 
-		if (
-			! $provider instanceof TaskAction
-			|| array_diff( array_keys( $configuration ), $allowed_configuration_keys )
-			|| ( isset( $configuration['settings'] ) && ! is_array( $configuration['settings'] ) )
-		) {
-			return Storage::error( 'logical_forms_action_arguments', __( 'Choose a registered task action and valid settings.', 'logical-forms' ), 400 );
+		if ( ! $provider || array_diff( array_keys( $configuration ), $allowed_configuration_keys ) || ( isset( $configuration['settings'] ) && ! is_array( $configuration['settings'] ) ) ) {
+			return Storage::error( 'logical_forms_action_arguments', __( 'Choose a registered action and valid settings.', 'logical-forms' ), 400 );
 		}
 
 		$metadata                            = $this->registry->all()[ $type ];
@@ -195,7 +220,17 @@ final class FormActions {
 			'event'    => 'submission.accepted',
 			'settings' => array_replace( $provider->defaults(), $configuration['settings'] ?? [] ),
 		];
-		$document['actions']['order'][ $metadata['area'] ][] = $id;
+
+		if ( array_key_exists( 'conditional_logic', $configuration ) ) {
+			$document['actions']['items'][ $id ]['conditional_logic'] = $configuration['conditional_logic'];
+		}
+
+		if ( 'confirmations' === $metadata['area'] ) {
+			array_splice( $document['actions']['order']['confirmations'], -1, 0, [ $id ] );
+		} else {
+			$document['actions']['order'][ $metadata['area'] ][] = $id;
+		}
+
 		$saved = $this->forms->update(
 			$form_id,
 			[
@@ -232,6 +267,7 @@ final class FormActions {
 			'enabled',
 			'event',
 			'settings',
+			'conditional_logic',
 		];
 
 		if ( ! $item || array_diff( array_keys( $patch ), $allowed_patch_keys ) || ( array_key_exists( 'settings', $patch ) && ! is_array( $patch['settings'] ) ) ) {
@@ -247,7 +283,12 @@ final class FormActions {
 		$next             = array_replace( $item, $patch );
 		$next['settings'] = array_replace( $item['settings'], $settings );
 		try {
-			$valid = ! $this->registry->get( $next['type'] ) && ! $next['enabled'] && $next['settings'] === $item['settings'] ? $next['settings'] : $this->registry->prepare_settings( $next['type'], $next['settings'], $form );
+			if ( ! $this->registry->get( $next['type'] ) && ! $next['enabled'] && $next['settings'] === $item['settings'] ) {
+				$valid = $next['settings'];
+			} else {
+				$instance = $this->registry->create( $next );
+				$valid    = is_wp_error( $instance ) ? $instance : $instance->prepare_settings( $form );
+			}
 		} catch ( \Throwable $failure ) {
 			$valid = false;
 		}
@@ -314,5 +355,43 @@ final class FormActions {
 			'action_id' => $action_id,
 			'form'      => $saved,
 		];
+	}
+
+	/**
+	 * Reorder one area's exact retained identities through the versioned form writer.
+	 *
+	 * @param int    $form_id Owning form.
+	 * @param string $area Administration area.
+	 * @param array  $ids Exact ordered permutation.
+	 * @param int    $version Held form version.
+	 *
+	 * @return array|\WP_Error Saved form or rejected reorder.
+	 */
+	public function reorder( int $form_id, string $area, array $ids, int $version ) {
+		$form = $this->editable( $form_id, $version );
+
+		if ( is_wp_error( $form ) ) {
+			return $form;
+		}
+
+		$current = $form['definition']['actions']['order'][ $area ] ?? null;
+
+		if ( ! is_array( $current ) || ! array_is_list( $ids ) || count( $ids ) !== count( $current ) ) {
+			return Storage::error( 'logical_forms_action_order', __( 'Keep every action exactly once in its own area.', 'logical-forms' ), 400 );
+		}
+
+		foreach ( $ids as $id ) {
+			if ( ! is_int( $id ) || ! in_array( $id, $current, true ) ) {
+				return Storage::error( 'logical_forms_action_order', __( 'Choose existing action identities.', 'logical-forms' ), 400 );
+			}
+		}
+
+		if ( count( array_unique( $ids ) ) !== count( $ids ) ) {
+			return Storage::error( 'logical_forms_action_order', __( 'Keep every action exactly once in its own area.', 'logical-forms' ), 400 );
+		}
+
+		$document                              = $form['definition'];
+		$document['actions']['order'][ $area ] = $ids;
+		return $this->forms->update( $form_id, [ 'definition' => $document ], $version );
 	}
 }

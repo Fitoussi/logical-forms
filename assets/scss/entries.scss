@@ -1,6 +1,7 @@
 @use 'management-theme';
 
 .lforms-app .lforms-entries {
+ .lforms-entry-input-values { margin:0; padding:0; list-style:none; display:grid; gap:6px; }
  color:var(--lforms-admin-text);
  a, .button-link { color:var(--lforms-admin-link); }
  .lforms-form-header-tabs a[aria-current] { color:var(--lforms-management-active); }
@@ -60,11 +61,18 @@
  .postbox .inside { padding:0; margin:0; }
  .lforms-entry-empty-toggle { color:var(--lforms-admin-muted); font-size:13px; padding-top:14px; }
  .lforms-entry-empty-toggle label { display:block; padding-top:10px; }
- .lforms-entry-answer { border-bottom:1px solid var(--lforms-admin-border); padding:18px 0; }
- .lforms-entry-answer:last-child { border-bottom:0; padding-bottom:0; }
- .lforms-entry-answer[hidden] { display:none; }
- .lforms-entry-answer dt, .lforms-entry-information dt { font-weight:600; margin-bottom:7px; }
- .lforms-entry-answer dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+ .lforms-entry-value { border-bottom:1px solid var(--lforms-admin-border); padding:18px 0; }
+ .lforms-entry-value:last-child { border-bottom:0; padding-bottom:0; }
+ .lforms-entry-value[hidden] { display:none; }
+ .lforms-entry-value dt, .lforms-entry-information dt { font-weight:600; margin-bottom:7px; }
+ .lforms-entry-value dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+ .lforms-entry-repeater { display:grid; gap:14px; margin:12px 0 0; padding:0; list-style:none; white-space:normal; }
+ .lforms-entry-repeater > li { margin:0; padding:6px 18px; border:1px solid var(--lforms-admin-border); border-radius:7px; background:var(--lforms-admin-input); }
+ .lforms-entry-repeater-values { margin:0; }
+ .lforms-entry-repeater-values > div { padding:12px 0; }
+ .lforms-entry-repeater-values > div + div { border-top:1px solid var(--lforms-admin-border); }
+ .lforms-entry-repeater-values dt { font-size:13px; color:var(--lforms-admin-muted); }
+ .lforms-entry-repeater-values dd { margin:0; white-space:pre-wrap; }
  .lforms-entry-information { margin-bottom:0; }
  .lforms-entry-information dt { color:var(--lforms-admin-muted); font-size:13px; font-weight:400; margin-bottom:3px; }
  .lforms-entry-information dd { margin:0 0 16px; overflow-wrap:anywhere; }
@@ -101,3 +109,20 @@ body.lforms-form-entries-screen {
 .lforms-entry-run-panel { margin-top:28px; padding-top:20px; border-top:1px solid #e0e2dc; }
 .lforms-entry-run { border-bottom:1px solid #e0e2dc; padding:14px 0; h3 { font-size:14px; margin:0 0 8px; } }
 .lforms-entry-run-panel form { margin:12px 0; label { display:block; margin:6px 0; } }
+// Consent details use the captured wording, independent of today's form labels.
+.lforms-entry-consent-label {
+	margin-top: 8px;
+	font-weight: 500;
+}
+.lforms-entry-consent-description {
+	margin-top: 10px;
+	padding: 12px 14px;
+	border: 1px solid var(--lforms-admin-border, #d7d4ca);
+	border-radius: 5px;
+	white-space: normal;
+	p, ul, ol { margin-block: 0 .6em; }
+	ul { list-style: disc; padding-inline-start: 1.5em; }
+	ol { list-style: decimal; padding-inline-start: 1.5em; }
+	> :first-child { margin-top: 0; }
+	> :last-child { margin-bottom: 0; }
+}

@@ -8,8 +8,9 @@
 namespace LogicalForms\Entries;
 
 use LogicalForms\Database\Installer;
+use LogicalForms\Fields\Decimal;
 use LogicalForms\Forms\FieldIds;
-use LogicalForms\Fields\FieldOptions;
+use LogicalForms\Settings\Schema;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -38,6 +39,8 @@ final class Query {
 	public function run( array $args ) {
 		$defaults = [
 			'form_id'        => null,
+			'id_after'       => null,
+			'id_through'     => null,
 			'status'         => 'accepted',
 			'is_test'        => false,
 			'is_read'        => null,
@@ -98,9 +101,25 @@ final class Query {
 		}
 
 		global $wpdb;
-		$where            = [
+		$where     = [
 			$wpdb->prepare( 'e.is_test=%d', (int) $args['is_test'] ),
 		];
+		$id_bounds = [
+			'id_after'   => '>',
+			'id_through' => '<=',
+		];
+
+		foreach ( $id_bounds as $key => $operator ) {
+			if ( null !== $args[ $key ] ) {
+				if ( ! is_int( $args[ $key ] ) || $args[ $key ] < 0 ) {
+					return $this->invalid();
+				}
+
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Operator from the fixed local map.
+				$where[] = $wpdb->prepare( "e.id {$operator} %d", $args[ $key ] );
+			}
+		}
+
 		$identity_columns = [
 			'form_id',
 			'user_id',
@@ -172,7 +191,7 @@ final class Query {
 		$columns = 'e.id,e.form_id,e.form_version,e.version,e.schema_version,e.index_version,e.status,e.is_read,e.is_test,e.origin,e.user_id,e.created_by,e.created_at,e.updated_at';
 
 		if ( 'full' === $args['include'] ) {
-			$columns .= ',e.answers';
+			$columns .= ',e.field_values';
 		}
 
 		$sort  = $wpdb->prepare( 'e.%i', $args['orderby'] ) . ' ' . $args['order'] . ',e.id ' . $args['order'];
@@ -189,7 +208,7 @@ final class Query {
 		foreach ( $rows as $row ) {
 			$record = Storage::decode(
 				$row + [
-					'answers' => '{}',
+					'field_values' => '{}',
 				]
 			);
 
@@ -198,7 +217,7 @@ final class Query {
 			}
 
 			if ( 'summary' === $args['include'] ) {
-				unset( $record['answers'] );
+				unset( $record['field_values'] );
 			}
 
 			$items[] = $record;
@@ -222,6 +241,7 @@ final class Query {
 	private function fields( array $args ) {
 		$group              = $args['field_query'];
 		$allowed_group_keys = [
+			'row_scope',
 			'relation',
 			'clauses',
 		];
@@ -232,6 +252,7 @@ final class Query {
 
 		if (
 			! $args['form_id']
+			|| ( isset( $group['row_scope'] ) && ! FieldIds::valid( $group['row_scope'] ) )
 			|| array_diff( array_keys( $group ), $allowed_group_keys )
 			|| ! in_array( $group['relation'] ?? 'AND', $allowed_relations, true )
 			|| ! isset( $group['clauses'] )
@@ -251,12 +272,15 @@ final class Query {
 			'ordinal',
 			'compare',
 			'value',
+			'type',
 		];
 		$allowed_compares    = [
 			'=',
 			'starts_with',
 			'contains',
 		];
+		$numeric_compares    = [ '=', '!=', '>', '>=', '<', '<=' ];
+		$types               = [ 'text', 'number', 'date', 'time' ];
 
 		foreach ( $group['clauses'] as $clause ) {
 			if (
@@ -268,14 +292,26 @@ final class Query {
 				|| strlen( $clause['value'] ) > 65536
 				|| 1 !== preg_match( '//u', $clause['value'] )
 				|| ! is_string( $clause['component'] ?? '' )
-				|| ( '' !== ( $clause['component'] ?? '' ) && ! FieldOptions::valid_key( $clause['component'] ) )
+				|| ( '' !== ( $clause['component'] ?? '' ) && ! Schema::valid_key( $clause['component'] ) )
 				|| ( array_key_exists( 'ordinal', $clause ) && ( ! is_int( $clause['ordinal'] ) || $clause['ordinal'] < 0 ) )
-				|| ! in_array( $clause['compare'] ?? '=', $allowed_compares, true )
+				|| ! in_array( $clause['type'] ?? 'text', $types, true )
 			) {
 				return $this->invalid();
 			}
 
-			$filter = $wpdb->prepare( "i.entry_id=e.id AND i.form_id=%d AND i.field_id=%d AND i.component=%s AND i.value_kind='text'", $args['form_id'], $clause['field'], $clause['component'] ?? '' );
+			$numeric   = 'number' === ( $clause['type'] ?? 'text' );
+			$temporal  = 'date' === ( $clause['type'] ?? '' ) || 'time' === ( $clause['type'] ?? '' );
+			$operators = $numeric || $temporal ? $numeric_compares : $allowed_compares;
+
+			if ( ! in_array( $clause['compare'] ?? '=', $operators, true ) ) {
+				return $this->invalid();
+			}
+
+			$filter = $wpdb->prepare( 'i.entry_id=e.id AND i.form_id=%d AND i.field_id=%d AND i.component=%s', $args['form_id'], $clause['field'], $clause['component'] ?? '' );
+
+			if ( isset( $group['row_scope'] ) ) {
+				$filter .= ' AND i.row_path=repeated.row_path';
+			}
 
 			if ( isset( $clause['ordinal'] ) ) {
 				$filter .= $wpdb->prepare( ' AND i.ordinal=%d', $clause['ordinal'] );
@@ -284,7 +320,26 @@ final class Query {
 			$compare = $clause['compare'] ?? '=';
 			$value   = $clause['value'];
 
-			if ( '=' === $compare ) {
+			if ( $numeric ) {
+				$value = Decimal::normalize( $value );
+
+				if ( null === $value || '' === $value ) {
+					return $this->invalid();
+				}
+
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Operator is selected from the fixed numeric operator list above; only the bound operand is cast.
+				$filter .= $wpdb->prepare( " AND i.value_kind='number' AND i.value_number {$compare} CAST(%s AS DECIMAL(65,30))", $value );
+			} elseif ( $temporal ) {
+				$canonical = 'date' === $clause['type'] ? \LogicalForms\Fields\Date::canonical( $value ) : \LogicalForms\Fields\Time::canonical( $value );
+
+				if ( '' === $value || $canonical !== $value ) {
+					return $this->invalid();
+				}
+
+				$pattern = 'date' === $clause['type'] ? '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' : '^[0-9]{2}:[0-9]{2}$';
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Comparison is selected from the fixed ordered-operator list above.
+				$filter .= $wpdb->prepare( " AND i.value_kind='text' AND i.value_text REGEXP %s AND BINARY i.value_text {$compare} BINARY %s", $pattern, $value );
+			} elseif ( '=' === $compare ) {
 				if ( $args['case_sensitive'] ) {
 					$filter .= $wpdb->prepare( ' AND i.value_hash=%s', hash( 'sha256', $value ) );
 				}
@@ -303,7 +358,13 @@ final class Query {
 			$clauses[] = $wpdb->prepare( 'EXISTS (SELECT 1 FROM %i i WHERE ', Installer::index_table() ) . $filter . ')';
 		}
 
-		return '(' . implode( ' ' . ( $group['relation'] ?? 'AND' ) . ' ', $clauses ) . ')';
+		$result = '(' . implode( ' ' . ( $group['relation'] ?? 'AND' ) . ' ', $clauses ) . ')';
+
+		if ( isset( $group['row_scope'] ) ) {
+			$result = $wpdb->prepare( 'EXISTS (SELECT 1 FROM %i repeated WHERE repeated.entry_id=e.id AND repeated.form_id=%d AND repeated.row_path LIKE %s AND ', Installer::index_table(), $args['form_id'], $wpdb->esc_like( $group['row_scope'] . '/' ) . '%' ) . $result . ')';
+		}
+
+		return $result;
 	}
 
 	/**

@@ -14,11 +14,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Keep browser credentials out of answer filters and public entry APIs.
+ * Keep browser credentials out of field value filters and public entry APIs.
  *
  * @internal
  */
 final class Browser {
+
+	/**
+	 * Extract signed request metadata from the single public form envelope.
+	 *
+	 * @param array $input Native logical_forms body.
+	 *
+	 * @return array Browser controls, without field or navigation values.
+	 */
+	public static function controls( array $input ): array {
+		$keys = [ 'form_id', 'version', 'attempt', 'expires', 'token', 'complete', 'website' ];
+		return array_intersect_key( $input, array_flip( $keys ) );
+	}
 
 	/**
 	 * Host-only browser session cookie, shared by forms on this site.
@@ -103,7 +115,7 @@ final class Browser {
 	/**
 	 * Verify exact scalar controls, expiry, actor and complete POST parsing.
 	 *
-	 * @param array $request Unslashed browser controls, never answer values.
+	 * @param array $request Unslashed browser controls, never field value values.
 	 *
 	 * @return array|\WP_Error Bounded verified context or rejection.
 	 */
@@ -115,7 +127,6 @@ final class Browser {
 			'expires',
 			'token',
 			'complete',
-			'website',
 		];
 
 		foreach ( $names as $name ) {
@@ -168,7 +179,7 @@ final class Browser {
 	}
 
 	/**
-	 * Bind a short-lived receipt to this browser without putting answers in URLs.
+	 * Bind a short-lived receipt to this browser without putting field values in URLs.
 	 *
 	 * @param string $receipt Random receipt secret.
 	 *
@@ -216,6 +227,6 @@ final class Browser {
 	 * @return \WP_Error Token failure.
 	 */
 	private static function error(): \WP_Error {
-		return Storage::error( 'logical_forms_submission_token', __( 'Your form session expired or could not be verified. Review your answers and submit again.', 'logical-forms' ), 403 );
+		return Storage::error( 'logical_forms_submission_token', __( 'Your form session expired or could not be verified. Review the form and submit again.', 'logical-forms' ), 403 );
 	}
 }

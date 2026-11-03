@@ -240,9 +240,7 @@ final class FormsScreen {
 			wp_die(
 				esc_html__( 'You cannot create this form.', 'logical-forms' ),
 				'',
-				[
-					'response' => 403,
-				]
+				[ 'response' => 403 ]
 			);
 		}
 
@@ -258,9 +256,7 @@ final class FormsScreen {
 			wp_die(
 				esc_html( $form->get_error_message() ),
 				'',
-				[
-					'response' => 400,
-				]
+				[ 'response' => 400 ]
 			);
 		}
 
@@ -377,9 +373,7 @@ final class FormsScreen {
 			wp_die(
 				esc_html__( 'Use a POST request to manage forms.', 'logical-forms' ),
 				'',
-				[
-					'response' => 405,
-				]
+				[ 'response' => 405 ]
 			);
 		}
 
@@ -390,9 +384,7 @@ final class FormsScreen {
 			wp_die(
 				esc_html( $result->get_error_message() ),
 				'',
-				[
-					'response' => 'logical_forms_conflict' === $result->get_error_code() ? 409 : 400,
-				]
+				[ 'response' => 'logical_forms_conflict' === $result->get_error_code() ? 409 : 400 ]
 			);
 		}
 
@@ -403,9 +395,7 @@ final class FormsScreen {
 			set_transient( 'lforms_forms_' . get_current_user_id() . '_' . $token, $result['message'], 5 * MINUTE_IN_SECONDS );
 			wp_safe_redirect(
 				self::list_url(
-					$result['state'] + [
-						'lf_receipt' => $token,
-					]
+					$result['state'] + [ 'lf_receipt' => $token ]
 				),
 				303
 			);
@@ -519,7 +509,7 @@ final class FormsScreen {
 	 * @return string Classes including the management scope.
 	 */
 	public function body_class( $classes ): string {
-		return $classes . ' lforms-management-screen';
+		return $classes . ' lforms-management-screen lforms-forms-list-screen';
 	}
 
 	/**

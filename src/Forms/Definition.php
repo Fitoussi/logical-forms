@@ -7,8 +7,8 @@
 
 namespace LogicalForms\Forms;
 
-use LogicalForms\Fields\FieldOptions;
-use LogicalForms\Fields\Processor;
+use LogicalForms\Settings\Schema;
+use LogicalForms\Fields\Registry;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -24,14 +24,14 @@ final class Definition {
 	 *
 	 * @var int
 	 */
-	const VERSION = 3;
+	const VERSION = 5;
 
 	/**
 	 * Shared field lifecycle.
 	 *
-	 * @var Processor
+	 * @var Registry
 	 */
-	private Processor $fields;
+	private Registry $fields;
 
 	/**
 	 * Shared action providers; reads never invoke them.
@@ -43,10 +43,10 @@ final class Definition {
 	/**
 	 * Receive the registered field lifecycle.
 	 *
-	 * @param Processor                           $fields Field settings validator.
+	 * @param Registry                            $fields Field settings validator.
 	 * @param \LogicalForms\Actions\Registry|null $actions Shared action providers.
 	 */
-	public function __construct( Processor $fields, ?\LogicalForms\Actions\Registry $actions = null ) {
+	public function __construct( Registry $fields, ?\LogicalForms\Actions\Registry $actions = null ) {
 		$this->fields  = $fields;
 		$this->actions = $actions ?? \LogicalForms\Actions\Registry::core();
 	}
@@ -59,7 +59,8 @@ final class Definition {
 	 * @return array|\WP_Error Canonical field or validation failure.
 	 */
 	public function field( array $field ) {
-		return $this->fields->prepare( $field );
+		$instance = $this->fields->create( 0, $field );
+		return is_wp_error( $instance ) ? $instance : $instance->to_array();
 	}
 
 	/**
@@ -71,7 +72,13 @@ final class Definition {
 	 * @return array Referenced field IDs.
 	 */
 	public function action_references( string $type, array $settings ): array {
-		return $this->actions->get( $type )?->references( $settings ) ?? [];
+		$instance = $this->actions->create(
+			[
+				'type'     => $type,
+				'settings' => $settings,
+			]
+		);
+		return is_wp_error( $instance ) ? [] : $instance->references();
 	}
 
 	/**
@@ -96,22 +103,23 @@ final class Definition {
 			|| ! isset( $input['fields'], $input['layout'] )
 			|| ! is_array( $input['fields'] )
 			|| ! is_array( $input['layout'] )
-			|| array_keys( $input['layout'] ) !== [ 'rows' ]
-			|| ! is_array( $input['layout']['rows'] )
+			|| ! is_array( $input['layout']['rows'] ?? null )
 			|| ! array_is_list( $input['layout']['rows'] )
 		) {
 			return $this->error( __( 'Invalid form definition.', 'logical-forms' ) );
 		}
 
-		$fields = [];
-		$errors = [];
+		$fields    = [];
+		$instances = [];
+		$errors    = [];
 
 		foreach ( $input['fields'] as $key => $field ) {
 			if ( ! FieldIds::valid( $key ) || ! is_array( $field ) ) {
 				return $this->error( __( 'Invalid field identity or configuration.', 'logical-forms' ) );
 			}
 
-			$prepared = $this->fields->prepare( $field );
+			$instance = $this->fields->create( $key, $field );
+			$prepared = is_wp_error( $instance ) ? $instance : $instance->to_array();
 
 			if ( is_wp_error( $prepared ) ) {
 				$data           = $prepared->get_error_data();
@@ -120,7 +128,8 @@ final class Definition {
 					'settings' => is_array( $data ) && is_array( $data['fields'] ?? null ) ? $data['fields'] : [],
 				];
 			} else {
-				$fields[ $key ] = $prepared;
+				$fields[ $key ]    = $prepared;
+				$instances[ $key ] = $instance;
 			}
 		}
 
@@ -135,56 +144,27 @@ final class Definition {
 			);
 		}
 
-		$rows             = [];
-		$seen             = [];
-		$ids              = [];
-		$allowed_row_keys = [
-			'id',
-			'fields',
-			'spans',
-		];
+		$limits = $this->fields->validate_instance_limits( $fields );
 
-		foreach ( $input['layout']['rows'] as $row ) {
-			if (
-				! is_array( $row )
-				|| array_diff( array_keys( $row ), $allowed_row_keys )
-				|| ! isset( $row['id'], $row['fields'] )
-				|| ! FieldOptions::valid_key( $row['id'] )
-				|| isset( $ids[ $row['id'] ] )
-				|| ! is_array( $row['fields'] )
-				|| ! array_is_list( $row['fields'] )
-				|| count( $row['fields'] ) < 1
-				|| count( $row['fields'] ) > 4
-			) {
-				return $this->error( __( 'Each row needs a unique identity and between one and four fields.', 'logical-forms' ) );
-			}
-
-			if ( ! Grid::valid( $row ) ) {
-				return $this->error( __( 'Field widths must use 3 to 12 whole columns and total at most 12 per row.', 'logical-forms' ) );
-			}
-
-			$ids[ $row['id'] ] = true;
-
-			foreach ( $row['fields'] as $key ) {
-				if ( ! is_int( $key ) || ! isset( $fields[ $key ] ) || isset( $seen[ $key ] ) ) {
-					return $this->error( __( 'Layout references must identify each field exactly once.', 'logical-forms' ) );
-				}
-
-				$seen[ $key ] = true;
-			}
-
-			$prepared_row = [
-				'id'     => $row['id'],
-				'fields' => $row['fields'],
-			];
-
-			$prepared_row['spans'] = Grid::spans( $row );
-
-			$rows[] = $prepared_row;
+		if ( is_wp_error( $limits ) ) {
+			return $limits;
 		}
 
-		if ( count( $seen ) !== count( $fields ) ) {
-			return $this->error( __( 'Every field needs a layout position.', 'logical-forms' ) );
+		$layout = Layout::prepare( $input['layout'], $fields, $instances );
+
+		if ( is_wp_error( $layout ) ) {
+			return $layout;
+		}
+
+		$order      = \LogicalForms\Conditions::order( $instances, $layout );
+		$repetition = \LogicalForms\Fields\Repeater::validate_children( $instances, $layout );
+
+		if ( is_wp_error( $repetition ) ) {
+			return $repetition;
+		}
+
+		if ( is_wp_error( $order ) ) {
+			return $order;
 		}
 
 		$settings = array_key_exists( 'settings', $input ) ? $input['settings'] : [];
@@ -199,11 +179,19 @@ final class Definition {
 			return $settings;
 		}
 
+		$pages = Pages::validate( $instances, $layout, $settings['pagination'] ?? [] );
+
+		if ( ! is_wp_error( $pages ) ) {
+			$pages = \LogicalForms\Fields\Captcha::validate_form( $instances, $layout, $settings['pagination'] ?? [] );
+		}
+
+		if ( is_wp_error( $pages ) ) {
+			return $pages;
+		}
+
 		$document = [
 			'fields'   => $fields,
-			'layout'   => [
-				'rows' => $rows,
-			],
+			'layout'   => $layout,
 			'settings' => $settings,
 		];
 
@@ -248,56 +236,29 @@ final class Definition {
 			return false;
 		}
 
-		if ( ! \LogicalForms\Actions\Configuration::readable( $document['actions'] ?? null ) || array_diff_key( Settings::defaults(), $document['settings'] ) ) {
+		// Presentation settings have defaults; adding an option must not invalidate
+		// a saved document or require rewriting it during an ordinary read.
+		// Public projection separately omits unrelated private settings.
+		$settings = array_intersect_key( $document['settings'], Settings::defaults() );
+
+		if ( ! \LogicalForms\Actions\Configuration::readable( $document['actions'] ?? null ) || is_wp_error( Settings::prepare( $settings ) ) ) {
 			return false;
 		}
-
-		$seen = [];
-		$ids  = [];
 
 		foreach ( $document['fields'] as $key => $field ) {
 			if (
 				! FieldIds::valid( $key )
 				|| ! is_array( $field )
-				|| ! isset( $field['type'], $field['settings'] )
-				|| ! is_string( $field['type'] )
-				|| ! is_array( $field['settings'] )
+				|| ! is_string( $field['type'] ?? null )
+				|| ! is_array( $field['settings'] ?? null )
 				|| ! is_string( $field['settings']['label'] ?? null )
+				|| ! is_array( $field['conditional_logic'] ?? null )
 			) {
 				return false;
 			}
 		}
 
-		foreach ( $document['layout']['rows'] as $row ) {
-			if (
-				! is_array( $row )
-				|| ! isset( $row['id'], $row['fields'] )
-				|| ! FieldOptions::valid_key( $row['id'] )
-				|| isset( $ids[ $row['id'] ] )
-				|| ! is_array( $row['fields'] )
-				|| ! array_is_list( $row['fields'] )
-				|| count( $row['fields'] ) < 1
-				|| count( $row['fields'] ) > 4
-			) {
-				return false;
-			}
-
-			if ( ! isset( $row['spans'] ) || ! Grid::valid( $row ) ) {
-				return false;
-			}
-
-			$ids[ $row['id'] ] = true;
-
-			foreach ( $row['fields'] as $key ) {
-				if ( ! is_int( $key ) || ! isset( $document['fields'][ $key ] ) || isset( $seen[ $key ] ) ) {
-					return false;
-				}
-
-				$seen[ $key ] = true;
-			}
-		}
-
-		return count( $seen ) === count( $document['fields'] );
+		return ! is_wp_error( Layout::prepare( $document['layout'], $document['fields'], null, true ) );
 	}
 
 	/**
@@ -308,7 +269,8 @@ final class Definition {
 	 * @return string|false JSON document or encoding failure.
 	 */
 	public static function json( array $definition ) {
-		$definition['fields'] = (object) $definition['fields'];
+		$definition['fields']           = (object) $definition['fields'];
+		$definition['layout']['groups'] = (object) $definition['layout']['groups'];
 
 		if ( isset( $definition['actions']['items'] ) ) {
 			$definition['actions']['items'] = (object) $definition['actions']['items'];

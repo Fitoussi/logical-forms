@@ -1,6 +1,6 @@
 <?php
 /**
- * Shared action registration and provider settings validation.
+ * Action type registration and independent configured construction.
  *
  * @package LogicalForms\Actions
  */
@@ -8,7 +8,7 @@
 namespace LogicalForms\Actions;
 
 use LogicalForms\Entries\Storage;
-use LogicalForms\Fields\FieldOptions;
+use LogicalForms\Settings\Schema;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -40,9 +40,18 @@ final class Registry {
 	 */
 	public static function core(): self {
 		$registry = new self();
-		$registry->register( new Providers\Confirmation() );
-		$registry->register( new Providers\Email() );
+		$registry->register_core();
 		return $registry;
+	}
+
+	/**
+	 * Register built-in types during the host's provider-registration phase.
+	 *
+	 * @return void
+	 */
+	public function register_core(): void {
+		$this->register( new Providers\Confirmation() );
+		$this->register( new Providers\Email() );
 	}
 
 	/**
@@ -73,7 +82,7 @@ final class Registry {
 
 			if (
 				( ! $response && ! $task )
-				|| ! FieldOptions::valid_key( $type )
+				|| ! Schema::valid_key( $type )
 				|| isset( $this->providers[ $type ] )
 				|| array_diff( array_keys( $definition ), $allowed_definition_keys )
 				|| ! is_string( $definition['label'] ?? null )
@@ -87,8 +96,7 @@ final class Registry {
 
 			$this->providers[ $type ]   = $provider;
 			$this->definitions[ $type ] = $definition;
-			$schema                     = $this->fields(
-				$type,
+			$schema                     = $provider->get_settings_fields(
 				[
 					'id'         => 0,
 					'definition' => [
@@ -133,118 +141,57 @@ final class Registry {
 	}
 
 	/**
-	 * Prepare declared controls and reject invalid schemas from providers/filters.
+	 * Create independent configuration without normalizing saved settings.
 	 *
-	 * @param string $type Type slug.
-	 * @param array  $form Current form context.
+	 * @param array $configuration Native complete item or type/settings candidate.
 	 *
-	 * @return array|\WP_Error Valid declarations.
+	 * @return Action|\WP_Error Bound candidate or unavailable/invalid type.
 	 */
-	public function fields( string $type, array $form ) {
+	public function create( array $configuration ) {
+		$allowed_keys = [
+			'id',
+			'type',
+			'area',
+			'name',
+			'enabled',
+			'event',
+			'settings',
+			'conditional_logic',
+		];
+
+		if (
+			array_diff( array_keys( $configuration ), $allowed_keys )
+			|| ! is_string( $configuration['type'] ?? null )
+			|| ( array_key_exists( 'id', $configuration ) && 0 !== $configuration['id'] && ! \LogicalForms\Forms\FieldIds::valid( $configuration['id'] ) )
+			|| ( array_key_exists( 'settings', $configuration ) && ! is_array( $configuration['settings'] ) )
+			|| ( array_key_exists( 'name', $configuration ) && ! is_string( $configuration['name'] ) )
+			|| ( array_key_exists( 'enabled', $configuration ) && ! is_bool( $configuration['enabled'] ) )
+			|| ( array_key_exists( 'event', $configuration ) && ! is_string( $configuration['event'] ) )
+		) {
+			return Storage::error( 'logical_forms_action_arguments', __( 'Invalid action identity or settings.', 'logical-forms' ), 400 );
+		}
+
+		$type = $configuration['type'];
+
+		if ( array_key_exists( 'conditional_logic', $configuration ) && is_wp_error( Action::prepare_conditions( $configuration['conditional_logic'] ) ) ) {
+			return Storage::error( 'logical_forms_action_conditions', __( 'Complete the action conditions.', 'logical-forms' ), 400 );
+		}
+
 		$provider = $this->get( $type );
 
 		if ( ! $provider ) {
 			return Storage::error( 'logical_forms_action_missing', __( 'This action provider is unavailable. Its configuration was retained.', 'logical-forms' ), 400 );
 		}
 
-		$fields = apply_filters(
-			'logical_forms_action_settings_fields',
-			$provider->settings_fields( $form ),
-			$type,
-			$form,
-			[
-				'area' => $this->definitions[ $type ]['area'],
-			]
-		);
-
-		if ( ! is_array( $fields ) || count( $fields ) > 50 ) {
-			return Storage::error( 'logical_forms_action_schema', __( 'Invalid action settings declarations.', 'logical-forms' ), 400 );
-		}
-
-		$allowed_value_types = [
-			'string',
-			'integer',
-			'boolean',
-		];
-		$allowed_controls    = [
-			'text',
-			'textarea',
-			'editor',
-			'select',
-			'checkbox',
-		];
-
-		foreach ( $fields as $key => $field ) {
-			if (
-				! FieldOptions::valid_key( $key )
-				|| ! is_array( $field )
-				|| ! is_string( $field['label'] ?? null )
-				|| ! in_array( $field['value_type'] ?? null, $allowed_value_types, true )
-				|| ! in_array( $field['control'] ?? null, $allowed_controls, true )
-				|| ( isset( $field['options'] ) && ! is_array( $field['options'] ) )
-				|| ( isset( $field['max_bytes'] ) && ( ! is_int( $field['max_bytes'] ) || $field['max_bytes'] < 1 || $field['max_bytes'] > Responses::MAX_MESSAGE_BYTES ) )
-			) {
-				return Storage::error( 'logical_forms_action_schema', __( 'Invalid action settings declarations.', 'logical-forms' ), 400 );
-			}
-		}
-
-		return $fields;
-	}
-
-	/**
-	 * Canonicalize provider content and validate the complete native result.
-	 *
-	 * @param string $type Registered provider.
-	 * @param array  $settings Candidate settings.
-	 * @param array  $form Current form context.
-	 *
-	 * @return array|\WP_Error Canonical settings or retained-data error.
-	 */
-	public function prepare_settings( string $type, array $settings, array $form ) {
-		$provider = $this->get( $type );
-
-		if ( ! $provider ) {
-			return Storage::error( 'logical_forms_action_missing', __( 'This action provider is unavailable. Its configuration was retained.', 'logical-forms' ), 400 );
+		if ( array_key_exists( 'area', $configuration ) && $configuration['area'] !== $this->definitions[ $type ]['area'] ) {
+			return Storage::error( 'logical_forms_action_identity', __( 'An existing action type and area cannot be changed.', 'logical-forms' ), 400 );
 		}
 
 		try {
-			$settings = $provider->normalize_settings( $settings, $form );
-			$valid    = $this->validate( $type, $settings, $form );
-			return true === $valid ? $settings : $valid;
+			$class = get_class( $provider );
+			return new $class( $configuration );
 		} catch ( \Throwable $failure ) {
 			return Storage::error( 'logical_forms_action_settings', __( 'The provider could not prepare its settings. Nothing was saved.', 'logical-forms' ), 400 );
 		}
-	}
-
-	/**
-	 * Enforce native types and provider-specific configuration rules.
-	 *
-	 * @param string $type Registered type.
-	 * @param array  $settings Complete native settings.
-	 * @param array  $form Current form context.
-	 *
-	 * @return true|\WP_Error Validation outcome.
-	 */
-	public function validate( string $type, array $settings, array $form ) {
-		$fields = $this->fields( $type, $form );
-
-		if ( is_wp_error( $fields ) ) {
-			return $fields;
-		}
-
-		foreach ( $settings as $key => $value ) {
-			$field = $fields[ $key ] ?? null;
-
-			if (
-				! $field
-				|| gettype( $value ) !== $field['value_type']
-				|| ( is_string( $value ) && ( strlen( $value ) > ( $field['max_bytes'] ?? 4000 ) || 1 !== preg_match( '//u', $value ) ) )
-				|| ( isset( $field['options'] ) && ! array_key_exists( $value, $field['options'] ) )
-			) {
-				return Storage::error( 'logical_forms_action_settings', __( 'Check the action settings and value types.', 'logical-forms' ), 400 );
-			}
-		}
-
-		return $this->get( $type )->validate_settings( $settings, $form );
 	}
 }

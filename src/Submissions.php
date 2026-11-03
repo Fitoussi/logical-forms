@@ -7,10 +7,10 @@
 
 namespace LogicalForms;
 
-use LogicalForms\Entries\Answers;
+use LogicalForms\Entries\FieldValues;
 use LogicalForms\Entries\Creation;
 use LogicalForms\Entries\Storage;
-use LogicalForms\Fields\Processor;
+use LogicalForms\Fields\Registry;
 use LogicalForms\Submissions\Browser;
 use LogicalForms\Database\Installer;
 
@@ -27,22 +27,92 @@ final class Submissions {
 	 * Receive existing domain services without impersonating a privileged user.
 	 *
 	 * @param Forms                                 $forms Active form reads.
-	 * @param Processor                             $processor Registered field lifecycle.
+	 * @param Registry                              $fields Registered field lifecycle.
 	 * @param \LogicalForms\Actions\Dispatcher|null $dispatcher Shared response dispatcher.
 	 * @param \LogicalForms\Actions\Planner|null    $planner Shared task planner.
 	 */
-	public function __construct( private Forms $forms, private Processor $processor, private ?\LogicalForms\Actions\Dispatcher $dispatcher = null, private ?\LogicalForms\Actions\Planner $planner = null ) {
+	public function __construct( private Forms $forms, private Registry $fields, private ?\LogicalForms\Actions\Dispatcher $dispatcher = null, private ?\LogicalForms\Actions\Planner $planner = null ) {
 	}
 
 	/**
-	 * Accept unslashed controls/answers only after browser verification.
+	 * Process the shared browser envelope for REST and native POST adapters.
+	 *
+	 * @param array $input Unslashed logical_forms controls and values.
+	 * @param array $files Native logical_forms file records.
+	 *
+	 * @return array Navigation feedback or final acceptance.
+	 */
+	public function request( array $input, array $files = [] ): array {
+		return ( new \LogicalForms\Submissions\Navigation( $this->forms, $this ) )->process( $input, $files );
+	}
+
+	/**
+	 * Validate an applicable page without final hooks, entries, upload claims or Actions.
+	 *
+	 * @param array $form Verified current public form.
+	 * @param array $values Complete current field context.
+	 * @param array $confirmations Repeated browser-only inputs.
+	 * @param array $page Derived source page.
+	 * @param array $context Verified browser/page context.
+	 *
+	 * @return true|\WP_Error Field or extension errors.
+	 */
+	public function validate_page( array $form, array $values, array $confirmations, array $page, array $context ) {
+		$access = Forms::check_public_access( $form );
+
+		if ( is_wp_error( $access ) ) {
+			return $access;
+		}
+
+		try {
+			foreach ( $form['definition']['fields'] as $id => $configuration ) {
+				if ( 'internal' === ( $configuration['settings']['visibility'] ?? 'visible' ) ) {
+					$field = $this->fields->create( $id, $configuration );
+
+					if ( is_wp_error( $field ) ) {
+						return $field;
+					}
+
+					$values[ $id ] = $field->default_value();
+				}
+			}
+
+			$values = $this->filter( 'logical_forms_page_values', $values, $form['id'], $form, $context );
+
+			if ( ! is_array( $values ) ) {
+				return $this->arguments();
+			}
+
+			$prepared = FieldValues::prepare( $this->fields, $values, $form, submission: true, confirmations: $confirmations, scope: $page['field_ids'], validation_context: $context );
+
+			if ( is_wp_error( $prepared ) ) {
+				return $prepared;
+			}
+
+			$duplicate = \LogicalForms\Entries\Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'], false, lock: false );
+
+			if ( is_wp_error( $duplicate ) ) {
+				return $duplicate;
+			}
+
+			$result = $this->filter( 'logical_forms_page_validation', true, $form['id'], $prepared['field_values'], $form, $context );
+			return true === $result ? true : ( is_wp_error( $result ) ? $this->validation_error( $result, $form ) : $this->arguments() );
+		} catch ( \Throwable $failure ) {
+			return Storage::error( 'logical_forms_page_interrupted', __( 'This page could not be checked. Please try again.', 'logical-forms' ), 503 );
+		}
+	}
+
+	/**
+	 * Accept unslashed controls/field values only after browser verification.
 	 *
 	 * @param array $request Browser controls, including the final complete marker.
-	 * @param array $answers Original unslashed answer map.
+	 * @param array $field_values Original unslashed field value map.
+	 * @param array $confirmations Browser-only repeated inputs keyed by field ID.
+	 * @param array $verification Browser-only CAPTCHA tokens, never persisted.
 	 *
 	 * @return array|\WP_Error Safe confirmation or field/request failure.
 	 */
-	public function submit( array $request, array $answers ) {
+	public function submit( array $request, array $field_values, array $confirmations = [], array $verification = [] ) {
 		$context = Browser::verify( $request );
 
 		if ( is_wp_error( $context ) ) {
@@ -53,20 +123,43 @@ final class Submissions {
 			return Storage::error();
 		}
 
-		foreach ( $answers as $id => $value ) {
+		foreach ( $field_values as $id => $value ) {
+			if ( ! \LogicalForms\Forms\FieldIds::valid( $id ) || ! \LogicalForms\Fields\Values::valid( $value ) ) {
+				return $this->arguments();
+			}
+		}
+
+		foreach ( $confirmations as $id => $value ) {
 			if ( ! \LogicalForms\Forms\FieldIds::valid( $id ) || ! is_string( $value ) || 1 !== preg_match( '//u', $value ) ) {
 				return $this->arguments();
 			}
 		}
 
-		ksort( $answers, SORT_NUMERIC );
-		$raw = wp_json_encode(
-			[
-				$context['form_id'],
-				$context['form_version'],
-				(object) $answers,
-			]
-		);
+		$raw_values = wp_json_encode( (object) $field_values );
+
+		if ( false === $raw_values || strlen( $raw_values ) > 1048576 ) {
+			return $this->arguments();
+		}
+
+		$identity_values = [];
+
+		foreach ( $field_values as $id => $value ) {
+			$identity_values[ $id ] = \LogicalForms\Fields\Values::fingerprint( $value );
+		}
+
+		ksort( $identity_values, SORT_NUMERIC );
+		$identity = [
+			$context['form_id'],
+			$context['form_version'],
+			(object) $identity_values,
+		];
+
+		if ( $confirmations ) {
+			ksort( $confirmations, SORT_NUMERIC );
+			$identity[] = (object) $confirmations;
+		}
+
+		$raw = wp_json_encode( $identity );
 
 		if ( false === $raw || strlen( $raw ) > 1048576 ) {
 			return $this->arguments();
@@ -89,62 +182,121 @@ final class Submissions {
 		$form          = is_wp_error( $configuration ) ? $configuration : $configuration['form'];
 
 		if ( is_wp_error( $form ) ) {
+			if ( 'logical_forms_login_required' === $form->get_error_code() ) {
+				return $form;
+			}
+
 			return Storage::error( 'logical_forms_form_unavailable', __( 'This form is currently unavailable.', 'logical-forms' ), 404 );
 		}
 
 		if ( $form['version'] !== $context['form_version'] ) {
-			return Storage::error( 'logical_forms_form_conflict', __( 'The form changed. Review your answers against the refreshed form before submitting again.', 'logical-forms' ), 409 );
+			return Storage::error( 'logical_forms_form_conflict', __( 'The form changed. Review the form against the refreshed form before submitting again.', 'logical-forms' ), 409 );
 		}
 
+		$honeypot = $form['definition']['settings']['honeypot'];
+
+		if ( $honeypot && ! is_string( $request['website'] ?? null ) ) {
+			return $this->arguments();
+		}
+
+		$honeypot_spam = $honeypot && '' !== $request['website'];
+
 		try {
-			$values = $this->filter( 'logical_forms_submission_values', $answers, $form['id'], $form, $context );
+			$values = $field_values;
+
+			// Internal values come from saved defaults or trusted server hooks.
+			foreach ( $form['definition']['fields'] as $id => $field ) {
+				if ( 'internal' !== ( $field['settings']['visibility'] ?? 'visible' ) ) {
+					continue;
+				}
+
+				$instance = $this->fields->create( $id, $field );
+
+				if ( is_wp_error( $instance ) ) {
+					return $instance;
+				}
+
+				$values[ $id ] = $instance->default_value();
+			}
+
+			$values = $this->filter( 'logical_forms_submission_values', $values, $form['id'], $form, $context );
 
 			if ( ! is_array( $values ) ) {
 				return $this->arguments();
 			}
 
-			$prepared = Answers::prepare( $this->processor, $values, $form );
+			$prepared = FieldValues::prepare( $this->fields, $values, $form, submission: true, confirmations: $confirmations );
 
 			if ( is_wp_error( $prepared ) ) {
 				if ( 'logical_forms_entry_validation' === $prepared->get_error_code() ) {
-					return new \WP_Error( $prepared->get_error_code(), __( 'Please review the highlighted fields.', 'logical-forms' ), $prepared->get_error_data() );
+					$message = __( 'Please review the highlighted fields.', 'logical-forms' );
+
+					foreach ( $prepared->get_error_data()['fields'] as $id => $error ) {
+						if ( 'visible' !== ( $form['definition']['fields'][ $id ]['settings']['visibility'] ?? 'visible' ) ) {
+							$message = __( 'The form could not be submitted. Review any highlighted fields or contact the site administrator.', 'logical-forms' );
+							break;
+						}
+					}
+
+					return new \WP_Error( $prepared->get_error_code(), $message, $prepared->get_error_data() );
 				}
 
 				return $prepared;
 			}
 
-			$result = $this->filter( 'logical_forms_submission_validation', true, $form['id'], $prepared['answers'], $form, $context );
+			$result = $this->filter( 'logical_forms_submission_validation', true, $form['id'], $prepared['field_values'], $form, $context );
 
 			if ( true !== $result ) {
 				return is_wp_error( $result ) ? $this->validation_error( $result, $form ) : $this->arguments();
 			}
 
-			$spam = $this->filter( 'logical_forms_submission_is_spam', '' !== $request['website'], $form['id'], $prepared['answers'], $form, $context );
+			$spam = $this->filter( 'logical_forms_submission_is_spam', $honeypot_spam, $form['id'], $prepared['field_values'], $form, $context );
 
 			if ( ! is_bool( $spam ) ) {
 				return $this->arguments();
 			}
 
-			if ( $spam || '' !== $request['website'] ) {
+			if ( $spam || $honeypot_spam ) {
 				return Storage::error( 'logical_forms_submission_spam', __( 'This submission could not be accepted.', 'logical-forms' ), 422 );
 			}
 		} catch ( \Throwable $failure ) {
 			return Storage::error( 'logical_forms_submission_interrupted', __( 'The submission could not be processed. Please try again.', 'logical-forms' ), 503 );
 		}
 
-		$task_form                          = $form;
+		$task_form = $form;
+		// Avoid spending a challenge on an already known duplicate. The transaction
+		// repeats this check under its existing lock to handle concurrent visitors.
+		$duplicate = \LogicalForms\Entries\Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'], false, lock: false );
+
+		if ( is_wp_error( $duplicate ) ) {
+			return $duplicate;
+		}
+
+		try {
+			$verified = \LogicalForms\Submissions\Captcha::verify( $this->fields, $form, $verification, $key . '|' . $fingerprint );
+		} catch ( \Throwable $failure ) {
+			$verified = Storage::error( 'logical_forms_captcha_interrupted', __( 'Verification could not be completed. Please try again.', 'logical-forms' ), 503 );
+		}
+
+		if ( is_wp_error( $verified ) ) {
+			// A concurrent identical request may already have accepted this attempt.
+			$replay = Creation::replay( $context['form_id'], 'submission', $key, $fingerprint );
+			return null !== $replay && ! is_wp_error( $replay ) ? $this->success() : $verified;
+		}
+
 		$task_form['definition']['actions'] = $configuration['actions'];
 		$planner                            = $this->planner ?? new \LogicalForms\Actions\Planner( \LogicalForms\Actions\Registry::core() );
 		$saved                              = Creation::save(
 			$form,
 			$prepared,
 			[
-				'origin'      => 'submission',
-				'key'         => $key,
-				'fingerprint' => $fingerprint,
-				'is_test'     => false,
-				'user_id'     => $context['user_id'],
-				'created_by'  => $context['user_id'],
+				'origin'       => 'submission',
+				'key'          => $key,
+				'fingerprint'  => $fingerprint,
+				'is_test'      => false,
+				'user_id'      => $context['user_id'],
+				'created_by'   => $context['user_id'],
+				'upload_owner' => Browser::key( $request['attempt'] ),
 			],
 			static function ( $entry ) use ( $planner, $task_form, $key, $context ) {
 				return $planner->save(
@@ -160,6 +312,14 @@ final class Submissions {
 		);
 
 		if ( is_wp_error( $saved ) ) {
+			if ( 'logical_forms_duplicate_value' === $saved->get_error_code() ) {
+				foreach ( $saved->get_error_data()['fields'] as $id => $error ) {
+					if ( 'hidden' === $form['definition']['fields'][ $id ]['type'] || 'visible' !== ( $form['definition']['fields'][ $id ]['settings']['visibility'] ?? 'visible' ) ) {
+						return new \WP_Error( $saved->get_error_code(), __( 'The form could not be submitted. Review any highlighted fields or contact the site administrator.', 'logical-forms' ), $saved->get_error_data() );
+					}
+				}
+			}
+
 			return $saved;
 		}
 
@@ -230,6 +390,10 @@ final class Submissions {
 						'code'    => (string) $code,
 						'message' => sanitize_textarea_field( $message ),
 					];
+
+					if ( is_array( $data['inputs'] ?? null ) ) {
+						$fields[ $id ]['inputs'] = $data['inputs'];
+					}
 				} else {
 					$messages[] = sanitize_textarea_field( $message );
 				}
@@ -238,7 +402,7 @@ final class Submissions {
 
 		return new \WP_Error(
 			'logical_forms_submission_validation',
-			__( 'Please review your answers.', 'logical-forms' ),
+			__( 'Please review the form.', 'logical-forms' ),
 			[
 				'status'   => 422,
 				'fields'   => $fields,
@@ -248,7 +412,7 @@ final class Submissions {
 	}
 
 	/**
-	 * Return only a safe response descriptor, never entry answers or metadata.
+	 * Return only a safe response descriptor, never entry field values or metadata.
 	 *
 	 * @return array Accepted outcome.
 	 */
@@ -263,7 +427,7 @@ final class Submissions {
 	}
 
 	/**
-	 * Bound operational logging without answers or exception contents.
+	 * Bound operational logging without field values or exception contents.
 	 *
 	 * @param string $hook Known internal hook name.
 	 *

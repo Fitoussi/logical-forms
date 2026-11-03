@@ -72,6 +72,8 @@ try {
 	$assert( 4 === array_sum( array_map( $exists, Installer::tables() ) ) && Installer::VERSION === get_option( $version_key ), 'Clean install creates exactly four current tables and records completion' );
 	$columns = $wpdb->get_results( $wpdb->prepare( 'SHOW COLUMNS FROM %i', Installer::table() ), OBJECT_K );
 	$assert( Definition::VERSION === (int) $columns['schema_version']->Default, 'Fresh form table defaults to the current document schema' );
+	$number_column = $wpdb->get_row( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', Installer::index_table(), $wpdb->esc_like( 'value_number' ) ), ARRAY_A );
+	$assert( 'decimal(65,30)' === $number_column['Type'] && 'YES' === $number_column['Null'], 'Fresh entry index has exact nullable numeric storage' );
 	$form = $ok(
 		API::create_form(
 			[
@@ -79,7 +81,7 @@ try {
 			]
 		)
 	);
-	$assert( Definition::VERSION === $form['schema_version'] && isset( $form['definition']['actions'] ) && count( $form['definition']['settings'] ) === 9, 'New forms store complete current defaults and Actions' );
+	$assert( Definition::VERSION === $form['schema_version'] && isset( $form['definition']['actions'] ) && $form['definition']['settings'] === \LogicalForms\Forms\Settings::defaults(), 'New forms store complete current defaults and Actions' );
 	$before = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id', Installer::table() ), ARRAY_A );
 	$assert( true === Installer::install() && $before === $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id', Installer::table() ), ARRAY_A ), 'Repeated installation preserves all current form bytes' );
 
@@ -87,6 +89,7 @@ try {
 		'1',
 		'2',
 		'3',
+		'4',
 		'999',
 		'invalid',
 	];

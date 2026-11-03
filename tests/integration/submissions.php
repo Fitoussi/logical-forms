@@ -172,7 +172,7 @@ try {
 		]
 	);
 	$assert( $error( $invalid, 'logical_forms_entry_validation' ) && 3 === count( $invalid->get_error_data()['fields'] ), 'Required, Email and external Reference rules aggregate through the Field API' );
-	$assert( 0 === $count( $id ), 'Invalid answers create no entry or index rows' );
+	$assert( 0 === $count( $id ), 'Invalid values create no entry or index rows' );
 	$events = [];
 	$hook(
 		'logical_forms_entry_created',
@@ -199,7 +199,7 @@ try {
 		}
 	);
 	$accepted = $ok( $workflow->submit( $request, $valid ) );
-	$assert( true === $accepted['accepted'] && ! isset( $accepted['entry'], $accepted['answers'] ), 'Valid corrected submission returns a safe acceptance descriptor' );
+	$assert( true === $accepted['accepted'] && ! isset( $accepted['entry'], $accepted['field_values'] ), 'Valid corrected submission returns a safe acceptance descriptor' );
 	$assert(
 		$events === [
 			'created',
@@ -210,7 +210,7 @@ try {
 	);
 	$row = $last( $id );
 	$assert( 'submission' === $row['origin'] && '0' === $row['created_by'] && '0' === $row['user_id'], 'Guest attribution and origin are server-owned' );
-	$assert( $valid === json_decode( $row['answers'], true ), 'Canonical text, Email, Paragraph and external values persist correctly' );
+	$assert( $valid === json_decode( $row['field_values'], true ), 'Canonical text, Email, Paragraph and external values persist correctly' );
 	$assert( 4 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE entry_id=%d', Installer::index_table(), $row['id'] ) ), 'Entry and searchable field values are saved together' );
 	$assert( $ok( $workflow->submit( $request, $valid ) )['accepted'] && 1 === $count( $id ) && 3 === count( $events ), 'Identical accepted retry creates no duplicate or acceptance events' );
 	$hook(
@@ -223,7 +223,7 @@ try {
 	$unhook();
 	$changed    = $valid;
 	$changed[1] = 'Grace';
-	$assert( $error( $workflow->submit( $request, $changed ), 'logical_forms_request_conflict' ), 'Different raw answers under an accepted attempt conflict' );
+	$assert( $error( $workflow->submit( $request, $changed ), 'logical_forms_request_conflict' ), 'Different raw values under an accepted attempt conflict' );
 	$unhook();
 	$hook(
 		'logical_forms_submission_values',
@@ -253,7 +253,7 @@ try {
 	);
 	$ok( $workflow->submit( $issue( $form ), $valid ) );
 	$assert(
-		'Global scoped' === json_decode( $last( $id )['answers'], true )[1] && [
+		'Global scoped' === json_decode( $last( $id )['field_values'], true )[1] && [
 			'global',
 			'scoped',
 		] === $order,
@@ -306,7 +306,7 @@ try {
 	$unhook();
 	$honeypot            = $issue( $form );
 	$honeypot['website'] = 'bot';
-	$assert( $error( $workflow->submit( $honeypot, $valid ), 'logical_forms_submission_spam' ), 'Server honeypot rejects without retaining spam answers' );
+	$assert( $error( $workflow->submit( $honeypot, $valid ), 'logical_forms_submission_spam' ), 'Server honeypot rejects without retaining spam values' );
 	$hook( 'logical_forms_submission_is_spam', static fn() => true );
 	$assert( $error( $workflow->submit( $issue( $form ), $valid ), 'logical_forms_submission_spam' ), 'Spam filter rejects without entry persistence' );
 	$unhook();
@@ -388,7 +388,7 @@ try {
 					],
 				]
 			),
-			'logical_forms_submission_arguments'
+			'logical_forms_entry_arguments'
 		),
 		'Unsupported native field shapes fail before provider processing'
 	);
@@ -402,7 +402,7 @@ try {
 			),
 			'logical_forms_submission_arguments'
 		),
-		'Oversized answer payload is refused before storage'
+		'Oversized value payload is refused before storage'
 	);
 	wp_set_current_user( $user );
 	$authenticated = $issue( $form );
@@ -423,7 +423,7 @@ try {
 		API::update_entry(
 			(int) $row['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					1 => 'Edited later',
 				],
 			],
@@ -442,7 +442,7 @@ try {
 	);
 	wp_set_current_user( 0 );
 	$assert( $ok( $workflow->submit( $request, $valid ) )['accepted'], 'Accepted retry resolves before validating a newer form version' );
-	$assert( 'Edited later' === json_decode( $wpdb->get_var( $wpdb->prepare( 'SELECT answers FROM %i WHERE id=%d', Installer::entries_table(), $row['id'] ) ), true )[1], 'Retry never restores old answers over a later API edit' );
+	$assert( 'Edited later' === json_decode( $wpdb->get_var( $wpdb->prepare( 'SELECT field_values FROM %i WHERE id=%d', Installer::entries_table(), $row['id'] ) ), true )[1], 'Retry never restores old field_values over a later API edit' );
 	$stale = $issue( $form );
 	wp_set_current_user( $user );
 	$form = $ok(

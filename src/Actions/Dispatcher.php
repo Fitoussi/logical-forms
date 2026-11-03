@@ -36,22 +36,64 @@ final class Dispatcher {
 	 */
 	public function after_submission( array $entry, array $form, array $context, array $actions ): array {
 		$response = Responses::fallback();
+		$default  = $actions['items'][ $actions['default_confirmation_id'] ];
 		try {
-			$item     = $actions['items'][ $actions['default_confirmation_id'] ];
+			$eligible = [ $default['id'] => $default ];
+			$fields   = null;
+			$values   = [];
+
+			foreach ( $actions['order']['confirmations'] as $id ) {
+				$item = $actions['items'][ $id ];
+
+				if ( ! $item['enabled'] || $id === $default['id'] ) {
+					continue;
+				}
+
+				try {
+					$provider = $this->registry->create( $item );
+
+					if ( ! $provider instanceof ResponseAction ) {
+						continue;
+					}
+
+					if ( $provider->get_conditional_logic()['enabled'] && null === $fields ) {
+						$fields   = Action::condition_fields( $form );
+						$resolved = \LogicalForms\Conditions::resolve( $fields, $entry['field_values'], $form, false );
+						$values   = is_wp_error( $resolved ) ? [] : $resolved['field_values'];
+					}
+
+					if ( $provider->matches_conditions( $values, $fields ?? [], $form ) ) {
+						$eligible[ $id ] = $item;
+					}
+				} catch ( \Throwable $failure ) {
+					// An unavailable alternative does not prevent the default response.
+					continue;
+				}
+			}
+
+			$item = $default;
+
+			foreach ( $actions['order']['confirmations'] as $id ) {
+				if ( isset( $eligible[ $id ] ) ) {
+					$item = $eligible[ $id ];
+					break;
+				}
+			}
+
 			$selected = apply_filters( 'logical_forms_confirmation_selected', $item, $entry, $form, $context );
 			$selected = is_wp_error( $selected ) ? $selected : apply_filters( 'logical_forms_confirmation_selected_' . $form['id'], $selected, $entry, $form, $context );
-			$provider = $this->registry->get( $item['type'] );
 
-			if ( $selected === $item && $item['enabled'] && 'submission.accepted' === $item['event'] && $provider instanceof ResponseAction ) {
-				$payload  = $provider->prepare( $item['settings'], $entry, $form );
-				$resolved = is_array( $payload ) ? $provider->respond( $payload, $context ) : $payload;
-				$resolved = Responses::validate( $resolved );
-				$response = is_wp_error( $resolved ) ? $response : $resolved;
+			if ( is_array( $selected ) && isset( $eligible[ $selected['id'] ?? 0 ] ) && $eligible[ $selected['id'] ] === $selected ) {
+				$response = $this->prepare_response( $selected, $entry, $form );
+			} else {
+				$response = null;
 			}
 		} catch ( \Throwable $failure ) {
 			// Already accepted; a provider must never turn a saved entry into failure.
-			$response = Responses::fallback();
+			$response = null;
 		}
+
+		$response = $response ?? $this->prepare_response( $default, $entry, $form ) ?? Responses::fallback();
 
 		try {
 			$response = apply_filters( 'logical_forms_confirmation', $response, $entry, $form, $context );
@@ -60,6 +102,26 @@ final class Dispatcher {
 			return is_wp_error( $response ) ? Responses::fallback() : $response;
 		} catch ( \Throwable $failure ) {
 			return Responses::fallback();
+		}
+	}
+
+	/**
+	 * Prepare one response without allowing its failure to escape acceptance.
+	 *
+	 * @param array $item Selected saved configuration.
+	 * @param array $entry Accepted entry.
+	 * @param array $form Accepted form snapshot.
+	 *
+	 * @return array|null Safe descriptor or provider failure.
+	 */
+	private function prepare_response( array $item, array $entry, array $form ): ?array {
+		try {
+			$provider = $this->registry->create( $item );
+			$payload  = $provider instanceof ResponseAction ? $provider->prepare( $entry, $form ) : null;
+			$result   = is_array( $payload ) ? Responses::validate( $payload ) : null;
+			return is_array( $result ) ? $result : null;
+		} catch ( \Throwable $failure ) {
+			return null;
 		}
 	}
 }

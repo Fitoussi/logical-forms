@@ -1,0 +1,74 @@
+// Presentation is shared by the frontend and inert builder preview.
+.logical-forms-section {
+	.logical-forms-section-heading { margin: 0 0 8px; font-size: 1.2em; line-height: 1.4; }
+	.logical-forms-section-description { white-space: pre-wrap; }
+	.logical-forms-section-description:empty { display: none; }
+	.logical-forms-section-divider { margin: 0 0 16px; border: 0; border-top: 1px solid var(--logical-forms-border, #d7d4ca); }
+}
+.logical-forms .logical-forms-consent-choice,
+.lforms-drag-field-preview .logical-forms-consent-choice {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	input[type=checkbox] { appearance: auto; width: 18px; min-width: 18px; height: 18px; min-height: 18px; padding: 0; margin: .2em 0 0; accent-color: var(--logical-forms-accent, #cb4827); }
+}
+.logical-forms .logical-forms-field-description.logical-forms-consent-description,
+.lforms-drag-field-preview .logical-forms-consent-description {
+	margin-block: 10px;
+	padding: 12px 14px;
+	border: 1px solid var(--logical-forms-border, #d7d4ca);
+	border-radius: 5px;
+	background: transparent;
+	white-space: normal;
+	p, ul, ol { margin-block: 0 .6em; }
+	ul { list-style: disc; padding-inline-start: 1.5em; }
+	ol { list-style: decimal; padding-inline-start: 1.5em; }
+	&:empty { display: none; }
+	> :first-child { margin-top: 0; }
+	> :last-child { margin-bottom: 0; }
+}
+.logical-forms .logical-forms-slider,
+.lforms-drag-field-preview .logical-forms-slider {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	input[type=range] { appearance: auto; flex: 1 1 auto; min-width: 0; height: 32px; min-height: 32px; padding: 0; border: 0; background: transparent; accent-color: var(--logical-forms-accent, #cb4827); }
+	.logical-forms-slider-value { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+}
+.logical-forms-rating {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	.logical-forms-rating-choice { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 36px; cursor: pointer; line-height: 1; }
+	.logical-forms-rating-star { font-size: 30px; color: #a4a79f; }
+	.logical-forms-rating-choice:has(input:checked) .logical-forms-rating-star,
+	.logical-forms-rating-choice:has(~ .logical-forms-rating-choice input:checked) .logical-forms-rating-star { color: var(--logical-forms-accent, #cb4827); }
+	.logical-forms-rating-choice:has(input:focus-visible) { outline: 2px solid var(--logical-forms-accent, #cb4827); outline-offset: 2px; border-radius: 3px; }
+}
+
+// Hover previews a score without changing native radio values or keyboard behavior.
+// Fine pointers only: touch devices keep the committed selection after tapping.
+@media (hover: hover) and (pointer: fine) {
+	.logical-forms .logical-forms-rating:has(.logical-forms-rating-choice:hover input:enabled) {
+		.logical-forms-rating-star { color: #a4a79f; }
+		.logical-forms-rating-choice:hover:has(input:enabled) .logical-forms-rating-star,
+		.logical-forms-rating-choice:has(~ .logical-forms-rating-choice:hover input:enabled) .logical-forms-rating-star {
+			color: var(--logical-forms-accent, #cb4827);
+		}
+	}
+}
+.logical-forms .logical-forms-rating-choice input[type=radio],
+.lforms-drag-field-preview .logical-forms-rating-choice input[type=radio],
+.logical-forms-rating-caption {
+	position: absolute;
+	width: 1px;
+	min-width: 1px;
+	height: 1px;
+	min-height: 1px;
+	padding: 0;
+	margin: -1px;
+	border: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}

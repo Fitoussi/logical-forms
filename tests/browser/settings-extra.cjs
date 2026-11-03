@@ -11,7 +11,7 @@ const out=path.join(root,'artifacts/settings-demo');
 		const context=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:1100}});
 		await context.addCookies(JSON.parse(fs.readFileSync(path.join(root,'.cache/browser-session.json'),'utf8')).cookies);
 		const page=await context.newPage();
-		await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-settings&lforms_tab=controls',{waitUntil:'networkidle'});
+		await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-settings-demo&lforms_tab=controls',{waitUntil:'networkidle'});
 		await page.locator('.lforms-select').waitFor();
 		await page.getByLabel('Example amount',{exact:true}).focus();
 		await page.keyboard.press('Tab');
@@ -45,7 +45,7 @@ const out=path.join(root,'artifacts/settings-demo');
 		page.on('dialog',async dialog=>{if(dialog.type()==='beforeunload')prompts++;await dialog.accept();});
 		await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms',{waitUntil:'networkidle'});
 		assert(prompts===1,'Two dirty instances produce one native navigation prompt');
-		await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-settings',{waitUntil:'networkidle'});
+		await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-settings-demo',{waitUntil:'networkidle'});
 		await page.locator('h1').click();
 		await page.screenshot({path:path.join(out,'general-desktop.png'),fullPage:true});
 	}catch(error){failure=error.message;process.exitCode=1;}

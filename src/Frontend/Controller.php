@@ -87,7 +87,8 @@ final class Controller {
 			return;
 		}
 
-		$posted  = isset( $_POST['lforms'] );
+		$method  = sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) );
+		$posted  = isset( $_POST['logical_forms'] ) || ( 'POST' === $method && isset( $_GET['logical_forms_submit'] ) );
 		$receipt = isset( $_GET['lforms_receipt'] ) && is_string( $_GET['lforms_receipt'] ) ? sanitize_text_field( wp_unslash( $_GET['lforms_receipt'] ) ) : null;
 
 		if ( ! $posted && null === $receipt && ! ( $post instanceof \WP_Post && has_shortcode( $post->post_content, 'logical_forms' ) ) ) {
@@ -110,23 +111,40 @@ final class Controller {
 		}
 
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Verify exact signed scalars in Browser, without changing their meaning.
-		$request = is_array( $_POST['lforms'] ) ? wp_unslash( $_POST['lforms'] ) : [];
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Shared Field API normalizes and validates native answers; do not sanitize twice.
-		$answers   = isset( $_POST['answers'] ) && is_array( $_POST['answers'] ) ? wp_unslash( $_POST['answers'] ) : [];
-		$id        = isset( $request['form_id'] ) && is_string( $request['form_id'] ) && ctype_digit( $request['form_id'] ) ? (int) $request['form_id'] : 0;
-		$method    = sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) );
-		$oversized = absint( wp_unslash( $_SERVER['CONTENT_LENGTH'] ?? '0' ) ) > 2097152;
+		$request = is_array( $_POST['logical_forms'] ?? null ) ? wp_unslash( $_POST['logical_forms'] ) : [];
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Shared Field API normalizes and validates native field values; do not sanitize twice.
+		$input         = isset( $_POST['logical_forms'] ) ? wp_unslash( $_POST['logical_forms'] ) : [];
+		$readable      = is_array( $input ) && ( ! array_key_exists( 'fields', $input ) || is_array( $input['fields'] ) ) && ( ! array_key_exists( 'confirmations', $input ) || is_array( $input['confirmations'] ) );
+		$field_values  = $readable ? ( $input['fields'] ?? [] ) : [];
+		$confirmations = $readable ? ( $input['confirmations'] ?? [] ) : [];
+		$id            = isset( $request['form_id'] ) && is_string( $request['form_id'] ) && ctype_digit( $request['form_id'] ) ? (int) $request['form_id'] : 0;
+		$method        = sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) );
+		$multipart     = str_starts_with( strtolower( sanitize_text_field( wp_unslash( $_SERVER['CONTENT_TYPE'] ?? '' ) ) ), 'multipart/form-data' );
+		$oversized     = ! $multipart && absint( wp_unslash( $_SERVER['CONTENT_LENGTH'] ?? '0' ) ) > 2097152;
+		$id            = $id ? $id : absint( $_GET['logical_forms_submit'] ?? 0 );
 
-		if ( 'POST' !== $method || $oversized || ( isset( $_POST['answers'] ) && ! is_array( $_POST['answers'] ) ) ) {
+		if ( $multipart && empty( $_POST ) && absint( wp_unslash( $_SERVER['CONTENT_LENGTH'] ?? '0' ) ) ) {
+			$result = new \WP_Error( 'logical_forms_upload_size', __( 'The uploaded files exceed this server’s request limit. Choose smaller files and try again.', 'logical-forms' ), [ 'status' => 413 ] );
+		} elseif ( 'POST' !== $method || $oversized || ! $readable ) {
 			$result = new \WP_Error(
 				'logical_forms_submission_arguments',
-				__( 'The submission could not be read. Review your answers and try again.', 'logical-forms' ),
+				__( 'The submission could not be read. Review the form and try again.', 'logical-forms' ),
 				[
 					'status' => 400,
 				]
 			);
 		} else {
-			$result = $this->submissions->submit( $request, $answers );
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Native PHP file records are verified by Uploads before reading or moving them.
+			$files    = is_array( $_FILES['logical_forms'] ?? null ) ? $_FILES['logical_forms'] : [];
+			$feedback = $this->submissions->request( $input, $files );
+			$result   = $feedback['error'] ?? $feedback;
+
+			if ( empty( $feedback['accepted'] ) ) {
+				$status = $feedback['status'] ?? ( is_wp_error( $result ) ? ( $result->get_error_data()['status'] ?? 422 ) : 200 );
+				status_header( (int) $status );
+				$this->renderer->response( $id, $feedback );
+				return;
+			}
 		}
 
 		if ( is_wp_error( $result ) ) {
@@ -134,9 +152,10 @@ final class Controller {
 			$this->renderer->response(
 				$id,
 				[
-					'error'   => $result,
-					'values'  => $answers,
-					'request' => $request,
+					'error'         => $result,
+					'values'        => $field_values,
+					'confirmations' => $confirmations,
+					'request'       => $request,
 				]
 			);
 			return;
@@ -205,7 +224,8 @@ final class Controller {
 	public function shortcode( $attributes ): string {
 		$attributes = shortcode_atts(
 			[
-				'id' => '0',
+				'id'           => '0',
+				'field_values' => '',
 			],
 			is_array( $attributes ) ? $attributes : [],
 			'logical_forms'
@@ -216,7 +236,13 @@ final class Controller {
 			return '';
 		}
 
-		$html = $this->renderer->render( (int) $id );
+		$field_values = [];
+
+		if ( is_string( $attributes['field_values'] ) ) {
+			parse_str( html_entity_decode( $attributes['field_values'], ENT_QUOTES, 'UTF-8' ), $field_values );
+		}
+
+		$html = $this->renderer->render( (int) $id, $field_values );
 
 		if ( is_wp_error( $html ) ) {
 			Renderer::enqueue();
@@ -246,9 +272,7 @@ final class Controller {
 			wp_die(
 				esc_html__( 'You cannot preview this form.', 'logical-forms' ),
 				'',
-				[
-					'response' => 403,
-				]
+				[ 'response' => 403 ]
 			);
 		}
 
@@ -260,9 +284,7 @@ final class Controller {
 			wp_die(
 				esc_html__( 'This preview link is invalid or expired. Open Preview again from the builder.', 'logical-forms' ),
 				'',
-				[
-					'response' => 403,
-				]
+				[ 'response' => 403 ]
 			);
 		}
 
@@ -272,9 +294,7 @@ final class Controller {
 			wp_die(
 				esc_html( $html->get_error_message() ),
 				'',
-				[
-					'response' => (int) ( $html->get_error_data()['status'] ?? 422 ),
-				]
+				[ 'response' => (int) ( $html->get_error_data()['status'] ?? 422 ) ]
 			);
 		}
 

@@ -46,39 +46,61 @@ final class Registry {
 	 */
 	public function register( Field $field ) {
 		try {
-			$definition              = $field->definition();
-			$type                    = $definition['type'] ?? '';
-			$allowed_definition_keys = [
+			$definition                  = $field->definition();
+			$definition['display_only']  = $field->is_display_only();
+			$definition['max_instances'] = $field->get_max_instances();
+			$definition['category']    ??= $field->get_category();
+			$type                        = $definition['type'] ?? '';
+			$allowed_definition_keys     = [
 				'type',
 				'label',
+				'icon',
+				'category',
 				'value_type',
 				'value_kind',
+				'display_only',
+				'full_row',
+				'max_instances',
+				'supports_children',
 				'settings',
 			];
-			$standard_setting_keys   = [
+			$standard_setting_keys       = [
 				'label',
-				'help',
-				'required',
 			];
+			$allowed_value_types         = [
+				'string',
+				'string_list',
+				'object',
+			];
+			$allowed_value_kinds         = [ 'text', 'number' ];
 
 			if (
-				! FieldOptions::valid_key( $type )
+				! \LogicalForms\Settings\Schema::valid_key( $type )
 				|| isset( $this->types[ $type ] )
 				|| array_diff( array_keys( $definition ), $allowed_definition_keys )
 				|| ! isset( $definition['label'] )
 				|| ! is_string( $definition['label'] )
 				|| '' === trim( $definition['label'] )
-				|| 'string' !== ( $definition['value_type'] ?? null )
-				|| 'text' !== ( $definition['value_kind'] ?? null )
+				|| ! \LogicalForms\Settings\Schema::valid_key( $definition['category'] ?? '' )
+				|| ! in_array( $definition['value_type'] ?? null, $allowed_value_types, true )
+				|| ! in_array( $definition['value_kind'] ?? null, $allowed_value_kinds, true )
+				|| $definition['max_instances'] < 0
 				|| ! isset( $definition['settings'] )
 				|| ! is_array( $definition['settings'] )
 				|| array_diff( $standard_setting_keys, array_keys( $definition['settings'] ) )
 				|| false === wp_json_encode( $definition )
 			) {
-				return $this->failed( new \WP_Error( 'logical_forms_field_registration', __( 'Invalid or duplicate field declaration. This first pass supports string/text value contracts.', 'logical-forms' ) ) );
+				return $this->failed( new \WP_Error( 'logical_forms_field_registration', __( 'Invalid or duplicate field declaration. Supported value types are string, string_list and object with text or number query values.', 'logical-forms' ) ) );
 			}
 
-			$schema = FieldOptions::schema( $definition['settings'] );
+			$prepared_schema = \LogicalForms\Settings\Schema::declarations( $definition['settings'] );
+
+			if ( is_wp_error( $prepared_schema ) ) {
+				return $this->failed( $prepared_schema );
+			}
+
+			$definition['settings'] = $prepared_schema;
+			$schema                 = \LogicalForms\Settings\Schema::field_defaults( $prepared_schema );
 
 			if ( is_wp_error( $schema ) ) {
 				return $this->failed( $schema );
@@ -91,15 +113,21 @@ final class Registry {
 			];
 
 			foreach ( $kinds as $key => $kind ) {
-				if ( $kind !== $definition['settings'][ $key ]['value_type'] ) {
+				if ( isset( $definition['settings'][ $key ] ) && $kind !== $definition['settings'][ $key ]['value_type'] ) {
 					return $this->failed( new \WP_Error( 'logical_forms_field_registration', __( 'The common field options have incompatible value types.', 'logical-forms' ) ) );
 				}
 			}
 
-			$defaults = FieldOptions::values( [], $definition['settings'] );
+			$defaults = [];
 
-			if ( '' === trim( $defaults['label'] ) ) {
-				return $this->failed( new \WP_Error( 'logical_forms_field_registration', __( 'The default field label is required.', 'logical-forms' ) ) );
+			foreach ( $definition['settings'] as $key => $option ) {
+				$defaults[ $key ] = $option['default'];
+			}
+
+			$defaults = \LogicalForms\Settings\Schema::values( $field->normalize_settings( $defaults ), $definition['settings'], true );
+
+			if ( is_wp_error( $defaults ) ) {
+				return $this->failed( $defaults );
 			}
 
 			$result = $field->validate_settings( $defaults );
@@ -137,6 +165,43 @@ final class Registry {
 	}
 
 	/**
+	 * Enforce type limits on a complete prepared field map before allocation/save.
+	 *
+	 * @param array $fields Native field configurations, including proposed additions.
+	 *
+	 * @return true|\WP_Error Whether every registered type remains within its limit.
+	 */
+	public function validate_instance_limits( array $fields ) {
+		$counts = [];
+
+		foreach ( $fields as $field ) {
+			$type            = $field['type'];
+			$definition      = $this->definitions[ $type ] ?? [];
+			$maximum         = $definition['max_instances'] ?? 0;
+			$counts[ $type ] = ( $counts[ $type ] ?? 0 ) + 1;
+
+			if ( $maximum && $counts[ $type ] > $maximum ) {
+				$message = 1 === $maximum
+					/* translators: %s: Field type title. */
+					? sprintf( __( 'Only one %s field is allowed per form.', 'logical-forms' ), $definition['label'] )
+					/* translators: 1: Maximum instances, 2: Field type title. */
+					: sprintf( __( 'This form allows a maximum of %1$d %2$s fields.', 'logical-forms' ), $maximum, $definition['label'] );
+				return new \WP_Error(
+					'logical_forms_field_limit',
+					$message,
+					[
+						'status'        => 400,
+						'type'          => $type,
+						'max_instances' => $maximum,
+					]
+				);
+			}
+		}
+
+		return true;
+	}
+
+	/**
 	 * Inspect registration diagnostics without mutating them.
 	 *
 	 * @return array Registration errors.
@@ -155,5 +220,114 @@ final class Registry {
 	private function failed( \WP_Error $error ): \WP_Error {
 		$this->errors[] = $error;
 		return $error;
+	}
+
+	/**
+	 * Create one configured field and prepare its candidate settings once.
+	 *
+	 * @param int|string $id    Form-local identity or development preview key.
+	 * @param array      $field Candidate field definition.
+	 * @param array      $form Optional owning snapshot for configured child collections.
+	 *
+	 * @return Field|\WP_Error Independent configured field or error.
+	 */
+	public function create( int|string $id, array $field, array $form = [] ) {
+		$allowed = [ 'type', 'settings', 'conditional_logic' ];
+
+		if ( array_diff( array_keys( $field ), $allowed ) || ! is_string( $field['type'] ?? null ) || ( array_key_exists( 'settings', $field ) && ! is_array( $field['settings'] ) ) ) {
+			return new \WP_Error( 'logical_forms_field_shape', __( 'Invalid field configuration.', 'logical-forms' ) );
+		}
+
+		$type = $this->get( $field['type'] );
+
+		if ( ! $type ) {
+			return new \WP_Error( 'logical_forms_missing_provider', __( 'The required field provider is unavailable. Saved data has been retained.', 'logical-forms' ) );
+		}
+
+		try {
+			$class    = get_class( $type );
+			$instance = new $class( $id, $field );
+			$result   = $instance->prepare( $this->definitions[ $field['type'] ] );
+
+			if ( ! is_wp_error( $result ) && $instance instanceof Repeater && $form ) {
+				$children = [];
+
+				foreach ( \LogicalForms\Forms\Layout::ids( $form['definition']['layout'], (int) $id, false ) as $child_id ) {
+					$child = $this->create( $child_id, $form['definition']['fields'][ $child_id ] );
+
+					if ( is_wp_error( $child ) ) {
+						return $child;
+					}
+
+					$children[ $child_id ] = $child;
+				}
+
+				$instance->set_children( $children );
+			}
+
+			return is_wp_error( $result ) ? $result : $instance;
+		} catch ( \Throwable $failure ) {
+			return new \WP_Error( 'logical_forms_settings_interrupted', __( 'The field could not prepare these settings.', 'logical-forms' ) );
+		}
+	}
+
+	/**
+	 * Format saved values without validating them as new submissions.
+	 *
+	 * @param mixed  $value   Stored native value.
+	 * @param array  $field   Current bounded field configuration.
+	 * @param string $context Formatting context.
+	 * @param array  $form Optional owning snapshot for collection formatting.
+	 * @param int    $id Field identity within that snapshot.
+	 *
+	 * @return string Formatted value or retained raw fallback.
+	 */
+	public function format( $value, array $field, string $context = 'text', array $form = [], int $id = 0 ): string {
+		$type = $this->get( $field['type'] );
+
+		if ( $type && $type->is_display_only() ) {
+			return '';
+		}
+
+		if ( $type ) {
+			$class    = get_class( $type );
+			$instance = $type instanceof Repeater ? $this->create( $id, $field, $form ) : new $class( $id, $field );
+
+			if ( is_wp_error( $instance ) ) {
+				$text = Values::text( $value );
+				return 'html' === $context ? esc_html( $text ) : $text;
+			}
+
+			return $instance->format_value( $value, $context );
+		}
+
+		$text = Values::text( $value );
+		return 'html' === $context ? esc_html( $text ) : $text;
+	}
+
+	/**
+	 * Inspect the registered native value contract without preparing settings.
+	 *
+	 * @param array $field Current field data.
+	 * @param mixed $value Candidate native value.
+	 *
+	 * @return bool Whether the native shape is accepted.
+	 */
+	public function accepts_value( array $field, $value ): bool {
+		$type = $this->definitions[ $field['type'] ]['value_type'] ?? null;
+		return null === $type ? Values::valid( $value ) : Values::matches( $value, $type );
+	}
+
+	/**
+	 * Check provider-owned raw input before normalization to its stored value type.
+	 *
+	 * @param array $field Current configuration.
+	 * @param mixed $value Raw candidate.
+	 *
+	 * @return bool Whether the provider can read this input shape.
+	 */
+	public function accepts_input( array $field, $value ): bool {
+		$provider = $this->get( $field['type'] );
+		return $provider ? $provider->accepts_input( $value ) : Values::valid( $value );
 	}
 }

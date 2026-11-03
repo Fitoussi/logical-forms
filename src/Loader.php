@@ -22,6 +22,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Loader {
 
 	/**
+	 * Access the composed provider catalog without creating another registry.
+	 *
+	 * @return \LogicalForms\Fields\Registry|null Ready field providers.
+	 */
+	public static function fields(): ?\LogicalForms\Fields\Registry {
+		return self::$plugin?->fields();
+	}
+
+	/**
 	 * Runtime assembled for this request.
 	 *
 	 * @var Plugin|null
@@ -44,6 +53,15 @@ final class Loader {
 	 */
 	public static function actions(): ?\LogicalForms\Actions\FormActions {
 		return self::$plugin?->actions();
+	}
+
+	/**
+	 * Access the shared action type catalog without registering another copy.
+	 *
+	 * @return \LogicalForms\Actions\Registry|null Initialized provider registry.
+	 */
+	public static function action_types(): ?\LogicalForms\Actions\Registry {
+		return self::$plugin?->action_types();
 	}
 
 	/**

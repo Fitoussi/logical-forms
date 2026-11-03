@@ -1,3 +1,15 @@
+@use 'builder-choices';
+@use 'address';
+@use 'email';
+@use 'conditions-editor';
+@use 'temporal-inputs';
+@use 'basic-fields';
+@use 'image-choices';
+@use 'uploads';
+@use 'field-layout';
+
+.lforms-visibility-badge { margin-inline-start: 8px; padding: 2px 6px; border-radius: 3px; color: #5f635c; background: #f0f1ef; font-size: 11px; font-weight: 400; }
+
 html.lforms-builder-document {
 	padding-top: 0 !important;
 	overflow: hidden;
@@ -9,6 +21,10 @@ body.lforms-builder-screen {
 	.lforms-content > h1, .lforms-content > .lforms-page-heading, .lforms-content > .lforms-introduction, .wp-header-end { display: none !important; }
 }
 .lforms-drag-prototype {
+	.lforms-builder-page-header { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 18px; margin-block: 0 14px; color: var(--lforms-admin-muted); background: var(--lforms-admin-surface); border: 1px dashed var(--lforms-admin-border); border-radius: 5px; cursor: pointer; }
+	.logical-forms-page-break { width: 100%; padding: 12px 0; border-block: 1px dashed var(--lforms-admin-border); }
+	.logical-forms-page-break span { color: var(--lforms-admin-muted); font-size: 12px; }
+	.logical-forms-page-break h3 { font-size: 15px; margin: 4px 0 0; }
 	position: fixed;
 	inset: 0;
 	z-index: 100000;
@@ -23,16 +39,23 @@ body.lforms-builder-screen {
 	button, a { -webkit-tap-highlight-color: transparent; }
 	button:focus-visible, a:focus-visible, input:focus-visible, .lforms-drag-card:focus-visible { outline: 2px solid var(--lforms-admin-accent); outline-offset: 3px; box-shadow: none; }
 	.lforms-builder-icon { flex: 0 0 auto; }
+	.lforms-drag-card-actions .logical-forms-icon { width: 18px; height: 18px; }
 	.lforms-builder-header { display: flex; align-items: stretch; justify-content: space-between; gap: 20px; padding: 0 22px; background: var(--lforms-admin-surface); border-bottom: 1px solid var(--lforms-admin-border); }
 	.lforms-builder-identity { display: flex; align-items: center; gap: 22px; min-width: 0; }
 	.lforms-builder-brand { display: flex; align-items: center; gap: 9px; color: var(--lforms-admin-text); text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
 	.lforms-builder-header .lforms-builder-title { font-size: 15px; font-weight: 600; line-height: 1.4; margin: 0; padding-inline-start: 22px; border-inline-start: 1px solid var(--lforms-admin-border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.lforms-builder-mode { font-size: 12px; color: var(--lforms-admin-muted); white-space: nowrap; }
+	.lforms-builder-mode[data-save-state="saved"] { color: var(--lforms-admin-success); }
+	.lforms-builder-mode[data-save-state="unsaved"] { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 4px; background: var(--lforms-admin-subtle); color: var(--lforms-admin-accent); font-weight: 500; }
+	.lforms-builder-mode[data-save-state="unsaved"]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+	.lforms-builder-save-spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: lforms-builder-saving .75s linear infinite; }
+	@media (prefers-reduced-motion: reduce) { .lforms-builder-save-spinner { animation: none; } }
 	.lforms-builder-actions { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
 	.lforms-builder-actions button, .lforms-builder-close { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--lforms-admin-border); border-radius: 5px; background: transparent; color: var(--lforms-admin-text); min-height: 35px; padding: 6px 11px; text-decoration: none; cursor: pointer; }
 	.lforms-builder-actions button .lforms-builder-icon { width: 17px; height: 17px; }
 	.lforms-builder-actions button:hover:enabled, .lforms-builder-close:hover { background: var(--lforms-admin-subtle); }
 	.lforms-builder-actions button:disabled { opacity: .4; cursor: default; }
+	.lforms-builder-actions .lforms-builder-save[aria-busy="true"] { opacity: 1; cursor: wait; }
 	.lforms-builder-close { border: 0; margin-inline-start: 10px; padding: 6px; }
 	.lforms-drag-workspace { display: grid; grid-template-columns: 310px minmax(0, 1fr); min-height: 0; gap: 0; }
 	.lforms-drag-sidebar { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; border-inline-end: 1px solid var(--lforms-admin-border); background: var(--lforms-admin-surface); padding: 28px 22px 20px; }
@@ -57,10 +80,11 @@ body.lforms-builder-screen {
 	.lforms-drag-card-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 	.lforms-drag-card-heading strong { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
 	.lforms-drag-handle { position: absolute; inset-inline-start: -10px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 20px; height: 32px; border-radius: 4px; background: var(--lforms-admin-surface); color: var(--lforms-admin-muted); font-size: 19px; opacity: 0; cursor: grab; touch-action: none; user-select: none; }
-	.lforms-drag-card:hover .lforms-drag-handle, .lforms-drag-card:focus-within .lforms-drag-handle, .lforms-drag-card.is-selected .lforms-drag-handle { opacity: 1; }
+	.lforms-drag-handle .logical-forms-icon { position: absolute; top: 50%; left: 50%; width: 1.2em; height: 1.2em; transform: translate(-50%, -50%); pointer-events: none; }
+	.lforms-drag-card:hover > .lforms-drag-card-heading > .lforms-drag-handle, .lforms-drag-card:focus-within > .lforms-drag-card-heading > .lforms-drag-handle, .lforms-drag-card.is-selected > .lforms-drag-card-heading > .lforms-drag-handle { opacity: 1; }
 	.lforms-drag-card .lforms-drag-input { width: 100%; max-width: 100%; min-width: 0; height: 42px; min-height: 42px; margin: 0; padding: 9px 11px; border: 1px solid #bfc0b7; border-radius: 4px; background: var(--lforms-admin-input); color: var(--lforms-admin-muted); font-size: 14px; box-shadow: none; opacity: 1; pointer-events: none; }
 	.lforms-drag-card-actions { position: absolute; top: 8px; inset-inline-end: 8px; display: flex; opacity: 0; }
-	.lforms-drag-card:hover .lforms-drag-card-actions, .lforms-drag-card:focus-within .lforms-drag-card-actions, .lforms-drag-card.is-selected .lforms-drag-card-actions { opacity: 1; }
+	.lforms-drag-card:hover > .lforms-drag-card-actions, .lforms-drag-card:focus-within > .lforms-drag-card-actions, .lforms-drag-card.is-selected > .lforms-drag-card-actions { opacity: 1; }
 	.lforms-drag-card-actions button { display: grid; place-items: center; min-width: 24px; min-height: 24px; border: 0; border-radius: 3px; background: var(--lforms-admin-surface); color: var(--lforms-admin-muted); cursor: pointer; font-size: 20px; line-height: 1; padding: 0 3px; }
 	.lforms-drag-card-actions button:hover { color: var(--lforms-admin-danger); background: var(--lforms-admin-danger-soft); }
 	.lforms-drag-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: min(470px, 60vh); text-align: center; pointer-events: none; color: var(--lforms-admin-muted); }
@@ -107,6 +131,10 @@ body.lforms-builder-screen {
 	}
 	@media (hover: none) { .lforms-drag-handle, .lforms-drag-card-actions { opacity: 1; } }
 }
+
+@keyframes lforms-builder-saving {
+	to { transform: rotate(360deg); }
+}
 .lforms-drag-source { opacity: .2; }
 .lforms-drag-fallback { pointer-events: none !important; width: 210px !important; z-index: 100001 !important; border: 1px solid #cb4827 !important; border-radius: 5px; background: #fffdfa !important; color: #252723; padding: 16px !important; font: 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; box-shadow: 0 8px 30px #25272326; box-sizing: border-box; }
 .lforms-drag-fallback.lforms-drag-type { display: flex; align-items: center; gap: 12px; }
@@ -136,16 +164,23 @@ body.lforms-builder-screen {
  .lforms-builder-sidebar-tabs button[aria-selected=true] { border-color: var(--lforms-admin-accent); color: var(--lforms-admin-link); }
  .lforms-builder-sidebar-tabs button:disabled { opacity: .5; cursor: default; }
  .lforms-builder-options h2 { font-size: 17px; margin: 0 0 24px; }
- .lforms-builder-options .lforms-settings-field { margin-bottom: 22px; }
+ .lforms-builder-options .lforms-settings-field { margin-bottom: 18px; }
  .lforms-builder-options .lforms-config-label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 500; }
- .lforms-builder-options input:not([type=checkbox]), .lforms-builder-options textarea, .lforms-builder-options select { display: block; width: 100%; max-width: 100%; min-height: 38px; border: 1px solid var(--lforms-admin-border); border-radius: 4px; padding: 7px 9px; color: inherit; background: var(--lforms-admin-input); }
+ .lforms-builder-options input:not([type=checkbox]):not([type=button]), .lforms-builder-options textarea, .lforms-builder-options select { display: block; width: 100%; max-width: 100%; min-height: 38px; border: 1px solid var(--lforms-admin-border); border-radius: 4px; padding: 7px 9px; color: inherit; background: var(--lforms-admin-input); }
  .lforms-builder-options textarea { min-height: 90px; }
  .lforms-builder-options .lforms-config-help { font-size: 12px; color: var(--lforms-admin-muted); margin-top: 7px; }
  .lforms-builder-options .lforms-config-check { display: flex; align-items: center; gap: 9px; }
  .lforms-builder-options input[aria-invalid=true] { border-color: var(--lforms-admin-danger); }
  .lforms-builder-option-error { font-size: 12px; color: var(--lforms-admin-danger); }
+ .lforms-builder-label-hint { margin: -8px 0 20px; padding: 10px 12px; border-inline-start: 2px solid var(--lforms-admin-border); color: var(--lforms-admin-muted); font-size: 12px; line-height: 1.5; }
  .lforms-builder-field-help { color: var(--lforms-admin-muted); font-size: 13px; margin-bottom: 0; white-space: pre-wrap; }
  .lforms-builder-notice { margin: 20px 36px 0; padding: 12px 16px; background: var(--lforms-admin-danger-soft); border-left: 3px solid var(--lforms-admin-danger); }
+ .lforms-builder-field-message {
+  margin: 0 0 16px; padding: 10px 12px; font-size: 13px; line-height: 1.5;
+  background: var(--lforms-admin-surface); border-inline-start: 3px solid var(--lforms-admin-accent);
+  &.is-error { background: var(--lforms-admin-danger-soft); border-color: var(--lforms-admin-danger); }
+ }
+ [data-drag-key].is-limit-highlight { outline: 2px solid var(--lforms-admin-accent); outline-offset: 2px; }
  @media (max-width: 782px) {
   .lforms-builder-actions .lforms-builder-save span { display: inline; font-size: 12px; }
   .lforms-builder-header input.lforms-builder-title { max-width: 27vw; width: 130px; }
@@ -157,8 +192,8 @@ body.lforms-builder-screen {
 .lforms-drag-prototype {
  .lforms-builder-preview { display: inline-flex; align-items: center; gap: 7px; min-height: 35px; padding: 6px 11px; border: 1px solid var(--lforms-admin-border); border-radius: 5px; color: inherit; text-decoration: none; }
  .lforms-builder-preview:hover { background: var(--lforms-admin-subtle); }
- .lforms-builder-preview svg { width: 17px; height: 17px; }
- .lforms-drag-card textarea.lforms-drag-input { min-height: 112px; height: 112px; resize: none; }
+ .lforms-builder-preview .lforms-builder-icon { width: 17px; height: 17px; }
+ .lforms-drag-card textarea.lforms-drag-input { min-height: 40px; height: auto; resize: none; }
  @media (max-width: 782px) { .lforms-builder-preview { padding: 5px 6px; } .lforms-builder-preview span { display: none; } }
 }
 
@@ -197,7 +232,7 @@ body.lforms-builder-screen {
 
 // Product-owned sidebar polish; the separate drag experiment keeps its own shell.
 .lforms-drag-prototype[data-builder-persistent=true] {
- .lforms-drag-workspace { grid-template-columns: 380px minmax(0, 1fr); }
+ .lforms-drag-workspace { grid-template-columns: 400px minmax(0, 1fr); }
  .lforms-drag-sidebar { background: #fff; padding: 0 22px 24px; }
  .lforms-builder-sidebar-tabs { margin: 0 -22px 26px; padding: 0 22px; gap: 22px; min-height: 49px; }
  .lforms-builder-sidebar-tabs button { padding: 14px 0; }
@@ -205,14 +240,34 @@ body.lforms-builder-screen {
  .lforms-builder-sidebar-heading h2 { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
  .lforms-builder-search { margin: 0 0 24px; }
  .lforms-builder-search input { background: #fff; min-height: 40px; }
- .lforms-drag-palette { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+ .lforms-drag-palette { display: block; }
+ .lforms-builder-category-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 0 22px; }
+	.lforms-builder-category > summary { padding: 0 0 14px; font-weight: 500; cursor: pointer; font-size: 13px; }
+ .lforms-builder-settings-group { border-top: 1px solid var(--lforms-admin-border); }
+ .lforms-builder-settings-group > summary, .lforms-conditions-editor > summary { margin: 0; padding: 16px 0; font-weight: 500; font-size: 13px; cursor: pointer; }
+ .lforms-builder-settings-group-content { padding: 6px 0 0; }
+ .lforms-conditions-editor { margin-top: 0; padding-top: 0; }
+ .lforms-conditions-editor > [data-condition-controls] { padding-top: 6px; }
+ .is-label-hidden .lforms-drag-card-heading > strong { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
  .lforms-drag-type { flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 44px; padding: 10px 12px; border-radius: 4px; background: #fff; text-align: start; }
  .lforms-drag-type .lforms-builder-icon { width: 21px; height: 21px; }
  .lforms-builder-sidebar-footer { display: none; }
- .lforms-builder-options h2 { margin: 5px 0 28px; }
- .lforms-builder-options .lforms-settings-field { margin-bottom: 25px; }
- .lforms-builder-options .lforms-config-label { margin-bottom: 9px; font-weight: 600; }
- .lforms-builder-options input:not([type=checkbox]), .lforms-builder-options textarea, .lforms-builder-options select { background: #fff; min-height: 40px; }
+ .lforms-builder-options h2 { display: flex; align-items: center; gap: 6px; margin: 0 0 16px; }
+ .lforms-builder-options h2 > .logical-forms-icon { flex: none; font-size: 18px; line-height: 1; transform: translateY(-1px); }
+ .lforms-builder-options label, .lforms-builder-options .lforms-settings-field > label, .lforms-builder-options summary { font-weight: 500; }
+ .lforms-settings-heading { margin: 0; font: inherit; font-weight: 500; }
+ .lforms-builder-options .lforms-settings-field { margin: 0 0 18px; }
+ .lforms-builder-options .lforms-config-label { margin-bottom: 9px; font-weight: 500; }
+ // Component rows reuse Settings UI labels, controls and feedback in a compact grid.
+ .lforms-builder-component-settings { min-width: 0; margin: 0 0 18px; padding: 0; border: 0; }
+ .lforms-builder-component-settings > legend { width: 100%; padding: 0; }
+ .lforms-builder-component-row + .lforms-builder-component-row { margin-top: 8px; }
+ .lforms-builder-component-row > .lforms-settings-field { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 6px 10px; margin: 0; }
+ .lforms-builder-component-row .lforms-settings-field > label { margin: 0; }
+ .lforms-builder-component-row .lforms-settings-field > input { width: 100%; min-width: 0; margin: 0; }
+ .lforms-builder-component-row .lforms-settings-field > .lforms-config-help,
+ .lforms-builder-component-row .lforms-settings-field > .lforms-builder-option-error { grid-column: 2; }
+ .lforms-builder-options input:not([type=checkbox]):not([type=button]), .lforms-builder-options textarea, .lforms-builder-options select { background: #fff; min-height: 40px; }
  @media (min-width: 783px) and (max-width: 1100px) { .lforms-drag-workspace { grid-template-columns: 320px minmax(0, 1fr); } }
  @media (max-width: 782px) {
   .lforms-drag-workspace { grid-template-columns: minmax(0, 1fr); }
@@ -225,6 +280,71 @@ body.lforms-builder-screen {
 }
 
 .lforms-drag-prototype[data-builder-persistent=true] {
- .lforms-drag-card-actions { align-items: center; gap: 4px; }
- .lforms-builder-field-id { padding-inline: 4px; color: var(--lforms-admin-muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 24px; }
+ .lforms-drag-card-actions { align-items: center; gap: 0; }
+ .lforms-drag-card-actions button { min-width: 22px; }
+ .lforms-builder-field-id { padding-inline: 2px; color: var(--lforms-admin-muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 24px; }
+ .lforms-drag-row { padding: 6px 0; }
+ .lforms-builder-options .lforms-select .ts-control > input { width: auto; min-height: 26px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+}
+.lforms-name-editor, .lforms-address-editor {
+ // Retain the insertion gap without a second visible copy of the dragged input.
+ .lforms-compound-drop-placeholder { visibility: hidden; }
+ [data-name-input-rows], [data-address-input-rows] { margin-top: 8px; }
+ [data-name-input-row], [data-address-input-row] { border-bottom: 1px solid #e5e2dc; padding: 10px 0; }
+ summary { display: flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; }
+ [data-name-input-row] > div, [data-address-input-row] > div { padding-top: 12px; }
+ summary::-webkit-details-marker { display: none; }
+ .lforms-name-input-settings, .lforms-address-input-settings { margin-inline-start: auto; flex: none; color: var(--lforms-admin-muted); }
+ [data-name-input-handle] { display: grid; place-items: center; width: 22px; height: 28px; border: 0; background: transparent; cursor: grab; color: #60645d; font-size: 22px; line-height: 1; padding: 0; }
+ .lforms-settings-field { margin-top: 14px; }
+ input[type=text], textarea, select { width: 100%; }
+}
+.lforms-drag-field-preview .logical-forms-name-inputs { display: flex; gap: 16px; }
+
+// Sections keep their own controls separate from the independent child cards.
+.lforms-builder-group { border-color: var(--lforms-admin-border); }
+.lforms-builder-group-fields { min-height: 90px; margin-top: 12px; padding: 8px 12px; border-inline-start: 2px solid var(--lforms-admin-border); }
+.lforms-builder-group-fields > .lforms-drag-row { max-width: none; margin-bottom: 0; }
+.lforms-builder-group-empty { margin: 20px 0; color: var(--lforms-admin-muted); text-align: center; pointer-events: none; }
+.lforms-builder-group:has(.lforms-drag-card:hover) > .lforms-drag-card-actions,
+.lforms-builder-group:has(.lforms-drag-card:hover) > .lforms-drag-card-heading > .lforms-drag-handle { opacity: 0; }
+.lforms-drag-field-preview .logical-forms-name-input { flex: 1; min-width: 0; }
+
+// Inert builder previews respond to their own grid width, including Section children.
+.lforms-drag-prototype[data-builder-persistent=true] {
+ .lforms-drag-card { container: lforms-field-preview / inline-size; align-content: start; }
+ .lforms-drag-card-heading { flex-direction: column; align-items: flex-start; gap: 6px; padding-inline-end: 70px; }
+ .lforms-drag-card-heading .lforms-condition-badge,
+ .lforms-drag-card-heading .lforms-visibility-badge { margin-inline-start: 0; }
+
+ @container lforms-field-preview (max-width: 400px) {
+  .lforms-drag-field-preview .logical-forms-name-inputs,
+  .lforms-drag-field-preview .logical-forms-address-row,
+  .lforms-drag-field-preview .logical-forms-temporal-parts { flex-direction: column; gap: 12px; }
+
+  // Email's native preview uses a shared label/input grid; stack its grid items.
+  .lforms-drag-card:has(> .lforms-drag-field-preview .logical-forms-email-confirmation:not([hidden])) {
+   > .lforms-drag-card-heading { grid-column: 1 / -1; grid-row: 1; }
+   [data-email-primary] { grid-column: 1 / -1; grid-row: 4; }
+   .logical-forms-email-confirmation-label { grid-column: 1 / -1; grid-row: 5; margin-top: 8px; }
+   [data-email-confirmation] { grid-column: 1 / -1; grid-row: 6; }
+   > .lforms-builder-field-help { grid-row: 7; }
+   &:has(> .lforms-drag-field-preview.logical-forms-description-above) > .lforms-builder-field-help { grid-row: 2; }
+  }
+ }
+}
+.lforms-builder-repeater-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	padding: 12px 16px 6px;
+	button {
+		padding: 7px 12px;
+		border: 1px solid var(--lforms-admin-border);
+		border-radius: 4px;
+		background: var(--lforms-admin-surface);
+		color: var(--lforms-admin-text);
+		font: inherit;
+		font-size: 13px;
+	}
 }

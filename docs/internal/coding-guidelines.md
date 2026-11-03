@@ -8,6 +8,20 @@ The owner confirmed PHP 8.3 remains the minimum supported runtime. Keep the plug
 header, Composer platform/requirement and compatibility checks aligned with 8.3.
 The readability changes below do not authorize lowering PHP support to 7.4.
 
+Use value terminology for submitted content: $value/$field_value for one field and
+$field_values for the numeric field-ID map. An entry exposes field_values;
+configured fields remain in definition.fields, and settings describe configuration.
+Do not rename definitions, query descriptors or dialog responses into field values.
+See the Entries guide for current API and database naming.
+
+JavaScript readability/documentation and practical jQuery usage follow the canonical
+[JavaScript source standard](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/CODING-GUIDELINES.md#readable-javascript-source>).
+Adopt it one source file at a time; generated bundles stay minified.
+The owner subsequently authorized completing the remaining development sources
+in one pass, retaining per-file review and grouped behavior checks. This includes
+the plugin's Settings JS copy and build scripts; it does not include vendor code,
+generated production code or Logical Profiles.
+
 The owner's blank-line spacing around complete if/foreach blocks is recorded in
 the workspace guide and applies to all owned PHP in this plugin, including its
 shared Settings copy. Keep else/elseif and enclosing braces together.

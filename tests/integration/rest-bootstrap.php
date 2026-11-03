@@ -40,7 +40,7 @@ $qa_request = static function ( $method, $route, $body = null ) {
 try {
 	$qa_routes = rest_get_server()->get_routes();
 	$qa_owned  = array_filter( array_keys( $qa_routes ), static fn( $route ) => str_starts_with( $route, '/logical-forms/v1/' ) );
-	$qa_assert( 5 === count( $qa_owned ), 'One REST namespace exposes the same five feature route paths' );
+	$qa_assert( 8 === count( $qa_owned ), 'One REST namespace exposes form, worker, upload and submission route paths' );
 	$qa_assert( $qa_routes['/logical-forms/v1/forms'][0]['callback'][0] instanceof FormsController && $qa_routes['/logical-forms/v1/actions/worker'][0]['callback'][0] instanceof ActionWorkerController, 'Central bootstrap binds separate feature controllers to their routes' );
 	$qa_assert( Routes::url( ActionWorkerController::PATH ) === $qa_fixture['worker_url'], 'Dispatch and fixture clients resolve the same WordPress REST worker URL' );
 	$qa_assert( $qa_routes['/logical-forms/v1/actions/worker'][0]['callback'][0]->permission( new WP_REST_Request( 'POST' ) ) instanceof WP_Error, 'The worker controller does not inherit administrator form permissions' );

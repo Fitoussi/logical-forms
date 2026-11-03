@@ -1,6 +1,6 @@
 <?php
 /**
- * Independent-process answer-editing fixtures; local disposable records only.
+ * Independent-process value-editing fixtures; local disposable records only.
  *
  * @package LogicalForms\Tests
  */
@@ -34,7 +34,7 @@ $output  = static function ( $result ): void {
 
 if ( 'setup' === $mode ) {
 	if ( file_exists( $path ) ) {
-		throw new RuntimeException( 'Clean up existing answer fixtures before setup.' );
+		throw new RuntimeException( 'Clean up existing value fixtures before setup.' );
 	}
 
 	$fixtures = [];
@@ -153,7 +153,7 @@ if ( 'cleanup' === $mode ) {
 }
 
 if ( ! isset( $fixtures[ $purpose ] ) ) {
-	throw new RuntimeException( 'Unknown answer fixture purpose.' );
+	throw new RuntimeException( 'Unknown value fixture purpose.' );
 }
 
 $form  = $fixtures[ $purpose ]['form'];
@@ -173,7 +173,7 @@ if ( 'inspect' === $mode ) {
 
 if ( 'edit' === $mode ) {
 	$worker  = (int) getenv( 'LFORMS_ANSWER_QA_WORKER' );
-	$answers = 0 === $worker ? [
+	$field_values = 0 === $worker ? [
 		1 => 'Editor zero',
 	] : [
 		2 => 'editor-one@example.test',
@@ -182,7 +182,7 @@ if ( 'edit' === $mode ) {
 		API::update_entry(
 			$entry['id'],
 			[
-				'answers' => $answers,
+				'field_values' => $field_values,
 			],
 			1,
 			1
@@ -216,7 +216,7 @@ if ( 'paused_edit' === $mode || 'locked_edit' === $mode ) {
 		API::update_entry(
 			$entry['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					2 => 'racing-edit@example.test',
 				],
 			],

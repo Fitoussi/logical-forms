@@ -17,6 +17,8 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_
 	exit;
 }
 
+require_once WP_PLUGIN_DIR . '/logical-forms/tests/support/Fields.php';
+
 global $wpdb;
 $ledger   = LFORMS_PATH . '.cache/action-fixtures.json';
 $fixture  = json_decode( file_get_contents( $ledger ), true );
@@ -76,7 +78,7 @@ $bad = new class() extends Confirmation {
 	}
 
 	/**
-	 * Declare unsupported controls for a registration guard check.
+	 * Declare malformed metadata for a registration guard check.
 	 *
 	 * @param array $form Test form context.
 	 *
@@ -85,8 +87,8 @@ $bad = new class() extends Confirmation {
 	public function settings_fields( array $form ): array {
 		return [
 			'unsafe' => [
-				'label'      => 'Unsafe',
-				'control'    => 'callback',
+				'label'      => [],
+				'type'       => 'callback',
 				'value_type' => 'object',
 			],
 		];
@@ -97,8 +99,8 @@ require_once LFORMS_PATH . 'examples/response-action/ExampleResponse.php';
 $provider = new \Acme\Forms\ExampleResponse();
 $assert( true === $registry->register( $provider ), 'Opt-in external response provider registers through the shared contract' );
 $fields = new \LogicalForms\Fields\Registry();
-$fields->register( new \LogicalForms\Fields\TextField() );
-$forms                           = new \LogicalForms\Forms( new \LogicalForms\Forms\Definition( new \LogicalForms\Fields\Processor( $fields ), $registry ) );
+$fields->register( new \LogicalForms\Fields\Text() );
+$forms                           = new \LogicalForms\Forms( new \LogicalForms\Forms\Definition( $fields, $registry ), $fields, $registry );
 $actions                         = Configuration::defaults();
 $actions['items'][1]['type']     = 'acme_receipt';
 $actions['items'][1]['settings'] = $provider->defaults();
@@ -233,7 +235,7 @@ $entry    = $ok(
 	API::create_entry(
 		$form['id'],
 		[
-			1 => 'Erase test answer',
+			1 => 'Erase test value',
 			2 => 'qa@example.test',
 		],
 		$form['version']
@@ -262,8 +264,8 @@ $saved                                   = $ok(
 	)
 );
 $entry                                   = $ok( API::get_entry( $entry['id'] ) );
-$assert( ! isset( $entry['answers'][1] ) && $saved['definition']['actions'] === $form['definition']['actions'], 'Confirmed field erasure preserves the full confirmation configuration' );
-$assert( 0 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE form_id=%d AND field_id=%d', Installer::index_table(), $form['id'], 1 ) ), 'Confirmed cleanup also removes the deleted field answer index' );
+$assert( ! isset( $entry['field_values'][1] ) && $saved['definition']['actions'] === $form['definition']['actions'], 'Confirmed field erasure preserves the full confirmation configuration' );
+$assert( 0 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE form_id=%d AND field_id=%d', Installer::index_table(), $form['id'], 1 ) ), 'Confirmed cleanup also removes the deleted field value index' );
 $version        = $saved['version'];
 $remove_actions = static function ( $candidate ) {
 	unset( $candidate['definition']['actions'] );

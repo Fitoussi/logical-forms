@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Keep run controls out of answer editing and entry GET side effects.
+ * Keep run controls out of field value editing and entry GET side effects.
  */
 final class ActionRuns {
 

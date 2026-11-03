@@ -31,14 +31,20 @@ final class Storage {
 	 * @return array|\WP_Error Public native record or retained-data error.
 	 */
 	public static function decode( array $row ) {
-		$answers = json_decode( $row['answers'], true );
+		$field_values = json_decode( $row['field_values'], true );
+		$document     = json_decode( $row['field_values'] );
 
-		if ( 1 !== (int) $row['schema_version'] || ! is_array( $answers ) || ! is_object( json_decode( $row['answers'] ) ) ) {
+		if ( 1 !== (int) $row['schema_version'] || ! is_array( $field_values ) || ! is_object( $document ) ) {
 			return self::error();
 		}
 
-		foreach ( $answers as $id => $value ) {
-			if ( ! FieldIds::valid( $id ) || ! is_string( $value ) ) {
+		foreach ( $field_values as $id => $value ) {
+			if ( ! FieldIds::valid( $id ) || ! \LogicalForms\Fields\Values::valid( $value ) ) {
+				return self::error();
+			}
+
+			// A numeric JSON object must not silently become a selection list.
+			if ( is_object( $document->{ $id } ) && [] !== $value && array_is_list( $value ) ) {
 				return self::error();
 			}
 		}
@@ -58,9 +64,9 @@ final class Storage {
 			$row[ $key ] = (int) $row[ $key ];
 		}
 
-		$row['is_read'] = (bool) $row['is_read'];
-		$row['is_test'] = (bool) $row['is_test'];
-		$row['answers'] = $answers;
+		$row['is_read']      = (bool) $row['is_read'];
+		$row['is_test']      = (bool) $row['is_test'];
+		$row['field_values'] = $field_values;
 		unset( $row['request_key_hash'], $row['request_fingerprint'] );
 		return $row;
 	}
@@ -82,14 +88,16 @@ final class Storage {
 				$written = $wpdb->insert(
 					Installer::index_table(),
 					[
-						'entry_id'   => $entry_id,
-						'form_id'    => $form_id,
-						'field_id'   => $field_id,
-						'component'  => $row['component'],
-						'ordinal'    => $row['ordinal'],
-						'value_kind' => $row['kind'],
-						'value_text' => $row['value'],
-						'value_hash' => hash( 'sha256', $row['value'] ),
+						'entry_id'     => $entry_id,
+						'form_id'      => $form_id,
+						'field_id'     => $field_id,
+						'component'    => $row['component'],
+						'ordinal'      => $row['ordinal'],
+						'row_path'     => $row['row_path'] ?? '',
+						'value_kind'   => $row['kind'],
+						'value_text'   => $row['value'],
+						'value_number' => 'number' === $row['kind'] && '' !== $row['value'] ? $row['value'] : null,
+						'value_hash'   => hash( 'sha256', $row['value'] ),
 					]
 				);
 
@@ -110,7 +118,7 @@ final class Storage {
 	 *
 	 * @param array $previous Previously saved form.
 	 * @param array $definition Prepared candidate definition.
-	 * @param array $confirmed Removed IDs with explicit answer-erasure approval.
+	 * @param array $confirmed Removed IDs with explicit field value-erasure approval.
 	 *
 	 * @return true|\WP_Error Cleanup result or structured confirmation request.
 	 */
@@ -127,7 +135,7 @@ final class Storage {
 		global $wpdb;
 		$last     = 0;
 		$affected = 0;
-		// Bound memory while inspecting canonical answers, including values with no index descriptors.
+		// Bound memory while inspecting canonical field values, including values with no index descriptors.
 		do {
 			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE form_id=%d AND id>%d ORDER BY id LIMIT 25 FOR UPDATE', Installer::entries_table(), $previous['id'], $last ), ARRAY_A );
 
@@ -143,17 +151,30 @@ final class Storage {
 					return $decoded;
 				}
 
-				$answers = array_diff_key( $decoded['answers'], array_flip( $removed ) );
+				$field_values       = array_diff_key( $decoded['field_values'], array_flip( $removed ) );
+				$affected_field_ids = array_keys( array_intersect_key( $decoded['field_values'], array_flip( $removed ) ) );
 
-				if ( $answers === $decoded['answers'] ) {
+				// Repeating children live under their collection, not at the entry root.
+				foreach ( $previous['definition']['fields'] as $parent_id => $field ) {
+					if ( 'repeater' !== $field['type'] || ! isset( $field_values[ $parent_id ]['rows'] ) ) {
+						continue;
+					}
+
+					foreach ( $field_values[ $parent_id ]['rows'] as &$repeated_row ) {
+						$affected_field_ids     = array_merge( $affected_field_ids, array_keys( array_intersect_key( $repeated_row['fields'], array_flip( $removed ) ) ) );
+						$repeated_row['fields'] = array_diff_key( $repeated_row['fields'], array_flip( $removed ) );
+					}
+
+					unset( $repeated_row );
+				}
+
+				if ( $field_values === $decoded['field_values'] ) {
 					continue;
 				}
 
 				++$affected;
 
-				$answer_fields = array_keys( array_intersect_key( $decoded['answers'], array_flip( $removed ) ) );
-
-				if ( array_diff( $answer_fields, $confirmed ) ) {
+				if ( array_diff( $affected_field_ids, $confirmed ) ) {
 					$unconfirmed = true;
 				}
 
@@ -167,11 +188,11 @@ final class Storage {
 					return $canceled;
 				}
 
-				$json = wp_json_encode( (object) $answers );
+				$json = wp_json_encode( (object) $field_values );
 
 				if (
 					false === $json
-					|| 1 !== $wpdb->query( $wpdb->prepare( 'UPDATE %i SET answers=%s,version=version+1,updated_at=%s WHERE id=%d AND version=%d', Installer::entries_table(), $json, current_time( 'mysql', true ), $last, $decoded['version'] ) )
+					|| 1 !== $wpdb->query( $wpdb->prepare( 'UPDATE %i SET field_values=%s,version=version+1,updated_at=%s WHERE id=%d AND version=%d', Installer::entries_table(), $json, current_time( 'mysql', true ), $last, $decoded['version'] ) )
 				) {
 					return self::error();
 				}
@@ -217,7 +238,7 @@ final class Storage {
 	}
 
 	/**
-	 * Report a stable safe failure, never a raw SQL message or an answer.
+	 * Report a stable safe failure, never a raw SQL message or a field value.
 	 *
 	 * @param string $code Machine code.
 	 * @param string $message Safe user-facing message.

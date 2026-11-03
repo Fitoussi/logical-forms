@@ -218,6 +218,34 @@ final class Controls {
 	}
 
 	/**
+	 * Render an on/off switch using the same native boolean transport as a checkbox.
+	 *
+	 * @param array $args Prepared control arguments; checked is a boolean.
+	 *
+	 * @return void
+	 */
+	public function toggle( array $args ): void {
+		$this->render( 'toggle', $args );
+	}
+
+	/**
+	 * Render a label and optional help disclosure for caller-owned custom controls.
+	 *
+	 * @param array $args Control ID, plain label, optional tooltip and label_hidden.
+	 *
+	 * @return void
+	 */
+	public function label( array $args ): void {
+		$label_defaults   = [
+			'label_hidden' => false,
+			'tooltip'      => '',
+		];
+		$control          = array_replace( $label_defaults, $args );
+		$shared_templates = __DIR__ . '/templates/shared';
+		require $shared_templates . '/label.php';
+	}
+
+	/**
 	 * Render a multiline plain-text control.
 	 *
 	 * @param array $args Prepared control arguments.
@@ -241,11 +269,12 @@ final class Controls {
 			'id'                => '',
 			'name'              => '',
 			'label'             => '',
-			'value'             => 'checkbox' === $type ? '1' : '',
+			'value'             => 'checkbox' === $type || 'toggle' === $type ? '1' : '',
 			'options'           => [],
 			'disabled_options'  => [],
 			'attributes'        => [],
 			'description'       => '',
+			'tooltip'           => '',
 			'description_links' => [],
 			'label_hidden'      => false,
 			'error'             => '',
@@ -264,6 +293,7 @@ final class Controls {
 		$keys = [
 			'label',
 			'description',
+			'tooltip',
 			'error',
 		];
 
@@ -322,8 +352,12 @@ final class Controls {
 			$attributes['value'] = $control['value'];
 		}
 
-		if ( 'checkbox' === $type ) {
+		if ( 'checkbox' === $type || 'toggle' === $type ) {
 			$attributes['checked'] = true === $control['checked'];
+
+			if ( 'toggle' === $type ) {
+				$attributes['role'] = 'switch';
+			}
 
 			if ( ! isset( $attributes['aria-label'] ) && ! isset( $attributes['aria-labelledby'] ) ) {
 				// Checkbox help is a description rather than part of its name.
@@ -338,7 +372,8 @@ final class Controls {
 		$control['attributes'] = $attributes;
 		$shared_templates      = __DIR__ . '/templates/shared';
 		// The selected type owns all markup; shared partials are optional.
-		require __DIR__ . '/templates/' . $control['type'] . '.php';
+		$template_type = 'toggle' === $type ? 'checkbox' : $type;
+		require __DIR__ . '/templates/' . $template_type . '.php';
 	}
 
 	/**

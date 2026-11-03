@@ -65,8 +65,7 @@ try {
 	wp_set_current_user( $qa_user );
 	$qa_native          = new EmailDelivery();
 	$qa_input           = [
-		'nonce'    => wp_create_nonce( 'lforms_email_delivery:' . $qa_fixture['forms'][0] ),
-		'form_id'  => (string) $qa_fixture['forms'][0],
+		'nonce'    => wp_create_nonce( 'lforms_email_delivery' ),
 		'command'  => 'delivery',
 		'mode'     => 'synchronous',
 		'version'  => (string) $qa_current['version'],
@@ -74,13 +73,13 @@ try {
 	];
 	$qa_forged          = $qa_input;
 	$qa_forged['nonce'] = 'forged';
-	$qa_assert( is_wp_error( $qa_native->process( $qa_forged, $qa_fixture['forms'][0] ) ), 'Forged native sending-setting nonce is rejected' );
+	$qa_assert( is_wp_error( $qa_native->process( $qa_forged ) ), 'Forged native sending-setting nonce is rejected' );
 	$qa_forged            = $qa_input;
 	$qa_forged['form_id'] = '999';
-	$qa_assert( is_wp_error( $qa_native->process( $qa_forged, $qa_fixture['forms'][0] ) ), 'Native sending-setting page context must match' );
-	$qa_saved = $qa_ok( $qa_native->process( $qa_input, $qa_fixture['forms'][0] ) );
+	$qa_assert( is_wp_error( $qa_native->process( $qa_forged ) ), 'Global sending settings reject unrelated form commands' );
+	$qa_saved = $qa_ok( $qa_native->process( $qa_input ) );
 	$qa_assert( 'synchronous' === $qa_saved['mode'] && $qa_saved['version'] > $qa_current['version'], 'Native preference save commits a new independent settings version' );
-	$qa_assert( is_wp_error( $qa_native->process( $qa_input, $qa_fixture['forms'][0] ) ), 'Repeated stale native preference cannot silently resubmit' );
+	$qa_assert( is_wp_error( $qa_native->process( $qa_input ) ), 'Repeated stale native preference cannot silently resubmit' );
 	$qa_before = count( $qa_mail() );
 	$qa_control( [] );
 	$qa_run = $qa_new();

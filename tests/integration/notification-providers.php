@@ -17,6 +17,8 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_
 	exit;
 }
 
+require_once WP_PLUGIN_DIR . '/logical-forms/tests/support/Fields.php';
+
 require_once LFORMS_PATH . 'examples/task-action/AuditTask.php';
 // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.WP.AlternativeFunctions -- Disposable local CLI fixtures, fault injection and private evidence files.
 
@@ -149,9 +151,9 @@ try {
 	$registry = Registry::core();
 	$assert( true === $registry->register( new \Acme\LogicalForms\AuditTask() ), 'An external TaskAction registers without core modifications' );
 	$fields = new \LogicalForms\Fields\Registry();
-	$fields->register( new \LogicalForms\Fields\TextField() );
-	$fields->register( new \LogicalForms\Fields\EmailField() );
-	$forms     = new \LogicalForms\Forms( new \LogicalForms\Forms\Definition( new \LogicalForms\Fields\Processor( $fields ), $registry ) );
+	$fields->register( new \LogicalForms\Fields\Text() );
+	$fields->register( new \LogicalForms\Fields\Email() );
+	$forms     = new \LogicalForms\Forms( new \LogicalForms\Forms\Definition( $fields, $registry ), $fields, $registry );
 	$actions   = new FormActions( $forms, $registry );
 	$commands  = new Runs( $forms, $registry );
 	$qa_action = $ok(

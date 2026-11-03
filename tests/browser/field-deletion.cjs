@@ -26,18 +26,18 @@ const snapshot = () => JSON.parse(execFileSync('bash', ['tools/wp-local', '--ski
   page.on('pageerror', e => { if (!e.message.includes('ViewTransition')) errors.push(e.message); });
   page.on('request', r => { if (r.url().includes('/logical-forms/v1/forms/')) requests.push({ method: r.method(), url: r.url(), body: r.postDataJSON() }); });
   page.on('dialog', async dialog => {
-   prompts.push(dialog.message()); const answer = decisions.shift();
-   if (answer === undefined) errors.push('Unexpected dialog: ' + dialog.message());
-   if (answer) await dialog.accept(); else await dialog.dismiss();
+   prompts.push(dialog.message()); const value = decisions.shift();
+   if (value === undefined) errors.push('Unexpected dialog: ' + dialog.message());
+   if (value) await dialog.accept(); else await dialog.dismiss();
   });
   await page.goto(`http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id=${fixture.forms[0]}`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => document.querySelector('[data-drag-prototype]')?.dataset.dragMounted === 'true');
-  const config = JSON.parse(await page.locator('[data-drag-config]').getAttribute('data-drag-config'));
+  const config = await page.locator('[data-drag-prototype]').evaluate(el => window.logicalFormsBuilderConfig[el.dataset.builderConfig]);
   const call = (method, ...args) => page.evaluate(async ({ method, args }) => document.querySelector('[data-drag-prototype]').logicalFormsBuilder[method](...args), { method, args });
   const idle = async () => { await call('whenIdle'); await page.waitForFunction(() => document.querySelector('[data-drag-prototype]').dataset.builderBusy === 'false'); };
   const current = () => call('getForm');
   const saved = () => page.evaluate(async config => (await fetch(config.endpoint, { headers: { 'X-WP-Nonce': config.nonce } })).json(), config);
-  const remove = async (id, answers) => { decisions = [...answers]; await page.locator(`[data-drag-key="${id}"]`).hover(); await page.locator(`[data-drag-key="${id}"] [data-drag-remove]`).click(); await idle(); assert(decisions.length === 0, 'Delete consumed only its expected warning decisions'); };
+  const remove = async (id, responses) => { decisions = [...responses]; await page.locator(`[data-drag-key="${id}"]`).hover(); await page.locator(`[data-drag-key="${id}"] [data-drag-remove]`).click(); await idle(); assert(decisions.length === 0, 'Delete consumed only its expected warning decisions'); };
   const save = async () => { await page.locator('[data-builder-save]').click(); await idle(); };
   await call('updateField', 2, { label: 'My unsaved email label' }); await idle();
   const original = await saved(), entriesBefore = snapshot();
@@ -51,14 +51,14 @@ const snapshot = () => JSON.parse(execFileSync('bash', ['tools/wp-local', '--ski
   await remove(1, [true]);
   assert(!(await current()).definition.fields[1], 'The field leaves the draft only after its warning is accepted');
   assert((await page.evaluate(() => window.removalWarnings)).every(warning => warning.fields.includes('1')), 'Every native dialog runs while the requested field is still present');
-  assert((await saved()).version === original.version && JSON.stringify(snapshot()) === JSON.stringify(entriesBefore), 'Approved draft removal still writes no stored field or answer data');
+  assert((await saved()).version === original.version && JSON.stringify(snapshot()) === JSON.stringify(entriesBefore), 'Approved draft removal still writes no stored field or value data');
   await call('updateField', 2, { label: 'Later email edit' }); await idle();
   const beforeSavePrompts = prompts.length;
   await save();
   assert(prompts.length === beforeSavePrompts, 'Saving later changes does not repeat already accepted deletion warnings');
   const committed = await saved();
   assert(committed.version === original.version + 1 && committed.definition.fields[2].settings.label === 'Later email edit', 'One save commits field removal and later independent edits together');
-  assert(snapshot().every(entry => !Object.hasOwn(JSON.parse(entry.answers), '1') && JSON.parse(entry.answers)['2'] === 'qa@example.test'), 'Stored answer cleanup happens on Save and retains the other answers');
+  assert(snapshot().every(entry => !Object.hasOwn(JSON.parse(entry.field_values), '1') && JSON.parse(entry.field_values)['2'] === 'qa@example.test'), 'Stored value cleanup happens on Save and retains the other values');
   assert(requests.filter(r => r.method === 'PUT').length === 1 && requests.find(r => r.method === 'PUT').body.confirm_delete_fields[0] === 1, 'The first save carries the earlier explicit field acknowledgement');
   assert(JSON.stringify(committed.definition.actions) === JSON.stringify(original.definition.actions), 'The same guarded save preserves every confirmation setting');
   // Undo the later edit, then the deletion: restored fields clear their approvals.

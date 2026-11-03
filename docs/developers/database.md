@@ -1,17 +1,44 @@
 # Current database installation
 
-Logical Forms is unreleased. Database structure version **4** installs the current
-schema directly; form documents use schema **3**, and entry/index formats remain
+Structured field values, including [Name](name.md), live as native maps inside
+the existing field-values JSON. [Repeater](repeater.md) stores ordered rows under
+its parent value and adds a row path to the existing leaf-value search index.
+
+Entry JSON is stored in `logical_forms_entries.field_values`; it retains the same
+numeric field-ID map of native values. The former development column `answers`
+was renamed once on the local site. The current installer declares `field_values`
+directly. No legacy converter or additional value column is retained. Form
+documents, entry/index versions, request hashes and search-index rows are unchanged.
+
+Logical Forms is unreleased. Database structure version **6** installs the current
+schema directly; form documents use schema **5**, and entry/index formats remain
 **1**. These current markers are integrity checks, not a chain of supported old
 development releases. The Notifications milestone adds durable task runs as the fourth current table;
 there is no permanent upgrade path for previous unreleased table sets.
 
+The conditional milestone converted three local form documents once from the
+empty `visible_when` placeholder to disabled `conditional_logic` groups. Each
+document/edit version advanced; fields/settings/actions and all entry/index data
+were preserved. No table change or runtime compatibility adapter was added.
+
 | Table | Purpose |
 | --- | --- |
 | `{prefix}logical_forms_forms` | Form headers, complete definition JSON, edit versions and field-ID counters. |
-| `{prefix}logical_forms_entries` | Entry headers, canonical answers, edit versions and accepted-request hashes. |
-| `{prefix}logical_forms_entry_index` | Derived searchable values, including component/ordinal identities. |
+| `{prefix}logical_forms_entries` | Entry headers, canonical field values, edit versions and accepted-request hashes. |
+| `{prefix}logical_forms_entry_index` | Derived searchable values, including component, ordinal and repeater row-path identities. |
 | `{prefix}logical_forms_action_runs` | Private prepared task payloads, unique intents, fenced claims and safe outcome metadata. |
+
+[Number](number.md) adds nullable `value_number DECIMAL(65,30)` and the
+`numeric_value (form_id,field_id,component(32),value_number,entry_id)` index to the
+existing entry-index table. Text rows retain NULL numeric values; Number retains
+canonical text/hash too. Blank is NULL numerically, never zero. Installation
+verifies precision/nullability. One-time local additive DDL preserved existing
+rows; no runtime schema-4 converter remains. Document/value format markers stay.
+
+Repeater adds `row_path varchar(128) NOT NULL DEFAULT ''`. The unique projection
+key is `(entry_id,field_id,component,ordinal,row_path)`; ordinary rows retain an
+empty path. A one-time local additive conversion preserved existing rows and
+advanced only `lforms_db_version` to 6. No runtime development conversion remains.
 
 `{prefix}` is the current site's actual `$wpdb->prefix`. Use `Installer::table()`,
 `entries_table()`, `index_table()` and internal `Actions\RunStorage::table()`, or

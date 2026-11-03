@@ -7,12 +7,14 @@
 
 use LogicalForms\API;
 use LogicalForms\Database\Installer;
-use LogicalForms\Fields\FieldOptions;
+use LogicalForms\Tests\SettingDeclarations;
 use LogicalForms\Forms\Definition;
 
 if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;
 }
+
+require_once WP_PLUGIN_DIR . '/logical-forms/tests/support/Fields.php';
 
 global $wpdb;
 $checks       = [];
@@ -88,6 +90,7 @@ $report       = [
 try {
 	$form  = $create();
 	$id    = $form['id'];
+	$status = $form['status'];
 	$other = $create();
 	$assert( API::get_field( $id, 1 ) === $form['definition']['fields'][1], 'Getter returns the exact stored field configuration' );
 	$copy                      = API::get_field( $id, 1 );
@@ -126,7 +129,7 @@ try {
 	$assert( false === API::get_field( $id, $key )['settings']['required'], 'New fields receive the normal provider defaults' );
 	$assert( $failed( API::get_field( $other['id'], $key ), 404 ), 'A field identity from another form is not resolved globally' );
 	$assert( $form['definition']['layout']['rows'][0]['id'] === 'r_email' && $form['definition']['layout']['rows'][1]['id'] === 'r_text', 'Adding retains existing row identities and order' );
-	$assert( 'Send enquiry' === $form['definition']['settings']['submit_label'] && 'inactive' === $form['status'], 'Field mutations preserve form-level settings and metadata' );
+	$assert( 'Send enquiry' === $form['definition']['settings']['submit_label'] && $status === $form['status'], 'Field mutations preserve form-level settings and metadata' );
 
 	$before = API::add_field(
 		$id,
@@ -326,7 +329,7 @@ try {
 		],
 		[
 			'settings' => [
-				'label' => '',
+				'label' => [],
 			],
 		],
 		[
@@ -364,7 +367,7 @@ try {
 		1,
 		[
 			'settings' => [
-				'label' => '',
+				'label' => str_repeat( 'x', 256 ),
 			],
 		],
 		$form['version']

@@ -7,7 +7,7 @@
 
 namespace LogicalForms\Admin\Builder;
 
-use LogicalForms\Fields\Processor;
+use LogicalForms\Fields\Registry;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -21,9 +21,9 @@ final class FieldDemoStore {
 	/**
 	 * Shared public field lifecycle.
 	 *
-	 * @var Processor
+	 * @var Registry
 	 */
-	private Processor $processor;
+	private Registry $fields;
 
 	/**
 	 * Owned option, replaceable by integration fixtures.
@@ -35,12 +35,12 @@ final class FieldDemoStore {
 	/**
 	 * Receive explicit demo dependencies.
 	 *
-	 * @param Processor $processor Field lifecycle.
-	 * @param string    $option    Owned option identity.
+	 * @param Registry $fields Field lifecycle.
+	 * @param string   $option    Owned option identity.
 	 */
-	public function __construct( Processor $processor, string $option = 'lforms_field_api_demo' ) {
-		$this->processor = $processor;
-		$this->option    = $option;
+	public function __construct( Registry $fields, string $option = 'lforms_field_api_demo' ) {
+		$this->fields = $fields;
+		$this->option = $option;
 	}
 
 	/**
@@ -124,7 +124,8 @@ final class FieldDemoStore {
 			return new \WP_Error( 'logical_forms_demo_storage', __( 'The saved instance has an unexpected format.', 'logical-forms' ) );
 		}
 
-		$prepared = $this->processor->prepare( $raw );
+		$instance = $this->fields->create( $key, $raw );
+		$prepared = is_wp_error( $instance ) ? $instance : $instance->to_array();
 		$field    = is_wp_error( $prepared ) ? $raw : $prepared;
 		return [
 			'field'          => $field,
@@ -181,7 +182,8 @@ final class FieldDemoStore {
 
 		$field             = $current['field'];
 		$field['settings'] = $settings;
-		$field             = $this->processor->prepare( $field );
+		$instance          = $this->fields->create( $key, $field );
+		$field             = is_wp_error( $instance ) ? $instance : $instance->to_array();
 
 		if ( is_wp_error( $field ) ) {
 			return $field;

@@ -1,0 +1,203 @@
+<?php
+/**
+ * Consent presentation, server-owned history and existing field workflows.
+ *
+ * @package LogicalForms\Tests
+ */
+
+use LogicalForms\API;
+use LogicalForms\Entries\FieldValues;
+use LogicalForms\Loader;
+
+if ( ! defined( 'WP_CLI' ) || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+	exit;
+}
+
+$checks = [];
+$assert = static function ( $valid, $message ) use ( &$checks ) {
+	if ( ! $valid ) {
+		throw new RuntimeException( $message );
+	}
+
+	$checks[] = $message;
+};
+$ok = static function ( $value ) {
+	if ( is_wp_error( $value ) ) {
+		throw new RuntimeException( $value->get_error_code() . ': ' . $value->get_error_message() . ' ' . wp_json_encode( $value->get_error_data() ) );
+	}
+
+	return $value;
+};
+$registry = Loader::fields();
+$settings = [
+	'label'     => 'Original title',
+	'agreement' => 'Accept <a href="https://example.com/privacy">original policy</a>',
+	'help'      => '<p>Original <strong>agreement</strong>.</p><ul><li>First term</li></ul>',
+];
+$field = $ok( $registry->create( 1, [
+	'type'     => 'consent',
+	'settings' => $settings
+] ) );
+$assert( [] === $registry->errors(), 'Every field registers without errors' );
+$assert( '' === $field->default_value() && $field->get_setting( 'required' ), 'Consent is required and unchecked by default' );
+$schema = $field->get_settings_fields();
+$assert( 'Checkbox label' === $schema['agreement']['label'] && 'editor' === $schema['help']['type'], 'Settings distinguish the checkbox label and Visual/Code description' );
+$assert( array_slice( array_keys( $schema ), 0, 4 ) === [ 'label', 'agreement', 'help', 'required' ], 'Related General controls follow the expected order' );
+$assert( is_wp_error( $field->process( '' ) ), 'PHP rejects unchecked required Consent' );
+$saved = $ok( $field->process( '1', [], [ 'submission' => true ] ) )['value'];
+$assert( true === $saved['accepted'] && 'Original title' === $saved['label'] && $settings['agreement'] === $saved['checkbox_label'], 'PHP captures acceptance and the server-owned heading and checkbox wording' );
+$assert( str_contains( $saved['description'], '<strong>agreement</strong>' ), 'Saved description retains permitted formatting' );
+$assert( '1' === $field->get_query_values( $saved )[0]['value'] && '1' === $field->get_condition_value( $saved ), 'Indexing and conditions still compare the stable acceptance token' );
+$assert( is_wp_error( $field->process( $saved, [], [ 'submission' => true ] ) ), 'Visitors cannot submit their own wording snapshot' );
+$assert( $saved === $ok( $field->process( $saved ) )['value'], 'Protected API round trips a canonical snapshot without regenerating wording' );
+$invalid = [ 'yes', 'on', '0', 1, true, [], [ 'accepted' => true ], [ '1' ] ];
+
+foreach ( $invalid as $raw ) {
+	$assert( is_wp_error( $field->process( $raw ) ), 'Reject invalid acceptance ' . wp_json_encode( $raw ) );
+}
+
+$optional = $ok( $registry->create( 1, [
+	'type'     => 'consent',
+	'settings' => [ 'required' => false ]
+] ) );
+$unchecked = $ok( $optional->process( '', [], [ 'submission' => true ] ) )['value'];
+$assert( false === $unchecked['accepted'] && $optional->is_empty( $unchecked ), 'Optional unchecked agreement records nonacceptance' );
+$assert( '' === $optional->get_condition_value( $unchecked ), 'Unchecked snapshots remain empty to conditions' );
+$unknown = [
+	'accepted'       => true,
+	'label'          => null,
+	'checkbox_label' => null,
+	'description'    => null
+];
+$assert( str_contains( $field->format_entry_value( $unknown ), 'Historical agreement wording is unavailable.' ), 'Converted historical values disclose unavailable wording' );
+$html = $ok( $field->render( '', [
+	'id_prefix' => 'logical-forms-consent-test',
+	'initial'   => true
+] ) );
+$assert( ! str_contains( $html, 'checked=' ) && str_contains( $html, 'aria-describedby="logical-forms-consent-test-1-description"' ), 'Native checkbox is unchecked and associated with its agreement description' );
+$assert( strpos( $html, 'logical-forms-consent-choice' ) < strpos( $html, 'logical-forms-consent-description' ), 'Agreement block follows the checkbox by default' );
+$assert( str_contains( $html, '<li>First term</li>' ) && ! str_contains( $html, '&lt;p&gt;' ), 'Agreement description renders supported HTML' );
+$unsafe = $ok( $registry->create( 1, [
+	'type'     => 'consent',
+	'settings' => [ 'help' => '<script>bad()</script><form><input name="evil"></form><p onclick="bad()">Safe [consent_test_shortcode]</p>' ]
+] ) );
+$unsafe_html = $ok( $unsafe->render( '', [ 'id_prefix' => 'logical-forms-consent-test' ] ) );
+$assert( ! str_contains( $unsafe_html, '<script' ) && ! str_contains( $unsafe_html, 'name="evil"' ) && ! str_contains( $unsafe_html, 'onclick' ), 'Description removes executable and nested-form markup' );
+$assert( str_contains( $unsafe_html, '[consent_test_shortcode]' ), 'Agreement shortcodes remain literal' );
+$form = $ok( API::create_form( [
+	'title'  => 'Consent history QA',
+	'status' => 'active'
+] ) );
+
+try {
+	$ids = [];
+	$types = [ 'consent', 'text', 'repeater', 'consent' ];
+
+	foreach ( $types as $index => $type ) {
+		$result = $ok( API::add_field( $form['id'], [ 'type' => $type ], [], $form['version'] ) );
+		$form = $result['form'];
+		$ids[ $index ] = $result['field_id'];
+	}
+
+	$result = $ok( API::update_field( $form['id'], $ids[0], [ 'settings' => $settings ], $form['version'] ) );
+	$form = $result['form'];
+	$result = $ok( API::move_field( $form['id'], $ids[3], [
+		'kind'   => 'row',
+		'before' => null,
+		'group'  => $ids[2]
+	], $form['version'] ) );
+	$form = $result['form'];
+	$values = [
+		$ids[0] => '1',
+		$ids[1] => 'Original answer',
+		$ids[2] => [
+			1 => [
+				'_row'  => '1',
+				$ids[3] => '1'
+			],
+		],
+	];
+	$prepared = $ok( FieldValues::prepare( $registry, $values, $form, false, true ) );
+	$forged = $values;
+	$forged[ $ids[0] ] = $saved;
+	$assert( is_wp_error( FieldValues::prepare( $registry, $forged, $form, false, true ) ), 'Full browser preparation rejects client-authored Consent snapshots' );
+	$assert( true === $prepared['field_values'][ $ids[2] ]['rows'][0]['fields'][ $ids[3] ]['accepted'], 'Repeated Consent captures a snapshot in its own row' );
+	$assert( $ids[2] . '/1' === $prepared['values'][ $ids[3] ][0]['row_path'] && '1' === $prepared['values'][ $ids[3] ][0]['value'], 'Repeated acceptance retains its row-aware search projection' );
+	$api_values = [
+		$ids[0] => '1',
+		$ids[1] => 'Original answer',
+		$ids[2] => $prepared['field_values'][ $ids[2] ]
+	];
+	$entry = $ok( API::create_entry( $form['id'], $api_values, $form['version'] ) );
+	$original = $entry['field_values'];
+	$result = $ok( API::update_field( $form['id'], $ids[0], [
+		'settings' => [
+			'label'     => 'New title',
+			'agreement' => 'New policy',
+			'help'      => '<p>New agreement</p>'
+		],
+	], $form['version'] ) );
+	$form = $result['form'];
+	$entry = $ok( API::get_entry( $entry['id'] ) );
+	$assert( $original === $entry['field_values'], 'Changing field wording does not modify stored entry values' );
+	$entry = $ok( API::update_entry( $entry['id'], [ 'field_values' => [ $ids[1] => 'Changed answer' ] ], $entry['version'], $form['version'] ) );
+	$assert( $original[ $ids[0] ] === $entry['field_values'][ $ids[0] ] && $original[ $ids[2] ] === $entry['field_values'][ $ids[2] ], 'Unrelated entry edits preserve standalone and repeated agreement history' );
+	$model = $ok( API::get_form_object( $form['id'] ) );
+	$instance = $model->get_field( $ids[0] );
+	$display = new LogicalForms\Admin\Entries\Display( $registry );
+	$assert( ! $display->is_empty( $unchecked, $form['definition']['fields'][ $ids[0] ], $form, $ids[0] ), 'Entry details retain an explicit optional nonacceptance record' );
+	$detail = $display->value( $entry['field_values'][ $ids[0] ], $form['definition']['fields'][ $ids[0] ], $entry, $form, [
+		'surface'  => 'detail',
+		'field_id' => $ids[0]
+	] );
+	$assert( str_contains( $detail, 'Original title' ) && str_contains( $detail, 'Original <strong>agreement</strong>' ) && ! str_contains( $detail, 'New agreement' ), 'Entry details use the saved title and formatted description' );
+	$repeated = $display->value( $entry['field_values'][ $ids[2] ], $form['definition']['fields'][ $ids[2] ], $entry, $form, [
+		'surface'  => 'detail',
+		'field_id' => $ids[2]
+	] );
+	$assert( str_contains( $repeated, 'Accepted' ) && str_contains( $repeated, 'lforms-entry-repeater' ), 'Repeater entry mini cards format Consent through the normal detail dispatcher' );
+	$assert( str_contains( LogicalForms\MergeTags::value( 'field:' . $ids[0], $entry, $form ), 'original policy' ), 'Ordinary merge tags use the saved checkbox wording' );
+	$assert( ! str_contains( LogicalForms\MergeTags::value( 'field:' . $ids[0], $entry, $form ), 'First term' ), 'Ordinary merge tags omit long agreement details' );
+	$assert( str_contains( LogicalForms\MergeTags::value( 'field:' . $ids[0] . '.description', $entry, $form ), 'First term' ), 'Explicit description tags resolve saved agreement details' );
+	$assert( true === $instance->get_inputs()['description']['enabled'], 'Description is available to the merge-tag picker' );
+	$email = new LogicalForms\Actions\Providers\Email();
+	$email = new LogicalForms\Actions\Providers\Email( [ 'settings' => $email->defaults() ] );
+	$mail = $ok( $email->prepare( $entry, $form ) );
+	$assert( str_contains( $mail['message'], 'original policy' ) && ! str_contains( $mail['message'], 'First term' ), 'Email all-fields preparation stays compact and uses saved checkbox wording without sending mail' );
+	$query = $ok( API::query_entries( [
+		'form_id'     => $form['id'],
+		'field_query' => [
+			'clauses' => [
+				[
+					'field'   => $ids[0],
+					'compare' => '=',
+					'value'   => '1'
+				],
+			],
+		],
+	] ) );
+	$assert( 1 === $query['total'], 'Existing field queries find accepted Consent' );
+	$rules = [
+		'enabled'  => true,
+		'action'   => 'show',
+		'relation' => 'all',
+		'rules'    => [
+			[
+				'field'    => $ids[0],
+				'input'    => '',
+				'operator' => 'is',
+				'value'    => '1'
+			],
+		],
+	];
+	$assert( LogicalForms\Conditions::matches( $rules, $entry['field_values'], [ $ids[0] => $instance ] ), 'Saved structured Consent remains usable by action conditions' );
+} finally {
+	global $wpdb;
+
+	foreach ( array_reverse( LogicalForms\Database\Installer::tables() ) as $table ) {
+		$wpdb->delete( $table, [ LogicalForms\Database\Installer::table() === $table ? 'id' : 'form_id' => $form['id'] ] );
+	}
+}
+
+file_put_contents( LFORMS_PATH . '.cache/consent/php-checks.json', wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
+echo count( $checks ) . " Consent checks passed.\n";

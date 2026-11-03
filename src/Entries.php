@@ -11,7 +11,7 @@ use LogicalForms\Database\Installer;
 use LogicalForms\Database\Transaction;
 use LogicalForms\Entries\Storage;
 use LogicalForms\Entries\Query;
-use LogicalForms\Fields\Processor;
+use LogicalForms\Fields\Registry;
 use LogicalForms\Forms\FieldIds;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -21,17 +21,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- Owned uncached entry reads and transactional writes.
 
 /**
- * Record validated answers without invoking a visitor submission workflow.
+ * Record validated field values without invoking a visitor submission workflow.
  */
 final class Entries {
 
 	/**
 	 * Receive the existing form and field services.
 	 *
-	 * @param Forms     $forms Authorized form operations.
-	 * @param Processor $processor Shared field lifecycle.
+	 * @param Forms    $forms Authorized form operations.
+	 * @param Registry $fields Shared field lifecycle.
 	 */
-	public function __construct( private Forms $forms, private Processor $processor ) {
+	public function __construct( private Forms $forms, private Registry $fields ) {
 	}
 
 	/**
@@ -87,13 +87,13 @@ final class Entries {
 	 * Create a canonical entry through the current Field API, without actions.
 	 *
 	 * @param int   $form_id Form identity.
-	 * @param array $answers Unslashed native strings keyed by numeric field ID.
+	 * @param array $field_values Unslashed native strings, lists or maps keyed by numeric field ID.
 	 * @param int   $expected_form_version Definition actually read by the caller.
 	 * @param array $options Optional is_test, attributed user_id and request_key.
 	 *
 	 * @return array|\WP_Error Saved or identically replayed entry.
 	 */
-	public function create( int $form_id, array $answers, int $expected_form_version, array $options = [] ) {
+	public function create( int $form_id, array $field_values, int $expected_form_version, array $options = [] ) {
 		$ready = $this->ready();
 
 		if ( is_wp_error( $ready ) ) {
@@ -118,10 +118,20 @@ final class Entries {
 			return $this->arguments();
 		}
 
-		foreach ( $answers as $id => $value ) {
-			if ( ! FieldIds::valid( $id ) || ! is_string( $value ) || 1 !== preg_match( '//u', $value ) ) {
+		foreach ( $field_values as $id => $value ) {
+			if ( ! FieldIds::valid( $id ) || ! \LogicalForms\Fields\Values::valid( $value ) ) {
 				return $this->arguments();
 			}
+		}
+
+		$raw_values = wp_json_encode( (object) $field_values );
+
+		if ( false === $raw_values || strlen( $raw_values ) > 1048576 ) {
+			return $this->arguments();
+		}
+
+		foreach ( $field_values as $id => $value ) {
+			$field_values[ $id ] = \LogicalForms\Fields\Values::fingerprint( $value );
 		}
 
 		$user_id = $options['user_id'] ?? 0;
@@ -130,12 +140,12 @@ final class Entries {
 			return Storage::error( 'logical_forms_forbidden', __( 'You cannot attribute this entry to that account.', 'logical-forms' ), 403 );
 		}
 
-		ksort( $answers, SORT_NUMERIC );
+		ksort( $field_values, SORT_NUMERIC );
 		$fingerprint_json = wp_json_encode(
 			[
 				$form_id,
 				$expected_form_version,
-				(object) $answers,
+				(object) $field_values,
 				$options['is_test'] ?? false,
 				$user_id,
 			]
@@ -175,7 +185,7 @@ final class Entries {
 			return $this->form_conflict();
 		}
 
-		$prepared = $this->prepare_answers( $answers, $form );
+		$prepared = $this->prepare_values( $field_values, $form );
 
 		if ( is_wp_error( $prepared ) ) {
 			return $prepared;
@@ -185,12 +195,13 @@ final class Entries {
 			$form,
 			$prepared,
 			[
-				'origin'      => 'api',
-				'key'         => $key,
-				'fingerprint' => $fingerprint,
-				'is_test'     => $options['is_test'] ?? false,
-				'user_id'     => $user_id,
-				'created_by'  => get_current_user_id(),
+				'origin'       => 'api',
+				'key'          => $key,
+				'fingerprint'  => $fingerprint,
+				'is_test'      => $options['is_test'] ?? false,
+				'user_id'      => $user_id,
+				'created_by'   => get_current_user_id(),
+				'upload_owner' => \LogicalForms\Uploads::api_owner(),
 			]
 		);
 
@@ -206,12 +217,12 @@ final class Entries {
 	}
 
 	/**
-	 * Update metadata and explicit answer changes against held versions.
+	 * Update metadata and explicit field value changes against held versions.
 	 *
 	 * @param int      $id Entry identity.
-	 * @param array    $changes Native metadata and optional partial answers.
+	 * @param array    $changes Native metadata and optional partial field values.
 	 * @param int      $expected_version Held entry edit version.
-	 * @param int|null $expected_form_version Current form version, required for answers.
+	 * @param int|null $expected_form_version Current form version, required for field values.
 	 *
 	 * @return array|\WP_Error Saved record or validation/conflict failure.
 	 */
@@ -225,7 +236,7 @@ final class Entries {
 		$allowed_changes_keys = [
 			'is_read',
 			'status',
-			'answers',
+			'field_values',
 		];
 		$allowed_status       = [
 			'accepted',
@@ -241,14 +252,17 @@ final class Entries {
 			return $this->arguments();
 		}
 
-		$has_answers = array_key_exists( 'answers', $changes );
-		$patch       = null;
+		$has_field_values = array_key_exists( 'field_values', $changes );
+		$patch            = null;
 
-		if ( ( $has_answers && ( ! is_array( $changes['answers'] ) || null === $expected_form_version || $expected_form_version < 1 ) ) || ( ! $has_answers && null !== $expected_form_version ) ) {
+		if (
+			( $has_field_values && ( ! is_array( $changes['field_values'] ) || null === $expected_form_version || $expected_form_version < 1 ) )
+			|| ( ! $has_field_values && null !== $expected_form_version )
+		) {
 			return $this->arguments();
 		}
 
-		if ( $has_answers ) {
+		if ( $has_field_values ) {
 			$current = $this->get( $id );
 
 			if ( is_wp_error( $current ) ) {
@@ -266,20 +280,20 @@ final class Entries {
 			}
 
 			if ( 'trash' === $form['status'] ) {
-				return Storage::error( 'logical_forms_form_unavailable', __( 'Restore the form before editing its entry answers.', 'logical-forms' ), 404 );
+				return Storage::error( 'logical_forms_form_unavailable', __( 'Restore the form before editing its entry values.', 'logical-forms' ), 404 );
 			}
 
 			if ( $form['version'] !== $expected_form_version ) {
 				return $this->form_conflict();
 			}
 
-			$patch = $this->prepare_answers( $changes['answers'], $form, true );
+			$patch = $this->prepare_values( $changes['field_values'], $form, true );
 
 			if ( is_wp_error( $patch ) ) {
 				return $patch;
 			}
 
-			unset( $changes['answers'] );
+			unset( $changes['field_values'] );
 		}
 
 		return $this->write( $id, $changes, $expected_version, false, $patch, $expected_form_version );
@@ -301,11 +315,11 @@ final class Entries {
 	 * Share consistent lock order for entry edits and permanent erasure.
 	 *
 	 * @param int        $id Entry identity.
-	 * @param array      $changes Valid metadata accompanying the optional answer patch.
+	 * @param array      $changes Valid metadata accompanying the optional field value patch.
 	 * @param int        $expected_version Held edit version.
 	 * @param bool       $delete Permanently erase instead of updating.
-	 * @param array|null $patch Validated partial answers and projections.
-	 * @param int|null   $expected_form_version Held current form version for answers.
+	 * @param array|null $patch Validated partial field values and projections.
+	 * @param int|null   $expected_form_version Held current form version for field values.
 	 *
 	 * @return array|true|\WP_Error Mutation result.
 	 */
@@ -323,7 +337,8 @@ final class Entries {
 		}
 
 		global $wpdb;
-		$committed = false;
+		$committed       = false;
+		$claimed_uploads = [];
 		try {
 			$locked_form = $wpdb->get_row( $wpdb->prepare( 'SELECT version,status FROM %i WHERE id=%d FOR UPDATE', Installer::table(), $current['form_id'] ), ARRAY_A );
 
@@ -351,21 +366,42 @@ final class Entries {
 				return Storage::error( 'logical_forms_entry_conflict', __( 'This entry changed. Reload it before trying again.', 'logical-forms' ), 409 );
 			}
 
-			$saved        = array_replace( $current, $changes );
-			$answer_write = null;
+			$saved           = array_replace( $current, $changes );
+			$prepared_values = null;
 
 			if ( null !== $patch ) {
-				$answer_write = $this->answer_write( $current, $patch );
+				$prepared_values = $this->merge_values( $current, $patch );
 
-				if ( is_wp_error( $answer_write ) ) {
-					return $answer_write;
+				if ( is_wp_error( $prepared_values ) ) {
+					return $prepared_values;
 				}
 
-				$saved['answers'] = $answer_write['answers'];
+				$saved['field_values'] = $prepared_values['field_values'];
 			}
 
-			if ( ! $delete && $saved === $current && empty( $answer_write['index_changes'] ) ) {
+			if ( ! $delete && $saved === $current && empty( $prepared_values['index_changes'] ) ) {
 				return $current;
+			}
+
+			if ( ! $delete && 'accepted' === $saved['status'] && ( null !== $patch || 'accepted' !== $current['status'] ) ) {
+				$form = $this->forms->get( $current['form_id'] );
+
+				if ( is_wp_error( $form ) ) {
+					return $form;
+				}
+
+				$restoring = 'accepted' !== $current['status'];
+				$fields    = $restoring ? \LogicalForms\Entries\Duplicates::fields( $this->fields, $form, $saved['field_values'] ) : ( $patch['unique_fields'] ?? [] );
+
+				if ( is_wp_error( $fields ) ) {
+					return $fields;
+				}
+
+				$unique = \LogicalForms\Entries\Duplicates::check( $form, $saved['field_values'], $fields, $saved['is_test'], $id, $restoring ? [] : $current['field_values'] );
+
+				if ( is_wp_error( $unique ) ) {
+					return $unique;
+				}
 			}
 
 			if ( $delete ) {
@@ -388,10 +424,10 @@ final class Entries {
 					'updated_at' => $saved['updated_at'],
 				];
 
-				if ( null !== $answer_write ) {
-					$data['answers'] = $answer_write['json'];
+				if ( null !== $prepared_values ) {
+					$data['field_values'] = $prepared_values['json'];
 
-					foreach ( $answer_write['index_changes'] as $field_id => $values ) {
+					foreach ( $prepared_values['index_changes'] as $field_id => $values ) {
 						$index_identity = [
 							'entry_id' => $id,
 							'field_id' => $field_id,
@@ -402,7 +438,7 @@ final class Entries {
 						}
 					}
 
-					$indexed = Storage::index( $id, $current['form_id'], $answer_write['index_changes'] );
+					$indexed = Storage::index( $id, $current['form_id'], $prepared_values['index_changes'] );
 
 					if ( is_wp_error( $indexed ) ) {
 						return $indexed;
@@ -432,6 +468,15 @@ final class Entries {
 				}
 			}
 
+			if ( null !== $patch ) {
+				$upload_form     = $this->forms->get( $current['form_id'] );
+				$claimed_uploads = is_wp_error( $upload_form ) ? $upload_form : \LogicalForms\Uploads::claim( $saved, $upload_form, \LogicalForms\Uploads::api_owner() );
+
+				if ( is_wp_error( $claimed_uploads ) ) {
+					return $claimed_uploads;
+				}
+			}
+
 			$committed = Transaction::commit();
 
 			if ( ! $committed ) {
@@ -446,6 +491,11 @@ final class Entries {
 		}
 
 		\LogicalForms\Actions\RunStorage::flush();
+
+		if ( $claimed_uploads ) {
+			\LogicalForms\Uploads::committed( $claimed_uploads, $saved, $form );
+		}
+
 		Storage::notify( $delete ? 'logical_forms_entry_deleted' : 'logical_forms_entry_updated', $delete ? $current : $saved, $current );
 		return $delete ? true : $saved;
 	}
@@ -453,14 +503,14 @@ final class Entries {
 	/**
 	 * Normalize and validate either a new entry or explicitly patched fields.
 	 *
-	 * @param array $answers Unslashed native answer strings.
+	 * @param array $field_values Unslashed native field value strings, lists or maps.
 	 * @param array $form Current saved definition.
-	 * @param bool  $partial Validate only supplied fields during answer editing.
+	 * @param bool  $partial Validate only supplied fields during field value editing.
 	 *
-	 * @return array|\WP_Error Canonical answers, encoded JSON and query projections.
+	 * @return array|\WP_Error Canonical field values, encoded JSON and query projections.
 	 */
-	private function prepare_answers( array $answers, array $form, bool $partial = false ) {
-		return \LogicalForms\Entries\Answers::prepare( $this->processor, $answers, $form, $partial );
+	private function prepare_values( array $field_values, array $form, bool $partial = false ) {
+		return \LogicalForms\Entries\FieldValues::prepare( $this->fields, $field_values, $form, $partial );
 	}
 
 	/**
@@ -469,33 +519,35 @@ final class Entries {
 	 * @param array $current Locked saved entry.
 	 * @param array $patch Validated canonical patch and current projections.
 	 *
-	 * @return array|\WP_Error Complete answers and only changed field projections.
+	 * @return array|\WP_Error Complete field values and only changed field projections.
 	 */
-	private function answer_write( array $current, array $patch ) {
-		$answers = array_replace( $current['answers'], $patch['answers'] );
-		$json    = wp_json_encode( (object) $answers );
+	private function merge_values( array $current, array $patch ) {
+		$field_values = array_replace( $current['field_values'], $patch['field_values'] );
+		$json         = wp_json_encode( (object) $field_values );
 
 		if ( false === $json || strlen( $json ) > 1048576 ) {
 			return $this->arguments();
 		}
 
 		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT form_id,field_id,component,ordinal,value_kind,value_text FROM %i WHERE entry_id=%d', Installer::index_table(), $current['id'] ), ARRAY_A );
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT form_id,field_id,component,ordinal,row_path,value_kind,value_text FROM %i WHERE entry_id=%d', Installer::index_table(), $current['id'] ), ARRAY_A );
 
 		if ( $wpdb->last_error ) {
 			return Storage::error();
 		}
 
 		$existing = [];
+		$kinds    = [ 'text', 'number' ];
 
 		foreach ( $rows as $row ) {
-			if ( (int) $row['form_id'] !== $current['form_id'] || 'text' !== $row['value_kind'] ) {
+			if ( (int) $row['form_id'] !== $current['form_id'] || ! in_array( $row['value_kind'], $kinds, true ) ) {
 				return Storage::error();
 			}
 
 			$existing[ (int) $row['field_id'] ][] = [
 				'component' => $row['component'],
 				'ordinal'   => (int) $row['ordinal'],
+				'row_path'  => $row['row_path'],
 				'kind'      => $row['value_kind'],
 				'value'     => $row['value_text'],
 			];
@@ -512,7 +564,7 @@ final class Entries {
 		}
 
 		$combined    = array_replace( $existing, $patch['values'] );
-		$bytes       = array_sum( array_map( 'strlen', $answers ) );
+		$bytes       = array_sum( array_map( [ \LogicalForms\Fields\Values::class, 'bytes' ], $field_values ) );
 		$descriptors = 0;
 
 		foreach ( $combined as $values ) {
@@ -527,7 +579,7 @@ final class Entries {
 		}
 
 		return [
-			'answers'       => $answers,
+			'field_values'  => $field_values,
 			'json'          => $json,
 			'index_changes' => $index_changes,
 		];
@@ -547,6 +599,7 @@ final class Entries {
 			$ordered[] = [
 				'component' => $value['component'],
 				'ordinal'   => $value['ordinal'],
+				'row_path'  => $value['row_path'] ?? '',
 				'kind'      => $value['kind'],
 				'value'     => $value['value'],
 			];
@@ -555,6 +608,12 @@ final class Entries {
 		usort(
 			$ordered,
 			static function ( $a, $b ) {
+				$path = strcmp( $a['row_path'], $b['row_path'] );
+
+				if ( 0 !== $path ) {
+					return $path;
+				}
+
 				$component = strcmp( $a['component'], $b['component'] );
 				return 0 !== $component ? $component : ( $a['ordinal'] <=> $b['ordinal'] );
 			}
@@ -602,7 +661,7 @@ final class Entries {
 	 * @return \WP_Error Conflict.
 	 */
 	private function form_conflict(): \WP_Error {
-		return Storage::error( 'logical_forms_form_conflict', __( 'The form changed. Read its current version before writing entry answers.', 'logical-forms' ), 409 );
+		return Storage::error( 'logical_forms_form_conflict', __( 'The form changed. Read its current version before writing entry values.', 'logical-forms' ), 409 );
 	}
 
 	/**

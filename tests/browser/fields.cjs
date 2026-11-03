@@ -29,7 +29,7 @@ const url = key => `http://gmwdev.local/wp-admin/admin.php?page=logical-forms-fi
   ]);
   const save = target => submit(target, '[data-field-options] button[type=submit]');
   const test = async (value, target=page) => {
-   await target.locator('[data-field-test] input[name^="answers["]').fill(value);
+   await target.locator('[data-field-test] input[name^="logical_forms[fields]["]').fill(value);
    await submit(target, '[data-field-test] button[type=submit]');
   };
   const values = target => target.locator('[data-field-options]').evaluate(form => Object.fromEntries(new FormData(form)));
@@ -42,8 +42,8 @@ const url = key => `http://gmwdev.local/wp-admin/admin.php?page=logical-forms-fi
   await page.locator('[data-setting-key=help]').fill('Contact us <script>literal</script>');
   await page.locator('[data-setting-key=placeholder]').fill('you@example.test');
   await page.locator('[data-setting-key=required]').check();
-  assert(await page.locator('[data-preview-label-text]').textContent() === 'Review email Ω', 'Declared label binds to the live preview');
-  assert(await page.locator('[data-preview-help]').textContent() === 'Contact us <script>literal</script>' && await page.locator('[data-field-demo] script').count() === 0, 'Live help uses text binding rather than HTML injection');
+  assert(await page.locator('.logical-forms-label-text').textContent() === 'Review email Ω', 'Declared label binds to the live preview');
+  assert(await page.locator('.logical-forms-field-description').textContent() === 'Contact us <script>literal</script>' && await page.locator('[data-field-demo] script').count() === 0, 'Live help uses text binding rather than HTML injection');
   assert(await page.locator('[data-field-test] input[type=email]').getAttribute('placeholder') === 'you@example.test', 'Placeholder binds without Email-specific editor JS');
   assert(JSON.parse(await page.locator('[data-draft-settings]').textContent()).required === true, 'Draft settings preserve native booleans');
   assert(await page.locator('[data-field-test] button').isDisabled(), 'Dirty options disable testing until saved');
@@ -56,18 +56,18 @@ const url = key => `http://gmwdev.local/wp-admin/admin.php?page=logical-forms-fi
   assert(await page.locator('[data-field-test] input').filter({hasNot:page.locator('[type=hidden]')}).count() >= 1, 'Test controls survive a failed value');
   assert(await page.locator('[data-field-test] input[type=email]').getAttribute('aria-invalid') === 'true', 'Value errors set aria-invalid');
   const described = await page.locator('[data-field-test] input[type=email]').getAttribute('aria-describedby');
-  assert(described.includes('-help') && described.includes('-error'), 'Value errors retain help and error associations');
+  assert(described.includes('-description') && described.includes('-error'), 'Value errors retain help and error associations');
   await test(' person@example.test ');
   assert(JSON.parse(await page.locator('[data-canonical-value]').textContent()) === 'person@example.test', 'Server processing trims and accepts a valid email');
   assert(JSON.parse(await page.locator('[data-query-values]').textContent())[0].kind === 'text', 'Test result exposes pure query descriptors');
   await go('email');
-  assert(await page.locator('[data-field-test] input[type=email]').inputValue() === '', 'Test answers are not persisted');
+  assert(await page.locator('[data-field-test] input[type=email]').inputValue() === '', 'Test values are not persisted');
   await test('');
   assert(await page.getByText('This field is required.', {exact:true}).isVisible(), 'Required value validation runs on the server');
   await page.locator('[data-setting-key=required]').uncheck();
   await save(page);
   await test('');
-  assert(JSON.parse(await page.locator('[data-canonical-value]').textContent()) === '', 'Unchecking required persists a native false and permits an empty answer');
+  assert(JSON.parse(await page.locator('[data-canonical-value]').textContent()) === '', 'Unchecking required persists a native false and permits an empty value');
   await page.locator('[data-setting-key=required]').check();
   await save(page);
   await go('reference');
@@ -89,7 +89,7 @@ const url = key => `http://gmwdev.local/wp-admin/admin.php?page=logical-forms-fi
   assert((await invalidNonce.text()).includes('This field request could not be verified.'), 'Invalid nonce blocks HTTP saves');
   const wrongRoute = await context.request.post(url('reference'), {form:first});
   assert((await wrongRoute.text()).includes('This field request could not be verified.'), 'Save nonce is bound to its field instance');
-  const wrongAction = await context.request.post(url('email'), {form:{...first,lforms_field_action:'test','answers[email]':'person@example.test'}});
+  const wrongAction = await context.request.post(url('email'), {form:{...first,lforms_field_action:'test','logical_forms[fields][email]':'person@example.test'}});
   assert((await wrongAction.text()).includes('This field request could not be verified.'), 'Nonce is bound to the save or test action');
   const unknown = await context.request.post(url('email'), {form:{...first,'settings[email][surprise]':'x'}});
   assert((await unknown.text()).includes('Unknown field option.'), 'Unknown settings are rejected over HTTP');
@@ -142,7 +142,7 @@ const url = key => `http://gmwdev.local/wp-admin/admin.php?page=logical-forms-fi
   await page.keyboard.press('Tab');
   assert(await page.evaluate(() => document.activeElement.dataset.settingKey === 'help'), 'Generated options retain native keyboard navigation');
   await page.screenshot({path:path.join(output,'email-mobile.png'),fullPage:true});
-  await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-settings&lforms_tab=controls',{waitUntil:'networkidle'});
+  await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-settings-demo&lforms_tab=controls',{waitUntil:'networkidle'});
   assert(await page.locator('[data-settings-owner="lforms-main"][data-settings-prefix]').count() === 1 && await page.getByRole('heading',{name:'Settings demo',exact:true}).count() === 1, 'Existing Settings control gallery still renders');
   await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-isolation',{waitUntil:'networkidle'});
   assert(await page.locator('[data-settings-owner="alpha-demo"][data-settings-prefix]').count() === 1 && await page.locator('[data-settings-owner="beta-demo"][data-settings-prefix]').count() === 1, 'Existing independently prefixed panels still render');

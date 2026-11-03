@@ -7,10 +7,11 @@
 
 namespace LogicalForms\Admin\Builder;
 
+use LogicalForms\Admin\ConditionsEditor;
+
 use LogicalForms\Forms;
 use LogicalForms\Forms\Definition;
 use LogicalForms\Forms\FieldIds;
-use LogicalForms\Fields\Processor;
 use LogicalForms\Fields\Registry;
 use LogicalForms\Admin\Settings\UI\Controls;
 
@@ -31,13 +32,6 @@ final class Fields {
 	private Forms $forms;
 
 	/**
-	 * Shared field lifecycle.
-	 *
-	 * @var Processor
-	 */
-	private Processor $processor;
-
-	/**
 	 * Registered provider definitions.
 	 *
 	 * @var Registry
@@ -47,14 +41,12 @@ final class Fields {
 	/**
 	 * Compose the same services used by the editor and frontend.
 	 *
-	 * @param Forms     $forms Form storage.
-	 * @param Processor $processor Field lifecycle.
-	 * @param Registry  $registry Field providers.
+	 * @param Forms    $forms Form storage.
+	 * @param Registry $registry Field providers.
 	 */
-	public function __construct( Forms $forms, Processor $processor, Registry $registry ) {
-		$this->forms     = $forms;
-		$this->processor = $processor;
-		$this->registry  = $registry;
+	public function __construct( Forms $forms, Registry $registry ) {
+		$this->forms    = $forms;
+		$this->registry = $registry;
 	}
 
 	/**
@@ -111,7 +103,8 @@ final class Fields {
 			$context['definition'] = $body['definition'];
 		}
 
-		$field = $this->processor->prepare( $body['field'] );
+		$instance = $this->registry->create( $body['field_id'] ?? 0, $body['field'] );
+		$field    = is_wp_error( $instance ) ? $instance : $instance->to_array();
 
 		if ( is_wp_error( $field ) ) {
 			$field->add_data(
@@ -124,6 +117,12 @@ final class Fields {
 		}
 
 		if ( $create ) {
+			$limits = $this->registry->validate_instance_limits( array_merge( $context['definition']['fields'], [ $field ] ) );
+
+			if ( is_wp_error( $limits ) ) {
+				return $limits;
+			}
+
 			$allocation = $this->forms->allocate_field_id( $form_id, $body['version'] );
 
 			if ( is_wp_error( $allocation ) ) {
@@ -160,13 +159,13 @@ final class Fields {
 			'definition' => $form['definition'],
 		];
 		$context['definition']['fields'][ $id ] = $field;
-		$preview                                = $this->processor->render(
-			$id,
-			$field,
+		$instance                               = $this->registry->create( $id, $field );
+		$preview                                = is_wp_error( $instance ) ? $instance : $instance->render(
 			'',
 			[
 				'id_prefix' => 'lforms-builder-' . $form_id,
 				'surface'   => 'builder_preview',
+				'initial'   => true,
 				'form'      => $context,
 			]
 		);
@@ -176,9 +175,8 @@ final class Fields {
 		}
 
 		$definition = $this->registry->definitions()[ $field['type'] ] ?? null;
-		$options    = new FieldOptionsRenderer();
 
-		if ( ! $definition || ! $options->supports( $definition['settings'] ) ) {
+		if ( ! $definition || ! $instance->supports_builder_settings() ) {
 			return $this->error( 'logical_forms_option_renderer', __( 'This field needs a supported option editor.', 'logical-forms' ) );
 		}
 
@@ -186,22 +184,34 @@ final class Fields {
 			[
 				'prefix'   => LFORMS_PREFIX,
 				'instance' => 'builder-field-' . $id,
+				/* translators: %s: Setting label. */
+				'strings'  => [ 'help_for' => __( 'Help for %s', 'logical-forms' ) ],
 			]
 		);
 		ob_start();
 		try {
-			$options->render( $ui, (string) $id, $definition['settings'], $field['settings'] );
+			$instance->render_builder_settings( $ui );
+
+			if ( ! $instance instanceof \LogicalForms\Fields\Captcha ) {
+				ConditionsEditor::render( $id, $field['conditional_logic'] ?? \LogicalForms\Conditions::defaults(), $instance instanceof \LogicalForms\Fields\Hidden, $instance instanceof \LogicalForms\Fields\PageBreak );
+			}
+
+			if ( $instance instanceof \LogicalForms\Fields\PageBreak ) {
+				$instance->render_next_button_settings( $ui );
+			}
+
 			$html = ob_get_contents();
 		} finally {
 			ob_end_clean();
 		}
 
 		return [
-			'field_id' => $id,
-			'field'    => $field,
-			'token'    => FieldIds::token( $form_id, $id ),
-			'preview'  => $preview,
-			'options'  => $html,
+			'field_id'        => $id,
+			'field'           => $field,
+			'token'           => FieldIds::token( $form_id, $id ),
+			'preview'         => $preview,
+			'options'         => $html,
+			'conditionInputs' => (object) $instance->get_condition_inputs(),
 		];
 	}
 

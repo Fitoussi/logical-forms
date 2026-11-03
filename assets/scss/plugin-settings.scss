@@ -1,0 +1,206 @@
+/* Product settings use a compact header; only real child categories need a sidebar. */
+body.lforms-settings-screen.lforms-plugin-settings-screen {
+	--lforms-admin-canvas: #fff;
+	background: #fff;
+
+	.lforms-app {
+		--lforms-admin-canvas: #fff;
+		--lforms-admin-input: #fff;
+		--lforms-admin-border: #e0e3e6;
+		--lforms-content-width: 1100px;
+
+		.lforms-header--compact {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+			align-items: center;
+			gap: 20px;
+			min-height: 74px;
+			padding: 0 max(var(--lforms-content-gutter), calc((100% - var(--lforms-content-width)) / 2));
+			position: sticky;
+			top: var(--wp-admin--admin-bar--height, 32px);
+			z-index: 20;
+
+			.lforms-brand {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				font-size: 16px;
+				font-weight: 600;
+				min-width: 0;
+			}
+
+			.lforms-brand img { flex-shrink: 0; }
+
+			.lforms-tabs {
+				display: flex;
+				align-self: stretch;
+				margin: 0;
+				border: 0;
+				gap: 26px;
+			}
+
+			.lforms-tabs a {
+				display: flex;
+				align-items: center;
+				min-height: 72px;
+				padding: 0;
+				font-weight: 500;
+			}
+
+			.lforms-header-actions {
+				display: flex;
+				justify-content: flex-end;
+				min-width: 0;
+			}
+		}
+
+		.lforms-content { padding-top: 36px; }
+		.lforms-settings-content { min-width: 0; grid-column: 2; }
+
+		.lforms-settings-content > form[data-settings-form] > .lforms-save {
+			max-width: 640px;
+			justify-content: flex-start;
+		}
+
+		.lforms-settings-layout {
+			display: grid;
+			grid-template-columns: 190px minmax(0, 1fr);
+			gap: 36px;
+		}
+
+		.lforms-settings-sidebar {
+			display: flex;
+			flex-direction: column;
+			align-items: stretch;
+			gap: 4px;
+			margin: 0;
+			padding-inline-end: 24px;
+			border: 0;
+			border-inline-end: 1px solid var(--lforms-admin-border);
+
+			a { padding: 10px 0; border: 0; font-weight: 500; }
+			[aria-current] { color: var(--lforms-admin-accent); }
+		}
+
+		.lforms-plugin-settings {
+			#lforms-export-entries {
+				margin-bottom: 40px;
+				.lforms-csv-filters,
+				.lforms-csv-columns {
+					display: grid;
+					grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+					column-gap: 24px;
+					row-gap: 18px;
+					> .lforms-settings-field { margin: 0; }
+				}
+				.lforms-csv-columns {
+					margin-top: 16px;
+					row-gap: 12px;
+					label { align-items: flex-start; }
+				}
+				.lforms-csv-filters { margin: 20px 0; }
+			}
+			&.lforms-transfer > form > p > label:has(input[type="checkbox"]) {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+			}
+			.lforms-transfer-item {
+				border: 1px solid var(--lforms-admin-border);
+				border-radius: 3px;
+				margin: 24px 0;
+				padding: 16px;
+				legend { padding-inline: 6px; font-weight: 500; }
+				select { width: 100%; }
+			}
+			> p:first-child { margin-top: 0; }
+
+			.lforms-settings-field,
+			.lforms-save {
+				max-width: 640px;
+			}
+
+			.lforms-save {
+				justify-content: flex-start;
+			}
+
+			> h3 {
+				margin-top: 32px;
+			}
+
+			[data-captcha-status] {
+				margin: 12px 0;
+			}
+		}
+	}
+
+	@media (max-width: 782px) {
+		.lforms-app .lforms-header--compact {
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 0 12px;
+			padding-inline: 18px;
+
+			.lforms-brand { min-height: 60px; }
+			.lforms-tabs { grid-row: 2; grid-column: 1 / -1; justify-content: center; }
+			.lforms-tabs a { min-height: 44px; }
+			.lforms-header-actions { grid-row: 1; grid-column: 2; }
+		}
+
+		.lforms-app .lforms-settings-layout {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 24px;
+		}
+
+		.lforms-app .lforms-settings-content { grid-column: 1; }
+
+		.lforms-app .lforms-settings-sidebar {
+			flex-direction: row;
+			flex-wrap: wrap;
+			gap: 20px;
+			padding: 0;
+			border: 0;
+			border-bottom: 1px solid var(--lforms-admin-border);
+		}
+	}
+}
+
+// Product Settings and Tools share the reviewed Form Settings working surface.
+body.lforms-settings-screen.lforms-plugin-settings-screen {
+	--lforms-admin-canvas: #f7f7f4;
+	background: #f7f7f4;
+	#wpfooter { display: none; }
+	.lforms-app {
+		--lforms-admin-canvas: #f7f7f4;
+		--lforms-content-width: 1046px;
+		.lforms-content { max-width: 1110px; padding-top: 38px; }
+		.lforms-settings-layout { grid-template-columns: 170px minmax(0, 1fr); gap: 0; align-items: start; }
+		.lforms-settings-content {
+			box-sizing: border-box;
+			padding: 28px;
+			border: 1px solid #e4e6e1;
+			border-radius: 5px;
+			background: #fff;
+		}
+		.lforms-settings-sidebar {
+			border: 0;
+			padding-top: 7px;
+			gap: 0;
+			a { position: relative; padding: 8px 18px; color: var(--lforms-admin-muted); font-weight: 400; }
+			[aria-current] { color: var(--lforms-admin-text); font-weight: 600; }
+			[aria-current]::before { position: absolute; content: ''; width: 5px; height: 5px; inset-inline-start: 0; top: calc(50% - 2px); border-radius: 1px; background: var(--lforms-admin-accent); }
+		}
+		.lforms-transfer > h2:first-child,
+		#lforms-export-forms > h2,
+		#lforms-export-entries > h2 { margin: 0; font-size: 27px; line-height: 1.3; font-weight: 650; letter-spacing: -.8px; }
+		.lforms-transfer p { color: var(--lforms-admin-muted); }
+	}
+	@media (max-width: 1200px) { .lforms-app .lforms-settings-layout { grid-template-columns: 135px minmax(0, 1fr); } }
+	@media (max-width: 782px) {
+		.lforms-app {
+			.lforms-content { padding: 26px 20px 34px; }
+			.lforms-settings-layout { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
+			.lforms-settings-content { grid-column: 1; padding: 20px; }
+			.lforms-settings-sidebar { flex-direction: row; flex-wrap: wrap; gap: 0 12px; padding: 0; }
+		}
+	}
+}

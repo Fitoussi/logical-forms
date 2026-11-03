@@ -50,6 +50,23 @@
 		.lforms-form-header-close { width:22px; }
 	}
 }
+// Keep the warm strip full width while bringing page actions into the work area.
+body.lforms-form-settings-screen,
+body.lforms-form-entries-screen {
+	.lforms-form-header {
+		padding-inline:max(32px, calc((100% - var(--lforms-form-header-content-width, 1200px)) / 2));
+	}
+	@media(max-width:960px) { .lforms-form-header { padding-inline:18px; } }
+	@media(max-width:600px) { .lforms-form-header { padding-inline:12px; } }
+}
+body.lforms-form-entries-screen { --lforms-form-header-content-width:1600px; }
+// Match the settings content's inner edges, including its reserved sidebar.
+body.lforms-form-settings-screen {
+	.lforms-form-header { padding-inline:max(var(--lforms-form-settings-gutter), calc((100% - var(--lforms-form-header-content-width)) / 2)); }
+	@media(min-width:961px) {
+		.lforms-form-header-brand { flex-basis:calc(var(--lforms-form-settings-sidebar) - 18px); }
+	}
+}
 .lforms-drag-prototype[data-builder-persistent=true] {
 	grid-template-rows:auto minmax(0,1fr);
 	.lforms-form-header { position:relative; top:0; }

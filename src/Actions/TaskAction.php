@@ -17,6 +17,31 @@ if ( ! defined( 'ABSPATH' ) ) {
 abstract class TaskAction extends Action {
 
 	/**
+	 * Task policy, independent of Email's dispatch preference.
+	 *
+	 * @var string
+	 */
+	protected string $execution = 'background';
+
+	/**
+	 * Frozen payload format understood by this task handler.
+	 *
+	 * @var int
+	 */
+	protected int $payload_version = 1;
+
+	/**
+	 * Add payload version to the derived task declaration.
+	 *
+	 * @return array Native task metadata.
+	 */
+	public function definition(): array {
+		$definition                    = parent::definition();
+		$definition['payload_version'] = $this->payload_version;
+		return $definition;
+	}
+
+	/**
 	 * Validate frozen data independently of current form settings before execution.
 	 *
 	 * @param array $payload Frozen prepared data.

@@ -1,0 +1,18 @@
+// Fixed compound rows stay inside the owning field's form-grid span.
+.logical-forms-address-inputs {
+	display: grid;
+	gap: 16px;
+}
+.logical-forms-address-row {
+	display: flex;
+	gap: 16px;
+	&:empty { display: none; }
+}
+.logical-forms-address-input {
+	flex: 1 1 0;
+	min-width: 0;
+	input, select { width: 100%; box-sizing: border-box; }
+}
+@media (max-width: 640px) {
+	.logical-forms-address-row { flex-direction: column; }
+}

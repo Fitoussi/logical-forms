@@ -1,6 +1,6 @@
 <?php
 /**
- * Real answer patch validation, index replacement and concurrency boundaries.
+ * Real value patch validation, index replacement and concurrency boundaries.
  *
  * @package LogicalForms\Tests
  */
@@ -105,7 +105,7 @@ try {
 		)
 	);
 	$forms[]          = $form['id'];
-	$original_answers = [
+	$original_field_values = [
 		1 => 'Alex',
 		2 => 'old@example.test',
 		3 => "Original\nmessage",
@@ -114,10 +114,10 @@ try {
 	$entry            = $ok(
 		API::create_entry(
 			$form['id'],
-			$original_answers,
+			$original_field_values,
 			1,
 			[
-				'request_key' => 'answer-edit-original',
+				'request_key' => 'value-edit-original',
 				'is_test'     => true,
 				'user_id'     => $user,
 			]
@@ -130,7 +130,7 @@ try {
 			API::update_entry(
 				$entry['id'],
 				[
-					'answers' => [
+					'field_values' => [
 						2 => 'new@example.test',
 					],
 				],
@@ -145,14 +145,14 @@ try {
 			API::update_entry(
 				$entry['id'],
 				[
-					'answers' => [],
+					'field_values' => [],
 				],
 				1,
 				0
 			),
 			'logical_forms_entry_arguments'
 		),
-		'Even an empty answer patch requires a positive form version'
+		'Even an empty value patch requires a positive form version'
 	);
 	$assert(
 		$error(
@@ -173,14 +173,14 @@ try {
 			API::update_entry(
 				$entry['id'],
 				[
-					'answers' => null,
+					'field_values' => null,
 				],
 				1,
 				1
 			),
 			'logical_forms_entry_arguments'
 		),
-		'The answer patch must be an array'
+		'The value patch must be an array'
 	);
 
 	$bad_values = [
@@ -198,7 +198,7 @@ try {
 				API::update_entry(
 					$entry['id'],
 					[
-						'answers' => [
+						'field_values' => [
 							1 => $bad_value,
 						],
 					],
@@ -224,7 +224,7 @@ try {
 				API::update_entry(
 					$entry['id'],
 					[
-						'answers' => [
+						'field_values' => [
 							$bad_id => 'value',
 						],
 					],
@@ -240,8 +240,8 @@ try {
 	$bad = API::update_entry(
 		$entry['id'],
 		[
-			'is_read' => true,
-			'answers' => [
+			'is_read'      => true,
+			'field_values' => [
 				1 => '',
 				2 => 'bad-email',
 				4 => 'BAD-1',
@@ -257,8 +257,8 @@ try {
 		API::update_entry(
 			$entry['id'],
 			[
-				'is_read' => true,
-				'answers' => [
+				'is_read'      => true,
+				'field_values' => [
 					2 => '  new@example.test  ',
 					3 => "Updated\r\nmessage",
 				],
@@ -267,9 +267,9 @@ try {
 			1
 		)
 	);
-	$assert( 2 === $entry['version'] && true === $entry['is_read'] && 'new@example.test' === $entry['answers'][2], 'Mixed metadata and normalized answer updates share one entry version' );
-	$assert( sanitize_textarea_field( "Updated\r\nmessage" ) === $entry['answers'][3], 'Paragraph edits use the current provider normalization' );
-	$assert( 'Alex' === $entry['answers'][1] && 'CASE-1' === $entry['answers'][4], 'Omitted fields remain exactly as saved' );
+	$assert( 2 === $entry['version'] && true === $entry['is_read'] && 'new@example.test' === $entry['field_values'][2], 'Mixed metadata and normalized value updates share one entry version' );
+	$assert( sanitize_textarea_field( "Updated\r\nmessage" ) === $entry['field_values'][3], 'Paragraph edits use the current provider normalization' );
+	$assert( 'Alex' === $entry['field_values'][1] && 'CASE-1' === $entry['field_values'][4], 'Omitted fields remain exactly as saved' );
 	$assert( $original_index[0] === $indexes( $entry['id'], 1 )[0] && $original_index[3] === $indexes( $entry['id'], 4 )[0], 'Untouched index rows retain their IDs and complete contents' );
 	$after = $record( $entry['id'] );
     $keys = [
@@ -288,7 +288,7 @@ try {
 		$assert( $original[ $key ] === $after[ $key ], 'Answer edits preserve creation/request metadata: ' . $key );
 	}
 
-	$assert( count( $events ) === 1 && $events[0]['saved']['version'] === $events[0]['persisted_version'] && $events[0]['previous']['answers'][2] === 'old@example.test', 'Updated hook sees persisted state and original answers after commit' );
+	$assert( count( $events ) === 1 && $events[0]['saved']['version'] === $events[0]['persisted_version'] && $events[0]['previous']['field_values'][2] === 'old@example.test', 'Updated hook sees persisted state and original values after commit' );
 	$query = static function ( $value ) use ( $form, $entry, $ok ) {
 		return $ok(
 			API::query_entries(
@@ -307,14 +307,14 @@ try {
 			)
 		)['total'];
 	};
-	$assert( 0 === $query( 'old@example.test' ) && 1 === $query( 'NEW@example.test' ), 'Search stops matching the old value and matches the newly indexed answer' );
+	$assert( 0 === $query( 'old@example.test' ) && 1 === $query( 'NEW@example.test' ), 'Search stops matching the old value and matches the newly indexed value' );
 	$event_count = count( $events );
 	$rows_before = $indexes( $entry['id'] );
 	$noop        = $ok(
 		API::update_entry(
 			$entry['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					2 => ' new@example.test ',
 				],
 			],
@@ -322,12 +322,12 @@ try {
 			1
 		)
 	);
-	$assert( $entry === $noop && $rows_before === $indexes( $entry['id'] ) && count( $events ) === $event_count, 'Normalized answer/index no-ops preserve row IDs, version, timestamp and hooks' );
+	$assert( $entry === $noop && $rows_before === $indexes( $entry['id'] ) && count( $events ) === $event_count, 'Normalized value/index no-ops preserve row IDs, version, timestamp and hooks' );
 	$assert(
 		$entry === API::update_entry(
 			$entry['id'],
 			[
-				'answers' => [],
+				'field_values' => [],
 			],
 			2,
 			1
@@ -339,7 +339,7 @@ try {
 			API::update_entry(
 				$entry['id'],
 				[
-					'answers' => [
+					'field_values' => [
 						2 => 'stale@example.test',
 					],
 				],
@@ -355,7 +355,7 @@ try {
 			API::update_entry(
 				$entry['id'],
 				[
-					'answers' => [
+					'field_values' => [
 						2 => 'stale@example.test',
 					],
 				],
@@ -369,16 +369,16 @@ try {
 	$replay = $ok(
 		API::create_entry(
 			$form['id'],
-			$original_answers,
+			$original_field_values,
 			1,
 			[
-				'request_key' => 'answer-edit-original',
+				'request_key' => 'value-edit-original',
 				'is_test'     => true,
 				'user_id'     => $user,
 			]
 		)
 	);
-	$assert( $replay === $entry, 'Original create retries return current edited answers without reverting them' );
+	$assert( $replay === $entry, 'Original create retries return current edited values without reverting them' );
 
 	// The changed Reference rule applies only when that field is explicitly edited.
 	$form = $ok(
@@ -398,7 +398,7 @@ try {
 			API::update_entry(
 				$entry['id'],
 				[
-					'answers' => [
+					'field_values' => [
 						4 => 'CASE-2',
 					],
 				],
@@ -413,7 +413,7 @@ try {
 		API::update_entry(
 			$entry['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					1 => 'Updated name',
 				],
 			],
@@ -421,13 +421,13 @@ try {
 			$form['version']
 		)
 	);
-	$assert( 'CASE-1' === $entry['answers'][4], 'Editing another field does not revalidate an untouched answer under a changed rule' );
+	$assert( 'CASE-1' === $entry['field_values'][4], 'Editing another field does not revalidate an untouched value under a changed rule' );
 	$assert(
 		$error(
 			API::update_entry(
 				$entry['id'],
 				[
-					'answers' => [
+					'field_values' => [
 						4 => 'CASE-1',
 					],
 				],
@@ -442,7 +442,7 @@ try {
 		API::update_entry(
 			$entry['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					1 => '0',
 					2 => '',
 				],
@@ -451,7 +451,7 @@ try {
 			$form['version']
 		)
 	);
-	$assert( '0' === $entry['answers'][1] && '' === $entry['answers'][2] && 1 === $query( '' ), 'Zero and explicitly cleared optional answers remain present and queryable' );
+	$assert( '0' === $entry['field_values'][1] && '' === $entry['field_values'][2] && 1 === $query( '' ), 'Zero and explicitly cleared optional values remain present and queryable' );
 
 	$omitted = $ok(
 		API::create_entry(
@@ -462,12 +462,12 @@ try {
 			$form['version']
 		)
 	);
-	$assert( ! array_key_exists( 3, $omitted['answers'] ), 'Fixture begins with an absent optional answer' );
+	$assert( ! array_key_exists( 3, $omitted['field_values'] ), 'Fixture begins with an absent optional value' );
 	$omitted = $ok(
 		API::update_entry(
 			$omitted['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					3 => '',
 				],
 			],
@@ -475,7 +475,7 @@ try {
 			$form['version']
 		)
 	);
-	$assert( array_key_exists( 3, $omitted['answers'] ) && '' === $omitted['answers'][3] && 1 === count( $indexes( $omitted['id'], 3 ) ), 'Patching an absent field to empty creates an explicit empty value/index row' );
+	$assert( array_key_exists( 3, $omitted['field_values'] ) && '' === $omitted['field_values'][3] && 1 === count( $indexes( $omitted['id'], 3 ) ), 'Patching an absent field to empty creates an explicit empty value/index row' );
 	$form  = $ok(
 		API::add_field(
 			$form['id'],
@@ -493,7 +493,7 @@ try {
 		API::update_entry(
 			$entry['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					3 => 'Unrelated edit',
 				],
 			],
@@ -501,13 +501,13 @@ try {
 			$form['version']
 		)
 	);
-	$assert( ! array_key_exists( 5, $entry['answers'] ), 'New required fields do not invalidate unrelated partial edits of older entries' );
+	$assert( ! array_key_exists( 5, $entry['field_values'] ), 'New required fields do not invalidate unrelated partial edits of older entries' );
 	$assert(
 		$error(
 			API::update_entry(
 				$entry['id'],
 				[
-					'answers' => [
+					'field_values' => [
 						5 => '',
 					],
 				],
@@ -519,7 +519,7 @@ try {
 		'Explicit edits to a newly required field enforce the current requirement'
 	);
 
-	// Failure injection proves both the old answer and old projections survive.
+	// Failure injection proves both the old value and old projections survive.
 	$before_failed = $record( $entry['id'] );
 	$before_index  = $indexes( $entry['id'] );
     $prefixes = [
@@ -534,8 +534,8 @@ try {
 		$result = API::update_entry(
 			$entry['id'],
 			[
-				'is_read' => false,
-				'answers' => [
+				'is_read'      => false,
+				'field_values' => [
 					2 => 'rollback@example.test',
 				],
 			],
@@ -543,7 +543,7 @@ try {
 			$form['version']
 		);
 		remove_filter( 'query', $fail );
-		$assert( $error( $result, 'logical_forms_entry_storage' ) && $before_failed === $record( $entry['id'] ) && $before_index === $indexes( $entry['id'] ), 'Failed answer/index write rolls back completely: ' . $prefix );
+		$assert( $error( $result, 'logical_forms_entry_storage' ) && $before_failed === $record( $entry['id'] ) && $before_index === $indexes( $entry['id'] ), 'Failed value/index write rolls back completely: ' . $prefix );
 	}
 
 	$event_count = count( $events );
@@ -560,7 +560,7 @@ try {
 	$ambient = API::update_entry(
 		$entry['id'],
 		[
-			'answers' => [
+			'field_values' => [
 				2 => 'ambient@example.test',
 			],
 		],
@@ -590,7 +590,7 @@ try {
 		$result = API::update_entry(
 			$entry['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					2 => 'racing@example.test',
 				],
 			],
@@ -608,7 +608,7 @@ try {
 		API::update_entry(
 			$entry['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					2 => 'trashed@example.test',
 				],
 			],
@@ -616,7 +616,7 @@ try {
 			$form['version']
 		)
 	);
-	$assert( 'trash' === $entry['status'] && 'trashed@example.test' === $entry['answers'][2], 'Entry classification does not silently change when its answers are edited' );
+	$assert( 'trash' === $entry['status'] && 'trashed@example.test' === $entry['field_values'][2], 'Entry classification does not silently change when its values are edited' );
 	$entry = $ok( API::restore_entry( $entry['id'], 'accepted', $entry['version'] ) );
 	$form  = $ok(
 		API::delete_field(
@@ -636,7 +636,7 @@ try {
 			API::update_entry(
 				$entry['id'],
 				[
-					'answers' => [
+					'field_values' => [
 						2 => 'deleted@example.test',
 					],
 				],
@@ -648,7 +648,7 @@ try {
 			$entry['id'],
 			2
 		),
-		'Deleted fields cannot be recreated through answer editing'
+		'Deleted fields cannot be recreated through value editing'
 	);
 	$form = $ok(
 		API::update_form(
@@ -664,7 +664,7 @@ try {
 			API::update_entry(
 				$entry['id'],
 				[
-					'answers' => [
+					'field_values' => [
 						1 => 'No',
 					],
 				],
@@ -687,25 +687,25 @@ try {
 	$assert( false === $metadata['is_read'], 'Three-argument metadata updates still work when the form is trashed' );
 
 	// Complex projections remain provider-owned, including zero rows and order.
-	$provider = new class() extends LogicalForms\Fields\TextField {
+	$provider = new class() extends LogicalForms\Fields\Text {
 		/**
 		 * Select the test projection shape.
 		 *
 		 * @var string
 		 */
-		public string $mode = 'pair';
+		public static string $mode = 'pair';
 		/**
-		 * Change a projection without changing its canonical answer.
+		 * Change a projection without changing its canonical value.
 		 *
 		 * @var string
 		 */
-		public string $suffix = '';
+		public static string $suffix = '';
 		/**
 		 * Reverse descriptor order to exercise no-op comparison.
 		 *
 		 * @var bool
 		 */
-		public bool $reverse = false;
+		public static bool $reverse = false;
 		/**
 		 * Declare this test-only field.
 		 *
@@ -719,13 +719,13 @@ try {
 		/**
 		 * Provide current component projections.
 		 *
-		 * @param mixed $value Canonical answer.
+		 * @param mixed $value Canonical value.
 		 * @param array $field Prepared configuration.
 		 *
 		 * @return array Validated descriptor candidates.
 		 */
-		public function get_query_values( $value, array $field ) {
-			if ( 'none' === $this->mode ) {
+		public function get_query_values( $value ) {
+			if ( 'none' === self::$mode ) {
 				return [];
 			}
 
@@ -734,23 +734,23 @@ try {
 					'component' => 'part',
 					'ordinal'   => 0,
 					'kind'      => 'text',
-					'value'     => $value . $this->suffix,
+					'value'     => $value . self::$suffix,
 				],
 				[
 					'component' => 'part',
 					'ordinal'   => 1,
 					'kind'      => 'text',
-					'value'     => $value . $this->suffix,
+					'value'     => $value . self::$suffix,
 				],
 			];
-			return $this->reverse ? array_reverse( $rows ) : $rows;
+			return self::$reverse ? array_reverse( $rows ) : $rows;
 		}
 	};
 	$registry = new LogicalForms\Fields\Registry();
-	$registry->register( new LogicalForms\Fields\TextField() );
+	$registry->register( new LogicalForms\Fields\Text() );
 	$registry->register( $provider );
-	$processor      = new LogicalForms\Fields\Processor( $registry );
-	$custom_forms   = new LogicalForms\Forms( new LogicalForms\Forms\Definition( $processor ) );
+	$processor      = $registry;
+	$custom_forms   = new LogicalForms\Forms( new LogicalForms\Forms\Definition( $processor ), $processor, \LogicalForms\Actions\Registry::core() );
 	$custom_entries = new LogicalForms\Entries( $custom_forms, $processor );
 	$custom_form    = $ok(
 		$custom_forms->create(
@@ -795,7 +795,7 @@ try {
 		$custom_entries->update(
 			$custom['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					2 => 'Changed',
 				],
 			],
@@ -805,12 +805,12 @@ try {
 	);
 	$assert( 2 === count( $indexes( $custom['id'], 2 ) ) && 'Changed' === $indexes( $custom['id'], 2 )[0]['value_text'], 'An edited field replaces every component/ordinal row' );
 	$custom_rows       = $indexes( $custom['id'] );
-	$provider->reverse = true;
+	$provider::$reverse = true;
 	$assert(
 		$custom === $custom_entries->update(
 			$custom['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					2 => 'Changed',
 				],
 			],
@@ -819,12 +819,12 @@ try {
 		) && $custom_rows === $indexes( $custom['id'] ),
 		'Provider descriptor ordering alone is a no-op'
 	);
-	$provider->suffix = '-new-projection';
+	$provider::$suffix = '-new-projection';
 	$custom           = $ok(
 		$custom_entries->update(
 			$custom['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					2 => 'Changed',
 				],
 			],
@@ -833,12 +833,12 @@ try {
 		)
 	);
 	$assert( 3 === $custom['version'] && 'Changed-new-projection' === $indexes( $custom['id'], 2 )[0]['value_text'], 'Explicit same-value editing refreshes changed current-provider projections' );
-	$provider->mode = 'none';
+	$provider::$mode = 'none';
 	$custom         = $ok(
 		$custom_entries->update(
 			$custom['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					2 => 'No index',
 				],
 			],
@@ -846,14 +846,14 @@ try {
 			1
 		)
 	);
-	$assert( 'No index' === $custom['answers'][2] && [] === $indexes( $custom['id'], 2 ), 'A zero-descriptor patch removes all old index rows while keeping its answer' );
-	$provider->mode   = 'pair';
-	$provider->suffix = '';
+	$assert( 'No index' === $custom['field_values'][2] && [] === $indexes( $custom['id'], 2 ), 'A zero-descriptor patch removes all old index rows while keeping its value' );
+	$provider::$mode   = 'pair';
+	$provider::$suffix = '';
 	$custom           = $ok(
 		$custom_entries->update(
 			$custom['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					2 => 'Restored projection',
 				],
 			],
@@ -861,18 +861,18 @@ try {
 			1
 		)
 	);
-	$assert( 2 === count( $indexes( $custom['id'], 2 ) ), 'A later provider projection can add rows to a previously unindexed answer' );
+	$assert( 2 === count( $indexes( $custom['id'], 2 ) ), 'A later provider projection can add rows to a previously unindexed value' );
 	$minimal_registry = new LogicalForms\Fields\Registry();
-	$minimal_registry->register( new LogicalForms\Fields\TextField() );
-	$minimal_processor = new LogicalForms\Fields\Processor( $minimal_registry );
-	$minimal_forms     = new LogicalForms\Forms( new LogicalForms\Forms\Definition( $minimal_processor ) );
+	$minimal_registry->register( new LogicalForms\Fields\Text() );
+	$minimal_processor = $minimal_registry;
+	$minimal_forms     = new LogicalForms\Forms( new LogicalForms\Forms\Definition( $minimal_processor ), $minimal_processor, \LogicalForms\Actions\Registry::core() );
 	$minimal_entries   = new LogicalForms\Entries( $minimal_forms, $minimal_processor );
 	$kept_rows         = $indexes( $custom['id'], 2 );
 	$custom            = $ok(
 		$minimal_entries->update(
 			$custom['id'],
 			[
-				'answers' => [
+				'field_values' => [
 					1 => 'Changed ordinary',
 				],
 			],
@@ -880,13 +880,13 @@ try {
 			1
 		)
 	);
-	$assert( $kept_rows === $indexes( $custom['id'], 2 ), 'Untouched missing-provider answers/indexes do not block editing another field' );
+	$assert( $kept_rows === $indexes( $custom['id'], 2 ), 'Untouched missing-provider values/indexes do not block editing another field' );
 	$assert(
 		$error(
 			$minimal_entries->update(
 				$custom['id'],
 				[
-					'answers' => [
+					'field_values' => [
 						2 => 'Blocked',
 					],
 				],
@@ -942,7 +942,7 @@ try {
 			API::update_entry(
 				$limit_entry['id'],
 				[
-					'answers' => [
+					'field_values' => [
 						2 => str_repeat( 'b', 600000 ),
 					],
 				],
@@ -953,13 +953,13 @@ try {
 		) && $limit_entry == API::get_entry( $limit_entry['id'] ),
 		'A small-enough patch cannot exceed the total saved JSON limit after merging'
 	);
-	$provider->suffix = str_repeat( 'x', 1100000 );
+	$provider::$suffix = str_repeat( 'x', 1100000 );
 	$assert(
 		$error(
 			$custom_entries->update(
 				$custom['id'],
 				[
-					'answers' => [
+					'field_values' => [
 						2 => 'Oversize projection',
 					],
 				],
@@ -981,7 +981,7 @@ try {
 			API::update_entry(
 				$entry['id'],
 				[
-					'answers' => [
+					'field_values' => [
 						1 => 'Denied',
 					],
 				],
@@ -1028,7 +1028,7 @@ try {
 
 	$wpdb->suppress_errors( $prior_errors );
 }
-$assert( $unchanged_forms === $wpdb->get_results( 'SELECT * FROM ' . Installer::table() . ' ORDER BY id', ARRAY_A ), 'All preexisting forms remain unchanged by the answer-editing suite' );
+$assert( $unchanged_forms === $wpdb->get_results( 'SELECT * FROM ' . Installer::table() . ' ORDER BY id', ARRAY_A ), 'All preexisting forms remain unchanged by the value-editing suite' );
 wp_mkdir_p( LFORMS_PATH . 'artifacts/entry-answers' );
 file_put_contents(
 	LFORMS_PATH . 'artifacts/entry-answers/integration.json',
@@ -1041,4 +1041,4 @@ file_put_contents(
 		JSON_PRETTY_PRINT
 	)
 );
-echo 'Entry answer integration: ' . count( $checks ) . " checks passed; fixtures removed.\n";
+echo 'Entry value integration: ' . count( $checks ) . " checks passed; fixtures removed.\n";

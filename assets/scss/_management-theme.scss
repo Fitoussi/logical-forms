@@ -17,6 +17,8 @@ body.lforms-settings-screen.lforms-management-screen {
   --lforms-management-link-line:#aeb5bb;
   --lforms-management-active:#b63f21;
   color:var(--lforms-admin-text);
+  > .lforms-header { padding-inline:max(var(--lforms-content-gutter), calc((100% - var(--lforms-content-width)) / 2)); }
+  &:has(.lforms-content--wide) > .lforms-header { --lforms-content-width:1600px; }
   a:hover { color:var(--lforms-admin-accent-hover); }
   .lforms-page-heading { justify-content:space-between; }
   .lforms-button.button-primary { border-color:var(--lforms-admin-accent); }

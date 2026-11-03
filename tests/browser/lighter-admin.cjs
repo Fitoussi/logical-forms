@@ -63,7 +63,7 @@ const assert = (value, label) => { if (!value) throw new Error(label); checks.pu
   await page.locator('.row-title').first().click();await page.waitForLoadState('networkidle');
   const detail = page.url();
   assert(await style('.postbox', 'backgroundColor') === 'rgb(255, 255, 255)' && await style('.postbox', 'boxShadow') === 'none', 'Detail panels use white surfaces without shadows');
-  assert(await page.locator('.lforms-entry-answers input,.lforms-entry-answers textarea').count() === 0, 'Entry answers remain read-only');
+  assert(await page.locator('.lforms-entry-values input,.lforms-entry-values textarea').count() === 0, 'Entry values remain read-only');
   assert(await page.locator('.lforms-entry-information').isVisible() && await page.locator('[data-entry-command]').isVisible(), 'Information and guarded management remain present');
   await page.screenshot({ path: path.join(output, 'detail-desktop.png'), fullPage: true });
   for (const width of [1024, 768, 390, 320]) {

@@ -213,7 +213,7 @@ $form                                   = $ok(
 );
 $assert( $form['definition']['layout'] === $document['layout'], '3+4+3 and a single five-column field persist without stretching' );
 $html = $ok( Loader::renderer()->preview( $form['id'] ) );
-$assert( substr_count( $html, 'logical-forms-cell' ) === 4 && str_contains( $html, 'logical-forms-span-5' ), 'Saved Preview uses shared explicit-width cells' );
+$assert( substr_count( $html, 'data-field-id=' ) === 4 && ! str_contains( $html, 'logical-forms-cell' ) && str_contains( $html, 'logical-forms-span-5' ), 'Saved Preview uses direct explicit-width fields' );
 
 $spans_2 = [
 	[
@@ -313,6 +313,7 @@ $additional_values = [
 	'description',
 	'show_title',
 	'show_description',
+	'honeypot',
 	'form_class',
 ];
 $input = [
@@ -361,7 +362,7 @@ $form = $ok(
 		$form['version']
 	)
 );
-$assert( $form['definition']['fields'] === $original['fields'], 'Browser fixture resets only its own layout and retains original answer fields' );
+$assert( $form['definition']['fields'] === $original['fields'], 'Browser fixture resets only its own layout and retains original value fields' );
 file_put_contents( $output . 'integration.json', wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
 echo wp_json_encode(
 	[

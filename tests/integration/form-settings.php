@@ -111,7 +111,7 @@ $form   = $ok(
 		$id,
 		[
 			'settings' => [
-				'description'      => "Question & answer\nSecond line",
+				'description'      => "Question & value\nSecond line",
 				'show_title'       => false,
 				'form_class'       => 'qa-form   custom_form qa-form',
 				'button_class'     => 'qa-submit',
@@ -160,7 +160,7 @@ foreach ( $invalids as $invalid ) {
 
 $html = $ok( Loader::renderer()->preview( $id ) );
 $assert( str_contains( $html, 'logical-forms-title--hidden' ) && str_contains( $html, 'aria-labelledby=' ), 'Hidden visual title retains the accessible form name' );
-$assert( str_contains( $html, 'Question &amp; answer' ) && str_contains( $html, 'qa-form custom_form' ) && str_contains( $html, 'class="qa-submit"' ), 'Shared frontend rendering applies escaped description and CSS classes' );
+$assert( str_contains( $html, 'Question &amp; value' ) && str_contains( $html, 'qa-form custom_form' ) && str_contains( $html, 'class="qa-submit"' ), 'Shared frontend rendering applies escaped description and CSS classes' );
 $assert( str_contains( $html, '>Send QA</button>' ) && ! str_contains( $html, 'type="submit"' ), 'Saved Preview applies labels and stays non-submitting' );
 $form = $ok(
 	API::update_form_settings(
@@ -173,7 +173,7 @@ $form = $ok(
 		$form['version']
 	)
 );
-$assert( ! str_contains( $ok( Loader::renderer()->preview( $id ) ), 'logical-forms-description' ), 'Description visibility is respected' );
+$assert( ! str_contains( $ok( Loader::renderer()->preview( $id ) ), '<p class="logical-forms-description"' ), 'Description visibility is respected' );
 $form['definition']['fields'][1]['settings']['label'] = 'Your email';
 $form = $ok(
 	API::update_form(
@@ -196,6 +196,13 @@ $additional_values = [
 	'description',
 	'show_title',
 	'show_description',
+	'honeypot',
+	'require_login',
+	'login_message',
+	'submission_method',
+	'description_position',
+	'validation_position',
+	'sub_label_position',
 	'form_class',
 ];
 $input                                 = [
@@ -244,7 +251,7 @@ wp_set_current_user( 0 );
 $assert( is_wp_error( API::get_form_settings( $id ) ) && is_wp_error( API::update_form_settings( $id, [], $form['version'] ) ) && is_wp_error( $screen->process( $input, $id ) ), 'Management APIs and native POST retain capability checks' );
 wp_set_current_user( $user );
 
-// Saved records must contain the current complete settings shape.
+// Optional settings use their shared defaults without rewriting stored records.
 $complete               = $form['definition'];
 $incomplete             = $complete;
 $incomplete['settings'] = [
@@ -260,8 +267,9 @@ $wpdb->update(
 	]
 );
 $before = $wpdb->get_var( $wpdb->prepare( 'SELECT definition FROM %i WHERE id=%d', Installer::table(), $id ) );
-$assert( is_wp_error( API::get_form_settings( $id ) ), 'Incomplete stored settings are rejected without a legacy defaults adapter' );
-$assert( $before === $wpdb->get_var( $wpdb->prepare( 'SELECT definition FROM %i WHERE id=%d', Installer::table(), $id ) ), 'Rejected stored settings remain untouched' );
+$defaulted = $ok( API::get_form_settings( $id ) );
+$assert( 'Incomplete stored settings' === $defaulted['settings']['submit_label'] && 'ajax' === $defaulted['settings']['submission_method'], 'Omitted optional settings use shared defaults while retaining saved values' );
+$assert( $before === $wpdb->get_var( $wpdb->prepare( 'SELECT definition FROM %i WHERE id=%d', Installer::table(), $id ) ), 'Defaulted reads leave stored settings untouched' );
 $wpdb->update(
 	Installer::table(),
 	[
@@ -288,7 +296,7 @@ $entry = $ok(
 		$id,
 		[
 			1 => 'qa@example.test',
-			2 => 'Retained answer',
+			2 => 'Retained value',
 		],
 		$form['version']
 	)
@@ -302,7 +310,7 @@ $form  = $ok(
 		$form['version']
 	)
 );
-$assert( is_wp_error( API::render_form( $id ) ) && API::get_entry( $entry['id'] )['answers'][2] === 'Retained answer', 'Inactive setting blocks public rendering without deleting entries' );
+$assert( is_wp_error( API::render_form( $id ) ) && API::get_entry( $entry['id'] )['field_values'][2] === 'Retained value', 'Inactive setting blocks public rendering without deleting entries' );
 $form                = $ok(
 	API::update_form_settings(
 		$id,

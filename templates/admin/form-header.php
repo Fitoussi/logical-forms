@@ -29,6 +29,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</nav>
 	<div class="lforms-form-header-actions">
 		<?php call_user_func( $actions ); ?>
-		<a class="lforms-form-header-close" href="<?php echo esc_url( FormsScreen::list_url() ); ?>" aria-label="<?php esc_attr_e( 'Close form', 'logical-forms' ); ?>" title="<?php esc_attr_e( 'Back to forms', 'logical-forms' ); ?>"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></a>
+		<?php if ( 'build' === $page ) : ?>
+			<a class="lforms-form-header-close" href="<?php echo esc_url( FormsScreen::list_url() ); ?>" aria-label="<?php esc_attr_e( 'Close form', 'logical-forms' ); ?>" title="<?php esc_attr_e( 'Back to forms', 'logical-forms' ); ?>"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></a>
+		<?php endif; ?>
 	</div>
 </header>

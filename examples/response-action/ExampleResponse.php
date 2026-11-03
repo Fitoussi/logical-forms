@@ -8,7 +8,6 @@
 namespace Acme\Forms;
 
 use LogicalForms\Actions\ResponseAction;
-use LogicalForms\Actions\Responses;
 use LogicalForms\Entries\Storage;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -21,21 +20,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class ExampleResponse extends ResponseAction {
 
 	/**
-	 * Declare one independently registered response type.
+	 * Registered type identity.
 	 *
-	 * @return array Metadata.
+	 * @var string
 	 */
-	public function definition(): array {
-		return [
-			'type'      => 'acme_receipt',
-			'label'     => 'Acme receipt',
-			'area'      => 'confirmations',
-			'events'    => [
-				'submission.accepted',
-			],
-			'execution' => 'response',
-		];
-	}
+	protected string $type = 'acme_receipt';
+
+	/**
+	 * Type title independent of configured names.
+	 *
+	 * @var string
+	 */
+	protected string $title = 'Acme receipt';
+
+	/**
+	 * Dedicated settings area.
+	 *
+	 * @var string
+	 */
+	protected string $area = 'confirmations';
 
 	/**
 	 * Keep custom settings beside behavior.
@@ -48,7 +51,7 @@ final class ExampleResponse extends ResponseAction {
 		return [
 			'message' => [
 				'label'      => 'Receipt text',
-				'control'    => 'textarea',
+				'type'       => 'textarea',
 				'value_type' => 'string',
 			],
 		];
@@ -80,28 +83,15 @@ final class ExampleResponse extends ResponseAction {
 	/**
 	 * Prepare data without writes, output or external calls.
 	 *
-	 * @param array $settings Saved settings.
 	 * @param array $entry Newly accepted entry.
 	 * @param array $form Accepted form.
 	 *
 	 * @return array Response payload.
 	 */
-	public function prepare( array $settings, array $entry, array $form ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Entry/form context available to extensions.
+	public function prepare( array $entry, array $form ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Entry/form context available to extensions.
 		return [
 			'type'    => 'message',
-			'message' => $settings['message'],
+			'message' => $this->get_setting( 'message' ),
 		];
-	}
-
-	/**
-	 * Return validated data instead of printing or redirecting.
-	 *
-	 * @param array $payload Prepared response.
-	 * @param array $context Verified submission context.
-	 *
-	 * @return array|\WP_Error Safe result.
-	 */
-	public function respond( array $payload, array $context ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Shared extension context.
-		return Responses::validate( $payload );
 	}
 }

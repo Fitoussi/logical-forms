@@ -33,6 +33,19 @@ templates relative to UI/. It can be used without registering Framework pages.
 Keep the entire Settings folder as the source-copy/update unit, including shared
 assets and dependencies; UI/ is an internal responsibility boundary.
 
+Revision 0.4.0 adds optional plain-text `tooltip` alongside visible `description`
+for native controls. PHP help disclosures work with click/tap and Enter/Space
+without JS; shared JS adds hover/focus, pinning and Escape/outside dismissal within
+each owner. `help_for` is the host-translated `Help for %s` accessible label.
+Tooltips are supplementary; keep required instructions and errors visible.
+
+`Controls::toggle( $args )` shares checkbox arguments/transport and uses native
+checkbox checked state with switch semantics. It is an explicit presentation
+choice for on/off features, not automatic saving. `Controls::label( $args )`
+lets custom renderers reuse the same label/help partial. See the product
+[settings contract](../../../docs/developers/settings.md) for Field/Action usage.
+Only this plugin's copy changed; Logical Profiles is not part of this revision.
+
 Revision 0.2.0 moves the public class to Settings\UI\Controls. Direct consumers
 must update their imports. Framework::ui() still provides the same control methods
 and argument shapes. The page shell and asset build paths stay in place.
@@ -268,3 +281,12 @@ and the contract above. Shared PHP passed a PHPCompatibilityWP 7.4+ scan; runtim
 acceptance used PHP 8.5.3. Logical Forms still declares PHP 8.3. WordPress 6.5 is the
 declared baseline and was checked statically; a minimum-version runtime matrix
 remains future work.
+
+## Compact category header
+
+Pages may set `compact_header => true` (default false). The shared shell then
+places primary category tabs in the header, keeps its H1 visually hidden and uses
+registered child tabs as a left submenu. Header actions retain their existing
+callback. The owning product supplies the compact layout CSS, canvas and content
+alignment; routing, permissions and native forms retain their existing lifecycle.
+No product settings or persistence are introduced by this presentation flag.

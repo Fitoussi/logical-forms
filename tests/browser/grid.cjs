@@ -14,7 +14,7 @@ try{
  const drag=async(id,steps,finish=true)=>{const h=await handle(id).boundingBox();const pitch=await handle(id).evaluate(el=>{const p=el.closest('[data-drag-row]')||el.closest('[data-builder-submit]'),s=getComputedStyle(p);return ((p.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight))+14)/12});await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.mouse.move(h.x+h.width/2+pitch*steps,h.y+h.height/2,{steps:12});if(finish)await page.mouse.up()};
  const save=async(p=page)=>{const response=p.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('logical-forms/v1/forms/'));await p.locator('[data-builder-save]').click();const r=await response;await p.waitForFunction(()=>document.querySelector('[data-builder-save-state]').textContent!=='Saving…');return r.status()};
  await page.goto(url,{waitUntil:'networkidle'});await mounted(page);
- assert(await page.locator('.lforms-drag-sidebar').evaluate(el=>Math.abs(el.getBoundingClientRect().width-380)<1&&getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'),'Working builder has a white 380px sidebar');
+ assert(await page.locator('.lforms-drag-sidebar').evaluate(el=>Math.abs(el.getBoundingClientRect().width-400)<1&&getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'),'Working builder has a white 400px sidebar');
  assert(await page.locator('[data-drag-type=text]').evaluate(el=>getComputedStyle(el).flexDirection==='row'&&el.getBoundingClientRect().height<55),'Palette buttons use the compact horizontal layout');
  assert(JSON.stringify(await widths())==='[4,4,4]'&&await page.locator('[data-builder-save]').isDisabled(),'Saved row opens as clean explicit equal thirds');
  assert(await handle(1).getAttribute('aria-valuemin')==='3'&&await handle(1).getAttribute('aria-valuemax')==='5','Resize edge exposes accessible neighboring bounds');
@@ -74,11 +74,11 @@ try{
  // Return only this disposable draft to its saved state before inspecting Preview.
  await page.reload({waitUntil:'networkidle'});await mounted(page);
  const popup=context.waitForEvent('page');await page.getByRole('link',{name:'Preview saved form',exact:true}).click();const preview=await popup;await preview.waitForLoadState('networkidle');
- assert(await preview.locator('.logical-forms-cell').count()===4&&await preview.locator('.logical-forms-span-6').count()===1,'Saved Preview renders explicit field spans');
- const beforeMobile=await preview.locator('.logical-forms-row').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+ assert(await preview.locator('.logical-forms-fields > .logical-forms-field').count()===4&&await preview.locator('.logical-forms-span-6').count()===1,'Saved Preview renders explicit field spans');
+ const beforeMobile=await preview.locator('.logical-forms-fields').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
  assert(beforeMobile===12&&await preview.locator('.logical-forms-actions button').isDisabled(),'Preview uses twelve tracks and stays non-submitting');
  await preview.setViewportSize({width:390,height:950});
- assert(await preview.locator('.logical-forms-row').first().evaluate(el=>{const cells=[...el.children].map(n=>n.getBoundingClientRect());return cells.every(c=>Math.abs(c.width-el.getBoundingClientRect().width)<2)&&cells[1].y>cells[0].y}),'Frontend fields stack at mobile width');
+ assert(await preview.locator('.logical-forms-fields').first().evaluate(el=>{const cells=[...el.children].map(n=>n.getBoundingClientRect());return cells.every(c=>Math.abs(c.width-el.getBoundingClientRect().width)<2)&&cells[1].y>cells[0].y}),'Frontend fields stack at mobile width');
  assert(await preview.locator('.logical-forms-actions button').evaluate(el=>Math.abs(el.getBoundingClientRect().width-el.parentElement.getBoundingClientRect().width)<2),'Resized submit button fills available mobile width');await preview.close();
  await page.setViewportSize({width:390,height:950});await page.locator('[data-builder-submit-select]').click();
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)&&await page.locator('[data-builder-options-panel]').isVisible(),'Narrow builder retains accessible options without horizontal overflow');

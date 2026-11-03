@@ -227,7 +227,7 @@ wp_update_post(
 );
 $form                       = $update( $message( '<p>Thank you <strong>{field:1}</strong>.</p>', 'html' ) );
 $unsafe_entry               = $entry;
-$unsafe_entry['answers'][1] = '<strong>Ada & Co</strong>';
+$unsafe_entry['field_values'][1] = '<strong>Ada & Co</strong>';
 $response                   = $dispatcher->after_submission( $unsafe_entry, $public, $context, $form['definition']['actions'] );
 $assert( str_contains( $response['message'], '&lt;strong&gt;Ada &amp; Co&lt;/strong&gt;' ) && ! str_contains( $response['message'], '<script' ), 'HTML substitutions are escaped before final passive markup validation' );
 $legacy = static fn() => [
@@ -335,7 +335,7 @@ $result = API::update_form(
 	$form['version']
 );
 remove_filter( 'logical_forms_form_before_save', $remove_reference );
-$assert( is_wp_error( $result ) && 'logical_forms_field_deletion_confirmation' === $result->get_error_code(), 'Before-save field removals retain the answer-deletion guard' );
+$assert( is_wp_error( $result ) && 'logical_forms_field_deletion_confirmation' === $result->get_error_code(), 'Before-save field removals retain the value-deletion guard' );
 $assert( $read()['version'] === $form['version'] && isset( $read()['definition']['fields'][1] ), 'Rejected filtered deletion preserves fields and held version' );
 
 // Keep the browser fixture's fields; verify repair through a separate new form below.
@@ -395,21 +395,21 @@ $selected                   = static function ( $item ) use ( &$called ) {
 };
 add_filter( 'logical_forms_confirmation_selected', $selected );
 $request = $issue();
-$answers = [
+$field_values = [
 	1 => 'Ada',
 	2 => 'ada@example.test',
 ];
-$valid   = $ok( \LogicalForms\Loader::submissions()->submit( $request, $answers ) );
+$valid   = $ok( \LogicalForms\Loader::submissions()->submit( $request, $field_values ) );
 $assert( $called === 1 && str_contains( $valid['confirmation']['message'], 'Received Ada, entry ' ), 'Winning accepted submission dispatches and formats its confirmation' );
-$retry = $ok( \LogicalForms\Loader::submissions()->submit( $request, $answers ) );
+$retry = $ok( \LogicalForms\Loader::submissions()->submit( $request, $field_values ) );
 $assert( $called === 1 && $retry['confirmation'] === Responses::fallback(), 'Accepted retry does not redispatch providers or response hooks' );
-$answers[1] = 'Changed';
-$assert( is_wp_error( \LogicalForms\Loader::submissions()->submit( $request, $answers ) ) && $called === 1, 'Changed-payload retry conflicts without redispatch' );
+$field_values[1] = 'Changed';
+$assert( is_wp_error( \LogicalForms\Loader::submissions()->submit( $request, $field_values ) ) && $called === 1, 'Changed-payload retry conflicts without redispatch' );
 $assert( is_wp_error( \LogicalForms\Loader::submissions()->submit( $issue(), [] ) ) && $called === 1, 'Validation errors dispatch no response action' );
 $spam            = $issue();
 $spam['website'] = 'spam';
-$assert( is_wp_error( \LogicalForms\Loader::submissions()->submit( $spam, $answers ) ) && $called === 1, 'Spam rejection dispatches no action' );
-$ok( API::create_entry( $id, $answers, $read()['version'] ) );
+$assert( is_wp_error( \LogicalForms\Loader::submissions()->submit( $spam, $field_values ) ) && $called === 1, 'Spam rejection dispatches no action' );
+$ok( API::create_entry( $id, $field_values, $read()['version'] ) );
 $assert( $called === 1, 'Entry API creation does not implicitly execute submission actions' );
 remove_filter( 'logical_forms_confirmation_selected', $selected );
 

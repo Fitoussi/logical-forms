@@ -17,22 +17,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class AuditTask extends \LogicalForms\Actions\TaskAction {
 
 	/**
-	 * Describe the extension task.
+	 * Registered type identity.
 	 *
-	 * @return array Declaration.
+	 * @var string
 	 */
-	public function definition(): array {
-		return [
-			'type'            => 'acme_audit',
-			'label'           => __( 'Example audit', 'logical-forms' ),
-			'area'            => 'integrations',
-			'events'          => [
-				'submission.accepted',
-			],
-			'execution'       => 'background',
-			'payload_version' => 1,
-		];
+	protected string $type = 'acme_audit';
+
+	/**
+	 * Return the translated type title independently of configured names.
+	 *
+	 * @return string Type title.
+	 */
+	public function get_title(): string {
+		return __( 'Example audit', 'logical-forms' );
 	}
+
+	/**
+	 * Dedicated settings area.
+	 *
+	 * @var string
+	 */
+	protected string $area = 'integrations';
 
 	/**
 	 * Supply no settings for this minimal example.
@@ -67,15 +72,14 @@ final class AuditTask extends \LogicalForms\Actions\TaskAction {
 	}
 
 	/**
-	 * Prepare an identity without storing answers or doing external work.
+	 * Prepare an identity without storing values or doing external work.
 	 *
-	 * @param array $settings Settings.
 	 * @param array $entry Accepted entry.
 	 * @param array $form Form context.
 	 *
 	 * @return array Payload.
 	 */
-	public function prepare( array $settings, array $entry, array $form ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Provider interface.
+	public function prepare( array $entry, array $form ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Provider interface.
 		return [
 			'entry_id' => $entry['id'],
 		];

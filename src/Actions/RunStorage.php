@@ -265,6 +265,8 @@ final class RunStorage {
 			return '';
 		} elseif ( 'preparation_failed' === $code ) {
 			return __( 'The notification could not be prepared. Review its current settings before resending.', 'logical-forms' );
+		} elseif ( 'conditions_not_met' === $code ) {
+			return __( 'Conditions not met.', 'logical-forms' );
 		} elseif ( 'provider_unavailable' === $code ) {
 			return __( 'The action provider or payload version is unavailable.', 'logical-forms' );
 		} elseif ( 'mail_handoff_failed' === $code ) {

@@ -17,25 +17,25 @@ const ready=async purpose=>{const end=Date.now()+12000;while(!fs.existsSync(sign
  assert(results.filter(x=>x.result).length===1&&results.filter(x=>x.error==='logical_forms_entry_conflict').length===1,'Concurrent editors holding one entry version produce one winner and one conflict');
  const state=await run('inspect','contended');
  const winner=results.find(x=>x.result).result;
- assert(state.entry.version===2&&JSON.stringify(state.entry.answers)===JSON.stringify(winner.answers),'The final entry contains exactly the winning patch');
- assert(state.index.every(r=>r.value_text===state.entry.answers[r.field_id]),'The winning entry and index values agree');
+ assert(state.entry.version===2&&JSON.stringify(state.entry.field_values)===JSON.stringify(winner.field_values),'The final entry contains exactly the winning patch');
+ assert(state.index.every(r=>r.value_text===state.entry.field_values[r.field_id]),'The winning entry and index values agree');
  const races=[];
  for(const [purpose,operation,expected] of [['form_race','change_form','logical_forms_form_conflict'],['deletion_race','delete_field','logical_forms_form_conflict'],['erasure_race','erase_entry','logical_forms_entry_not_found']]){
   const editor=run('paused_edit',purpose);await ready(purpose);
   try{const other=await run(operation,purpose);assert(other.result,'Competing operation commits: '+purpose)}finally{release(purpose)}
-  const result=await editor;assert(result.error===expected,'The paused answer edit fails safely after '+purpose);
+  const result=await editor;assert(result.error===expected,'The paused value edit fails safely after '+purpose);
   races.push({purpose,result,state:await run('inspect',purpose)});
  }
- assert(races[0].state.entry.answers[2]==='original@example.test'&&races[0].state.entry.version===1,'Changed form validation cannot silently apply an old prepared answer');
- assert(!Object.hasOwn(races[1].state.entry.answers,2)&&!races[1].state.index.some(r=>Number(r.field_id)===2),'Field cleanup wins without erased values being resurrected');
+ assert(races[0].state.entry.field_values[2]==='original@example.test'&&races[0].state.entry.version===1,'Changed form validation cannot silently apply an old prepared value');
+ assert(!Object.hasOwn(races[1].state.entry.field_values,2)&&!races[1].state.index.some(r=>Number(r.field_id)===2),'Field cleanup wins without erased values being resurrected');
  assert(races[2].state.entry===null&&races[2].state.index.length===0,'A permanently erased entry stays erased after the old editor resumes');
  const editor=run('locked_edit','edit_first');await ready('edit_first');
  const cleanup=run('delete_field','edit_first');
  await new Promise(r=>setTimeout(r,700));release('edit_first');
  const first=await editor,second=await cleanup;
- assert(first.result&&second.result,'An already locked answer edit and following field deletion both commit in order');
+ assert(first.result&&second.result,'An already locked value edit and following field deletion both commit in order');
  const final=await run('inspect','edit_first');
- assert(final.entry.version===3&&!Object.hasOwn(final.entry.answers,2)&&!final.index.some(r=>Number(r.field_id)===2),'Field cleanup includes the just-edited value and retains a consistent entry version');
+ assert(final.entry.version===3&&!Object.hasOwn(final.entry.field_values,2)&&!final.index.some(r=>Number(r.field_id)===2),'Field cleanup includes the just-edited value and retains a consistent entry version');
  const out=path.join(root,'artifacts/entry-answers');fs.mkdirSync(out,{recursive:true});
  fs.writeFileSync(path.join(out,'concurrency.json'),JSON.stringify({checks,contended:results,races,editFirst:{edit:first,cleanup:second,final}},null,2));
  console.log('Answer concurrency: '+checks.length+' checks passed.');

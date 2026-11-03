@@ -19,40 +19,72 @@ $form      = $data['form'];
 $item      = $data['action'];
 $values    = $data['values'];
 $action_id = $item['id'];
+$default   = $action_id === $form['definition']['actions']['default_confirmation_id'];
 $strings   = [
 	'saved'   => __( 'All changes saved', 'logical-forms' ),
 	'unsaved' => __( 'Unsaved changes', 'logical-forms' ),
 	'saving'  => __( 'Saving…', 'logical-forms' ),
 ];
 $available = 'confirmation' === $item['type'];
-$fields    = $available ? \LogicalForms\Loader::actions()->fields( $form['id'], $action_id ) : [];
+$fields    = $available ? ( $action_id ? \LogicalForms\Loader::actions()->fields( $form['id'], $action_id ) : \LogicalForms\Loader::actions()->type_fields( $form['id'], 'confirmation' ) ) : [];
 $available = $available && ! is_wp_error( $fields );
 ?>
-<form class="lforms-general lforms-confirmations" method="post" action="<?php echo esc_url( Confirmations::url( $form['id'] ) ); ?>" data-confirmation-settings data-form-id="<?php echo esc_attr( (string) $form['id'] ); ?>" data-action-id="<?php echo esc_attr( (string) $action_id ); ?>" data-saved="<?php echo $data['saved'] ? 'true' : 'false'; ?>" data-has-error="<?php echo $data['error'] ? 'true' : 'false'; ?>" data-strings="<?php echo esc_attr( wp_json_encode( $strings ) ); ?>">
+<div class="lforms-general lforms-confirmations" data-action-receipt="<?php echo esc_attr( wp_json_encode( $data['receipt'] ?? [] ) ); ?>">
+<?php if ( $data['editing'] ) { ?>
+<form class="lforms-general lforms-confirmations" method="post" action="<?php echo esc_url( Confirmations::url( $form['id'], $action_id ? $action_id : 'new' ) ); ?>" data-confirmation-settings data-form-id="<?php echo esc_attr( (string) $form['id'] ); ?>" data-action-id="<?php echo esc_attr( (string) $action_id ); ?>" data-saved="<?php echo $data['saved'] ? 'true' : 'false'; ?>" data-has-error="<?php echo $data['error'] ? 'true' : 'false'; ?>" data-strings="<?php echo esc_attr( wp_json_encode( $strings ) ); ?>">
 	<input type="hidden" name="form_id" value="<?php echo esc_attr( (string) $form['id'] ); ?>"><input type="hidden" name="action_id" value="<?php echo esc_attr( (string) $action_id ); ?>"><input type="hidden" name="version" value="<?php echo esc_attr( (string) $data['held_version'] ); ?>">
 	<?php wp_nonce_field( 'lforms_confirmation:' . $form['id'] . ':' . $action_id, 'nonce', false ); ?>
+	<input type="hidden" name="command" value="<?php echo $action_id ? 'update' : 'add'; ?>">
+	<?php } ?>
 	<?php
 	FormHeader::render(
 		$form,
 		'settings',
 		static function () use ( $form, $data, $available ): void {
 			?>
-		<div class="lforms-general-actions"><span data-general-save-state role="status" aria-live="polite"><?php echo $data['error'] ? esc_html__( 'Unsaved changes', 'logical-forms' ) : esc_html__( 'All changes saved', 'logical-forms' ); ?></span><a class="lforms-general-preview" href="<?php echo esc_url( Controller::preview_url( $form['id'] ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Preview form', 'logical-forms' ); ?><span class="screen-reader-text"> (<?php esc_html_e( 'last saved version, opens in a new tab', 'logical-forms' ); ?>)</span></a><button type="submit" class="lforms-general-save"<?php disabled( ! $available ); ?>><?php esc_html_e( 'Save changes', 'logical-forms' ); ?></button></div>
+		<div class="lforms-general-actions">
+			<?php if ( $data['editing'] ) { ?>
+		<span data-general-save-state role="status" aria-live="polite"><?php echo $data['error'] ? esc_html__( 'Unsaved changes', 'logical-forms' ) : esc_html__( 'All changes saved', 'logical-forms' ); ?></span><a class="lforms-general-preview" href="<?php echo esc_url( Controller::preview_url( $form['id'] ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Preview form', 'logical-forms' ); ?></a><button type="submit" class="lforms-general-save"<?php disabled( ! $available ); ?>><?php esc_html_e( 'Save changes', 'logical-forms' ); ?></button>
+		<?php } else { ?>
+		<a class="lforms-general-preview" href="<?php echo esc_url( Controller::preview_url( $form['id'] ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Preview form', 'logical-forms' ); ?></a>
+		<a class="lforms-general-save" href="<?php echo esc_url( Confirmations::url( $form['id'], 'new' ) ); ?>"><span aria-hidden="true">+</span> <?php esc_html_e( 'Add confirmation', 'logical-forms' ); ?></a>
+		<?php } ?>
+		</div>
 			<?php
 		}
 	);
 	?>
 	<div class="lforms-general-layout">
-		<nav class="lforms-general-sidebar" aria-label="<?php esc_attr_e( 'Form settings sections', 'logical-forms' ); ?>"><a href="<?php echo esc_url( FormSettings::url( $form['id'] ) ); ?>"><?php esc_html_e( 'General', 'logical-forms' ); ?></a><a href="<?php echo esc_url( Confirmations::url( $form['id'] ) ); ?>" aria-current="page"><?php esc_html_e( 'Confirmations', 'logical-forms' ); ?></a><a href="<?php echo esc_url( \LogicalForms\Admin\Notifications::url( $form['id'] ) ); ?>"><?php esc_html_e( 'Notifications', 'logical-forms' ); ?></a></nav>
+		<?php FormSettings::sidebar( $form['id'], 'confirmations' ); ?>
 		<div class="lforms-general-main">
-			<h1><?php esc_html_e( 'Confirmations', 'logical-forms' ); ?></h1><p class="lforms-general-description"><?php esc_html_e( 'Choose what visitors see after a successful submission.', 'logical-forms' ); ?></p>
+			<div class="lforms-action-heading<?php echo $data['editing'] ? ' is-editing' : ''; ?>"><h1><?php echo esc_html( $data['editing'] ? ( $action_id ? __( 'Edit confirmation', 'logical-forms' ) : __( 'Add confirmation', 'logical-forms' ) ) : __( 'Confirmations', 'logical-forms' ) ); ?></h1>
+			<?php if ( $data['editing'] ) { ?>
+			<div class="lforms-action-heading-toggle">
+				<?php
+				$ui->toggle(
+					[
+						'name'            => $default ? 'default_enabled' : 'enabled',
+						'id'              => 'lforms-confirmation-enabled',
+						'label'           => __( 'Enable confirmation', 'logical-forms' ),
+						'value'           => '1',
+						'checked'         => $item['enabled'],
+						'unchecked_value' => null,
+						'attributes'      => [ 'disabled' => $default ],
+					]
+				);
+				?>
+			</div>
+			<?php } ?></div><p class="lforms-general-description"><?php esc_html_e( 'Choose what visitors see after a successful submission.', 'logical-forms' ); ?></p>
 			<?php
 			if ( $data['error'] ) {
 				$ui->notice( $data['error']->get_error_message(), 'error' );
 				echo '<p><a href="' . esc_url( Confirmations::url( $form['id'] ) ) . '">' . esc_html__( 'Reload saved confirmation', 'logical-forms' ) . '</a></p>';
 			}
 
-			if ( ! $available || is_wp_error( $fields ) ) {
+			if ( ! $data['editing'] ) {
+				echo '<p>' . esc_html__( 'The first matching enabled alternative is used. The default confirmation is the fallback.', 'logical-forms' ) . '</p>';
+				\LogicalForms\Admin\ActionList::render( $form, 'confirmations' );
+			} elseif ( ! $available || is_wp_error( $fields ) ) {
 				$ui->notice( __( 'This confirmation uses a custom or unavailable provider. Its settings are retained; manage it through its provider or the Actions API.', 'logical-forms' ), 'warning' );
 			} else {
 				do_action(
@@ -63,7 +95,23 @@ $available = $available && ! is_wp_error( $fields );
 						'action_id' => $action_id,
 					]
 				);
-				echo '<h2>' . esc_html( $item['name'] ) . '</h2>';
+				$ui->input(
+					[
+						'name'  => 'name',
+						'id'    => 'lforms-confirmation-name',
+						'label' => __( 'Name', 'logical-forms' ),
+						'value' => $item['name'],
+					]
+				);
+
+				if ( $default ) {
+					echo '<input type="hidden" name="enabled" value="1"><p>' . esc_html__( 'The default confirmation is always enabled and has no conditions.', 'logical-forms' ) . '</p>';
+				}
+
+				$query_attributes = [
+					'autocomplete' => 'off',
+					'spellcheck'   => 'false',
+				];
 
 				foreach ( $fields as $key => $field ) {
 					if ( 'format' === $key ) {
@@ -71,18 +119,24 @@ $available = $available && ! is_wp_error( $fields );
 					}
 
 					$args = [
-						'id'    => 'lforms-confirmation-' . $key,
-						'name'  => 'settings[' . $key . ']',
-						'label' => $field['label'],
-						'value' => (string) ( $values[ $key ] ?? '' ),
+						'id'          => 'lforms-confirmation-' . $key,
+						'name'        => 'settings[' . $key . ']',
+						'label'       => $field['label'],
+						'value'       => $values[ $key ] ?? $field['default'] ?? '',
+						'description' => $field['description'],
+						'attributes'  => \LogicalForms\Admin\SettingControls::attributes( $field['attributes'] ),
 					];
 
 					if ( 'message' === $key ) {
 						$editor_id = 'lforms_confirmation_message';
-						echo '<div class="lforms-settings-field lforms-confirmation-editor" data-confirmation-message><div class="lforms-editor-heading"><label for="' . esc_attr( $editor_id ) . '">' . esc_html( $field['label'] ) . '</label>';
+						echo '<div class="lforms-settings-field lforms-confirmation-editor" data-confirmation-message><div class="lforms-editor-heading">';
+						$editor_label            = $args;
+						$editor_label['id']      = $editor_id;
+						$editor_label['tooltip'] = $field['tooltip'] ?? '';
+						$ui->label( $editor_label );
 						MergeTags::render( $form, $editor_id );
 						echo '</div><input type="hidden" name="settings[format]" value="html">';
-						wp_editor(
+						\LogicalForms\Admin\SettingEditor::render(
 							$data['editor_message'],
 							$editor_id,
 							[
@@ -96,16 +150,13 @@ $available = $available && ! is_wp_error( $fields );
 									'content_style' => 'body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 15px; line-height: 1.6; }',
 								],
 								'quicktags'      => true,
-							]
+							],
+							$field
 						);
 						echo '<noscript><p>' . esc_html__( 'Edit the HTML below. Copy merge tags from the available-tags list.', 'logical-forms' ) . '</p></noscript></div>';
 					} elseif ( 'query_parameters' === $key ) {
 						echo '<div class="lforms-confirmation-query" data-confirmation-query>';
-						$args['description'] = __( 'Example: source=contact&reference={entry_id}. Merge tags are supported in values. A matching key replaces its existing URL values.', 'logical-forms' );
-						$args['attributes']  = [
-							'autocomplete' => 'off',
-							'spellcheck'   => 'false',
-						];
+						$args['attributes'] = array_replace( $query_attributes, $args['attributes'] );
 						$ui->input( $args );
 						MergeTags::render( $form, $args['id'] );
 						echo '</div>';
@@ -130,17 +181,16 @@ $available = $available && ! is_wp_error( $fields );
 
 						$args['options'] = $choices;
 						$ui->select( $args );
-					} elseif ( isset( $field['options'] ) ) {
-						$args['options'] = $field['options'];
-						$ui->select( $args );
-					} elseif ( 'textarea' === $field['control'] ) {
-						$args['description'] = __( 'Up to 4,000 bytes. Basic HTML supports paragraphs, emphasis, lists and safe links.', 'logical-forms' );
-						$ui->textarea( $args );
 					} else {
-						$ui->input( $args );
+						\LogicalForms\Admin\SettingControls::render( $ui, $args, $field, [ 'surface' => 'confirmations' ] );
 					}
 				}
 
+				if ( ! $default ) {
+					\LogicalForms\Admin\ConditionsEditor::render_action( $form, $item );
+				}
+
+				echo '<p><a href="' . esc_url( Confirmations::url( $form['id'] ) ) . '">' . esc_html__( 'Back to confirmations', 'logical-forms' ) . '</a></p>';
 				do_action(
 					'logical_forms_action_page_after',
 					'confirmations',
@@ -153,5 +203,8 @@ $available = $available && ! is_wp_error( $fields );
 			?>
 		</div>
 	</div>
+<?php if ( $data['editing'] ) { ?>
 	<input type="hidden" name="complete" value="1">
 </form>
+<?php } ?>
+</div>

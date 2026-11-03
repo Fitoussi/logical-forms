@@ -8,7 +8,6 @@
 namespace LogicalForms\Admin\Builder;
 
 use LogicalForms\Admin\Settings\UI\Controls;
-use LogicalForms\Fields\Processor;
 use LogicalForms\Fields\Registry;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -27,12 +26,6 @@ final class FieldDemo {
 	 */
 	private Registry $registry;
 
-	/**
-	 * Core per-field lifecycle.
-	 *
-	 * @var Processor
-	 */
-	private Processor $processor;
 
 	/**
 	 * Isolated development storage.
@@ -41,26 +34,16 @@ final class FieldDemo {
 	 */
 	private FieldDemoStore $store;
 
-	/**
-	 * Builder-owned native control adapter.
-	 *
-	 * @var FieldOptionsRenderer
-	 */
-	private FieldOptionsRenderer $options;
 
 	/**
 	 * Receive explicit collaborators without changing the shared UI module.
 	 *
-	 * @param Registry             $registry  Field registry.
-	 * @param Processor            $processor Per-field lifecycle.
-	 * @param FieldDemoStore       $store     Demo-only persistence.
-	 * @param FieldOptionsRenderer $options   Option adapter.
+	 * @param Registry       $registry  Field registry.
+	 * @param FieldDemoStore $store     Demo-only persistence.
 	 */
-	public function __construct( Registry $registry, Processor $processor, FieldDemoStore $store, FieldOptionsRenderer $options ) {
-		$this->registry  = $registry;
-		$this->processor = $processor;
-		$this->store     = $store;
-		$this->options   = $options;
+	public function __construct( Registry $registry, FieldDemoStore $store ) {
+		$this->registry = $registry;
+		$this->store    = $store;
 	}
 
 	/**
@@ -111,7 +94,8 @@ final class FieldDemo {
 		];
 		$state        = array_merge( $state, $state_values );
 		wp_enqueue_style( 'lforms-field-demo', LFORMS_URL . 'build/css/field-demo.min.css', [], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . 'build/css/field-demo.min.css' ) );
-		wp_enqueue_script( 'lforms-field-demo', LFORMS_URL . 'build/js/field-demo.min.js', [], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . 'build/js/field-demo.min.js' ), true );
+		\LogicalForms\Admin\SettingControls::enqueue();
+		wp_enqueue_script( 'lforms-field-demo', LFORMS_URL . 'build/js/field-demo.min.js', [ 'logical-forms-setting-controls' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . 'build/js/field-demo.min.js' ), true );
 
 		if ( 'POST' === sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) {
 			// The complete command is checked for capability, shape, route-bound nonce and held version below.
@@ -167,7 +151,7 @@ final class FieldDemo {
 			}
 
 			$schema = $this->registry->definitions()[ $state['field']['type'] ]['settings'];
-			$native = $this->options->submitted( $input[ $key ], $schema );
+			$native = $this->registry->get( $state['field']['type'] )->submitted_settings( $input[ $key ] );
 			$result = is_wp_error( $native ) ? $native : $this->store->save( $key, $native, $version );
 
 			if ( true === $result ) {
@@ -183,15 +167,17 @@ final class FieldDemo {
 			return $state;
 		}
 
-		$answers = $post['answers'] ?? null;
+		$input        = $post['logical_forms'] ?? null;
+		$field_values = is_array( $input ) ? ( $input['fields'] ?? null ) : null;
 
-		if ( ! is_array( $answers ) || array_keys( $answers ) !== [ $key ] || ! hash_equals( $state['version'], $version ) ) {
+		if ( ! is_array( $field_values ) || array_keys( $field_values ) !== [ $key ] || ! hash_equals( $state['version'], $version ) ) {
 			$state['command_error'] = new \WP_Error( 'logical_forms_demo_test', __( 'The saved options changed or the test request is invalid. Reload before testing.', 'logical-forms' ) );
 			return $state;
 		}
 
-		$state['candidate'] = is_string( $answers[ $key ] ) ? $answers[ $key ] : '';
-		$result             = $this->processor->process( $state['field'], $answers[ $key ] );
+		$state['candidate'] = is_string( $field_values[ $key ] ) ? $field_values[ $key ] : '';
+		$instance           = $this->registry->create( $key, $state['field'] );
+		$result             = is_wp_error( $instance ) ? $instance : $instance->process( $field_values[ $key ] );
 
 		if ( is_wp_error( $result ) ) {
 			$state['test_error'] = $result;
@@ -255,8 +241,12 @@ final class FieldDemo {
 		echo '<p>' . esc_html__( 'These controls come from the field declaration.', 'logical-forms' ) . ' <code>' . esc_html( $field['type'] ) . '</code></p>';
 		echo '<form method="post" action="' . esc_url( $this->url( $key ) ) . '" data-settings-form data-field-options>';
 		$this->metadata( $state, 'save' );
-		$this->options->render( $ui, $key, $schema, $state['submitted'] ?? $field['settings'], $state['errors'] );
-		echo '<div class="lforms-save"><span data-settings-dirty class="lforms-unsaved" role="status" hidden>' . esc_html__( 'Unsaved changes', 'logical-forms' ) . '</span><button class="button button-primary lforms-button" type="submit"' . ( $this->options->supports( $schema ) ? '' : ' disabled' ) . '>' . esc_html__( 'Save field options', 'logical-forms' ) . '</button></div></form>';
+		$editor_field             = $field;
+		$editor_field['settings'] = $state['submitted'] ?? $field['settings'];
+		$class                    = get_class( $this->registry->get( $field['type'] ) );
+		$editor                   = new $class( $key, $editor_field );
+		$editor->render_builder_settings( $ui, $state['errors'] );
+		echo '<div class="lforms-save"><span data-settings-dirty class="lforms-unsaved" role="status" hidden>' . esc_html__( 'Unsaved changes', 'logical-forms' ) . '</span><button class="button button-primary lforms-button" type="submit"' . ( $this->registry->get( $field['type'] )->supports_builder_settings() ? '' : ' disabled' ) . '>' . esc_html__( 'Save field options', 'logical-forms' ) . '</button></div></form>';
 		$ui->panel_end();
 		$ui->panel_start(
 			[
@@ -266,9 +256,8 @@ final class FieldDemo {
 		echo '<p>' . esc_html__( 'Save options before testing. This calls the field lifecycle without creating a form submission.', 'logical-forms' ) . '</p>';
 		echo '<form method="post" action="' . esc_url( $this->url( $key ) ) . '" novalidate data-field-test>';
 		$this->metadata( $state, 'test' );
-		$html = $this->processor->render(
-			$key,
-			$field,
+		$instance = $this->registry->create( $key, $field );
+		$html     = is_wp_error( $instance ) ? $instance : $instance->render(
 			$state['candidate'],
 			[
 				'id_prefix' => $ui->id( 'value' ),
@@ -279,7 +268,7 @@ final class FieldDemo {
 		if ( is_wp_error( $html ) ) {
 			$ui->notice( $html->get_error_message(), 'error' );
 		} else {
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Processor and registered field renderer own escaping.
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Configured Field renderer owns escaping.
 			echo $html;
 			echo '<p><button class="button lforms-button" type="submit" data-settings-disable-when-dirty>' . esc_html__( 'Test saved field', 'logical-forms' ) . '</button></p>';
 		}
@@ -290,7 +279,7 @@ final class FieldDemo {
 			$ui->notice( __( 'The value passed field validation.', 'logical-forms' ), 'success' );
 			$provider = $this->registry->get( $field['type'] );
 			echo '<p>' . esc_html__( 'Canonical value', 'logical-forms' ) . '</p><pre data-canonical-value>' . esc_html( wp_json_encode( $state['result']['value'], JSON_UNESCAPED_UNICODE ) ) . '</pre>';
-			echo '<p>' . esc_html__( 'Text formatter', 'logical-forms' ) . '</p><pre>' . esc_html( $provider->format_value( $state['result']['value'], $field, 'text' ) ) . '</pre>';
+			echo '<p>' . esc_html__( 'Text formatter', 'logical-forms' ) . '</p><pre>' . esc_html( $this->registry->format( $state['result']['value'], $field, 'text' ) ) . '</pre>';
 			echo '<details><summary>' . esc_html__( 'Query descriptors', 'logical-forms' ) . '</summary><pre data-query-values>' . esc_html( wp_json_encode( $state['result']['query_values'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ) ) . '</pre></details>';
 		}
 

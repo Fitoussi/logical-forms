@@ -22,13 +22,13 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   const popup=page.waitForEvent('popup');await page.getByRole('link',{name:'Preview saved form',exact:true}).click();
   const preview=await popup;track(preview);await preview.waitForLoadState('networkidle');
   assert(await preview.locator('[data-logical-form]').getAttribute('data-logical-form')===String(fixtures.private),'Preview opens the saved inactive form in a separate tab for its administrator');
-  assert(await preview.locator('textarea[name="answers[f_message]"]').getAttribute('placeholder')==='Your message','Paragraph settings reach the shared frontend preview');
+  assert(await preview.locator('textarea[name="logical_forms[fields][f_message]"]').getAttribute('placeholder')==='Your message','Paragraph settings reach the shared frontend preview');
   assert(!await preview.locator('textarea').isDisabled(),'Preview fields are usable visitor-style controls');
   assert(await preview.locator('.logical-forms-actions button').isDisabled()&&await preview.locator('form').count()===0,'No enabled submission path exists in this rendering-only milestone');
-  await preview.locator('input[name="answers[f_name]"]').fill('Preview only');
+  await preview.locator('input[name="logical_forms[fields][f_name]"]').fill('Preview only');
   await preview.locator('textarea').fill('First line\nSecond line');
   assert(await preview.locator('textarea').inputValue()==='First line\nSecond line','Paragraph accepts multiline input in the browser');
-  const previewCSS=await preview.locator('.logical-forms-row').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  const previewCSS=await preview.locator('.logical-forms-fields').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
   assert(previewCSS===2,'Desktop preview respects the saved two-column row');
   assert(await preview.locator('.logical-forms input').first().evaluate(el=>{const r=el.getBoundingClientRect();return document.elementFromPoint(r.left+8,r.top+r.height/2)===el}),'Theme sidebar pseudo-elements do not cover Preview controls');
   await preview.screenshot({path:path.join(output,'preview-desktop.png'),fullPage:true});
@@ -38,7 +38,7 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   assert((await context.request.get(invalidNonce.href)).status()===403,'A bad preview nonce is rejected');
   invalidNonce.searchParams.delete('_wpnonce');
   assert((await context.request.get(invalidNonce.href)).status()===403,'A preview request without its nonce is rejected');
-  assert((await context.request.post(previewLink,{form:{answers:'not accepted'}})).status()===403,'Private preview accepts reads only, never POST processing');
+  assert((await context.request.post(previewLink,{form:{values:'not accepted'}})).status()===403,'Private preview accepts reads only, never POST processing');
   const wrongIdentity=new URL(previewLink);wrongIdentity.searchParams.set('lforms_preview',String(fixtures.active));
   assert((await context.request.get(wrongIdentity.href)).status()===403,'Preview nonces cannot be replayed for another form');
   // Unsaved builder changes are not exposed to a saved-version preview.
@@ -77,12 +77,12 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   assert(await publicPage.locator('[data-logical-form] input[type=email]').count()===1&&await publicPage.locator('[data-logical-form] textarea').count()===1,'Anonymous shortcode output includes native Email and Paragraph fields');
   assert(await publicPage.locator('[data-logical-form]').evaluate(el=>!el.querySelector('input').disabled),'Public render controls inherit usable native behavior');
   assert(await publicPage.locator('link[href*="frontend.min.css"]').count()===1&&await publicPage.locator('style[id*="lforms-main-settings"]').count()===0,'The public page loads frontend assets without the admin Settings module');
-  const columns=await publicPage.locator('.logical-forms-row').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  const columns=await publicPage.locator('.logical-forms-fields').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
   assert(columns===2,'Public shortcode output uses the same desktop row layout');
   let posts=0;publicPage.on('request',r=>{if(r.method()==='POST')posts++});
   await publicPage.locator('[data-logical-form] input[type=email]').fill('test@example.test');
   await publicPage.locator('[data-logical-form] input[type=email]').press('Enter');
-  assert(posts===0&&publicPage.url()===fixtures.page_url,'Pressing Enter does not send visitor answers while submissions are unavailable');
+  assert(posts===0&&publicPage.url()===fixtures.page_url,'Pressing Enter does not send visitor values while submissions are unavailable');
   await publicPage.screenshot({path:path.join(output,'shortcode-desktop.png'),fullPage:true});
   await publicPage.goto(fixtures.double_url,{waitUntil:'networkidle'});
   assert(await publicPage.locator('[data-logical-form]').count()===2,'Two shortcode instances render on one real page');
@@ -98,11 +98,11 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   assert(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Adding Preview keeps the narrow builder header within the viewport');
   const phoneURL=await phone.getByRole('link',{name:'Preview saved form',exact:true}).getAttribute('href');
   await phone.goto(phoneURL,{waitUntil:'networkidle'});
-  assert(await phone.locator('.logical-forms-row').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)===1,'Preview rows stack on phones');
+  assert(await phone.locator('.logical-forms-fields').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)===1,'Preview rows stack on phones');
   assert(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Preview has no horizontal page overflow on phones');
   await phone.screenshot({path:path.join(output,'preview-mobile.png'),fullPage:true});
   await phone.goto(fixtures.page_url,{waitUntil:'networkidle'});
-  assert(await phone.locator('.logical-forms-row').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)===1,'Shortcode rows also stack on phones');
+  assert(await phone.locator('.logical-forms-fields').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)===1,'Shortcode rows also stack on phones');
   assert(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'The shortcode page has no horizontal page overflow on phones');
   await phone.screenshot({path:path.join(output,'shortcode-mobile.png'),fullPage:true});await mobile.close();
   const noJS=await browser.newContext({javaScriptEnabled:false});await noJS.addCookies(session.cookies);
