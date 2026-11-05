@@ -18,8 +18,26 @@ removed; these are ordinary Settings navigation routes, not a new JS tab system.
 
 Tools uses the same pale canvas/white bordered working panel as Form Settings,
 with the reserved sidebar alignment on Import. Product styling is scoped to
-`body.lforms-tools-screen` in plugin-settings.scss. The shared Settings renderer,
-plugin Settings, builder, frontend and Logical Profiles remain unchanged.
+`body.lforms-tools-screen` in plugin-settings.scss. The November 4 review aligns
+Tools with General's 24px panel padding, warm borders, 4px corners, 27px/650 page
+titles and 38px native controls/buttons. Plugin Settings uses the same product
+baseline. The shared Settings renderer, builder, frontend and Logical Profiles
+remain unchanged; native import/export commands and payloads are unaffected.
+
+The focused Tools content pass also shares General's section rows: a translated
+heading on the left and one aligned controls/action column on the right, capped
+at 640px and stacked below 1001px. Import groups Configuration file; form review
+and form export group Forms; site settings export groups Site settings. Review
+cards retain selectable source indexes, dependency/media notices and destination
+Page mappings. The file limit and credential-replacement/download warnings remain
+visible. PHP owns the fixed markup; no new Tools JavaScript or save controller is
+introduced. Existing native forms stay separate with their original command,
+nonce, encoding, actions and values.
+
+Entry export uses Form / Filters / Columns sections in that same layout. Choose
+form and Update filters retain ordinary GET navigation. Column selection and the
+protected CSV POST override remain in their existing shared options form. See
+[Entry CSV](entry-export.md).
 
 ## Objects and responsibilities
 

@@ -138,6 +138,12 @@ when the scale later changes; value updates validate current settings. Formattin
 returns the stored number, independently of current scale. Surveys, aggregation,
 NPS, reports, half-stars and an icon/color designer are later features.
 
+Rating overrides `get_validation_options()` with the shared `Field` metadata.
+It retains Required/custom messages without reading Number-only `min`, `max`,
+`default` or `step` settings. Native radios supply the available browser values;
+PHP still validates the configured whole-star scale. Number and Slider continue
+using Number's range/step messages. No saved settings or value shape changes.
+
 ## APIs, hooks and ownership
 
 ```php

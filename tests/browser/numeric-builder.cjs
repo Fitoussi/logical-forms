@@ -17,19 +17,19 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   page.on('pageerror',error=>{if(!error.message.includes('ViewTransition opt-in disabled'))errors.push(error.message)});
   page.on('request',request=>{if(request.url().includes('logical-forms/v1'))requests.push({url:request.url(),method:request.method()})});
   await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id='+fixture.id,{waitUntil:'networkidle'});
-  await page.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.dataset.dragMounted==='true');
-  const invoke=(method,...args)=>page.evaluate(async({method,args})=>document.querySelector('[data-drag-prototype]').logicalFormsBuilder[method](...args),{method,args});
+  await page.waitForFunction(()=>document.querySelector('[data-form-builder]')?.dataset.dragMounted==='true');
+  const invoke=(method,...args)=>page.evaluate(async({method,args})=>document.querySelector('[data-form-builder]').logicalFormsBuilder[method](...args),{method,args});
   const idle=()=>invoke('whenIdle');
   const data=()=>invoke('getForm');
   await page.evaluate(()=>{
    window.builderEvents=[];
-   const builder=document.querySelector('[data-drag-prototype]').logicalFormsBuilder;
+   const builder=document.querySelector('[data-form-builder]').logicalFormsBuilder;
    for(const name of ['field.added','field.removed','field.duplicated','field.updated','field.moved','field.rendered','form.saved','request.failed'])builder.on(name,detail=>{
     window.builderEvents.push({name,id:detail.fieldId,source:detail.source,attached:detail.element ? document.contains(detail.element) : null});
    });
   });
   assert(await page.locator('[data-builder-input-template]').count()===0,'Real builder does not preload one generic input template per type');
-  await page.evaluate(()=>{window.stopCreate=document.querySelector('[data-drag-prototype]').logicalFormsBuilder.on('field.before_create',()=>false)});
+  await page.evaluate(()=>{window.stopCreate=document.querySelector('[data-form-builder]').logicalFormsBuilder.on('field.before_create',()=>false)});
   const previousRequests=requests.length;
   assert(await invoke('addField','text')===false && requests.length===previousRequests,'Before-create cancellation avoids the REST request and allocation');
   await page.evaluate(()=>window.stopCreate());
@@ -40,7 +40,7 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   assert(await page.locator('[data-builder-options] [data-setting-key=label]').inputValue()==='Email','REST creation returns the selected options panel');
   assert((await page.evaluate(()=>window.builderEvents.filter(e=>e.name==='field.added'))).length===1,'A successful creation fires one field.added event');
   await page.evaluate(()=>{
-   const b=document.querySelector('[data-drag-prototype]').logicalFormsBuilder;
+   const b=document.querySelector('[data-form-builder]').logicalFormsBuilder;
    window.unblock=b.on('field.before_remove',()=>false);
   });
   assert(await invoke('removeField',id)===false && (await data()).definition.fields[id],'Synchronous before-remove cancellation preserves the field');
@@ -75,11 +75,11 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   const stored=JSON.stringify((await data()).definition);
   assert(await page.evaluate(()=>window.builderEvents.some(e=>e.name==='form.saved')),'form.saved fires separately from field.added');
   assert(await page.evaluate(()=>window.builderEvents.filter(e=>e.name==='field.rendered').every(e=>e.attached)),'Rendered hooks run after their elements are attached');
-  await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.logicalFormsBuilder);
+  await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelector('[data-form-builder]')?.logicalFormsBuilder);
   assert(JSON.stringify((await data()).definition)===stored,'Numeric IDs, order and settings survive save/reopen');
   assert(await page.locator('[data-builder-input-template]').count()===0,'Reopened fields use instance-specific PHP markup');
   const access=await page.evaluate(async()=>{
-   const c=window.logicalFormsBuilderConfig[document.querySelector('[data-drag-prototype]').dataset.builderConfig];
+   const c=window.logicalFormsBuilderConfig[document.querySelector('[data-form-builder]').dataset.builderConfig];
    const body=JSON.stringify({version:c.form.version,field:{type:'text'}});
    return {bad:(await fetch(c.endpoint+'/builder/fields',{method:'POST',headers:{'Content-Type':'application/json','X-WP-Nonce':'bad'},body})).status,missing:(await fetch(c.endpoint+'/builder/fields',{method:'POST',headers:{'Content-Type':'application/json'},body})).status};
   });

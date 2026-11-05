@@ -10,8 +10,8 @@ const assert=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);console.l
   const context=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:1100}});await context.addCookies(fixture.cookies);
   page=await context.newPage();page.setDefaultTimeout(15000);page.on('dialog',dialog=>dialog.accept());page.on('pageerror',e=>{if(!e.message.includes('ViewTransition'))errors.push(e.message)});
   const base='http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id='+fixture.form_id;
-  await page.goto(base,{waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.logicalFormsBuilder);
-  const select=()=>page.locator('[data-drag-prototype]').evaluate((el,id)=>el.logicalFormsBuilder.selectField(id),fixture.schema_field_id);await select();
+  await page.goto(base,{waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelector('[data-form-builder]')?.logicalFormsBuilder);
+  const select=()=>page.locator('[data-form-builder]').evaluate((el,id)=>el.logicalFormsBuilder.selectField(id),fixture.schema_field_id);await select();
   const label=page.locator('[data-builder-options-panel] [data-setting-key=label]');
   assert(await label.getAttribute('placeholder')==='QA label placeholder'&&await label.getAttribute('maxlength')==='80'&&await label.evaluate(el=>el.classList.contains('qa-setting-label')),'Field setting attributes reach the real native builder widget');
   assert(await label.getAttribute('data-schema-qa')==='field "quoted"'&&await label.getAttribute('aria-description')==='QA description','Custom data and ARIA values survive escaped attribute transport');

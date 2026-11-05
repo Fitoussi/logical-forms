@@ -206,7 +206,7 @@ $prepared = $ok( FieldValues::prepare( $registry, $inactive, $form, false, true 
 $assert( ! isset( $prepared['field_values'][ $ids['slider'] ] ), 'PHP skips validation/storage for a conditionally inactive slider' );
 $entry = $ok( API::create_entry( $form['id'], $values, $form['version'] ) );
 $assert( ! isset( $entry['field_values'][ $ids['section'] ] ) && '1' === $entry['field_values'][ $ids['consent'] ] && '4' === $entry['field_values'][ $ids['rating'] ], 'Entry API stores only acceptance and numeric values' );
-$assert( 'Accepted' === LogicalForms\MergeTags::value( 'field:' . $ids['consent'], $entry, $form ) && '4' === LogicalForms\MergeTags::value( 'field:' . $ids['rating'], $entry, $form ), 'Existing merge tags use acceptance and numeric formatters' );
+$assert( 'Accepted' === LogicalForms\MergeTags\Resolver::value( 'field:' . $ids['consent'], $entry, $form ) && '4' === LogicalForms\MergeTags\Resolver::value( 'field:' . $ids['rating'], $entry, $form ), 'Existing merge tags use acceptance and numeric formatters' );
 $query = $ok( API::query_entries( [
 	'form_id'     => $form['id'],
 	'field_query' => [

@@ -86,6 +86,13 @@ final class Settings {
 	public static function prepare( array $input ) {
 		$defaults   = self::defaults();
 		$pagination = null;
+		$extensions = $input['extensions'] ?? [];
+
+		if ( array_key_exists( 'extensions', $input ) && ! SettingsTabs::readable( $input['extensions'] ) ) {
+			return self::error( [], __( 'Invalid form extension settings.', 'logical-forms' ) );
+		}
+
+		unset( $input['extensions'] );
 
 		if ( array_key_exists( 'pagination', $input ) ) {
 			if ( ! is_array( $input['pagination'] ) ) {
@@ -180,6 +187,10 @@ final class Settings {
 
 		if ( null !== $pagination ) {
 			$values['pagination'] = $pagination;
+		}
+
+		if ( $extensions ) {
+			$values['extensions'] = $extensions;
 		}
 
 		return $errors ? self::error( $errors, __( 'Check the highlighted form settings.', 'logical-forms' ) ) : $values;

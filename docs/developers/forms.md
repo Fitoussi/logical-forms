@@ -9,15 +9,18 @@ moves/copies and cascade deletion while retaining flat field/value identities.
 
 October 27, 2026. Local development milestone on gmwdev.local; this API is not a
 released compatibility promise yet. Start at [Forms](http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms).
-Choose Add New to create a named form, or use Edit to reopen it. Its editor URL is the same
+Choose Add form to open the [New form chooser](new-form.md), or use Edit to reopen a saved form. Its editor URL is the same
 Forms page with a numeric form_id query parameter. GET never creates a form.
 
 The Forms list uses the 1110px outer width of the combined Form Settings/sidebar
-layout, with matching pale canvas and a compact logo header. Add New stays in that
-header; the Forms H1 remains visible above the list. The compact shell is enabled
-only for the list/create screen, not saved-form builder/settings routes. Product
-styles are scoped to `lforms-forms-list-screen` in forms.scss; table/search/status
-and lifecycle behavior are unchanged.
+layout, with matching pale canvas and a compact branding-only header. Add form sits
+beside the Forms H1 above the list. The compact shell is enabled
+only for the list and New form screens, not saved-form builder/settings routes. Product
+styles are scoped to `lforms-forms-list-screen` / `lforms-new-form-screen` in forms.scss; table/search/status
+controls use 38px heights and 4px corners. Cream table headings/hover surfaces and
+plain muted filter counts are scoped to this page; other admin screens retain
+their existing styles. Hover does not add text underlines; the selected tab keeps
+its border indicator.
 
 The editor keeps the reviewed full-window design. Click a field to replace Add
 fields with Field options; the tabs switch back without showing both at once.
@@ -372,20 +375,19 @@ JSON field maps encode as objects, including when empty.
 Fields/ owns configured field behavior and shared processing. Field::render_builder_settings()
 maps declared settings to generic controls. The real FormBuilder renders saved
 instances initially and receives actual instance markup/options through REST.
-The browser binds native setting values through stable option names; only the
-separate browser-only prototype keeps generic preloaded templates. Settings/UI/Controls supplies presentation only; shared Settings/ has no form
+The browser binds native setting values through stable option names. Settings/UI/Controls supplies presentation only; shared Settings/ has no form
 storage, selected-field state or provider dependency and remains unchanged.
 
-FormBuilder, form-builder.js and form-builder.scss own the shared real/prototype
-editor. The old DragPrototype name and asset entries delegate to it, with no
-persistence service/configuration in prototype mode. The pure row model remains
-_drag-prototype-state.js and has no DOM, storage or Sortable dependency.
+FormBuilder, form-builder.js and form-builder.scss own the saved-form editor.
+Its root is `.lforms-form-builder[data-form-builder]`. The pure row model
+`_builder-state.js` has no DOM, storage or Sortable dependency. Demo aliases,
+standalone demo entries and browser-only allocation have been removed.
 
 See [test instructions](../../tests/README.md) and the
 [acceptance report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/working-builder-2026-10-27/REPORT.md>).
 Frontend rendering, Preview, shortcode and Paragraph are described in the
 [current frontend guide](frontend.md). [Entry tables and basic APIs](entries.md) now work. [Notifications/background tasks](notifications.md) are implemented. An integration
-editor, conditional logic and autosave remain later work.
+editor and autosave remain later work; conditional logic is implemented.
 [General Settings](form-settings.md), native submissions and the first
 [Actions/Confirmations milestone](actions.md) are implemented.
 Logical Profiles is unchanged.
@@ -449,16 +451,13 @@ the real builder no longer preloads one generic preview per registered type.
 
 Creation and duplication request the server after a valid click/drop. Reordering,
 removal and Undo remain local. Common settings update immediately and schedule a
-250 ms debounced server refresh; obsolete responses are discarded by field state
-and revision. Creation requests are serialized within the editor, and Save waits
+local preview update. REST remains for field creation and explicit provider
+refresh; obsolete responses are discarded by field state and revision. Creation requests are serialized within the editor, and Save waits
 for pending work. Failures retain the draft and last successful markup. Server
 markup changes do not execute embedded script tags: enqueue extension assets on
 the builder page and initialize widgets through `field.rendered`/`options.rendered`.
-The generic option schema still supports text, textarea, checkbox and select;
-a general custom-control registration API remains subsequent work.
-
-The separate unsaved drag demonstration retains local numeric allocation and
-preloaded demo templates because it has no owning saved form or REST allocation.
+The generic option schema supports standard controls and registered custom
+controls through the shared settings contract.
 
 See the [JavaScript builder API](builder-javascript.md) for supported commands,
 per-instance hooks, cancellation and event timing.
@@ -469,8 +468,8 @@ The [database namespace guide](database.md) owns version-four rename/retry behav
 
 ## Forms administration and status views
 
-The Forms page uses a compact heading/Add New, All/Active/Inactive/Trash views,
-search and Form/Status/ID/Entries columns. The Add New GET opens a name form; only
+The Forms page uses a compact heading/Add form, All/Active/Inactive/Trash views,
+search and Form/Status/ID/Entries columns. The Add form GET opens a name form; only
 its explicit nonce/capability-protected POST creates a saved form and opens the
 builder. All means active plus inactive and excludes trash. `API::query_forms()`
 now accepts `status`: `all` (default), `active`, `inactive`, or `trash`; native
@@ -493,6 +492,30 @@ this is a snapshot copy, not a long-lived lock on the source while creating it.
 Trash retains definitions, entries and their values. Restore explicitly uses
 inactive; there is no inferred previous-status history. New/source data remain
 subject to existing provider validation. Native management works without JS.
+
+`Admin/Forms/ListTable` directly extends `WP_List_Table`, replacing the custom
+table renderer. `FormsScreen` prepares the bounded query/counts and owns writes;
+the table owns columns, native select-all/row actions and top/bottom toolbars.
+Pagination always shows the matching item count. Current/total pages and First/
+Previous/Next/Last links appear only when more than one page is needed (20 forms
+per page). It uses the existing safe GET navigation state; no mutation
+proofs are carried in those URLs. An emptied or out-of-range page clamps to the
+last available page.
+
+The separate `admin_post_lforms_bulk_forms` POST offers Move to trash or, in
+Trash, Restore. Selection is limited to the displayed page (20 forms). Its bulk
+nonce and per-form command/ID/version proofs reuse the existing protected
+single-form lifecycle writer. All submitted proofs/shapes are checked before
+execution; each versioned operation then reports its own outcome. A stale form
+is not retried or overwritten, successful siblings remain successful, and a
+user-bound one-time notice lists failures. Empty selection returns a list notice.
+Restore produces inactive forms; entries are retained. No permanent deletion,
+schema change, migration or former custom-table adapter is included.
+
+Single-row command buttons reference separate external POST forms using the
+native `form` attribute. They never nest forms or submit the bulk selection,
+and remain usable without JavaScript. Runtime hooks retain their existing names,
+arguments and persistence timing.
 
 `logical_forms_form_row_actions` filters the action map with `$form` metadata and
 validated `$state` (`lf_view`, `lf_search`, `lf_page`). Remove core keys to hide

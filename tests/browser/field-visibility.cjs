@@ -38,13 +38,13 @@ function assert( value, message ) {
 			{ waitUntil: 'networkidle' }
 		);
 		await page.waitForFunction(
-			() => document.querySelector( '[data-drag-prototype]' )?.logicalFormsBuilder
+			() => document.querySelector( '[data-form-builder]' )?.logicalFormsBuilder
 		);
 
 		/** Select a configured card through the documented builder command. */
 		async function select( id ) {
 			await page
-				.locator( '[data-drag-prototype]' )
+				.locator( '[data-form-builder]' )
 				.evaluate( ( node, key ) => node.logicalFormsBuilder.selectField( key ), id );
 		}
 
@@ -102,7 +102,7 @@ function assert( value, message ) {
 		);
 		await page.reload( { waitUntil: 'networkidle' } );
 		await page.waitForFunction(
-			() => document.querySelector( '[data-drag-prototype]' )?.logicalFormsBuilder
+			() => document.querySelector( '[data-form-builder]' )?.logicalFormsBuilder
 		);
 		assert(
 			( await page
@@ -115,7 +115,7 @@ function assert( value, message ) {
 		await page.screenshot( { path: path.join( output, 'builder.png' ) } );
 		const preview = await admin.newPage();
 		await preview.goto(
-			await page.locator( '.lforms-builder-preview' ).getAttribute( 'href' ),
+			await page.locator( '.lforms-form-header-preview' ).getAttribute( 'href' ),
 			{ waitUntil: 'networkidle' }
 		);
 		assert(

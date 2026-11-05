@@ -7,7 +7,7 @@
 
 use LogicalForms\API;
 use LogicalForms\Loader;
-use LogicalForms\MergeTags;
+use LogicalForms\MergeTags\Resolver;
 use LogicalForms\Fields\Name;
 use LogicalForms\Fields\Values;
 use LogicalForms\Actions\Providers\Confirmation;
@@ -107,8 +107,8 @@ $values[ $id ] = [
 $assert( $entry['id'] === $ok( API::create_entry( $form['id'], $values, $form['version'], $options ) )['id'], 'Map-key permutations identify the same accepted API retry' );
 $values[ $id ]['first'] = 'Grace';
 $assert( is_wp_error( API::create_entry( $form['id'], $values, $form['version'], $options ) ), 'A changed part conflicts under an accepted request key' );
-$assert( 'Ada Lovelace' === MergeTags::value( 'field:' . $id, $entry, $form ) && 'Ada' === MergeTags::value( 'field:' . $id . '.first', $entry, $form ), 'Whole and named-input merge tags share configured formatting' );
-$assert( '{field:' . $id . '.unknown}' === MergeTags::value( 'field:' . $id . '.unknown', $entry, $form ) && '' === MergeTags::value( 'field:999999.first', $entry, $form ), 'Unknown input tags stay literal and deleted field references render empty' );
+$assert( 'Ada Lovelace' === Resolver::value( 'field:' . $id, $entry, $form ) && 'Ada' === Resolver::value( 'field:' . $id . '.first', $entry, $form ), 'Whole and named-input merge tags share configured formatting' );
+$assert( '{field:' . $id . '.unknown}' === Resolver::value( 'field:' . $id . '.unknown', $entry, $form ) && '' === Resolver::value( 'field:999999.first', $entry, $form ), 'Unknown input tags stay literal and deleted field references render empty' );
 $confirmation = $ok( ( new Confirmation( [
 	'settings' => [
 		'mode'    => 'message',

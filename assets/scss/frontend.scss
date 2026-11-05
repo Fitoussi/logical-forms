@@ -108,6 +108,10 @@ body.lforms-preview-page::before, body.lforms-preview-page::after { display: non
 	.logical-forms-field-page_break { display: none; }
 	.logical-forms-page { margin-block: 24px; }
 	.logical-forms-page-title { margin: 0 0 24px; }
+	.logical-forms-page-title:focus {
+		outline: none;
+		box-shadow: none;
+	}
 	.logical-forms-page-navigation { display: flex; gap: 12px; align-items: center; margin-top: 28px; flex-wrap: wrap; }
 	.logical-forms-navigation-center { justify-content: center; }
 	.logical-forms-navigation-right { justify-content: flex-end; }

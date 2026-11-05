@@ -13,8 +13,8 @@ const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);con
   await admin.addCookies(fixture.cookies);const page=await admin.newPage();
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(`https://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id=${fixture.form_id}`,{waitUntil:'networkidle'});
-  await page.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.logicalFormsBuilder);
-  const command=(name,...args)=>page.locator('[data-drag-prototype]').evaluate(async(el,{name,args})=>{const result=await el.logicalFormsBuilder[name](...args);await el.logicalFormsBuilder.whenIdle();return result;},{name,args});
+  await page.waitForFunction(()=>document.querySelector('[data-form-builder]')?.logicalFormsBuilder);
+  const command=(name,...args)=>page.locator('[data-form-builder]').evaluate(async(el,{name,args})=>{const result=await el.logicalFormsBuilder[name](...args);await el.logicalFormsBuilder.whenIdle();return result;},{name,args});
   assert(await page.locator('[data-drag-type=name]').count()===1,'Name is available in the registered field palette');
   await command('selectField',fixture.name_id);
   const row=key=>page.locator(`[data-name-input-row="${key}"]`);

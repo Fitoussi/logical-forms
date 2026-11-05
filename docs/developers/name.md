@@ -154,7 +154,8 @@ and worker behavior are unchanged.
   extends each Name input, preserving core identity, value, required/disabled and
   ARIA associations, including builder preview.
 - `logical_forms_merge_tags($groups, $form, $context)` extends picker groups.
-  Surface is `confirmation` or `email`.
+  The legacy surface is `confirmation` or `email`. The `destination` key
+  identifies the exact setting. See [merge-tag registration](merge-tags.md).
 - `logical_forms_merge_tag_value($value, $tag, $entry, $form, $context)` extends
   one plain-text substitution. Nonstring returns retain the original. Surfaces
   are `confirmation`, `query_parameters`, `email_subject`, `email_body`.

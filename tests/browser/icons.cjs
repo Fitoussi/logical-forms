@@ -18,7 +18,7 @@ const assert = (value, label) => { if (!value) throw new Error(label); checks.pu
   await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id=' + fixture.form_id, { waitUntil: 'networkidle' });
   await page.screenshot({ path: path.join(out, 'loading.png') });
   fs.writeFileSync(path.join(out, 'loading.html'), await page.content());
-  await page.waitForFunction(() => document.querySelector('[data-drag-prototype]')?.logicalFormsBuilder);
+  await page.waitForFunction(() => document.querySelector('[data-form-builder]')?.logicalFormsBuilder);
   assert(await page.locator('#logical-forms-icons-css').count() === 1, 'Builder loads one shared stylesheet');
   assert(await page.locator('[data-drag-type=email] .logical-forms-icon-mail').count() === 1, 'Palette uses declared mail class');
   assert(await page.locator('[data-drag-type=select] .logical-forms-icon-select').count() === 1, 'Dropdown retains its artwork');

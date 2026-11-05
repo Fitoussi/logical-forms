@@ -1,6 +1,6 @@
 <?php
 /**
- * Real WordPress Field API checks with a test-owned option removed in finally.
+ * Real WordPress Field API checks without demo storage.
  *
  * @package LogicalForms\Tests
  */
@@ -10,7 +10,6 @@ use LogicalForms\Tests\SettingDeclarations;
 use LogicalForms\Tests\FieldOperations;
 use LogicalForms\Fields\Registry;
 use LogicalForms\Fields\Text;
-use LogicalForms\Admin\Builder\FieldDemoStore;
 use LogicalForms\Tests\BuilderControls;
 use LogicalForms\Admin\Settings\UI\Controls;
 
@@ -128,7 +127,6 @@ $assert          = static function ( $condition, string $label ) use ( &$checks 
 $error           = static function ( $result, string $code ): bool {
 	return is_wp_error( $result ) && $code === $result->get_error_code();
 };
-$option          = 'lforms_fields_fixture_' . wp_generate_password( 12, false );
 $user            = get_current_user_id();
 $roles_before    = hash( 'sha256', serialize( get_option( $GLOBALS['wpdb']->prefix . 'user_roles' ) ) );
 $profiles_before = hash( 'sha256', serialize( get_option( 'lprofiles_settings' ) ) );
@@ -138,8 +136,6 @@ $registry        = new Registry();
 try {
 	$assert( true === $registry->register( new Text() ), 'Text registers' );
 	$assert( true === $registry->register( new Email() ), 'Email registers' );
-	do_action( 'logical_forms_register_fields', $registry );
-	$assert( null !== $registry->get( 'acme_reference' ), 'External registration hook supplies Reference' );
 	$assert( ! ( new ReflectionClass( Email::class ) )->isFinal(), 'Email remains extendable' );
 	$assert( is_wp_error( $registry->register( new Text() ) ) && 1 === count( $registry->errors() ), 'Duplicate registration is rejected and recorded' );
 	$copy = $registry->definitions();
@@ -147,7 +143,6 @@ try {
 	$assert( 'Email' === $registry->definitions()['email']['settings']['label']['default'], 'Catalog reads cannot mutate registered declarations' );
 	$processor = new FieldOperations( $registry );
 	$renderer  = new BuilderControls();
-	$store     = new FieldDemoStore( $registry, $option );
 	$email     = $processor->prepare(
 		[
 			'type' => 'email',
@@ -299,26 +294,7 @@ try {
 	);
 	$assert( '0' === $processor->process( $text, '0' )['value'], 'Text zero is nonempty' );
 	$assert( 'Hello Ω' === $processor->process( $text, '<b>Hello Ω</b>' )['value'], 'Text uses WordPress normalization' );
-	$case    = $store->load( 'reference' );
-	$invoice = $store->load( 'invoice' );
-	$assert( false === get_option( $option ), 'Reading seeded fields does not create storage' );
-	$assert( 'CASE-42' === $processor->process( $case['field'], 'CASE-42' )['value'], 'Reference accepts its configured prefix' );
-	$assert( is_wp_error( $processor->process( $case['field'], 'INV-42' ) ), 'Reference rejects another instance prefix' );
-	$assert( 'INV-42' === $processor->process( $invoice['field'], 'INV-42' )['value'], 'Same provider respects independent invoice settings' );
-	$assert(
-		is_wp_error(
-			$processor->prepare(
-				[
-					'type'     => 'acme_reference',
-					'settings' => [
-						'prefix' => '',
-					],
-				]
-			)
-		),
-		'Custom option rules run without admin UI'
-	);
-	$assert( 1 === count( $processor->process( $case['field'], 'CASE-42' )['query_values'] ), 'Value mapping returns pure query descriptors' );
+	$assert( 1 === count( $processor->process( $text, 'Hello' )['query_values'] ), 'Value mapping returns pure query descriptors' );
 	$assert( '&lt;b&gt;old&lt;/b&gt;' === $registry->format( '<b>old</b>', [ 'type' => 'email' ], 'html' ), 'Historical HTML formatting escapes stored content' );
 
 	$modes = [
@@ -415,46 +391,6 @@ try {
 	$markup = ob_get_clean();
 	$assert( count( $schema ) === substr_count( $markup, 'data-setting-key=' ) && str_contains( $markup, 'name="settings[email][required]"' ), 'Builder adapter generates the current Email schema controls with bound names' );
 	$assert( str_contains( $markup, 'Label error' ) && str_contains( $markup, 'fixture-fields-email-label' ), 'Generated options retain UI labels and errors' );
-	$settings           = $case['field']['settings'];
-	$settings['prefix'] = 'TICKET-';
-	$assert( true === $store->save( 'reference', $settings, $case['version'] ), 'Demo saves a validated custom setting' );
-	$stored = get_option( $option );
-	$assert( is_string( $stored ) && 'TICKET-' === json_decode( $stored, true )['reference']['settings']['prefix'], 'Demo stores resolved native settings as JSON' );
-	$autoload = $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SELECT autoload FROM %i WHERE option_name=%s', $GLOBALS['wpdb']->options, $option ) );
-	$assert( ! in_array( $autoload, wp_autoload_values_to_autoload(), true ), 'Demo option is not autoloaded' );
-	$assert( $error( $store->save( 'reference', $case['field']['settings'], $case['version'] ), 'logical_forms_demo_conflict' ), 'Stale held version cannot overwrite a save' );
-	$assert( true === $store->save( 'invoice', $invoice['field']['settings'], $invoice['version'] ), 'Unchanged other-instance version can save independently' );
-	$assert( 'TICKET-' === $store->load( 'reference' )['field']['settings']['prefix'], 'Saving invoice preserves Reference changes' );
-	$current            = $store->load( 'reference' );
-	$settings['prefix'] = '';
-	$assert( is_wp_error( $store->save( 'reference', $settings, $current['version'] ) ), 'Invalid settings never reach persistence' );
-	$assert( 'TICKET-' === $store->load( 'reference' )['field']['settings']['prefix'], 'Invalid save preserves previous data' );
-
-	$fault              = static function ( $sql ) use ( $option ) {
-		return str_starts_with( $sql, 'UPDATE ' ) && str_contains( $sql, $option ) ? 'LF_CONTROLLED_FIELD_WRITE_FAILURE' : $sql;
-	};
-	$previous_errors    = $GLOBALS['wpdb']->suppress_errors( true );
-	$settings           = $current['field']['settings'];
-	$settings['prefix'] = 'MUST-NOT-PERSIST-';
-	add_filter( 'query', $fault );
-
-	try {
-		$failed = $store->save( 'reference', $settings, $current['version'] );
-	} finally {
-		remove_filter( 'query', $fault );
-		$GLOBALS['wpdb']->suppress_errors( $previous_errors );
-	}
-
-	$assert( is_wp_error( $failed ) && $current === $store->load( 'reference' ), 'Failed database write preserves the previous field snapshot' );
-	$without_extension = new Registry();
-	$without_extension->register( new Text() );
-	$missing_store = new FieldDemoStore( $without_extension, $option );
-	$unavailable   = $missing_store->load( 'reference' );
-	$assert( $error( $unavailable['provider_error'], 'logical_forms_missing_provider' ) && 'TICKET-' === $unavailable['field']['settings']['prefix'], 'Missing provider retains saved configuration for review' );
-	$assert( is_wp_error( $missing_store->save( 'reference', [], $unavailable['version'] ) ), 'Missing provider prevents overwriting saved configuration' );
-	wp_set_current_user( 0 );
-	$assert( $error( $store->load( 'reference' ), 'logical_forms_demo_forbidden' ) && $error( $store->save( 'reference', [], '' ), 'logical_forms_demo_forbidden' ), 'Demo store requires administrator capability' );
-	wp_set_current_user( $user );
 	$assert( $roles_before === hash( 'sha256', serialize( get_option( $GLOBALS['wpdb']->prefix . 'user_roles' ) ) ) && $profiles_before === hash( 'sha256', serialize( get_option( 'lprofiles_settings' ) ) ), 'Roles and Profiles settings are unchanged' );
 	$assert( $tables_before === $GLOBALS['wpdb']->get_col( 'SHOW TABLES' ), 'No production tables were created' );
 
@@ -482,16 +418,6 @@ try {
 		),
 		'Select options reject undeclared values on the server'
 	);
-	update_option(
-		$option,
-		wp_json_encode(
-			[
-				'reference' => null,
-			]
-		),
-		false
-	);
-	$assert( is_wp_error( $store->load( 'reference' ) ), 'Malformed stored instances are retained rather than replaced with defaults' );
 	WP_CLI::line(
 		wp_json_encode(
 			[
@@ -503,5 +429,4 @@ try {
 	);
 } finally {
 	wp_set_current_user( $user );
-	delete_option( $option );
 }

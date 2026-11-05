@@ -14,8 +14,8 @@ const assert=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);console.l
   await context.addCookies(fixture.cookies);page=await context.newPage();page.on('dialog',dialog=>dialog.accept());
   const record=e=>{if(!e.message.includes('ViewTransition'))errors.push(e.message)};page.on('pageerror',record);
   await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id='+fixture.form_id,{waitUntil:'networkidle'});
-  await page.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.logicalFormsBuilder);
-  const command=async(name,...args)=>page.locator('[data-drag-prototype]').evaluate(async(el,{name,args})=>{const result=await el.logicalFormsBuilder[name](...args);await el.logicalFormsBuilder.whenIdle();return result},{name,args});
+  await page.waitForFunction(()=>document.querySelector('[data-form-builder]')?.logicalFormsBuilder);
+  const command=async(name,...args)=>page.locator('[data-form-builder]').evaluate(async(el,{name,args})=>{const result=await el.logicalFormsBuilder[name](...args);await el.logicalFormsBuilder.whenIdle();return result},{name,args});
   const save=async()=>{const response=page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/logical-forms/v1/forms/'));await page.locator('[data-builder-save]').click();assert((await response).status()===200,'Versioned builder Save succeeds');await page.waitForFunction(()=>document.querySelector('[data-builder-save]').disabled)};
   assert(await page.locator('[data-drag-type=multiselect]').count()===1,'Multi-select appears in the palette');
   await command('selectField',id);const original=await command('getField',id);

@@ -45,7 +45,7 @@ function check( valid, message ) {
 						wrapperWidth: control.parentElement.getBoundingClientRect().width,
 						fieldLeft: control.getBoundingClientRect().left,
 						saveLeft: panel.querySelector( '.lforms-save button' ).getBoundingClientRect().left,
-						headingHidden: panel.querySelector( 'h2' ).classList.contains( 'screen-reader-text' ),
+						headingVisible: ! panel.querySelector( 'h2' ).classList.contains( 'screen-reader-text' ),
 						overflow: document.documentElement.scrollWidth > innerWidth,
 						headings: Array.from( panel.querySelectorAll( 'h2' ) ).map( ( node ) => node.textContent ),
 					};
@@ -54,7 +54,7 @@ function check( valid, message ) {
 				check( state.tabs.join( '|' ) === 'General|Limits|Date and Time|File Upload' && state.current === title, width + 'px ' + section + ': all four tabs and active item' );
 				check( state.count === count && state.headings.length === 1 && state.headings[ 0 ] === title, width + 'px ' + section + ': only its controls and one main heading' );
 				check( ! state.overflow && Math.abs( state.fieldWidth - state.wrapperWidth ) < 2 && state.panel === 'rgb(255, 255, 255)', width + 'px ' + section + ': fluid controls and matching panel' );
-				check( state.headingHidden && Math.abs( state.fieldLeft - state.saveLeft ) < 2, width + 'px ' + section + ': visually hidden heading and left-aligned Save' );
+				check( state.headingVisible && Math.abs( state.fieldLeft - state.saveLeft ) < 2, width + 'px ' + section + ': visible heading and control-aligned Save' );
 				if ( width === 1920 ) check( Math.abs( state.fieldWidth - 640 ) < 2, section + ': controls retain the 640px cap' );
 				if ( section === 'general' ) await page.screenshot( { path: '.cache/global-messages/groups-' + width + '.png', fullPage: true } );
 			}

@@ -37,12 +37,12 @@ function assert( valid, message ) {
 			{ waitUntil: 'networkidle' }
 		);
 		await page.waitForFunction(
-			() => document.querySelector( '[data-drag-prototype]' )?.logicalFormsBuilder
+			() => document.querySelector( '[data-form-builder]' )?.logicalFormsBuilder
 		);
 
 		/** Run a documented builder command and settle its existing request queue. */
 		const command = ( name, ...args ) =>
-			page.locator( '[data-drag-prototype]' ).evaluate(
+			page.locator( '[data-form-builder]' ).evaluate(
 				async ( node, call ) => {
 					const value = await node.logicalFormsBuilder[ call.name ]( ...call.args );
 					await node.logicalFormsBuilder.whenIdle();

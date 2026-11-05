@@ -117,6 +117,17 @@ class Rating extends Number {
 	}
 
 	/**
+	 * Share field messages without Number's undeclared range and step settings.
+	 *
+	 * Native radio choices enforce the scale in the browser; validate() checks PHP.
+	 *
+	 * @return array Shared validation metadata for this configured rating.
+	 */
+	public function get_validation_options(): array {
+		return Field::get_validation_options();
+	}
+
+	/**
 	 * Native radios share an accessible fieldset legend.
 	 *
 	 * @return bool Whether to use a group wrapper.

@@ -17,7 +17,7 @@ const snapshot = () => JSON.parse(execFileSync('bash', ['tools/wp-local', '--ski
    window.removalWarnings = [];
    const nativeConfirm = window.confirm;
    window.confirm = message => {
-    const builder = document.querySelector('[data-drag-prototype]')?.logicalFormsBuilder;
+    const builder = document.querySelector('[data-form-builder]')?.logicalFormsBuilder;
     window.removalWarnings.push({ message, fields: Object.keys(builder?.getForm().definition.fields || {}) });
     return nativeConfirm.call(window, message);
    };
@@ -31,10 +31,10 @@ const snapshot = () => JSON.parse(execFileSync('bash', ['tools/wp-local', '--ski
    if (value) await dialog.accept(); else await dialog.dismiss();
   });
   await page.goto(`http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id=${fixture.forms[0]}`, { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.querySelector('[data-drag-prototype]')?.dataset.dragMounted === 'true');
-  const config = await page.locator('[data-drag-prototype]').evaluate(el => window.logicalFormsBuilderConfig[el.dataset.builderConfig]);
-  const call = (method, ...args) => page.evaluate(async ({ method, args }) => document.querySelector('[data-drag-prototype]').logicalFormsBuilder[method](...args), { method, args });
-  const idle = async () => { await call('whenIdle'); await page.waitForFunction(() => document.querySelector('[data-drag-prototype]').dataset.builderBusy === 'false'); };
+  await page.waitForFunction(() => document.querySelector('[data-form-builder]')?.dataset.dragMounted === 'true');
+  const config = await page.locator('[data-form-builder]').evaluate(el => window.logicalFormsBuilderConfig[el.dataset.builderConfig]);
+  const call = (method, ...args) => page.evaluate(async ({ method, args }) => document.querySelector('[data-form-builder]').logicalFormsBuilder[method](...args), { method, args });
+  const idle = async () => { await call('whenIdle'); await page.waitForFunction(() => document.querySelector('[data-form-builder]').dataset.builderBusy === 'false'); };
   const current = () => call('getForm');
   const saved = () => page.evaluate(async config => (await fetch(config.endpoint, { headers: { 'X-WP-Nonce': config.nonce } })).json(), config);
   const remove = async (id, responses) => { decisions = [...responses]; await page.locator(`[data-drag-key="${id}"]`).hover(); await page.locator(`[data-drag-key="${id}"] [data-drag-remove]`).click(); await idle(); assert(decisions.length === 0, 'Delete consumed only its expected warning decisions'); };
@@ -82,7 +82,7 @@ const snapshot = () => JSON.parse(execFileSync('bash', ['tools/wp-local', '--ski
   const prior = prompts.length; decisions = [false];
   const canceledApi = await call('removeField', 2); await idle();
   assert(canceledApi === false && prompts.length === prior + 1 && (await current()).definition.fields[2], 'Facade removal is awaitable and restored fields need a new approval');
-  await page.evaluate(()=>{window.vetoRemoval=document.querySelector('[data-drag-prototype]').logicalFormsBuilder.on('field.before_remove',()=>false);});
+  await page.evaluate(()=>{window.vetoRemoval=document.querySelector('[data-form-builder]').logicalFormsBuilder.on('field.before_remove',()=>false);});
   decisions=[true];const vetoed=await call('removeField',2);await idle();
   assert(!vetoed&&(await current()).definition.fields[2],'A before-remove hook can veto an approved local deletion');
   await page.evaluate(()=>window.vetoRemoval());

@@ -69,14 +69,11 @@ const fieldName=id=>`logical_forms[fields][${id}]`;
   params.set(fieldName(3),'Different value');response=await post(params);assert(response.status()===409,'Changed values retain request-key conflict protection');
   const admin=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:1100}});await admin.addCookies(fixture.cookies);const builder=await admin.newPage();
   await builder.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id='+fixture.form_id,{waitUntil:'networkidle'});
-  await builder.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.logicalFormsBuilder);
+  await builder.waitForFunction(()=>document.querySelector('[data-form-builder]')?.logicalFormsBuilder);
   assert(await builder.locator('[data-drag-key]').count()===8&&await builder.locator('[data-drag-key] textarea:disabled').count()===1,'Builder retains its independent editing wrappers and disabled field preview');
   const previewUrl=await builder.getByRole('link',{name:'Preview saved form',exact:true}).getAttribute('href');const preview=await admin.newPage();await preview.goto(previewUrl,{waitUntil:'networkidle'});
   assert(await preview.locator('.logical-forms-fields > .logical-forms-field').count()===8&&await preview.locator('.logical-forms-actions button').isDisabled(),'Saved Preview shares flat markup and remains non-submitting');
-  const demo=await admin.newPage();await demo.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-fields&lforms_field=email',{waitUntil:'networkidle'});
-  await demo.locator('[data-field-test] input[name="logical_forms[fields][email]"]').fill('markup@example.test');
-  await Promise.all([demo.waitForNavigation({waitUntil:'networkidle'}),demo.locator('[data-field-test] button[type=submit]').click()]);
-  assert(await demo.locator('[data-canonical-value]').textContent()==='"markup@example.test"','Field API development panel reads the same namespaced input without changing saved settings');
+
   assert(errors.length===0,'No frontend JavaScript errors');
   await admin.close();await native.close();await visitor.close();
  }catch(error){failure=error;console.error(error.stack);if(page&&!page.isClosed())await page.screenshot({path:path.join(out,'failure.png'),fullPage:true}).catch(()=>{});}

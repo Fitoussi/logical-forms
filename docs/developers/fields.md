@@ -78,7 +78,9 @@ Field subclasses use concise names within `LogicalForms\Fields`: `Text`, `Email`
 `Compound` the abstract named-input base for Name and Address.
 Each class has its matching PSR-4 filename, for example `Fields/Text.php`.
 Supporting classes `Registry`, `Choices`, `Values` and `Decimal` remain directly in Fields.
-The bundled external example is `Acme\Reference\Reference` in `Reference.php`.
+The standalone local `logical-forms-reference` plugin supplies
+`Acme\Reference\Reference`. It owns its source, bootstrap, autoloader and tests;
+Logical Forms contains no Reference implementation or loading bridge.
 This unreleased naming cleanup has no old-class aliases. Stored type keys, numeric
 IDs, settings and field values are unchanged. Consumers can use PHP import aliases
 when needed to distinguish similarly named classes from different namespaces.
@@ -183,12 +185,13 @@ label formatting and search projections. Select renders the select/options
 using its own `get_setting( 'choices' )`. Radio, Checkboxes and Multi-select reuse
 the same base and the [shared choices editor](choices.md).
 
-[Reference](../../examples/reference-field/Reference.php) demonstrates
+[Reference](../../../logical-forms-reference/src/Reference.php) demonstrates
 an external Text subclass. It declares its type property and translated title,
 adds Prefix using the inherited declaration helper, and checks
 `$this->get_setting( 'prefix' )` in `validate( $value, $form )`. Two configured
 Reference objects can enforce different prefixes without passing field arrays to
-every method. The development panel and example bootstrap remain local examples.
+every method. WordPress activates that external plugin independently; no core
+bootstrap or saved-data conversion is involved.
 
 ## Settings and builder ownership
 
@@ -215,6 +218,14 @@ The normal setting declaration still owns its group, value, attributes and rules
 Rows reuse `render_builder_setting()` and the existing Settings UI; they do not
 introduce a new control type or storage shape. Collection row labels are concise
 native labels associated with their inputs, and errors retain their associations.
+
+Use `'layout' => 'pair'` with two rows and a stable machine key for settings that
+read together, such as lower and upper bounds. Both settings must be present in
+the same section. The Builder places their labels below the inputs and stacks the
+pair in a narrow sidebar. Matching tooltips appear once beside the group heading.
+Date and Time use this layout for their bounds and keep the compact component
+rows for placeholders and sub-labels. Repeater pairs the row button captions
+separately from the row limits.
 
 All fields inherit `css_class` and `hide_label` in Appearance, plus `admin_label`
 in Advanced. Classes apply to the field wrapper. Hide label keeps the actual

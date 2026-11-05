@@ -34,7 +34,7 @@ function check( valid, label ) {
 
 		/** Call the same public builder interface extensions use. */
 		async function command( method, ...args ) {
-			return page.$eval( '[data-drag-prototype]', async function ( root, call ) {
+			return page.$eval( '[data-form-builder]', async function ( root, call ) {
 				const result = await root.logicalFormsBuilder[ call.method ]( ...call.args );
 				await root.logicalFormsBuilder.whenIdle();
 				return result;
@@ -99,7 +99,7 @@ function check( valid, label ) {
 			throw new Error( 'Save failed: ' + result.code + ' ' + result.message );
 		}
 		await page.waitForFunction( function () {
-			const root = document.querySelector( '[data-drag-prototype]' );
+			const root = document.querySelector( '[data-form-builder]' );
 			return root.dataset.builderBusy === 'false';
 		} );
 		const saveNotice = await page.$eval( '[data-builder-notice]', function ( notice ) { return notice.hidden ? '' : notice.textContent; } );

@@ -43,7 +43,7 @@ function assert( valid, label ) {
 
 		/** Execute a public builder command, including its existing idle queue. */
 		async function command( name, ...args ) {
-			return page.locator( '[data-drag-prototype]' ).evaluate(
+			return page.locator( '[data-form-builder]' ).evaluate(
 				async ( element, call ) => {
 					const result = await element.logicalFormsBuilder[ call.name ]( ...call.args );
 					await element.logicalFormsBuilder.whenIdle();
@@ -139,7 +139,7 @@ function assert( valid, label ) {
 			( await dialog.locator( '[data-condition-row]' ).count() ) === 1,
 			'Re-enabling an empty group creates the existing default rule'
 		);
-		await page.locator( '[data-drag-prototype]' ).evaluate( ( element ) => {
+		await page.locator( '[data-form-builder]' ).evaluate( ( element ) => {
 			window.qaStopCondition = element.logicalFormsBuilder.on(
 				'conditions.before_change',
 				() => false

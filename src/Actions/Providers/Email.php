@@ -296,41 +296,6 @@ final class Email extends TaskAction {
 				return '';
 			}
 		};
-		$merge      = static function ( string $template, bool $html ) use ( $entry, $form ): string {
-			return preg_replace_callback(
-				'/\{([^{}]+)\}/',
-				static function ( $tag_match ) use ( $entry, $form, $html ): string {
-					$tag = $tag_match[1];
-
-					if ( 'all_fields' === $tag && $html ) {
-						$output = '<table>';
-
-						foreach ( $form['definition']['fields'] as $id => $field ) {
-							$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], (int) $id );
-
-							if ( null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type'] ) {
-								continue;
-							}
-
-							if ( 'internal' === ( $field['settings']['visibility'] ?? 'visible' ) || \LogicalForms\Loader::fields()?->get( $field['type'] )?->is_display_only() ) {
-								continue;
-							}
-
-							$rich    = 'rich_text' === $field['type'] || 'file_upload' === $field['type'];
-							$value   = ( \LogicalForms\Loader::fields()?->format( $entry['field_values'][ $id ] ?? '', $field, $rich ? 'html' : 'text', $form, (int) $id ) ?? \LogicalForms\Fields\Values::text( $entry['field_values'][ $id ] ?? '' ) );
-							$display = is_string( $value ) ? ( $rich ? wp_kses_post( $value ) : nl2br( esc_html( $value ) ) ) : '';
-							$output .= '<tr><th>' . esc_html( $field['settings']['label'] ) . '</th><td>' . $display . '</td></tr>';
-						}
-
-						return $output . '</table>';
-					}
-
-					$value = \LogicalForms\MergeTags::value( $tag, $entry, $form, [ 'surface' => $html ? 'email_body' : 'email_subject' ] );
-					return $html ? esc_html( $value ) : $value;
-				},
-				$template
-			);
-		};
 		$recipients = self::addresses( $resolve( 'to' ) );
 		$message    = [
 			'to'         => false === $recipients ? [] : $recipients,
@@ -339,8 +304,8 @@ final class Email extends TaskAction {
 			'reply_to'   => $resolve( 'reply' ),
 			'cc'         => $settings['cc'] ? self::addresses( $settings['cc'] ) : [],
 			'bcc'        => $settings['bcc'] ? self::addresses( $settings['bcc'] ) : [],
-			'subject'    => $merge( $settings['subject'], false ),
-			'message'    => wp_kses_post( $merge( $settings['message'], true ) ),
+			'subject'    => \LogicalForms\MergeTags\Resolver::replace( $settings['subject'], $entry, $form, 'email_subject', false ),
+			'message'    => wp_kses_post( \LogicalForms\MergeTags\Resolver::replace( $settings['message'], $entry, $form, 'email_body', true ) ),
 		];
 		$valid      = is_array( $message ) ? $this->validate_payload( $message ) : self::invalid();
 		return true === $valid ? $message : $valid;

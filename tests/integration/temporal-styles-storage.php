@@ -6,7 +6,7 @@
  */
 
 use LogicalForms\API;
-use LogicalForms\MergeTags;
+use LogicalForms\MergeTags\Resolver;
 use LogicalForms\Database\Installer;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
@@ -56,7 +56,7 @@ foreach ( $entries['items'] as $entry ) {
 $assert( 2 === count( $modes ), 'Both actual JS and no-JS submissions were stored' );
 $entry = $ok( API::get_entry( $fixture['temporal_styles_entry'] ) );
 $before = $entry['field_values'];
-$assert( '02/29/2028' === MergeTags::value( 'field:5', $entry, $form ), 'Date merge tags remain independent of input style' );
+$assert( '02/29/2028' === Resolver::value( 'field:5', $entry, $form ), 'Date merge tags remain independent of input style' );
 $form = $ok( API::update_field( $form['id'], 5, [
 	'settings' => [
 		'input_style' => 'picker',
@@ -65,7 +65,7 @@ $form = $ok( API::update_field( $form['id'], 5, [
 ], $form['version'] ) )['form'];
 $entry_after = $ok( API::get_entry( $entry['id'] ) );
 $assert( $before === $entry_after['field_values'] && $entry['version'] === $entry_after['version'], 'Style/format changes never rewrite entries or their versions' );
-$assert( '29/02/2028' === MergeTags::value( 'field:5', $entry_after, $form ), 'Current display format still governs formatted output' );
+$assert( '29/02/2028' === Resolver::value( 'field:5', $entry_after, $form ), 'Current display format still governs formatted output' );
 $query = [
 	'form_id'     => $form['id'],
 	'field_query' => [

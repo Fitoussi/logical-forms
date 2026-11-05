@@ -231,7 +231,7 @@ class Confirmation extends ResponseAction {
 		if ( 'message' !== $settings['mode'] ) {
 			$url                 = 'page' === $settings['mode'] ? Responses::page( $settings['page_id'] ) : $settings['url'];
 			$resolve_query_value = static function ( $tag ) use ( $entry, $form ) {
-				return \LogicalForms\MergeTags::value( $tag, $entry, $form, [ 'surface' => 'query_parameters' ] );
+				return \LogicalForms\MergeTags\Resolver::value( $tag, $entry, $form, [ 'surface' => 'query_parameters' ] );
 			};
 			$url                 = QueryParameters::append( $url, array_key_exists( 'query_parameters', $settings ) ? $settings['query_parameters'] : '', $resolve_query_value );
 
@@ -245,34 +245,11 @@ class Confirmation extends ResponseAction {
 			];
 		}
 
-		$html    = 'html' === $settings['format'];
-		$message = preg_replace_callback(
-			'/\{([^{}]+)\}/',
-			static function ( $tag_match ) use ( $entry, $form, $html ): string {
-				$tag   = $tag_match[1];
-				$value = self::merge_value( $tag, $entry, $form );
-				return $html ? esc_html( $value ) : $value;
-			},
-			$settings['message']
-		);
 		return [
 			'type'    => 'message',
 			'format'  => $settings['format'],
-			'message' => $message,
+			'message' => \LogicalForms\MergeTags\Resolver::replace( $settings['message'], $entry, $form, 'confirmation', 'html' === $settings['format'] ),
 		];
-	}
-
-	/**
-	 * Resolve the same canonical text for message and query-value merge tags.
-	 *
-	 * @param string $tag Candidate merge tag.
-	 * @param array  $entry Accepted entry.
-	 * @param array  $form Accepted form snapshot.
-	 *
-	 * @return string Canonical text; missing fields are empty, unknown tags stay literal.
-	 */
-	private static function merge_value( string $tag, array $entry, array $form ): string {
-		return \LogicalForms\MergeTags::value( $tag, $entry, $form, [ 'surface' => 'confirmation' ] );
 	}
 
 	/**

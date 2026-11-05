@@ -49,12 +49,19 @@ current entry values, applicability, settings and predicates under existing lock
 and versions. Entry editing alone does not send anything.
 
 The separate settings pages use compact bordered rows, native enable switches and
-accessible Duplicate/Delete icons. Add is beside the page title within content
-width. Add/Duplicate confirmation drafts start inactive and allocate IDs only on
+accessible Duplicate/Delete icons. Each card is named by its heading; Disabled
+appears explicitly in inactive summaries. Add is in the shared header.
+Add/Duplicate confirmation drafts start inactive and allocate IDs only on
 Save. Move up/down buttons expose alternative priority with keyboard support;
 default stays last. Editors reuse `Admin/ConditionsEditor`, PHP fixed controls and
 the existing JS dynamic rule rows. Rules change locally until native Save. No-JS
 Save preserves rules; editing them requires JS. The full field builder is not loaded.
+
+Confirmation editors use Details and Response sections with General's panel,
+heading and control styles. The redirect-query merge tag picker sits beside its
+label with JS. Message/Page/Redirect controls, enabled/default protections,
+conditional trigger, native no-JS fields, validation and Save behavior retain
+their existing contracts. No action settings or storage keys changed.
 
 `API::reorder_form_actions($form_id, $area, $ids, $expected_version)` accepts the
 complete exact permutation in one area and returns the saved form. Malformed,
@@ -310,7 +317,7 @@ only its displayed draft to escaped HTML paragraphs/line breaks; saving explicit
 adopts HTML. API clients may retain plain text. Failed HTML input and held versions
 remain available in Code mode, and the native textarea remains usable without JS.
 
-Supported message tags are `{form_title}`, `{entry_id}`, `{field:N}` and
+Messages support the [shared merge-tag registry](merge-tags.md), `{field:N}` and
 `{field:N.input}` for declared inputs such as `{field:5.first}`. See
 [structured values and Name](name.md). IDs must
 be positive canonical numeric IDs, but a missing/deleted field does not block saving
@@ -321,13 +328,13 @@ choice labels (including Checkboxes/Multi-select selections) with unavailable-va
 values. See [choices](choices.md). HTML substitutions are escaped before final KSES.
 Unknown placeholders, ordinary braces and malformed field-tag spelling do not block
 saving; they remain literal text for content/extension filters. Core expands only
-its recognized tags. `{all_fields}` is implemented in notification bodies, not in
-confirmation messages. The picker lists the tags core supports in that context.
+its recognized tags. `{all_fields}` renders a visitor-appropriate submission recap
+in confirmation messages. The picker uses the same registry as the resolver.
 This content policy is separate from WordPress HTML sanitization and transport
 validation; custom content cannot bypass those checks.
 
 The `{…} Merge tags` button beside the editor opens a searchable nonmodal popover.
-Groups are Form, Entry and current Fields; field labels include their numeric IDs.
+Groups include Form, Entry, Site and current Fields. Field labels include their numeric IDs.
 Search accepts labels, IDs or tag text. Pointer/keyboard selection inserts at the
 saved Visual or Code cursor. Arrow keys navigate, Escape closes and restores focus,
 and clicking/tabbing away dismisses it. The product-owned `Admin/MergeTags`, template
@@ -362,8 +369,8 @@ $result = \LogicalForms\API::update_form_action(
 ```
 
 Use `mode: redirect` and `url` instead of `page_id` for a static URL. The destination
-itself remains static; only parameter **values** expand `{form_title}`, `{entry_id}`
-and `{field:N}` from the accepted canonical entry/form. Missing known fields yield
+itself remains static. Parameter **values** use the [shared merge-tag registry](merge-tags.md)
+and automatic field tags from the accepted entry/form. Missing known fields yield
 empty values. Unknown value placeholders stay literal, URL-encoded text. A brace in
 ordinary message content is never treated as a configuration error.
 

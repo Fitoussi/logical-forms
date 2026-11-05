@@ -1,6 +1,6 @@
 <?php
 /**
- * Forms listing and guarded native creation/lifecycle commands.
+ * Forms listing and guarded native lifecycle commands.
  *
  * @package LogicalForms\Admin
  */
@@ -9,7 +9,7 @@ namespace LogicalForms\Admin;
 
 use LogicalForms\Forms;
 use LogicalForms\API;
-use LogicalForms\Frontend\Controller;
+use LogicalForms\Admin\Forms\ListTable;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -19,6 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Present saved forms without turning navigation into write operations.
  */
 final class FormsScreen {
+
+	/**
+	 * Shared page size for Forms queries and bulk selections.
+	 *
+	 * @var int
+	 */
+	private const PER_PAGE = 20;
 
 	/**
 	 * Authorized form operations.
@@ -43,19 +50,13 @@ final class FormsScreen {
 	 */
 	public function register(): void {
 		add_action(
-			'admin_post_lforms_create_form',
-			[
-				$this,
-				'create',
-			]
-		);
-		add_action(
 			'admin_post_lforms_manage_form',
 			[
 				$this,
 				'handle',
 			]
 		);
+		add_action( 'admin_post_lforms_bulk_forms', [ $this, 'handle_bulk' ] );
 	}
 
 	/**
@@ -87,7 +88,6 @@ final class FormsScreen {
 			'lf_view',
 			'lf_search',
 			'lf_page',
-			'lf_new',
 			'lf_receipt',
 		];
 
@@ -167,7 +167,7 @@ final class FormsScreen {
 		$result = $this->forms->query(
 			[
 				'page'     => $state['lf_page'],
-				'per_page' => 20,
+				'per_page' => self::PER_PAGE,
 				'search'   => $state['lf_search'],
 				'status'   => $state['lf_view'],
 			]
@@ -175,6 +175,25 @@ final class FormsScreen {
 
 		if ( is_wp_error( $result ) ) {
 			return $result;
+		}
+
+		// Removing the last item on a page returns the visitor to the last available page.
+		$last_page = max( 1, (int) ceil( $result['total'] / $result['per_page'] ) );
+
+		if ( $state['lf_page'] > $last_page ) {
+			$state['lf_page'] = $last_page;
+			$result           = $this->forms->query(
+				[
+					'page'     => $last_page,
+					'per_page' => self::PER_PAGE,
+					'search'   => $state['lf_search'],
+					'status'   => $state['lf_view'],
+				]
+			);
+
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
 		}
 
 		$counts   = [];
@@ -222,46 +241,12 @@ final class FormsScreen {
 			delete_transient( $key );
 		}
 
-		$new = '1' === ( $input['lf_new'] ?? '' );
 		add_filter( 'admin_body_class', [ $this, 'body_class' ] );
 		wp_enqueue_style( 'lforms-forms', LFORMS_URL . 'build/css/forms.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/forms.min.css' ) );
+		wp_enqueue_script( 'common' );
 		return [
-			'data' => $result + compact( 'state', 'counts', 'entry_counts', 'feedback', 'new' ),
+			'data' => $result + compact( 'state', 'counts', 'entry_counts', 'feedback' ),
 		];
-	}
-
-	/**
-	 * Execute explicit creation, then redirect to the saved empty form.
-	 *
-	 * @return void
-	 */
-	public function create(): void {
-		if ( ! current_user_can( 'manage_options' ) || 'POST' !== sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) {
-			wp_die(
-				esc_html__( 'You cannot create this form.', 'logical-forms' ),
-				'',
-				[ 'response' => 403 ]
-			);
-		}
-
-		check_admin_referer( 'lforms_create_form', 'lforms_create_nonce' );
-		$title = isset( $_POST['title'] ) && is_string( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
-		$form  = $this->forms->create(
-			[
-				'title' => $title,
-			]
-		);
-
-		if ( is_wp_error( $form ) ) {
-			wp_die(
-				esc_html( $form->get_error_message() ),
-				'',
-				[ 'response' => 400 ]
-			);
-		}
-
-		wp_safe_redirect( self::editor_url( $form['id'] ), 303 );
-		exit;
 	}
 
 	/**
@@ -392,7 +377,7 @@ final class FormsScreen {
 			wp_safe_redirect( self::editor_url( $result['created_id'] ), 303 );
 		} else {
 			$token = bin2hex( random_bytes( 16 ) );
-			set_transient( 'lforms_forms_' . get_current_user_id() . '_' . $token, $result['message'], 5 * MINUTE_IN_SECONDS );
+			set_transient( 'lforms_forms_' . get_current_user_id() . '_' . $token, [ 'message' => $result['message'] ], 5 * MINUTE_IN_SECONDS );
 			wp_safe_redirect(
 				self::list_url(
 					$result['state'] + [ 'lf_receipt' => $token ]
@@ -405,100 +390,147 @@ final class FormsScreen {
 	}
 
 	/**
-	 * Render one native version-bound command without a GET mutation.
+	 * Apply a bounded selection through the existing single-form lifecycle operation.
 	 *
-	 * @param string $command Supported operation.
-	 * @param array  $form Saved form metadata.
-	 * @param array  $state Prepared list state.
-	 * @param string $label Command label.
+	 * @param array $input Unslashed native bulk input.
 	 *
-	 * @return void
+	 * @return array|\WP_Error Per-form outcomes and validated return state.
 	 */
-	public static function command( string $command, array $form, array $state, string $label ): void {
-		echo '<form class="lforms-form-command" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="lforms_manage_form"><input type="hidden" name="command" value="' . esc_attr( $command ) . '"><input type="hidden" name="form_id" value="' . esc_attr( (string) $form['id'] ) . '"><input type="hidden" name="version" value="' . esc_attr( (string) $form['version'] ) . '">';
-		wp_nonce_field( 'lforms_form_' . $command . '_' . $form['id'] . '_' . $form['version'] );
+	public function process_bulk( array $input ) {
+		$allowed_keys = [
+			'action',
+			'command',
+			'command2',
+			'bulk_position',
+			'selected',
+			'proof',
+			'_wpnonce',
+			'_wp_http_referer',
+			'lf_view',
+			'lf_search',
+			'lf_page',
+		];
 
-		foreach ( $state as $key => $value ) {
-			echo '<input type="hidden" name="' . esc_attr( $key ) . '" value="' . esc_attr( (string) $value ) . '">';
+		if ( ! current_user_can( 'manage_options' ) || array_diff( array_keys( $input ), $allowed_keys ) ) {
+			return self::invalid();
 		}
 
-		echo '<button class="button-link ' . ( 'trash' === $command ? 'lforms-form-trash' : '' ) . '" type="submit">' . esc_html( $label ) . '</button></form>';
+		$state     = self::state( $input );
+		$nonce     = $input['_wpnonce'] ?? '';
+		$position  = $input['bulk_position'] ?? 'top';
+		$command   = $input[ 'bottom' === $position ? 'command2' : 'command' ] ?? '';
+		$selected  = $input['selected'] ?? [];
+		$positions = [
+			'top',
+			'bottom',
+		];
+
+		if (
+			is_wp_error( $state )
+			|| ! in_array( $position, $positions, true )
+			|| ! is_string( $nonce )
+			|| ! wp_verify_nonce( $nonce, 'lforms_forms_bulk' )
+			|| ( 'trash' === $state['lf_view'] ? 'restore' : 'trash' ) !== $command
+			|| ! is_array( $selected )
+			|| ! array_is_list( $selected )
+			|| count( $selected ) > self::PER_PAGE
+		) {
+			return self::invalid();
+		}
+
+		if ( ! $selected ) {
+			return new \WP_Error( 'logical_forms_forms_selection', __( 'Select at least one form.', 'logical-forms' ) );
+		}
+
+		$targets = [];
+
+		foreach ( $selected as $target ) {
+			$parts  = is_string( $target ) ? explode( ':', $target ) : [];
+			$proofs = $input['proof'] ?? [];
+			$proof  = is_array( $proofs ) && isset( $parts[0] ) ? ( $proofs[ $parts[0] ] ?? null ) : null;
+
+			if (
+				2 !== count( $parts )
+				|| ! ctype_digit( $parts[0] )
+				|| ! ctype_digit( $parts[1] )
+				|| (int) $parts[0] < 1
+				|| (int) $parts[1] < 1
+				|| isset( $targets[ $parts[0] ] )
+				|| ! is_string( $proof )
+				|| ! wp_verify_nonce( $proof, 'lforms_form_' . $command . '_' . $parts[0] . '_' . $parts[1] )
+			) {
+				return self::invalid();
+			}
+
+			$targets[ $parts[0] ] = [
+				'form_id'  => $parts[0],
+				'version'  => $parts[1],
+				'_wpnonce' => $proof,
+			];
+		}
+
+		$succeeded = [];
+		$failures  = [];
+
+		foreach ( $targets as $id => $target ) {
+			$result = $this->process( $state + $target + [ 'command' => $command ] );
+
+			if ( is_wp_error( $result ) ) {
+				$failures[] = [
+					'id'      => (int) $id,
+					'message' => $result->get_error_message(),
+				];
+			} else {
+				$succeeded[] = (int) $id;
+			}
+		}
+
+		$count = count( $succeeded );
+
+		if ( 'restore' === $command ) {
+			/* translators: %s: Number of forms restored. */
+			$message = sprintf( _n( '%s form restored as inactive.', '%s forms restored as inactive.', $count, 'logical-forms' ), number_format_i18n( $count ) );
+		} else {
+			/* translators: %s: Number of forms moved to trash. */
+			$message = sprintf( _n( '%s form moved to trash. Saved entries are retained.', '%s forms moved to trash. Saved entries are retained.', $count, 'logical-forms' ), number_format_i18n( $count ) );
+		}
+
+		if ( $failures ) {
+			$message .= ' ' . __( 'Some forms could not be updated. Review the details and reload before trying again.', 'logical-forms' );
+		}
+
+		return compact( 'state', 'succeeded', 'failures', 'message' );
 	}
 
 	/**
-	 * Render available form-owned destinations and guarded commands.
-	 *
-	 * @param array $form Saved form metadata.
-	 * @param array $state Prepared list state.
+	 * Handle bulk POST commands and return to the same filtered list.
 	 *
 	 * @return void
 	 */
-	public static function actions( array $form, array $state ): void {
-		$defaults            = 'trash' === $form['status'] ? [
-			'restore' => [
-				'label'   => __( 'Restore as inactive', 'logical-forms' ),
-				'command' => 'restore',
-			],
-		] : [
-			'edit'     => [
-				'label' => __( 'Edit', 'logical-forms' ),
-				'url'   => self::editor_url( $form['id'] ),
-			],
-			'settings' => [
-				'label' => __( 'Settings', 'logical-forms' ),
-				'url'   => FormSettings::url( $form['id'] ),
-			],
-		];
-		$defaults['entries'] = [
-			'label' => __( 'Entries', 'logical-forms' ),
-			'url'   => Entries\Screen::form_url( $form['id'] ),
-		];
+	public function handle_bulk(): void {
+		if ( 'POST' !== sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) {
+			wp_die( esc_html__( 'Use a POST request to manage forms.', 'logical-forms' ), '', [ 'response' => 405 ] );
+		}
 
-		if ( 'trash' !== $form['status'] ) {
-			$defaults['preview']   = [
-				'label'   => __( 'Preview', 'logical-forms' ),
-				'url'     => Controller::preview_url( $form['id'] ),
-				'new_tab' => true,
-			];
-			$defaults['duplicate'] = [
-				'label'   => __( 'Duplicate', 'logical-forms' ),
-				'command' => 'duplicate',
-			];
-			$defaults['trash']     = [
-				'label'   => __( 'Trash', 'logical-forms' ),
-				'command' => 'trash',
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- process_bulk validates permissions, nonces, shape and held versions before writes.
+		$input  = wp_unslash( $_POST );
+		$result = $this->process_bulk( $input );
+
+		if ( is_wp_error( $result ) ) {
+			if ( 'logical_forms_forms_selection' !== $result->get_error_code() ) {
+				wp_die( esc_html( $result->get_error_message() ), '', [ 'response' => 400 ] );
+			}
+
+			$result = [
+				'state'   => self::state( $input ),
+				'message' => $result->get_error_message(),
 			];
 		}
 
-		$filtered = apply_filters( 'logical_forms_form_row_actions', $defaults, $form, $state );
-		$filtered = is_array( $filtered ) && count( $filtered ) <= 20 ? $filtered : $defaults;
-		echo '<div class="lforms-form-actions">';
-		$first = true;
-
-		foreach ( $filtered as $key => $action ) {
-			// Core command proofs stay core-owned; extension additions are passive links.
-			$action = $defaults[ $key ] ?? $action;
-
-			if ( ! is_array( $action ) || ! is_string( $action['label'] ?? null ) ) {
-				continue;
-			}
-
-			if ( ! $first ) {
-				echo '<span class="lforms-form-action-separator" aria-hidden="true">|</span>';
-			}
-
-			$first = false;
-
-			if ( isset( $defaults[ $key ]['command'] ) ) {
-				self::command( $action['command'], $form, $state, $action['label'] );
-			} elseif ( ! empty( $action['disabled'] ) ) {
-				echo '<span aria-disabled="true" title="' . esc_attr__( 'Form settings will be available in a later update.', 'logical-forms' ) . '">' . esc_html( $action['label'] ) . '</span>';
-			} elseif ( is_string( $action['url'] ?? null ) ) {
-				echo '<a href="' . esc_url( $action['url'] ) . '"' . ( ! empty( $action['new_tab'] ) ? ' target="_blank" rel="noopener"' : '' ) . '>' . esc_html( $action['label'] ) . '</a>';
-			}
-		}
-
-		echo '</div>';
+		$token = bin2hex( random_bytes( 16 ) );
+		set_transient( 'lforms_forms_' . get_current_user_id() . '_' . $token, $result, 5 * MINUTE_IN_SECONDS );
+		wp_safe_redirect( self::list_url( $result['state'] + [ 'lf_receipt' => $token ] ), 303 );
+		exit;
 	}
 
 	/**
@@ -521,6 +553,9 @@ final class FormsScreen {
 	 */
 	public function render( array $view ): void {
 		$data = $view['data'];
+		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+		$table = new ListTable( $data );
+		$table->prepare_items();
 		do_action( 'logical_forms_forms_list_before', $data['state'] );
 		require LFORMS_PATH . 'templates/admin/forms-list.php';
 		do_action( 'logical_forms_forms_list_after', $data['state'] );

@@ -150,11 +150,12 @@ abstract class Framework {
 		$config = $this->navigation->config;
 		$root   = [ $this, 'render_page' ];
 		$menu   = $config['menu'];
+		$slug   = $this->navigation->slug( $config['default_page'] );
 
 		if ( null === $menu['parent'] ) {
-			$hook = add_menu_page( $config['title'], $menu['title'], $config['capability'], $config['slug'], $root, $menu['icon'], $menu['position'] );
+			$hook = add_menu_page( $config['title'], $menu['title'], $config['capability'], $slug, $root, $menu['icon'], $menu['position'] );
 		} else {
-			$hook = add_submenu_page( $menu['parent'], $config['title'], $menu['title'], $config['capability'], $config['slug'], $root );
+			$hook = add_submenu_page( $menu['parent'], $config['title'], $menu['title'], $config['capability'], $slug, $root );
 		}
 
 		$this->hook( $hook, null );
@@ -165,7 +166,7 @@ abstract class Framework {
 			}
 
 			$hook = add_submenu_page(
-				null === $menu['parent'] ? $config['slug'] : $menu['parent'],
+				null === $menu['parent'] ? $slug : $menu['parent'],
 				$page['title'],
 				$page['menu_title'],
 				$page['capability'] ?? $config['capability'],

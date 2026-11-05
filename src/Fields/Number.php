@@ -86,6 +86,24 @@ class Number extends Text {
 	}
 
 	/**
+	 * Display the lower and upper bounds together in the Builder.
+	 *
+	 * @return array Compact builder collections.
+	 */
+	protected function get_builder_setting_rows(): array {
+		return parent::get_builder_setting_rows() + [
+			'range' => [
+				'label'  => __( 'Range', 'logical-forms' ),
+				'layout' => 'pair',
+				'rows'   => [
+					'min' => __( 'Min', 'logical-forms' ),
+					'max' => __( 'Max', 'logical-forms' ),
+				],
+			],
+		];
+	}
+
+	/**
 	 * Canonicalize valid decimal settings while preserving invalid candidates for errors.
 	 *
 	 * @param array $settings Candidate settings.

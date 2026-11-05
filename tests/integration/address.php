@@ -7,7 +7,7 @@
 
 use LogicalForms\API;
 use LogicalForms\Loader;
-use LogicalForms\MergeTags;
+use LogicalForms\MergeTags\Resolver;
 use LogicalForms\Fields\Address;
 use LogicalForms\Fields\Compound;
 use LogicalForms\Data\Countries;
@@ -190,7 +190,7 @@ $options = [ 'request_key' => wp_generate_uuid4() ];
 $entry = $ok( API::create_entry( $form['id'], $values, $form['version'], $options ) );
 $assert( $entry['field_values'][ $id ]['postal_code'] === '00123' && count( $entry['field_values'][ $id ] ) === 6, 'Entry JSON round-trips a complete native Address map' );
 $assert( $ok( API::create_entry( $form['id'], $values, $form['version'], $options ) )['id'] === $entry['id'], 'Accepted Address API retries reuse the existing entry' );
-$assert( MergeTags::value( 'field:' . $id . '.country', $entry, $form ) === 'us' && str_contains( MergeTags::value( 'field:' . $id, $entry, $form ), 'United States' ), 'Existing whole and part merge tags support Address' );
+$assert( Resolver::value( 'field:' . $id . '.country', $entry, $form ) === 'us' && str_contains( Resolver::value( 'field:' . $id, $entry, $form ), 'United States' ), 'Existing whole and part merge tags support Address' );
 $query = $ok( API::query_entries( [
 	'form_id'     => $form['id'],
 	'field_query' => [

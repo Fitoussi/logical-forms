@@ -8,7 +8,6 @@
 use LogicalForms\Admin\FormSettings;
 use LogicalForms\Admin\FormsScreen;
 use LogicalForms\Admin\FormHeader;
-use LogicalForms\Frontend\Controller;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -58,14 +57,14 @@ $groups         = [
 		'fields' => [ 'submission_method' => __( 'Submission method', 'logical-forms' ) ],
 	],
 	'advanced'   => [
-		'title'  => __( 'Advanced', 'logical-forms' ),
+		'title'  => __( 'CSS classes', 'logical-forms' ),
 		'fields' => [
 			'form_class' => __( 'Form CSS classes', 'logical-forms' ),
 		],
 	],
 ];
 $strings        = [
-	'saved'    => __( 'All changes saved', 'logical-forms' ),
+	'saved'    => __( 'Changes saved', 'logical-forms' ),
 	'unsaved'  => __( 'Unsaved changes', 'logical-forms' ),
 	'saving'   => __( 'Saving…', 'logical-forms' ),
 	'active'   => __( 'Active forms accept new submissions.', 'logical-forms' ),
@@ -85,12 +84,12 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 	FormHeader::render(
 		$form,
 		'settings',
-		static function () use ( $settings_error, $form ): void {
+		static function () use ( $settings_error, $form, $data ): void {
 			?>
 			<div class="lforms-general-actions">
-				<span data-general-save-state role="status" aria-live="polite"><?php echo $settings_error ? esc_html__( 'Unsaved changes', 'logical-forms' ) : esc_html__( 'All changes saved', 'logical-forms' ); ?></span>
-				<a class="lforms-general-preview" href="<?php echo esc_url( Controller::preview_url( $form['id'] ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Preview form', 'logical-forms' ); ?><span class="screen-reader-text"> (<?php esc_html_e( 'last saved version, opens in a new tab', 'logical-forms' ); ?>)</span></a>
-				<button type="submit" class="lforms-general-save"><?php esc_html_e( 'Save changes', 'logical-forms' ); ?></button>
+				<?php FormHeader::save_status( $data['saved'], (bool) $settings_error ); ?>
+				<?php FormHeader::publishing_actions( $form ); ?>
+				<?php FormHeader::save_button(); ?>
 			</div>
 			<?php
 		}
@@ -99,9 +98,13 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 	<div class="lforms-general-layout">
 		<?php FormSettings::sidebar( $form['id'], 'general' ); ?>
 		<div class="lforms-general-main">
-			<h1><?php esc_html_e( 'General settings', 'logical-forms' ); ?></h1>
-			<p class="lforms-general-description"><?php esc_html_e( 'Manage form details and display.', 'logical-forms' ); ?></p>
 			<?php
+			$heading = [
+				'title'       => __( 'General settings', 'logical-forms' ),
+				'description' => __( 'Manage form details and display.', 'logical-forms' ),
+			];
+			require __DIR__ . '/form-settings-heading.php';
+
 			if ( $settings_error ) {
 				$ui->notice( $settings_error->get_error_message(), 'error' );
 				echo '<p><a href="' . esc_url( FormSettings::url( $form['id'] ) ) . '">' . esc_html__( 'Reload saved settings', 'logical-forms' ) . '</a></p>';
@@ -112,16 +115,12 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 			<div class="lforms-general-sections">
 				<?php
 				foreach ( $groups as $group => $section ) {
-					if ( 'advanced' === $group ) {
-						echo '<details class="lforms-general-advanced"' . ( isset( $control_errors['form_class'] ) ? ' open' : '' ) . '><summary>' . esc_html( $section['title'] ) . '<span aria-hidden="true">&rsaquo;</span></summary><div class="lforms-general-advanced-fields">';
-					} else {
-						echo '<section class="lforms-general-section" aria-labelledby="' . esc_attr( $ui->id( 'general-' . $group ) ) . '"><h2 id="' . esc_attr( $ui->id( 'general-' . $group ) ) . '">' . esc_html( $section['title'] ) . '</h2><div>';
-					}
+					echo '<section class="lforms-general-section" aria-labelledby="' . esc_attr( $ui->id( 'general-' . $group ) ) . '"><h2 id="' . esc_attr( $ui->id( 'general-' . $group ) ) . '">' . esc_html( $section['title'] ) . '</h2><div>';
 
 					do_action( 'logical_forms_form_settings_section_before', $group, $form, $ui );
 					$this->render_fields( $ui, $section['fields'], $values, $control_errors );
 					do_action( 'logical_forms_form_settings_section_after', $group, $form, $ui );
-					echo 'advanced' === $group ? '</div></details>' : '</div></section>';
+					echo '</div></section>';
 				}
 				?>
 			</div>

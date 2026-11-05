@@ -1,5 +1,5 @@
 import { emptyConditions } from './_conditions.js';
-import { fieldParent } from './_drag-prototype-state.js';
+import { fieldParent } from './_builder-state.js';
 
 /**
  * Derive live source labels/choices from the draft, retaining custom PHP metadata.

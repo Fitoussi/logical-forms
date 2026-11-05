@@ -10,7 +10,6 @@ use LogicalForms\Admin\FormSettings;
 use LogicalForms\Admin\Confirmations;
 use LogicalForms\Admin\FormHeader;
 use LogicalForms\Admin\MergeTags;
-use LogicalForms\Frontend\Controller;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -27,8 +26,9 @@ $command = $item['id'] ? 'update' : 'add';
 	echo esc_attr(
 		wp_json_encode(
 			[
-				'saved'   => __( 'All changes saved', 'logical-forms' ),
+				'saved'   => __( 'Changes saved', 'logical-forms' ),
 				'unsaved' => __( 'Unsaved changes', 'logical-forms' ),
+				'saving'  => __( 'Saving…', 'logical-forms' ),
 			]
 		)
 	);
@@ -45,55 +45,57 @@ FormHeader::render(
 		echo '<div class="lforms-general-actions">';
 
 		if ( $data['editing'] ) {
-			echo '<span data-general-save-state role="status" aria-live="polite">' . esc_html( $data['error'] ? __( 'Unsaved changes', 'logical-forms' ) : __( 'All changes saved', 'logical-forms' ) ) . '</span>';
+			FormHeader::save_status( $data['saved'], (bool) $data['error'] );
 		}
 
-		echo '<a href="' . esc_url( Controller::preview_url( $form['id'] ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Preview form', 'logical-forms' ) . '</a>';
+		FormHeader::publishing_actions( $form );
 
 		if ( $data['editing'] ) {
-			echo '<button class="lforms-general-save" type="submit">' . esc_html__( 'Save changes', 'logical-forms' ) . '</button>';
+			FormHeader::save_button();
 		} else {
 			echo '<a class="lforms-general-save" href="' . esc_url( Notifications::url( $form['id'], 'new' ) ) . '" data-notification-add><span aria-hidden="true">+</span> ' . esc_html__( 'Add notification', 'logical-forms' ) . '</a>';
 		}
 
 		echo '</div>';
-	}
+	},
+	'notifications'
 );
 ?>
 <div class="lforms-general-layout">
 		<?php FormSettings::sidebar( $form['id'], 'notifications' ); ?>
 <div class="lforms-general-main">
-<div class="lforms-action-heading<?php echo $data['editing'] ? ' is-editing' : ''; ?>"><h1><?php echo esc_html( $data['editing'] ? ( $item['id'] ? __( 'Edit notification', 'logical-forms' ) : __( 'Add notification', 'logical-forms' ) ) : __( 'Notifications', 'logical-forms' ) ); ?></h1>
-<?php if ( $data['editing'] ) { ?>
-<div class="lforms-action-heading-toggle">
-	<?php
-	$ui->toggle(
-		[
-			'name'            => 'enabled',
-			'id'              => 'lforms-notification-enabled',
-			'unchecked_value' => null,
-			'label'           => __( 'Enable notification', 'logical-forms' ),
-			'value'           => '1',
-			'checked'         => $item['enabled'],
-		]
-	);
-	?>
-											</div>
-<?php } ?></div>
-<p class="lforms-general-description"><?php esc_html_e( 'Send emails after a valid submission. Entry details show their sending status.', 'logical-forms' ); ?></p>
 <?php
+$heading = [
+	'title'       => $data['editing'] ? ( $item['id'] ? __( 'Edit notification', 'logical-forms' ) : __( 'Add notification', 'logical-forms' ) ) : __( 'Notifications', 'logical-forms' ),
+	'description' => __( 'Send emails after a valid submission. Entry details show their sending status.', 'logical-forms' ),
+];
+
+if ( $data['editing'] ) {
+	$heading['actions'] = static function () use ( $ui, $item ): void {
+		$ui->toggle(
+			[
+				'name'            => 'enabled',
+				'id'              => 'lforms-notification-enabled',
+				'unchecked_value' => null,
+				'label'           => __( 'Enable notification', 'logical-forms' ),
+				'value'           => '1',
+				'checked'         => $item['enabled'],
+			]
+		);
+	};
+}
+
+require __DIR__ . '/form-settings-heading.php';
+
 if ( $data['error'] ) {
 	$ui->notice( $data['error']->get_error_message(), 'error' );
 	echo '<p><a href="' . esc_url( Notifications::url( $form['id'], $item['id'] ? $item['id'] : null ) ) . '">' . esc_html__( 'Reload saved notifications', 'logical-forms' ) . '</a></p>';
 }
 
-if ( $data['saved'] ) {
-	$ui->notice( __( 'Notification saved.', 'logical-forms' ) );
-}
-
 do_action( 'logical_forms_action_page_before', 'notifications', $form, $ui );
 
 if ( $data['editing'] ) {
+	echo '<div class="lforms-general-sections lforms-action-settings"><section class="lforms-general-section" aria-labelledby="lforms-notification-details"><h2 id="lforms-notification-details">' . esc_html__( 'Details', 'logical-forms' ) . '</h2><div>';
 	$ui->input(
 		[
 			'name'  => 'name',
@@ -102,6 +104,7 @@ if ( $data['editing'] ) {
 			'value' => $item['name'],
 		]
 	);
+	echo '</div></section>';
 
 	$fields = \LogicalForms\Loader::actions()->type_fields( $form['id'], 'email' );
 
@@ -110,54 +113,100 @@ if ( $data['editing'] ) {
 		$fields = [];
 	}
 
+	$groups       = [
+		'recipients' => [
+			'title'  => __( 'Recipients', 'logical-forms' ),
+			'fields' => [],
+		],
+		'sender'     => [
+			'title'  => __( 'Sender', 'logical-forms' ),
+			'fields' => [],
+		],
+		'content'    => [
+			'title'  => __( 'Content', 'logical-forms' ),
+			'fields' => [],
+		],
+		'additional' => [
+			'title'  => __( 'Additional settings', 'logical-forms' ),
+			'fields' => [],
+		],
+	];
+	$field_groups = [
+		'to_source'      => 'recipients',
+		'to_emails'      => 'recipients',
+		'to_field_id'    => 'recipients',
+		'cc'             => 'recipients',
+		'bcc'            => 'recipients',
+		'from_name'      => 'sender',
+		'from_email'     => 'sender',
+		'reply_source'   => 'sender',
+		'reply_email'    => 'sender',
+		'reply_field_id' => 'sender',
+		'subject'        => 'content',
+		'message'        => 'content',
+	];
+
+	// Group presentation only; retain every filtered provider control exactly once.
 	foreach ( $fields as $key => $field ) {
-		if ( 'cc' === $key ) {
-			echo '<details class="lforms-general-advanced"><summary>' . esc_html__( 'Advanced', 'logical-forms' ) . '<span aria-hidden="true">›</span></summary>';
-		}
-
-		$args = [
-			'id'          => 'lforms-notification-' . $key,
-			'name'        => 'settings[' . $key . ']',
-			'label'       => $field['label'],
-			'value'       => $item['settings'][ $key ] ?? $field['default'] ?? '',
-			'description' => $field['description'],
-			'attributes'  => \LogicalForms\Admin\SettingControls::attributes( $field['attributes'] ),
-		];
-
-		if ( 'message' === $key ) {
-			echo '<div class="lforms-settings-field lforms-confirmation-editor"><div class="lforms-editor-heading">';
-			$editor_label            = $args;
-			$editor_label['id']      = 'lforms_notification_message';
-			$editor_label['tooltip'] = $field['tooltip'] ?? '';
-			$ui->label( $editor_label );
-			MergeTags::render( $form, 'lforms_notification_message', true );
-			echo '</div>';
-			\LogicalForms\Admin\SettingEditor::render(
-				$item['settings'][ $key ],
-				'lforms_notification_message',
-				[
-					'textarea_name'  => 'settings[message]',
-					'textarea_rows'  => 12,
-					'editor_height'  => 280,
-					'default_editor' => $data['error'] ? 'html' : 'tinymce',
-					'media_buttons'  => true,
-					'quicktags'      => true,
-				],
-				$field
-			);
-			echo '</div>';
-		} else {
-			\LogicalForms\Admin\SettingControls::render( $ui, $args, $field, [ 'surface' => 'notifications' ] );
-		}
-
-		if ( 'subject' === $key ) {
-			MergeTags::render( $form, 'lforms-notification-subject' );
-		}
+		$group                              = $field_groups[ $key ] ?? 'additional';
+		$groups[ $group ]['fields'][ $key ] = $field;
 	}
 
-	echo '</details>';
+	foreach ( $groups as $group => $section ) {
+		if ( ! $section['fields'] ) {
+			continue;
+		}
+
+		echo '<section class="lforms-general-section" aria-labelledby="lforms-notification-' . esc_attr( $group ) . '"><h2 id="lforms-notification-' . esc_attr( $group ) . '">' . esc_html( $section['title'] ) . '</h2><div>';
+
+		foreach ( $section['fields'] as $key => $field ) {
+			$args = [
+				'id'          => 'lforms-notification-' . $key,
+				'name'        => 'settings[' . $key . ']',
+				'label'       => $field['label'],
+				'value'       => $item['settings'][ $key ] ?? $field['default'] ?? '',
+				'description' => $field['description'],
+				'attributes'  => \LogicalForms\Admin\SettingControls::attributes( $field['attributes'] ),
+			];
+
+			if ( 'message' === $key ) {
+				echo '<div class="lforms-settings-field lforms-confirmation-editor"><div class="lforms-editor-heading">';
+				$editor_label            = $args;
+				$editor_label['id']      = 'lforms_notification_message';
+				$editor_label['tooltip'] = $field['tooltip'] ?? '';
+				$ui->label( $editor_label );
+				MergeTags::render( $form, 'lforms_notification_message', 'email_body' );
+				echo '</div>';
+				\LogicalForms\Admin\SettingEditor::render(
+					$item['settings'][ $key ],
+					'lforms_notification_message',
+					[
+						'textarea_name'  => 'settings[message]',
+						'textarea_rows'  => 12,
+						'editor_height'  => 280,
+						'default_editor' => $data['error'] ? 'html' : 'tinymce',
+						'media_buttons'  => true,
+						'quicktags'      => true,
+					],
+					$field
+				);
+				echo '</div>';
+			} elseif ( 'subject' === $key ) {
+				echo '<div class="lforms-action-merge-field">';
+				\LogicalForms\Admin\SettingControls::render( $ui, $args, $field, [ 'surface' => 'notifications' ] );
+				MergeTags::render( $form, 'lforms-notification-subject', 'email_subject' );
+				echo '</div>';
+			} else {
+				\LogicalForms\Admin\SettingControls::render( $ui, $args, $field, [ 'surface' => 'notifications' ] );
+			}
+		}
+
+		echo '</div></section>';
+	}
+
+	echo '</div>';
 	\LogicalForms\Admin\ConditionsEditor::render_action( $form, $item );
-	echo '<input type="hidden" name="complete" value="1"><p><a href="' . esc_url( Notifications::url( $form['id'] ) ) . '">' . esc_html__( 'Back to notifications', 'logical-forms' ) . '</a></p>';
+	echo '<input type="hidden" name="complete" value="1"><p class="lforms-action-footer"><a href="' . esc_url( Notifications::url( $form['id'] ) ) . '">' . esc_html__( 'Back to notifications', 'logical-forms' ) . '</a></p>';
 } else {
 	if ( ! $form['definition']['actions']['order']['notifications'] ) {
 		echo '<p>' . esc_html__( 'No notifications yet. Add one to email an administrator or send a receipt to the visitor.', 'logical-forms' ) . '</p>';
@@ -167,7 +216,7 @@ if ( $data['editing'] ) {
 }
 
 if ( ! $data['editing'] ) {
-	echo '<p><a href="' . esc_url( \LogicalForms\Admin\EmailDelivery::url() ) . '">' . esc_html__( 'Manage site-wide email sending settings', 'logical-forms' ) . '</a></p>';
+	echo '<p class="lforms-action-footer"><a href="' . esc_url( \LogicalForms\Admin\EmailDelivery::url() ) . '">' . esc_html__( 'Manage site-wide email sending settings', 'logical-forms' ) . '</a></p>';
 }
 
 do_action( 'logical_forms_action_page_after', 'notifications', $form, $ui );

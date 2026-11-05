@@ -13,8 +13,8 @@ const assert=(value,label)=>{(value?checks:failures).push(label);console.log((va
   page.on('request',request=>{if(request.url().includes('/logical-forms/v1/forms/')&&['POST','PUT'].includes(request.method()))requests.push({url:request.url(),method:request.method(),field:request.postDataJSON()?.field_id});});
   page.on('response',response=>{if(response.url().includes('/builder/render'))responses.push(response.status());});
   await page.goto(`https://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id=${fixture.form_id}`,{waitUntil:'networkidle'});
-  await page.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.logicalFormsBuilder);
-  const command=(name,...args)=>page.locator('[data-drag-prototype]').evaluate(async(el,{name,args})=>{const result=await el.logicalFormsBuilder[name](...args);await el.logicalFormsBuilder.whenIdle();return result;},{name,args});
+  await page.waitForFunction(()=>document.querySelector('[data-form-builder]')?.logicalFormsBuilder);
+  const command=(name,...args)=>page.locator('[data-form-builder]').evaluate(async(el,{name,args})=>{const result=await el.logicalFormsBuilder[name](...args);await el.logicalFormsBuilder.whenIdle();return result;},{name,args});
   await command('selectField',fixture.name_id);
   const row=()=>page.locator('[data-name-input-row=first]');
   const previewInput=()=>page.locator(`[data-drag-key="${fixture.name_id}"] [data-name-input=first]`);

@@ -38,10 +38,10 @@ function assert( value, message ) {
 			{ waitUntil: 'networkidle' }
 		);
 		await page.waitForFunction(
-			() => document.querySelector( '[data-drag-prototype]' )?.logicalFormsBuilder
+			() => document.querySelector( '[data-form-builder]' )?.logicalFormsBuilder
 		);
 		await page.evaluate( () =>
-			document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder.selectField( 3 )
+			document.querySelector( '[data-form-builder]' ).logicalFormsBuilder.selectField( 3 )
 		);
 		const editor = page.locator( '[data-conditions-editor]' );
 		await editor.locator( '[data-condition-manage]' ).click();
@@ -79,7 +79,7 @@ function assert( value, message ) {
 		);
 		await page.reload( { waitUntil: 'networkidle' } );
 		await page.evaluate( () =>
-			document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder.selectField( 3 )
+			document.querySelector( '[data-form-builder]' ).logicalFormsBuilder.selectField( 3 )
 		);
 		assert(
 			( await page
@@ -89,11 +89,11 @@ function assert( value, message ) {
 		);
 		const saved = await page.evaluate(
 			() =>
-				document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder.getField( 3 )
+				document.querySelector( '[data-form-builder]' ).logicalFormsBuilder.getField( 3 )
 					.conditional_logic
 		);
 		const changed = await page.evaluate( () => {
-			const builder = document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder;
+			const builder = document.querySelector( '[data-form-builder]' ).logicalFormsBuilder;
 			const stop = builder.on( 'conditions.before_change', () => false );
 			const result = builder.setConditionalLogic( 3, {
 				enabled: false,
@@ -112,7 +112,7 @@ function assert( value, message ) {
 			rules: [ { field: 1, input: '', operator: 'is', value: 'design' } ],
 		};
 		await page.evaluate( ( logic ) => {
-			const builder = document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder;
+			const builder = document.querySelector( '[data-form-builder]' ).logicalFormsBuilder;
 			builder.setConditionalLogic( 3, logic );
 			builder.updateField( 1, { enhanced: true } );
 		}, group );
@@ -120,12 +120,12 @@ function assert( value, message ) {
 		page.on( 'dialog', ( dialog ) => dialog.accept() );
 		const duplicate = await page.evaluate( () =>
 			document
-				.querySelector( '[data-drag-prototype]' )
+				.querySelector( '[data-form-builder]' )
 				.logicalFormsBuilder.duplicateField( 3 )
 		);
 		const duplicateGroup = await page.evaluate(
 			( id ) =>
-				document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder.getField( id )
+				document.querySelector( '[data-form-builder]' ).logicalFormsBuilder.getField( id )
 					.conditional_logic,
 			duplicate
 		);
@@ -136,7 +136,7 @@ function assert( value, message ) {
 		await page.evaluate(
 			( id ) =>
 				document
-					.querySelector( '[data-drag-prototype]' )
+					.querySelector( '[data-form-builder]' )
 					.logicalFormsBuilder.removeField( id ),
 			duplicate
 		);

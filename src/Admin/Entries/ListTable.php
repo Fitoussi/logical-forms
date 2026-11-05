@@ -214,26 +214,63 @@ final class ListTable extends \WP_List_Table {
 	 * @return void
 	 */
 	protected function display_tablenav( $which ) {
-		echo '<div class="tablenav ' . esc_attr( $which ) . '"><div class="alignleft actions bulkactions">';
+		echo '<div class="tablenav ' . esc_attr( $which ) . '"><div class="actions bulkactions">';
 		$this->bulk_actions( $which );
-		echo '</div><div class="tablenav-pages">';
-		echo '<span class="displaying-num">' . esc_html( (string) $this->data['result']['total'] ) . ' ' . esc_html__( 'entries', 'logical-forms' ) . '</span> ';
-		$total_pages = max( 1, (int) ceil( $this->data['result']['total'] / $this->data['result']['per_page'] ) );
-		$step_labels = [
-			-1 => __( 'Previous', 'logical-forms' ),
-			1  => __( 'Next', 'logical-forms' ),
+		echo '</div><div class="lforms-entry-table-tools">';
+		$this->pagination( $which );
+
+		if ( 'top' === $which && $this->data['form'] ) {
+			$form             = $this->data['form'];
+			$selected_columns = Screen::columns( $form );
+			require LFORMS_PATH . 'templates/admin/entries-columns.php';
+		}
+
+		echo '</div></div>';
+	}
+
+	/**
+	 * Render safe navigation links while retaining the count on single-page lists.
+	 *
+	 * @param string $which Table position.
+	 *
+	 * @return void
+	 */
+	protected function pagination( $which ) {
+		$total   = $this->data['result']['total'];
+		$current = $this->data['state']['paged'];
+		$pages   = max( 1, (int) $this->get_pagination_arg( 'total_pages' ) );
+		/* translators: %s: Number of entries matching the view and search. */
+		$count = sprintf( _n( '%s entry', '%s entries', $total, 'logical-forms' ), number_format_i18n( $total ) );
+		echo '<div class="tablenav-pages"><span class="displaying-num">' . esc_html( $count ) . '</span>';
+
+		if ( $pages < 2 ) {
+			echo '</div>';
+			return;
+		}
+
+		$links = [
+			'first' => [ 1, __( 'First page', 'logical-forms' ), '«', $current > 1 ],
+			'prev'  => [ $current - 1, __( 'Previous page', 'logical-forms' ), '‹', $current > 1 ],
+			'next'  => [ $current + 1, __( 'Next page', 'logical-forms' ), '›', $current < $pages ],
+			'last'  => [ $pages, __( 'Last page', 'logical-forms' ), '»', $current < $pages ],
 		];
+		echo '<span class="pagination-links">';
 
-		foreach ( $step_labels as $step => $label ) {
-			$state           = $this->data['state'];
-			$state['paged'] += $step;
+		foreach ( $links as $key => $link ) {
+			if ( 'next' === $key ) {
+				/* translators: 1: Current page, 2: Total pages. */
+				echo '<span class="paging-input">' . esc_html( sprintf( __( '%1$s of %2$s', 'logical-forms' ), number_format_i18n( $current ), number_format_i18n( $pages ) ) ) . '</span>';
+			}
 
-			if ( $state['paged'] > 0 && $state['paged'] <= $total_pages ) {
-				echo '<a class="button lforms-button" href="' . esc_url( Screen::url( $state ) ) . '">' . esc_html( $label ) . '</a> ';
+			if ( $link[3] ) {
+				$url = Screen::url( array_replace( $this->data['state'], [ 'paged' => $link[0] ] ) );
+				echo '<a class="' . esc_attr( $key . '-page button lforms-button' ) . '" href="' . esc_url( $url ) . '" aria-label="' . esc_attr( $link[1] ) . '">' . esc_html( $link[2] ) . '</a>';
+			} else {
+				echo '<span class="button disabled" aria-disabled="true" aria-label="' . esc_attr( $link[1] ) . '">' . esc_html( $link[2] ) . '</span>';
 			}
 		}
 
-		echo '<span>' . esc_html( $this->data['state']['paged'] . ' / ' . $total_pages ) . '</span></div><br class="clear"></div>';
+		echo '</span></div>';
 	}
 
 	/**
@@ -331,7 +368,7 @@ final class ListTable extends \WP_List_Table {
 				$field  = $form['definition']['fields'][ $id ];
 				$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], $id );
 				$value  = null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type']
-					? esc_html( \LogicalForms\MergeTags::value( 'field:' . $id, $item, $form ) )
+					? esc_html( \LogicalForms\MergeTags\Resolver::value( 'field:' . $id, $item, $form ) )
 					: $this->formatter->value( $item['field_values'][ $id ] ?? '', $field, $item, $form, array_replace( $this->data['context'], [ 'field_id' => $id ] ) );
 				$html   = esc_html( wp_html_excerpt( wp_strip_all_tags( $value ), 160, '…' ) );
 			}
@@ -373,8 +410,56 @@ final class ListTable extends \WP_List_Table {
 	 * @return void
 	 */
 	public function render(): void {
-		$state = $this->data['state'];
-		$form  = $this->data['form'];
+		$state          = $this->data['state'];
+		$form           = $this->data['form'];
+		$filter_choices = $this->filter_choices();
+		$value_choices  = '=' === $state['compare'] ? ( $filter_choices[ $state['field'] ] ?? [] ) : [];
+		$choice_value   = '' === $state['search'] ? '' : 'custom';
+		$filters_open   = $this->data['filters_open'] ?? false;
+
+		foreach ( $value_choices as $choice ) {
+			if ( $choice['value'] === $state['search'] ) {
+				$choice_value = 'value:' . $choice['value'];
+				break;
+			}
+		}
+
 		require LFORMS_PATH . 'templates/admin/entries-list.php';
+	}
+
+	/**
+	 * Reuse configured whole-field choices for the Equals value control.
+	 *
+	 * @return array Choice labels and saved identities keyed by field ID.
+	 */
+	private function filter_choices(): array {
+		$form    = $this->data['form'];
+		$choices = [];
+		$types   = [
+			'choice',
+			'multiple',
+		];
+
+		foreach ( $form['definition']['fields'] ?? [] as $id => $field ) {
+			$provider = \LogicalForms\Loader::fields()?->create( $id, $field, $form );
+
+			if ( ! $provider || is_wp_error( $provider ) ) {
+				continue;
+			}
+
+			$input = $provider->get_condition_inputs()[''] ?? [];
+
+			if ( ! in_array( $input['type'] ?? '', $types, true ) ) {
+				continue;
+			}
+
+			foreach ( $input['choices'] ?? [] as $choice ) {
+				if ( is_array( $choice ) && is_string( $choice['label'] ?? null ) && is_string( $choice['value'] ?? null ) ) {
+					$choices[ $id ][] = $choice;
+				}
+			}
+		}
+
+		return $choices;
 	}
 }

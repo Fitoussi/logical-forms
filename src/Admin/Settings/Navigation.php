@@ -191,6 +191,7 @@ final class Navigation {
 	private static function nodes( array $nodes, int $depth ) {
 		$result           = [];
 		$allowed_values   = [
+			'slug',
 			'menu_title',
 			'width',
 			'show_navigation',
@@ -232,6 +233,10 @@ final class Navigation {
 
 			if ( array_diff( array_keys( $node ), $allowed ) ) {
 				return self::error( 'Unknown item option: ' . $id );
+			}
+
+			if ( isset( $node['slug'] ) && ! self::key( $node['slug'] ) ) {
+				return self::error( 'A page slug must be a stable menu key.' );
 			}
 
 			$keys_5 = [
@@ -438,7 +443,7 @@ final class Navigation {
 	 * @return string WordPress menu slug.
 	 */
 	public function slug( string $page ): string {
-		return $this->config['slug'] . ( $page === $this->config['default_page'] ? '' : '-' . $page );
+		return $this->config['pages'][ $page ]['slug'] ?? $this->config['slug'] . ( $page === $this->config['default_page'] ? '' : '-' . $page );
 	}
 
 	/**

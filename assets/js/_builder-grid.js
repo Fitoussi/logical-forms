@@ -1,4 +1,4 @@
-import { place, removeField, fieldRow, allRows } from './_drag-prototype-state.js';
+import { place, removeField, fieldRow, allRows } from './_builder-state.js';
 
 /**
  * Copy native draft data without retaining mutable references.

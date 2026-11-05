@@ -14,8 +14,8 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   await context.addCookies(fixture.cookies);page=await context.newPage();
   page.on('pageerror',error=>{if(!error.message.includes('ViewTransition'))errors.push(error.message);});
   await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id='+fixture.form_id,{waitUntil:'networkidle'});
-  await page.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.logicalFormsBuilder);
-  const command=async(name,...args)=>page.locator('[data-drag-prototype]').evaluate(async(el,{name,args})=>{const result=await el.logicalFormsBuilder[name](...args);await el.logicalFormsBuilder.whenIdle();return result;},{name,args});
+  await page.waitForFunction(()=>document.querySelector('[data-form-builder]')?.logicalFormsBuilder);
+  const command=async(name,...args)=>page.locator('[data-form-builder]').evaluate(async(el,{name,args})=>{const result=await el.logicalFormsBuilder[name](...args);await el.logicalFormsBuilder.whenIdle();return result;},{name,args});
   assert(await page.locator('[data-drag-type=select]').count()===1&&await page.locator('[data-drag-type=radio]').count()===1,'Dropdown and Radio buttons appear in the registered palette');
   await command('selectField',1);
   await page.locator('[data-choice-manage]').click();
@@ -81,7 +81,7 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   await page.locator('[data-choice-presets]').click();
   assert(await page.locator('.lforms-choice-preset-row input:disabled').count()===7,'Existing preset values are marked and protected from duplicate insertion');
   await page.locator('[data-choice-preset-close]').click();
-  const cancelled=await page.locator('[data-drag-prototype]').evaluate(el=>{const b=el.logicalFormsBuilder,old=b.getField(1);let after=0;const off=b.on('choices.before_change',()=>false),offAfter=b.on('choices.changed',()=>after++);const result=b.setChoices(1,[{label:'No',value:'no'}],[]);off();offAfter();return !result&&JSON.stringify(old)===JSON.stringify(b.getField(1))&&after===0;});
+  const cancelled=await page.locator('[data-form-builder]').evaluate(el=>{const b=el.logicalFormsBuilder,old=b.getField(1);let after=0;const off=b.on('choices.before_change',()=>false),offAfter=b.on('choices.changed',()=>after++);const result=b.setChoices(1,[{label:'No',value:'no'}],[]);off();offAfter();return !result&&JSON.stringify(old)===JSON.stringify(b.getField(1))&&after===0;});
   assert(cancelled,'A canceled choice transition retains state and suppresses its after event');
   const originalChoices=[{label:'Design & café',value:'design'},{label:'Customer support',value:'support'},{label:'Zero',value:'0'},{label:'Unicode',value:'Été & +#?=%'}];
   await command('setChoices',1,originalChoices,['support']);
@@ -102,7 +102,7 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   await page.waitForFunction(()=>document.querySelector('[data-builder-save]').disabled);
   await page.reload({waitUntil:'networkidle'});await command('selectField',1);
   assert((await command('getField',1)).settings.defaults[0]==='support','Saved choices and defaults survive reload');
-  const denied=await page.evaluate(async()=>{const c=window.logicalFormsBuilderConfig[document.querySelector('[data-drag-prototype]').dataset.builderConfig];return (await fetch(c.endpoint+'/builder/fields',{method:'POST',headers:{'Content-Type':'application/json','X-WP-Nonce':'invalid'},body:JSON.stringify({version:c.form.version,field:{type:'select'}})})).status;});
+  const denied=await page.evaluate(async()=>{const c=window.logicalFormsBuilderConfig[document.querySelector('[data-form-builder]').dataset.builderConfig];return (await fetch(c.endpoint+'/builder/fields',{method:'POST',headers:{'Content-Type':'application/json','X-WP-Nonce':'invalid'},body:JSON.stringify({version:c.form.version,field:{type:'select'}})})).status;});
   assert(denied===403,'Choice creation retains the real REST nonce guard');
   const created=await command('addField','select');assert(Number.isInteger(created),'The existing REST creation route allocates a choice field ID');
   assert((await command('getField',created)).settings.defaults.length===0,'A new Dropdown has no default selection');

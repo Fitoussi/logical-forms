@@ -9,7 +9,6 @@ namespace LogicalForms\Admin\Entries;
 
 use LogicalForms\API;
 use LogicalForms\Admin\FormHeader;
-use LogicalForms\Frontend\Controller;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -167,6 +166,26 @@ final class Screen {
 			$state[ $key ] = $value;
 		}
 
+		// Choice controls are a GET-form adapter; links and commands retain only search.
+		if ( '=' === $state['compare'] && $state['field'] && isset( $input['search_choice'], $input['choice_field'] ) ) {
+			$choice_field = self::integer( $input['choice_field'], true );
+			$choice       = $input['search_choice'];
+
+			if ( null === $choice_field || ! is_string( $choice ) ) {
+				return self::invalid();
+			}
+
+			if ( $choice_field === $state['field'] ) {
+				if ( str_starts_with( $choice, 'value:' ) ) {
+					$state['search'] = substr( $choice, 6 );
+				} elseif ( '' === $choice ) {
+					$state['search'] = '';
+				} elseif ( 'custom' !== $choice ) {
+					return self::invalid();
+				}
+			}
+		}
+
 		$allowed_contexts     = [
 			'',
 			'form',
@@ -203,7 +222,7 @@ final class Screen {
 			|| ! in_array( $state['orderby'], $allowed_order_fields, true )
 			|| ! in_array( $state['order'], $allowed_orders, true )
 			|| ! in_array( $state['compare'], $allowed_compares, true )
-			|| ( ! $state['form_id'] && ( $state['search'] || $state['field'] ) )
+			|| ( ! $state['form_id'] && ( '' !== $state['search'] || $state['field'] ) )
 		) {
 			return self::invalid();
 		}
@@ -320,7 +339,7 @@ final class Screen {
 			return self::invalid();
 		}
 
-		if ( $state['search'] ) {
+		if ( '' !== $state['search'] ) {
 			$ids = $state['field'] ? [
 				$state['field'],
 			] : ( $search_fields ?? self::columns( $form ) );
@@ -401,9 +420,10 @@ final class Screen {
 			return $result;
 		}
 
-		$context  = self::context( $state, $entry ? 'detail' : 'list' );
-		$feedback = null;
-		$receipt  = $input['receipt'] ?? '';
+		$context      = self::context( $state, $entry ? 'detail' : 'list' );
+		$filters_open = '1' === ( $input['refresh_filters'] ?? '' );
+		$feedback     = null;
+		$receipt      = $input['receipt'] ?? '';
 
 		if ( is_string( $receipt ) && preg_match( '/^[a-f0-9]{32}$/D', $receipt ) ) {
 			$feedback = get_transient( 'lforms_entries_' . get_current_user_id() . '_' . $receipt );
@@ -411,17 +431,24 @@ final class Screen {
 		}
 
 		add_filter( 'admin_body_class', [ $this, 'body_class' ] );
+
+		if ( ! $entry ) {
+			add_filter( 'admin_body_class', [ $this, 'list_body_class' ] );
+		} else {
+			add_filter( 'admin_body_class', [ $this, 'detail_body_class' ] );
+		}
+
 		wp_enqueue_style( 'lforms-entries', LFORMS_URL . 'build/css/entries.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/entries.min.css' ) );
 		wp_enqueue_script( 'lforms-entries', LFORMS_URL . 'build/js/entries.min.js', [ 'jquery' ], (string) filemtime( LFORMS_PATH . 'build/js/entries.min.js' ), true );
 
-		if ( 'form' === $state['context'] ) {
+		if ( $form ) {
 			FormHeader::enqueue();
 			add_filter( 'admin_body_class', [ $this, 'form_body_class' ] );
 		}
 
 		Display::action( 'logical_forms_entry_admin_load', $entry ? $entry['form_id'] : $state['form_id'], $context );
 		return [
-			'data' => compact( 'state', 'entry', 'form', 'result', 'context', 'feedback' ),
+			'data' => compact( 'state', 'entry', 'form', 'result', 'context', 'feedback', 'filters_open' ),
 		];
 	}
 
@@ -434,6 +461,28 @@ final class Screen {
 	 */
 	public function body_class( $classes ): string {
 		return $classes . ' lforms-management-screen';
+	}
+
+	/**
+	 * Scope the list layout without changing entry detail screens.
+	 *
+	 * @param string $classes Existing admin body classes.
+	 *
+	 * @return string Classes including the entry list scope.
+	 */
+	public function list_body_class( $classes ): string {
+		return $classes . ' lforms-entries-list-screen';
+	}
+
+	/**
+	 * Scope entry detail presentation without changing other admin pages.
+	 *
+	 * @param string $classes Existing admin body classes.
+	 *
+	 * @return string Classes including the entry detail scope.
+	 */
+	public function detail_body_class( $classes ): string {
+		return $classes . ' lforms-entries-detail-screen';
 	}
 
 	/**
@@ -458,17 +507,20 @@ final class Screen {
 		$data = $view['data'];
 		echo '<div class="lforms-entries" data-entries-root data-entry-id="' . esc_attr( (string) ( $data['entry']['id'] ?? 0 ) ) . '">';
 
-		if ( 'form' === $data['state']['context'] ) {
+		if ( $data['form'] ) {
 			FormHeader::render(
 				$data['form'],
 				'entries',
 				static function () use ( $data ): void {
 					if ( 'trash' !== $data['form']['status'] ) {
-						echo '<a class="lforms-form-header-preview" href="' . esc_url( Controller::preview_url( $data['form']['id'] ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Preview form', 'logical-forms' ) . '<span class="screen-reader-text"> (' . esc_html__( 'last saved version, opens in a new tab', 'logical-forms' ) . ')</span></a>';
+						FormHeader::publishing_actions( $data['form'] );
 					}
 				}
 			);
-			echo '<h1 class="screen-reader-text">' . esc_html__( 'Form entries', 'logical-forms' ) . '</h1>';
+
+			if ( $data['entry'] ) {
+				echo '<h1 class="screen-reader-text">' . esc_html__( 'Form entries', 'logical-forms' ) . '</h1>';
+			}
 		}
 
 		echo '<div class="lforms-entry-content">';

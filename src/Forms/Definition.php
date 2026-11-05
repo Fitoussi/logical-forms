@@ -179,6 +179,16 @@ final class Definition {
 			return $settings;
 		}
 
+		$extensions = SettingsTabs::prepare( $settings['extensions'] ?? [], null === $previous ? null : ( $previous['settings']['extensions'] ?? [] ) );
+
+		if ( is_wp_error( $extensions ) ) {
+			return $extensions;
+		}
+
+		if ( $extensions ) {
+			$settings['extensions'] = $extensions;
+		}
+
 		$pages = Pages::validate( $instances, $layout, $settings['pagination'] ?? [] );
 
 		if ( ! is_wp_error( $pages ) ) {
@@ -240,6 +250,10 @@ final class Definition {
 		// a saved document or require rewriting it during an ordinary read.
 		// Public projection separately omits unrelated private settings.
 		$settings = array_intersect_key( $document['settings'], Settings::defaults() );
+
+		if ( array_key_exists( 'extensions', $document['settings'] ) ) {
+			$settings['extensions'] = $document['settings']['extensions'];
+		}
 
 		if ( ! \LogicalForms\Actions\Configuration::readable( $document['actions'] ?? null ) || is_wp_error( Settings::prepare( $settings ) ) ) {
 			return false;

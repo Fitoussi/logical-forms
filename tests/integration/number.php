@@ -155,7 +155,7 @@ $assert( 'number' === $row['value_kind'] && '12.5' === $row['value_text'] && '12
 $mail = ( new \LogicalForms\Actions\Providers\Email() )->defaults();
 $mail['message'] = '{all_fields}';
 $payload = $ok( ( new \LogicalForms\Actions\Providers\Email( [ 'settings' => $mail ] ) )->prepare( $entry, $form ) );
-$assert( '12.5' === \LogicalForms\MergeTags::value( 'field:' . $id, $entry, $form ) && str_contains( $payload['message'], '12.5' ), 'Existing whole-field and all_fields merge tags include Number without sending mail' );
+$assert( '12.5' === \LogicalForms\MergeTags\Resolver::value( 'field:' . $id, $entry, $form ) && str_contains( $payload['message'], '12.5' ), 'Existing whole-field and all_fields merge tags include Number without sending mail' );
 $saved = $ok( API::update_entry( $entry['id'], [ 'field_values' => [ 3 => 'Changed text' ] ], $entry['version'], $form['version'] ) );
 $row_after = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id=%d', Installer::index_table(), $row['id'] ), ARRAY_A );
 $assert( $row === $row_after && '12.5' === $saved['field_values'][ $id ], 'Updating another field leaves the numeric row and value byte-identical' );

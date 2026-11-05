@@ -92,10 +92,10 @@ function assert( valid, message ) {
 			{ waitUntil: 'networkidle' }
 		);
 		await page.waitForFunction(
-			() => document.querySelector( '[data-drag-prototype]' )?.logicalFormsBuilder
+			() => document.querySelector( '[data-form-builder]' )?.logicalFormsBuilder
 		);
 		await page.evaluate( () =>
-			document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder.selectField( 3 )
+			document.querySelector( '[data-form-builder]' ).logicalFormsBuilder.selectField( 3 )
 		);
 		await page.locator( '[data-condition-manage]' ).click();
 		await page
@@ -113,7 +113,7 @@ function assert( valid, message ) {
 			( await page.evaluate(
 				() =>
 					document
-						.querySelector( '[data-drag-prototype]' )
+						.querySelector( '[data-form-builder]' )
 						.logicalFormsBuilder.getField( 3 ).conditional_logic.rules[ 0 ].field
 			) ) === 1,
 			'Undo restores the previous condition source'
@@ -126,10 +126,10 @@ function assert( valid, message ) {
 			await dialog.accept();
 		} );
 		await page.evaluate( () =>
-			document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder.removeField( 1 )
+			document.querySelector( '[data-form-builder]' ).logicalFormsBuilder.removeField( 1 )
 		);
 		await page.evaluate( () =>
-			document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder.selectField( 3 )
+			document.querySelector( '[data-form-builder]' ).logicalFormsBuilder.selectField( 3 )
 		);
 		assert(
 			( await page
@@ -142,7 +142,7 @@ function assert( valid, message ) {
 			await page.evaluate(
 				() =>
 					!! document
-						.querySelector( '[data-drag-prototype]' )
+						.querySelector( '[data-form-builder]' )
 						.logicalFormsBuilder.getField( 1 )
 			),
 			'Undo restores the source with its dependent rules intact'

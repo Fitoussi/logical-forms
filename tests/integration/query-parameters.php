@@ -70,7 +70,7 @@ try {
 	$qa_form    = $qa_ok( $qa_update( $qa_message ) )['form'];
 	$qa_assert( $qa_message === $qa_form['definition']['actions']['items'][1]['settings'], 'Unknown message placeholders save unchanged through the shared API' );
 	$qa_rendered = $qa_ok( ( new Confirmation( [ 'settings' => $qa_message ] ) )->prepare( $qa_entry, $qa_form ) );
-	$qa_assert( str_contains( $qa_rendered['message'], '{custom_tag} {all_fields} {field:01}' ) && ! str_contains( $qa_rendered['message'], '{field:999}' ) && str_contains( $qa_rendered['message'], esc_html( $qa_entry['field_values'][1] ) ), 'Unknown message tags stay literal, recognized missing fields are empty and known values remain escaped' );
+	$qa_assert( str_contains( $qa_rendered['message'], '{custom_tag}' ) && str_contains( $qa_rendered['message'], '<table>' ) && str_contains( $qa_rendered['message'], '{field:01}' ) && ! str_contains( $qa_rendered['message'], '{field:999}' ) && str_contains( $qa_rendered['message'], esc_html( $qa_entry['field_values'][1] ) ), 'Confirmation expands the summary, retains unknown tags and escapes known values' );
 	$qa_email                     = new \LogicalForms\Actions\Providers\Email();
 	$qa_email_settings            = $qa_email->defaults();
 	$qa_email_settings['subject'] = '{custom_subject} {entry_id}';
@@ -136,7 +136,8 @@ try {
 	$qa_assert( QueryParameters::append( 'https://example.test/?%61=old', 'a=new', static fn() => '' ) === 'https://example.test/?a=new', 'Replacement compares decoded parameter names without PHP key normalization' );
 	$qa_assert( QueryParameters::append( 'https://example.test/', 'x=%7Bunknown%7D', static fn() => '' ) === 'https://example.test/?x=%7Bunknown%7D', 'Encoded literal braces remain literal rather than becoming hidden merge tags' );
 
-	$qa_assert( QueryParameters::append( 'https://example.test/', 'x={unknown}&y={field:01}&z={all_fields}', static fn() => 'unexpected' ) === 'https://example.test/?x=%7Bunknown%7D&y=%7Bfield%3A01%7D&z=%7Ball_fields%7D', 'Unknown tags remain literal query values without blocking Save or invoking the core resolver' );
+	$qa_resolve = static fn( string $tag ): string => \LogicalForms\MergeTags\Resolver::value( $tag, $qa_entry, $qa_form, [ 'surface' => 'query_parameters' ] );
+	$qa_assert( QueryParameters::append( 'https://example.test/', 'x={unknown}&y={field:01}&z={all_fields}', $qa_resolve ) === 'https://example.test/?x=%7Bunknown%7D&y=%7Bfield%3A01%7D&z=%7Ball_fields%7D', 'The shared resolver leaves unknown and unsupported tags literal in query values' );
 
 	$qa_bads = [
 		'{field:1}=value',

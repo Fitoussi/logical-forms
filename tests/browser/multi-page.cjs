@@ -274,7 +274,7 @@ function check( valid, label ) {
 		/** Invoke the documented builder interface. */
 		const command = ( method, ...args ) =>
 			page.$eval(
-				'[data-drag-prototype]',
+				'[data-form-builder]',
 				async ( node, call ) => {
 					const result = await node.logicalFormsBuilder[
 						call.method

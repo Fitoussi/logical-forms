@@ -31,6 +31,15 @@ final class Loader {
 	}
 
 	/**
+	 * Access the composed merge-tag catalog after registration.
+	 *
+	 * @return \LogicalForms\MergeTags\Registry|null Ready tag catalog.
+	 */
+	public static function merge_tags(): ?\LogicalForms\MergeTags\Registry {
+		return self::$plugin?->merge_tags();
+	}
+
+	/**
 	 * Runtime assembled for this request.
 	 *
 	 * @var Plugin|null

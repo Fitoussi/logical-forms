@@ -1,4 +1,4 @@
-.logical-forms .logical-forms-upload, .lforms-drag-prototype .logical-forms-upload {
+.logical-forms .logical-forms-upload, .lforms-form-builder .logical-forms-upload {
 	.logical-forms-upload-dropzone {
 		position: relative;
 		display: flex;
@@ -29,7 +29,10 @@
 			cursor: pointer;
 		}
 
-		.logical-forms-upload-select { display: inline-block; }
+		.logical-forms-upload-select {
+			display: inline-flex;
+			align-items: center;
+		}
 	}
 
 	.logical-forms-upload-icon {

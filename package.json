@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.js",
     "watch": "chokidar 'assets/js/**/*.js' 'assets/scss/**/*.scss' 'assets/icons.svg' 'src/Admin/Settings/assets/**/*' -c 'npm run build' --initial",
-    "test:drag": "node tests/js/drag-prototype.cjs"
+    "test:builder": "node tests/js/builder-state.cjs"
   },
   "devDependencies": {
     "chokidar-cli": "3.0.0",

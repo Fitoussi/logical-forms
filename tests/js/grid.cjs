@@ -1,7 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 (async()=>{
  const uri=file=>'data:text/javascript;base64,'+Buffer.from(fs.readFileSync(file,'utf8')).toString('base64');
- const model=fs.readFileSync(path.join(__dirname,'../../assets/js/_builder-grid.js'),'utf8').replace("'./_drag-prototype-state.js'",JSON.stringify(uri(path.join(__dirname,'../../assets/js/_drag-prototype-state.js'))));
+ const model=fs.readFileSync(path.join(__dirname,'../../assets/js/_builder-grid.js'),'utf8').replace("'./_builder-state.js'",JSON.stringify(uri(path.join(__dirname,'../../assets/js/_builder-state.js'))));
  const {resizeField,resizeBounds,rowSpans,placeGrid,removeGridField}=await import('data:text/javascript;base64,'+Buffer.from(model).toString('base64'));
  const checks=[];const check=(c,l)=>{assert.ok(c,l);checks.push(l)};
  const types={text:{settings:{label:'Text'}}};let count=3;const id=prefix=>prefix==='f'?String(++count):'r_'+(++count);

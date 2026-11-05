@@ -1,5 +1,9 @@
 # File Upload
 
+The [November 3 report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/upload-access-design-2026-11-03/REPORT.md>)
+records the storage/download design and its implementation acceptance. File Upload
+children in Repeaters remain unsupported.
+
 The configured `Fields\FileUpload` provider uses type `file_upload`. Both single
 and multiple modes store a list of attachment ID **strings**, for example
 `[ '123', '124' ]`, in the existing entry field-values document. Empty is `[]`.
@@ -53,9 +57,61 @@ belonging to that same entry can be retained during answer edits.
 
 ## Lifecycle and display
 
-Files use ordinary public-by-link WordPress URLs under a logical-forms directory,
-with randomized filenames. **This is not private storage.** No attachment-by-email,
-remote fetching, cloud storage, chunking or resumable transfer is included.
+New files stay in a durable directory outside the web-served roots, with randomized
+filenames and owner-only filesystem permissions. They retain ordinary WordPress
+attachment IDs and private ownership metadata. Temporary descriptors have an empty
+`url`; no temporary download/preview endpoint is provided. When the entry commits,
+the descriptor exposes a stable opaque link such as
+`/?logical_forms_file=123&key=<random-token>`.
+
+`Frontend/Downloads` handles native GET/HEAD downloads before theme output. It
+checks the fresh claim, retained entry reference, token, deletion state and real
+file path before streaming. Downloads use attachment disposition, no-store,
+nosniff and noindex headers and bounded reads. Anyone with a committed link may
+download: **this is public-by-link access, not login/role/password protection**.
+The URL can be prepared inside the entry transaction for notification payloads,
+but another connection cannot download the uncommitted claim. No promotion move
+or after-commit URL rewrite is needed.
+
+Owned attachment records, including existing uploads, are excluded from anonymous
+Media REST collections/individual records, attachment pages, attachment search
+queries and embeds. Administrators retain authorized Media/entry API access;
+unrelated media is unaffected. Old files are not moved and their existing static
+URLs remain unchanged. Hiding an old attachment record does not revoke a known
+static URL. New attachment posts use private status as an additional discovery
+boundary; post status alone is not the physical-file protection.
+
+No attachment-by-email, remote fetching, cloud storage, chunking, range/resumable
+transfer or historical file conversion is included.
+
+### Host configuration and backups
+
+By default, uploads create a site-specific folder under `.logical-forms-files`
+beside the actual HTTP document root. The plugin resolves canonical paths and
+rejects the known public directories, their ancestors and symlink escapes. It
+never assumes the parent of a WordPress subdirectory is private. If no safe
+writable directory exists, uploading fails with an explicit configuration message;
+there is no public fallback. Do not map this folder through another server alias.
+
+Hosts can set an absolute durable path in `wp-config.php`:
+
+```php
+define( 'LFORMS_UPLOAD_PRIVATE_DIR', '/home/example/private/logical-forms' );
+```
+
+The directory must be outside document roots, WordPress, content and uploads. An
+existing directory must already have owner-only permissions; the plugin only
+changes permissions on a directory it creates. Do not use an OS temporary folder.
+Each file retains its canonical root in private metadata so changing the constant
+does not orphan previous files or make cron depend on an HTTP document root.
+
+Include this folder in backups and site transfers. The path is host configuration,
+not a portable setting in Tools → Export. New links require the active plugin;
+deactivation retains bytes but cannot serve downloads. Use HTTPS and exclude
+`logical_forms_file` requests from page/CDN caches. Media offload/alternate storage
+extensions require a separate integration; they must not redirect protected bytes
+to a public directory. POSIX permissions are verified on the tested Mac/Unix host;
+other host permission models still need deployment acceptance.
 
 Trash/restore retains files. Permanent entry deletion, removed/replaced upload
 values and confirmed saved-field/group deletion reconcile owned attachments.
@@ -75,8 +131,10 @@ conditional rule sources in this milestone.
 - `logical_forms_upload_permission`: true/WP_Error, field, form, context.
 - `logical_forms_upload_validation`: true/WP_Error, safe file summary, field, form,
   context. Adds restrictions after core checks.
-- `logical_forms_upload_directory`: WordPress directory map, field, form, context;
-  scoped to the current upload operation.
+- The former development `logical_forms_upload_directory` public URL-map filter
+  is retired for new uploads. Use the path-only `LFORMS_UPLOAD_PRIVATE_DIR`
+  deployment constant; a public directory map cannot bypass storage protection.
+  This unreleased API adjustment adds no permanent compatibility adapter.
 - `logical_forms_upload_temporary_lifetime`: seconds, field, form (bounded).
 - `logical_forms_upload_staged`: descriptor, field, form, context after commit.
 - `logical_forms_upload_attached`: descriptor, entry, field, form after a new claim

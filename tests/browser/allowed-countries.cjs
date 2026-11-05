@@ -41,7 +41,7 @@ function assert( valid, message ) {
 
 		/** Execute one public builder command without causing a refresh. */
 		async function command( name, ...args ) {
-			return page.locator( '[data-drag-prototype]' ).evaluate(
+			return page.locator( '[data-form-builder]' ).evaluate(
 				async ( root, call ) => {
 					const result = await root.logicalFormsBuilder[ call.name ]( ...call.args );
 					await root.logicalFormsBuilder.whenIdle();
@@ -134,7 +134,7 @@ function assert( valid, message ) {
 			'Switching fields destroys the old widget'
 		);
 		await command( 'selectField', fixture.address_id );
-		await page.locator( '[data-drag-prototype]' ).evaluate( ( root ) => {
+		await page.locator( '[data-form-builder]' ).evaluate( ( root ) => {
 			window.logicalFormsSettingControls.mount(
 				root.querySelector( '[data-builder-options]' ) || root
 			);
@@ -196,7 +196,7 @@ function assert( valid, message ) {
 			),
 			'Cleared restrictions survive Save and reload without losing the catalog'
 		);
-		const geometry = await page.locator( '[data-drag-prototype]' ).evaluate( ( root ) => {
+		const geometry = await page.locator( '[data-form-builder]' ).evaluate( ( root ) => {
 			const heading = root.querySelector( '[data-builder-field-heading]' );
 			const icon = heading.querySelector( '.logical-forms-icon' );
 			const actions = root.querySelector( '.lforms-drag-card-actions' );

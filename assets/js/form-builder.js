@@ -17,9 +17,7 @@ import {
 	groupRows,
 	fieldRow,
 	instanceLimit,
-	place as prototypePlace,
-	removeField as prototypeRemove,
-} from './_drag-prototype-state.js';
+} from './_builder-state.js';
 
 import {
 	rowSpans,
@@ -34,7 +32,7 @@ import {
  * adapter resolves four-sided row placement and commits the same pure operations
  * used by click and keyboard shortcuts. No intermediate DOM order is serialized.
  */
-for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
+for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	if ( root.dataset.dragMounted === 'true' ) {
 		continue;
 	}
@@ -46,7 +44,6 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 		types,
 		strings,
 		form,
-		persistent,
 		endpoint,
 		nonce,
 		settingsDefaults = {},
@@ -56,8 +53,8 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 		conditionStrings = {},
 		conditionOperators = {},
 	} = window.logicalFormsBuilderConfig[ root.dataset.builderConfig ];
-	const place = persistent ? placeGrid : prototypePlace;
-	const removeField = persistent ? removeGridField : prototypeRemove;
+	const place = placeGrid;
+	const removeField = removeGridField;
 	let resizing = null;
 	const board = root.querySelector( '[data-drag-board]' );
 	const palette = root.querySelector( '[data-drag-palette]' );
@@ -75,9 +72,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 	 */
 	const normalize = ( value ) => ( {
 		...value,
-		...( persistent
-			? { settings: { ...settingsDefaults, ...value.settings } }
-			: {} ),
+		settings: { ...settingsDefaults, ...value.settings },
 		fields: Object.fromEntries(
 			Object.entries( value.fields ).map( ( [ id, field ] ) => [
 				id,
@@ -110,7 +105,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 			} ) ),
 		},
 	} );
-	let state = form ? normalize( form.definition ) : emptyDocument();
+	let state = normalize( form.definition );
 	let version = form?.version;
 	let saving = false;
 	let savedNoticeTimer = null;
@@ -281,7 +276,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 	 *
 	 * @return {boolean}
 	 */
-	const dirty = () => persistent && snapshot() !== savedSnapshot;
+	const dirty = () => snapshot() !== savedSnapshot;
 
 	/**
 	 * Refresh busy flags, save availability and the saved-state label.
@@ -289,9 +284,6 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 	 * @return {void}
 	 */
 	const updateSaveState = () => {
-		if ( ! persistent ) {
-			return;
-		}
 		const unsaved = dirty();
 
 		if ( unsaved && savedNoticeTimer ) {
@@ -500,19 +492,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 		);
 		const template = document.createElement( 'template' );
 
-		if ( persistent ) {
-			template.innerHTML = renderCache.get( selectedKey )?.options || '';
-		} else {
-			template.innerHTML =
-				[
-					...root.querySelectorAll(
-						'[data-builder-option-template]'
-					),
-				].find(
-					( item ) =>
-						item.dataset.builderOptionTemplate === field.type
-				)?.innerHTML || '';
-		}
+		template.innerHTML = renderCache.get( selectedKey )?.options || '';
 
 		if (
 			! template.content.childElementCount ||
@@ -628,7 +608,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 				state.fields[ parent ]?.type === 'repeater';
 		}
 
-		if ( persistent && conditionsHost ) {
+		if ( conditionsHost ) {
 			conditionsCleanup = mountConditions( conditionsHost, {
 				fieldId: Number( selectedKey ),
 				getGroup: () =>
@@ -668,7 +648,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 					setConditionalLogic( selectedKey, group, 'settings' ),
 			} );
 		}
-		if ( persistent && field.type === 'page_break' )
+		if ( field.type === 'page_break' )
 			mountNextConditions( Number( selectedKey ) );
 
 		emit( 'options.rendered', {
@@ -1417,7 +1397,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 	 * @return {boolean}
 	 */
 	const selectSubmit = () => {
-		if ( ! persistent || ! Object.keys( state.fields ).length ) {
+		if ( ! Object.keys( state.fields ).length ) {
 			return false;
 		}
 		select( null, false );
@@ -1565,7 +1545,6 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 			);
 
 			if (
-				persistent &&
 				removed.length &&
 				! window.confirm(
 					removed.some( ( id ) => state.layout.groups?.[ id ] )
@@ -1717,47 +1696,31 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 				return false;
 			}
 
-			let value;
-
-			if ( persistent ) {
-				value = await requestField( 'fields', {
-					field: {
-						type,
-						settings: settings || types[ type ].settings,
-						conditional_logic: original
-							? copy( state.fields[ original ].conditional_logic )
-							: emptyConditions(),
-					},
-				} );
-			} else {
-				value = {
-					field_id: Number( identify( 'f' ) ),
-					field: {
-						type,
-						settings: copy( settings || types[ type ].settings ),
-						conditional_logic: emptyConditions(),
-					},
-				};
-			}
+			const value = await requestField( 'fields', {
+				field: {
+					type,
+					settings: settings || types[ type ].settings,
+					conditional_logic: original
+						? copy( state.fields[ original ].conditional_logic )
+						: emptyConditions(),
+				},
+			} );
 
 			const id = String( value.field_id );
 
 			if (
-				persistent &&
-				( ! Number.isSafeInteger( value.field_id ) ||
-					value.field_id < 1 ||
-					state.fields[ id ] )
+				! Number.isSafeInteger( value.field_id ) ||
+				value.field_id < 1 ||
+				state.fields[ id ]
 			) {
 				throw new Error( 'Invalid server field identity.' );
 			}
 			fieldTokens[ id ] = value.token;
 
-			if ( persistent ) {
-				renderCache.set( id, {
-					...value,
-					previewSettings: value.field.settings,
-				} );
-			}
+			renderCache.set( id, {
+				...value,
+				previewSettings: value.field.settings,
+			} );
 
 			const result = place(
 				state,
@@ -1815,7 +1778,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 	 */
 	const refresh = ( id ) => {
 		// A refresh belongs to this exact draft and revision, never a newer local edit.
-		if ( ! persistent || resizing || ! state.fields[ id ] ) {
+		if ( resizing || ! state.fields[ id ] ) {
 			return Promise.resolve( false );
 		}
 
@@ -1948,9 +1911,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 				)
 					return false;
 				// ID reservations are durable; a failed copy leaves gaps, never partial fields.
-				const value = persistent
-					? await requestField( 'fields', { field } )
-					: { field_id: identify( 'f' ), field };
+				const value = await requestField( 'fields', { field } );
 				mapping[ id ] = value.field_id;
 				renderedFields.set( String( value.field_id ), value );
 			}
@@ -1994,7 +1955,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 				fields: [ newKey ],
 				spans: { [ newKey ]: 12 },
 			} );
-			for ( const id of persistent ? ids : [] ) {
+			for ( const id of ids ) {
 				const newId = String( mapping[ id ] );
 				const value = await requestField( 'render', {
 					field_id: Number( newId ),
@@ -2292,7 +2253,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 	 */
 	const sortableOptions = ( source ) => ( {
 		group: {
-			name: 'logical-forms-prototype',
+			name: 'logical-forms-builder',
 			pull: source === 'palette' ? 'clone' : true,
 			put: false,
 		},
@@ -2424,7 +2385,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 	// Register the empty canvas too, so Sortable handles drag-over/click cleanup
 	// consistently before any rows exist. Placement still goes through our model.
 	const boardSortable = new Sortable( board, {
-		group: { name: 'logical-forms-prototype', put: false },
+		group: { name: 'logical-forms-builder', put: false },
 		sort: false,
 		draggable: '[data-drag-placeholder]',
 	} );
@@ -2472,10 +2433,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 			for ( const [ index, row ] of rows.entries() ) {
 				const rowElement = element( 'div', 'lforms-drag-row' );
 				rowElement.dataset.dragRow = row.id;
-				rowElement.style.setProperty(
-					'--lforms-drag-columns',
-					persistent ? 12 : row.fields.length
-				);
+				rowElement.style.setProperty( '--lforms-drag-columns', 12 );
 				rowElement.setAttribute( 'role', 'group' );
 				rowElement.setAttribute(
 					'aria-label',
@@ -2502,10 +2460,8 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 						card.dataset.conditionalLogic = 'enabled';
 					}
 
-					if ( persistent ) {
-						card.style.gridColumn =
-							'span ' + rowSpans( row )[ key ];
-					}
+					card.style.gridColumn =
+						'span ' + rowSpans( row )[ key ];
 					card.tabIndex = 0;
 					card.setAttribute( 'role', 'group' );
 					card.setAttribute(
@@ -2556,29 +2512,13 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 							)
 						);
 					}
-					const inputTemplate = [
-						...root.querySelectorAll(
-							'[data-builder-input-template]'
-						),
-					].find(
-						( item ) =>
-							item.dataset.builderInputTemplate === field.type
-					);
 					const serverTemplate = document.createElement( 'template' );
 
-					if ( persistent ) {
-						serverTemplate.innerHTML =
-							renderCache.get( String( key ) )?.preview || '';
-					}
+					serverTemplate.innerHTML =
+						renderCache.get( String( key ) )?.preview || '';
 
 					const preview =
-						( persistent
-							? serverTemplate.content.firstElementChild?.cloneNode(
-									true
-							  )
-							: inputTemplate?.content.firstElementChild?.cloneNode(
-									true
-							  ) ) ||
+						serverTemplate.content.firstElementChild?.cloneNode( true ) ||
 						element( 'div', '', strings.editorMissing );
 					preview.className =
 						'lforms-drag-field-preview ' +
@@ -2587,9 +2527,7 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 					updateFieldPreview(
 						preview,
 						field,
-						persistent
-							? renderCache.get( String( key ) )?.previewSettings
-							: types[ field.type ]?.settings,
+						renderCache.get( String( key ) )?.previewSettings,
 						strings
 					);
 					updateFieldTextLayout(
@@ -2661,22 +2599,20 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 					);
 					remove.title = strings.remove;
 
-					if ( persistent ) {
-						const badge = element(
-							'span',
-							'lforms-builder-field-id',
-							'#' + key
-						);
-						badge.setAttribute(
-							'aria-label',
-							strings.fieldId + ' ' + key
-						);
-						actions.append( badge );
-					}
+					const badge = element(
+						'span',
+						'lforms-builder-field-id',
+						'#' + key
+					);
+					badge.setAttribute(
+						'aria-label',
+						strings.fieldId + ' ' + key
+					);
+					actions.append( badge );
 					actions.append( duplicate, remove );
 					card.append( header, preview, actions );
 
-					if ( persistent && ! types[ field.type ]?.full_row ) {
+					if ( ! types[ field.type ]?.full_row ) {
 						card.append(
 							resizeHandle( key, resizeBounds( state, key ) )
 						);
@@ -2758,7 +2694,6 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 			}
 		}
 		if (
-			persistent &&
 			Object.values( state.fields ).some(
 				( field ) => field.type === 'page_break'
 			)
@@ -2766,14 +2701,16 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 			const header = root
 				.querySelector( '[data-builder-page-header]' )
 				.content.cloneNode( true );
-			header.querySelector( '[data-builder-first-page]' ).textContent =
+			const firstPageTitle =
 				state.settings.pagination?.first_page_title ??
 				paginationDefaults.first_page_title;
+			header.querySelector( '[data-builder-first-page]' ).textContent =
+				firstPageTitle.trim() || strings.paginationSettings;
 			board.append( header );
 		}
 		renderRows( state.layout.rows, board );
 
-		if ( persistent && Object.keys( state.fields ).length ) {
+		if ( Object.keys( state.fields ).length ) {
 			const wrapper = element(
 				'div',
 				'lforms-builder-submit' +
@@ -2821,19 +2758,6 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 			);
 			board.append( empty );
 		}
-
-		const fieldCount = Object.keys( state.fields ).length;
-		const rowCount = state.layout.rows.length;
-		root.querySelector(
-			'[data-drag-count]'
-		).textContent = `${ fieldCount } ${
-			fieldCount === 1 ? strings.field.toLowerCase() : strings.fields
-		} · ${ rowCount } ${
-			rowCount === 1 ? strings.row.toLowerCase() : strings.rows
-		}`;
-		root.querySelector( '[data-drag-document]' ).textContent =
-			JSON.stringify( state, null, 2 );
-
 		for ( const card of board.querySelectorAll( '[data-drag-key]' ) ) {
 			emit( 'field.rendered', {
 				fieldId: Number( card.dataset.dragKey ),
@@ -2937,7 +2861,6 @@ for ( const root of document.querySelectorAll( '[data-drag-prototype]' ) ) {
 	 */
 	const commitResize = ( id, span, source ) => {
 		if (
-			! persistent ||
 			saving ||
 			resizing ||
 			pending ||

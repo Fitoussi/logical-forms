@@ -43,7 +43,7 @@ function assert( valid, label ) {
 			}
 		} );
 		await page.goto( `https://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id=${ fixture.form_id }`, { waitUntil: 'networkidle' } );
-		await page.waitForFunction( () => document.querySelector( '[data-drag-prototype]' )?.logicalFormsBuilder );
+		await page.waitForFunction( () => document.querySelector( '[data-form-builder]' )?.logicalFormsBuilder );
 
 		/**
 		 * Execute a builder command and wait for its current queue only.
@@ -53,7 +53,7 @@ function assert( valid, label ) {
 		 * @return {Promise<*>} Command result.
 		 */
 		async function command( name, ...args ) {
-			return page.locator( '[data-drag-prototype]' ).evaluate( async ( element, command ) => {
+			return page.locator( '[data-form-builder]' ).evaluate( async ( element, command ) => {
 				const result = await element.logicalFormsBuilder[ command.name ]( ...command.args );
 				await element.logicalFormsBuilder.whenIdle();
 				return result;

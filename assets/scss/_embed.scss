@@ -1,0 +1,59 @@
+.lforms-app {
+	.lforms-embed-dialog {
+		box-sizing: border-box;
+		width: min(520px, calc(100vw - 32px));
+		max-height: 85vh;
+		padding: 0;
+		border: 1px solid var(--lforms-admin-border);
+		border-radius: 8px;
+		background: #fff;
+		color: var(--lforms-admin-text);
+	}
+
+	.lforms-embed-dialog::backdrop { background: rgba(25, 28, 24, .35); }
+
+	.lforms-embed-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 16px 20px;
+		border-bottom: 1px solid var(--lforms-admin-border);
+	}
+
+	.lforms-embed-header h2 { margin: 0; font-size: 18px; }
+	.lforms-embed-body { padding: 6px 20px 18px; }
+	.lforms-embed-body details, .lforms-embed-copy { padding: 14px 0; border-bottom: 1px solid var(--lforms-admin-border); }
+	.lforms-embed-copy { border-bottom: 0; }
+	.lforms-embed-body summary, .lforms-embed-copy label { font-weight: 600; }
+	.lforms-embed-body summary { cursor: pointer; }
+	.lforms-embed-body p { color: var(--lforms-admin-muted); }
+	.lforms-embed-status:empty { display: none; }
+	.lforms-embed-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+	.lforms-embed-controls input, .lforms-embed-controls select {
+		box-sizing: border-box;
+		flex: 1 1 210px;
+		min-width: 0;
+		min-height: 36px;
+		margin: 0;
+	}
+
+	.lforms-embed-dialog button {
+		min-height: 36px;
+		padding: 4px 10px;
+		border: 1px solid var(--lforms-admin-border);
+		border-radius: 4px;
+		background: var(--lforms-admin-surface);
+		color: var(--lforms-admin-text);
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.lforms-embed-dialog .button-primary:enabled {
+		border-color: var(--lforms-admin-accent);
+		background: var(--lforms-admin-accent);
+		color: #fff;
+	}
+
+	.lforms-embed-dialog button:disabled { opacity: .55; cursor: default; }
+}

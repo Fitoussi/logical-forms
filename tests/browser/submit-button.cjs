@@ -15,8 +15,8 @@ const editor=`http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&fo
   await context.addCookies(fixture.cookies);
   const page=await context.newPage();
   page.on('pageerror',error=>{if(!error.message.includes('ViewTransition opt-in disabled'))errors.push(error.message)});
-  const mounted=target=>target.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.dataset.dragMounted==='true');
-  const builder=async(fn,arg)=>page.evaluate(async({fn,arg})=>{const b=document.querySelector('[data-drag-prototype]').logicalFormsBuilder;await b.whenIdle();return eval(fn)(b,arg)},{fn:fn.toString(),arg});
+  const mounted=target=>target.waitForFunction(()=>document.querySelector('[data-form-builder]')?.dataset.dragMounted==='true');
+  const builder=async(fn,arg)=>page.evaluate(async({fn,arg})=>{const b=document.querySelector('[data-form-builder]').logicalFormsBuilder;await b.whenIdle();return eval(fn)(b,arg)},{fn:fn.toString(),arg});
   const data=()=>builder(b=>b.getForm());
   const button=()=>page.locator('[data-builder-submit-select]');
   const option=key=>page.locator(`[data-builder-options] [data-button-setting="${key}"]`);
@@ -40,7 +40,7 @@ const editor=`http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&fo
   await button().focus();await page.keyboard.press('Enter');
   assert(await page.locator('[data-builder-options-panel]').isVisible()&&await page.locator('[data-builder-add-panel]').isHidden()&&await page.locator('[data-builder-field-heading]').innerText()==='Submit button','Keyboard activation opens button options in place of Add fields');
   assert(await option('submit_label').inputValue()==='Submit'&&await option('button_alignment').inputValue()==='left','Button sidebar uses the shared native defaults');
-  await page.evaluate(()=>{window.buttonEvents=[];const b=document.querySelector('[data-drag-prototype]').logicalFormsBuilder;for(const n of ['submit.selected','submit.before_update','submit.updated','submit.rendered'])b.on(n,d=>window.buttonEvents.push({name:n,source:d.source}));});
+  await page.evaluate(()=>{window.buttonEvents=[];const b=document.querySelector('[data-form-builder]').logicalFormsBuilder;for(const n of ['submit.selected','submit.before_update','submit.updated','submit.rendered'])b.on(n,d=>window.buttonEvents.push({name:n,source:d.source}));});
   const requests=[];
   page.on('request',r=>{if(r.url().includes('/builder/'))requests.push(r.url())});
   await option('submit_label').fill('Send QA');
@@ -56,7 +56,7 @@ const editor=`http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&fo
   assert(await option('button_width').count()===0,'Width controls are deferred to the grid milestone');
   assert(requests.length===0,'Button selection and settings edits require no field creation or rendering requests');
   assert((await page.evaluate(()=>window.buttonEvents)).some(e=>e.name==='submit.updated'),'Submit update hooks fire for draft transitions');
-  await page.evaluate(()=>{window.cancelSubmit=document.querySelector('[data-drag-prototype]').logicalFormsBuilder.on('submit.before_update',()=>false)});
+  await page.evaluate(()=>{window.cancelSubmit=document.querySelector('[data-form-builder]').logicalFormsBuilder.on('submit.before_update',()=>false)});
   await option('submit_label').fill('Vetoed label');
   assert(await option('submit_label').inputValue()==='Send QA'&&await button().innerText()==='Send QA','Cancelable submit hook vetoes the entire button transition');
   await page.evaluate(()=>window.cancelSubmit());
@@ -94,7 +94,7 @@ const editor=`http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&fo
   assert(await button().count()===0&&await page.locator('[data-builder-add-panel]').isVisible(),'Clearing the last field hides the button and closes button options');
   await page.locator('[data-drag-undo]').click();await button().click();
   assert(await button().innerText()==='Send final QA','Undo restores the fields and retained form-owned button settings');
-  await page.locator('[data-builder-add-tab]').click();await page.locator('[data-drag-type=email]').click();await page.waitForFunction(()=>Object.keys(document.querySelector('[data-drag-prototype]').logicalFormsBuilder.getForm().definition.fields).length===2);await data();
+  await page.locator('[data-builder-add-tab]').click();await page.locator('[data-drag-type=email]').click();await page.waitForFunction(()=>Object.keys(document.querySelector('[data-form-builder]').logicalFormsBuilder.getForm().definition.fields).length===2);await data();
   await page.locator('[data-builder-options-tab]').click();
   assert(await page.locator('[data-builder-field-heading]').innerText().then(t=>t.startsWith('Email · #')),'Adding a field after button selection keeps the correct sidebar editor');
   await page.locator('[data-drag-undo]').click();await button().click();

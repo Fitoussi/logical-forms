@@ -107,12 +107,27 @@ $('[data-appearance-settings]').each(function () {
 		document.head.append(sheet);
 		const chrome = document.createElement('style');
 		chrome.textContent =
-			'body.lforms-preview-page .lforms-preview-header{display:none}body.lforms-preview-page .lforms-preview-canvas{margin:0;max-width:none;padding:24px;border:0;background:transparent}body.lforms-preview-page{background:#fff}';
+			'body.lforms-preview-page .lforms-preview-header{display:none}body.lforms-preview-page .lforms-preview-canvas{margin:0;max-width:none;padding:16px;border:0;background:transparent}body.lforms-preview-page{background:#fff}';
 		document.head.append(chrome);
 		frame.dataset.ready = 'true';
 		update();
 	}
 
+	/**
+	 * Reveal invalid controls before native validation tries to focus them.
+	 * Capture is needed because the browser's invalid event does not bubble.
+	 *
+	 * @param {Event} event Native constraint-validation event.
+	 * @return {void}
+	 */
+	function revealInvalidGroup(event) {
+		const group = event.target.closest('.lforms-appearance-group');
+		if (group) {
+			group.open = true;
+		}
+	}
+
+	form.addEventListener('invalid', revealInvalidGroup, true);
 	$form.on('input change', '[data-appearance-key]', update);
 	$form.on('input', '[data-appearance-color]', function () {
 		$form

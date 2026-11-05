@@ -246,6 +246,24 @@ final class Controls {
 	}
 
 	/**
+	 * Render help for a labelled group of controls.
+	 *
+	 * @param string $id      Group identity used for the help disclosure.
+	 * @param string $label   Group label used by assistive technology.
+	 * @param string $tooltip Plain help text.
+	 *
+	 * @return void
+	 */
+	public function tooltip( string $id, string $label, string $tooltip ): void {
+		$control = [
+			'id'      => $id,
+			'label'   => $label,
+			'tooltip' => $tooltip,
+		];
+		require __DIR__ . '/templates/shared/tooltip.php';
+	}
+
+	/**
 	 * Render a multiline plain-text control.
 	 *
 	 * @param array $args Prepared control arguments.

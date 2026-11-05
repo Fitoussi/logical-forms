@@ -103,23 +103,8 @@ function setMode( mode ) {
 			'Add button remains white on hover'
 		);
 		check(
-			await page.$eval( '.lforms-action-heading', function ( heading ) {
-				const title = heading
-					.querySelector( 'h1' )
-					.getBoundingClientRect();
-				const button = heading
-					.querySelector( 'a' )
-					.getBoundingClientRect();
-				return (
-					Math.abs(
-						title.y +
-							title.height / 2 -
-							button.y -
-							button.height / 2
-					) < 2 && button.x > title.right
-				);
-			} ),
-			'Add notification sits to the right of the title within content width'
+			!! ( await page.$( '.lforms-form-header a.lforms-general-save' ) ),
+			'Add notification remains in the shared header'
 		);
 		await page.screenshot( {
 			path: out + 'notifications-list.png',
@@ -128,9 +113,9 @@ function setMode( mode ) {
 		await open( confirmations );
 		check(
 			!! ( await page.$(
-				'.lforms-action-heading a.lforms-general-save'
+				'.lforms-form-header a.lforms-general-save'
 			) ),
-			'Add confirmation uses the same content-heading position'
+			'Add confirmation uses the same shared-header position'
 		);
 		check(
 			( await page.$$( '.lforms-action-row' ) ).length === 4,
@@ -156,7 +141,7 @@ function setMode( mode ) {
 		await open( confirmations + '&confirmation=' + fixture.one );
 		check(
 			!! ( await page.$(
-				'.lforms-action-heading-toggle [name=enabled]'
+				'.lforms-settings-heading-actions [name=enabled]'
 			) ),
 			'Confirmation enable toggle sits beside the editor title'
 		);
@@ -310,7 +295,7 @@ function setMode( mode ) {
 		await open( notifications + '&notification=2' );
 		check(
 			!! ( await page.$(
-				'.lforms-action-heading-toggle [name=enabled]'
+				'.lforms-settings-heading-actions [name=enabled]'
 			) ),
 			'Notification enable toggle sits beside the editor title'
 		);

@@ -7,7 +7,7 @@
 
 use LogicalForms\API;
 use LogicalForms\Loader;
-use LogicalForms\MergeTags;
+use LogicalForms\MergeTags\Resolver;
 use LogicalForms\Database\Installer;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
@@ -247,7 +247,7 @@ $assert( 1 === $query['total'] && $query['items'][0]['id'] === $entry['id'], 'Ph
 global $wpdb;
 $rows = $wpdb->get_results( $wpdb->prepare( 'SELECT component,value_kind,value_text,value_number FROM %i WHERE entry_id=%d AND field_id=%d ORDER BY component', Installer::index_table(), $entry['id'], $phone_id ), ARRAY_A );
 $assert( 2 === count( $rows ) && 'text' === $rows[1]['value_kind'] && null === $rows[1]['value_number'] && '8085550123' === $rows[1]['value_text'], 'Phone indexing uses two ordinary text rows and no numeric column' );
-$assert( '(808) 555-0123 x42' === MergeTags::value( 'field:' . $phone_id, $saved, $form ) && $saved['field_values'][ $url_id ] === MergeTags::value( 'field:' . $url_id, $saved, $form ), 'Whole-field merge tags keep plain string values' );
+$assert( '(808) 555-0123 x42' === Resolver::value( 'field:' . $phone_id, $saved, $form ) && $saved['field_values'][ $url_id ] === Resolver::value( 'field:' . $url_id, $saved, $form ), 'Whole-field merge tags keep plain string values' );
 $mail = ( new LogicalForms\Actions\Providers\Email() )->defaults();
 $mail['message'] = '{all_fields}';
 $payload = $ok( ( new LogicalForms\Actions\Providers\Email( [ 'settings' => $mail ] ) )->prepare( $saved, $form ) );

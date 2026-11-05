@@ -14,7 +14,7 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   const context=await browser.newContext({viewport:{width:1440,height:1050}});await context.addCookies(session.cookies);
   page=await context.newPage();
   const track=target=>target.on('pageerror',error=>errors.push({message:error.message,stack:error.stack||''}));track(page);
-  const mounted=target=>target.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.dataset.dragMounted==='true');
+  const mounted=target=>target.waitForFunction(()=>document.querySelector('[data-form-builder]')?.dataset.dragMounted==='true');
   await page.goto(fixtures.editor,{waitUntil:'networkidle'});await mounted(page);
   assert(await page.locator('[data-drag-type=paragraph]').count()===1,'Paragraph appears in the existing registered builder catalog');
   assert(await page.getByRole('link',{name:'Preview saved form',exact:true}).count()===1,'The saved-form builder has a Preview link');
@@ -56,7 +56,7 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   await page.locator('[data-builder-save]').click();await restored;
   // Click-to-add a Paragraph, duplicate it, then save/reopen the row layout.
   await page.locator('[data-builder-add-tab]').click();await page.locator('[data-drag-type=paragraph]').click();
-  const data=()=>page.locator('[data-drag-document]').evaluate(el=>JSON.parse(el.textContent));
+  const data=()=>page.locator('[data-form-builder]').evaluate(el=>el.logicalFormsBuilder.getForm().definition);
   let state=await data();const paragraph=Object.keys(state.fields).at(-1);
   assert(await page.locator(`[data-drag-key="${paragraph}"] textarea`).count()===1,'New Paragraph instances use a multiline builder preview');
   await page.locator(`[data-drag-key="${paragraph}"]`).click();

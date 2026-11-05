@@ -529,7 +529,7 @@
   grid-column: 1/-1;
 }
 
-.logical-forms .logical-forms-upload .logical-forms-upload-dropzone, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-dropzone {
+.logical-forms .logical-forms-upload .logical-forms-upload-dropzone, .lforms-form-builder .logical-forms-upload .logical-forms-upload-dropzone {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -541,12 +541,12 @@
   background: transparent;
   text-align: center;
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-dropzone.is-dragging, .logical-forms .logical-forms-upload .logical-forms-upload-dropzone:focus-within, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-dropzone.is-dragging, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-dropzone:focus-within {
+.logical-forms .logical-forms-upload .logical-forms-upload-dropzone.is-dragging, .logical-forms .logical-forms-upload .logical-forms-upload-dropzone:focus-within, .lforms-form-builder .logical-forms-upload .logical-forms-upload-dropzone.is-dragging, .lforms-form-builder .logical-forms-upload .logical-forms-upload-dropzone:focus-within {
   border-color: var(--logical-forms-accent);
   outline: 2px solid var(--logical-forms-accent);
   outline-offset: 2px;
 }
-.logical-forms .logical-forms-upload.is-enhanced .logical-forms-upload-dropzone input[type=file], .logical-forms .logical-forms-upload.is-preview .logical-forms-upload-dropzone input[type=file], .lforms-drag-prototype .logical-forms-upload.is-enhanced .logical-forms-upload-dropzone input[type=file], .lforms-drag-prototype .logical-forms-upload.is-preview .logical-forms-upload-dropzone input[type=file] {
+.logical-forms .logical-forms-upload.is-enhanced .logical-forms-upload-dropzone input[type=file], .logical-forms .logical-forms-upload.is-preview .logical-forms-upload-dropzone input[type=file], .lforms-form-builder .logical-forms-upload.is-enhanced .logical-forms-upload-dropzone input[type=file], .lforms-form-builder .logical-forms-upload.is-preview .logical-forms-upload-dropzone input[type=file] {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -554,10 +554,11 @@
   opacity: 0;
   cursor: pointer;
 }
-.logical-forms .logical-forms-upload.is-enhanced .logical-forms-upload-select, .logical-forms .logical-forms-upload.is-preview .logical-forms-upload-select, .lforms-drag-prototype .logical-forms-upload.is-enhanced .logical-forms-upload-select, .lforms-drag-prototype .logical-forms-upload.is-preview .logical-forms-upload-select {
-  display: inline-block;
+.logical-forms .logical-forms-upload.is-enhanced .logical-forms-upload-select, .logical-forms .logical-forms-upload.is-preview .logical-forms-upload-select, .lforms-form-builder .logical-forms-upload.is-enhanced .logical-forms-upload-select, .lforms-form-builder .logical-forms-upload.is-preview .logical-forms-upload-select {
+  display: inline-flex;
+  align-items: center;
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-icon, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-icon {
+.logical-forms .logical-forms-upload .logical-forms-upload-icon, .lforms-form-builder .logical-forms-upload .logical-forms-upload-icon {
   width: 32px;
   height: 32px;
   fill: none;
@@ -567,7 +568,7 @@
   stroke-linejoin: round;
   opacity: 0.7;
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-select, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-select {
+.logical-forms .logical-forms-upload .logical-forms-upload-select, .lforms-form-builder .logical-forms-upload .logical-forms-upload-select {
   display: none;
   padding: 7px 16px;
   border: 1px solid var(--logical-forms-border, #bfc0b7);
@@ -575,12 +576,12 @@
   font-weight: 500;
   line-height: 1.5;
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-limits, .logical-forms .logical-forms-upload .logical-forms-upload-size, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-limits, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-size {
+.logical-forms .logical-forms-upload .logical-forms-upload-limits, .logical-forms .logical-forms-upload .logical-forms-upload-size, .lforms-form-builder .logical-forms-upload .logical-forms-upload-limits, .lforms-form-builder .logical-forms-upload .logical-forms-upload-size {
   font-size: 0.85em;
   line-height: 1.5;
   opacity: 0.75;
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-list, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-list {
+.logical-forms .logical-forms-upload .logical-forms-upload-list, .lforms-form-builder .logical-forms-upload .logical-forms-upload-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -588,10 +589,10 @@
   margin: 14px 0 0;
   list-style: none;
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-list:empty, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-list:empty {
+.logical-forms .logical-forms-upload .logical-forms-upload-list:empty, .lforms-form-builder .logical-forms-upload .logical-forms-upload-list:empty {
   display: none;
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-file, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-file {
+.logical-forms .logical-forms-upload .logical-forms-upload-file, .lforms-form-builder .logical-forms-upload .logical-forms-upload-file {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -603,7 +604,7 @@
   background: transparent;
   list-style: none;
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-details, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-details {
+.logical-forms .logical-forms-upload .logical-forms-upload-details, .lforms-form-builder .logical-forms-upload .logical-forms-upload-details {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -611,13 +612,13 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-name, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-name {
+.logical-forms .logical-forms-upload .logical-forms-upload-name, .lforms-form-builder .logical-forms-upload .logical-forms-upload-name {
   min-width: 0;
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-size, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-size {
+.logical-forms .logical-forms-upload .logical-forms-upload-size, .lforms-form-builder .logical-forms-upload .logical-forms-upload-size {
   white-space: nowrap;
 }
-.logical-forms .logical-forms-upload progress, .lforms-drag-prototype .logical-forms-upload progress {
+.logical-forms .logical-forms-upload progress, .lforms-form-builder .logical-forms-upload progress {
   grid-column: 1/-1;
   grid-row: 2;
   appearance: none;
@@ -630,16 +631,16 @@
   background: #e9e9e5;
   color: var(--logical-forms-accent);
 }
-.logical-forms .logical-forms-upload progress::-webkit-progress-bar, .lforms-drag-prototype .logical-forms-upload progress::-webkit-progress-bar {
+.logical-forms .logical-forms-upload progress::-webkit-progress-bar, .lforms-form-builder .logical-forms-upload progress::-webkit-progress-bar {
   background: #e9e9e5;
 }
-.logical-forms .logical-forms-upload progress::-webkit-progress-value, .lforms-drag-prototype .logical-forms-upload progress::-webkit-progress-value {
+.logical-forms .logical-forms-upload progress::-webkit-progress-value, .lforms-form-builder .logical-forms-upload progress::-webkit-progress-value {
   background: var(--logical-forms-accent);
 }
-.logical-forms .logical-forms-upload progress::-moz-progress-bar, .lforms-drag-prototype .logical-forms-upload progress::-moz-progress-bar {
+.logical-forms .logical-forms-upload progress::-moz-progress-bar, .lforms-form-builder .logical-forms-upload progress::-moz-progress-bar {
   background: var(--logical-forms-accent);
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-remove, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-remove {
+.logical-forms .logical-forms-upload .logical-forms-upload-remove, .lforms-form-builder .logical-forms-upload .logical-forms-upload-remove {
   grid-column: 2;
   grid-row: 1;
   display: inline-flex;
@@ -662,27 +663,27 @@
   text-transform: none;
   cursor: pointer;
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-remove:hover, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-remove:hover {
+.logical-forms .logical-forms-upload .logical-forms-upload-remove:hover, .lforms-form-builder .logical-forms-upload .logical-forms-upload-remove:hover {
   color: var(--logical-forms-accent);
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-remove:focus-visible, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-remove:focus-visible {
+.logical-forms .logical-forms-upload .logical-forms-upload-remove:focus-visible, .lforms-form-builder .logical-forms-upload .logical-forms-upload-remove:focus-visible {
   outline: 2px solid var(--logical-forms-accent);
 }
-.logical-forms .logical-forms-upload .logical-forms-upload-retry, .lforms-drag-prototype .logical-forms-upload .logical-forms-upload-retry {
+.logical-forms .logical-forms-upload .logical-forms-upload-retry, .lforms-form-builder .logical-forms-upload .logical-forms-upload-retry {
   grid-column: 1;
   justify-self: start;
   padding: 4px 8px;
   font: inherit;
   font-size: 0.85em;
 }
-.logical-forms .logical-forms-upload [data-upload-remove-native], .lforms-drag-prototype .logical-forms-upload [data-upload-remove-native] {
+.logical-forms .logical-forms-upload [data-upload-remove-native], .lforms-form-builder .logical-forms-upload [data-upload-remove-native] {
   display: flex;
   align-items: center;
   gap: 6px;
   margin: 0;
   font-size: 0.85em;
 }
-.logical-forms .logical-forms-upload [data-upload-remove-native] input[type=checkbox], .lforms-drag-prototype .logical-forms-upload [data-upload-remove-native] input[type=checkbox] {
+.logical-forms .logical-forms-upload [data-upload-remove-native] input[type=checkbox], .lforms-form-builder .logical-forms-upload [data-upload-remove-native] input[type=checkbox] {
   appearance: auto;
   width: 16px;
   min-width: 16px;
@@ -690,13 +691,13 @@
   height: 16px;
   padding: 0;
 }
-.logical-forms .logical-forms-upload .has-error, .logical-forms .logical-forms-upload [data-upload-feedback], .lforms-drag-prototype .logical-forms-upload .has-error, .lforms-drag-prototype .logical-forms-upload [data-upload-feedback] {
+.logical-forms .logical-forms-upload .has-error, .logical-forms .logical-forms-upload [data-upload-feedback], .lforms-form-builder .logical-forms-upload .has-error, .lforms-form-builder .logical-forms-upload [data-upload-feedback] {
   color: #b32d2e;
 }
-.logical-forms .logical-forms-upload [data-upload-feedback]:not(:empty), .lforms-drag-prototype .logical-forms-upload [data-upload-feedback]:not(:empty) {
+.logical-forms .logical-forms-upload [data-upload-feedback]:not(:empty), .lforms-form-builder .logical-forms-upload [data-upload-feedback]:not(:empty) {
   margin-top: 10px;
 }
-.logical-forms .logical-forms-upload [hidden], .lforms-drag-prototype .logical-forms-upload [hidden] {
+.logical-forms .logical-forms-upload [hidden], .lforms-form-builder .logical-forms-upload [hidden] {
   display: none !important;
 }
 
@@ -1164,10 +1165,12 @@
   outline: 2px solid var(--logical-forms-accent);
   outline-offset: 3px;
 }
-.logical-forms.logical-forms-theme-clean .logical-forms-actions button, .logical-forms.logical-forms-theme-clean .logical-forms-page-navigation > [data-page-next], .logical-forms.logical-forms-theme-clean .logical-forms-repeater-actions button,
+.logical-forms.logical-forms-theme-clean .logical-forms-actions button, .logical-forms.logical-forms-theme-clean .logical-forms-page-navigation > [data-page-next],
+.logical-forms.logical-forms-theme-clean .logical-forms-repeater-actions button, .logical-forms.logical-forms-theme-clean .logical-forms-upload-select,
 .logical-forms.logical-forms-theme-soft .logical-forms-actions button,
 .logical-forms.logical-forms-theme-soft .logical-forms-page-navigation > [data-page-next],
-.logical-forms.logical-forms-theme-soft .logical-forms-repeater-actions button {
+.logical-forms.logical-forms-theme-soft .logical-forms-repeater-actions button,
+.logical-forms.logical-forms-theme-soft .logical-forms-upload-select {
   border-color: transparent;
   background: var(--logical-forms-button-background);
   color: var(--logical-forms-button-text);
@@ -1181,7 +1184,18 @@
 .logical-forms.logical-forms-theme-clean .logical-forms-upload-dropzone,
 .logical-forms.logical-forms-theme-soft .logical-forms-upload-dropzone {
   padding: 22px 16px;
+}
+.logical-forms.logical-forms-theme-clean .logical-forms-upload-dropzone [data-upload-instructions],
+.logical-forms.logical-forms-theme-soft .logical-forms-upload-dropzone [data-upload-instructions] {
   font-size: 0.9375em;
+}
+.logical-forms.logical-forms-theme-clean .logical-forms-upload-dropzone .logical-forms-upload-limits,
+.logical-forms.logical-forms-theme-soft .logical-forms-upload-dropzone .logical-forms-upload-limits {
+  font-size: 0.796875em;
+}
+.logical-forms.logical-forms-theme-clean .logical-forms-upload-select,
+.logical-forms.logical-forms-theme-soft .logical-forms-upload-select {
+  box-sizing: border-box;
 }
 .logical-forms.logical-forms-theme-clean .logical-forms-upload-dropzone > p,
 .logical-forms.logical-forms-theme-soft .logical-forms-upload-dropzone > p {
@@ -1779,6 +1793,10 @@ body.lforms-preview-page::before, body.lforms-preview-page::after {
 }
 .logical-forms .logical-forms-page-title {
   margin: 0 0 24px;
+}
+.logical-forms .logical-forms-page-title:focus {
+  outline: none;
+  box-shadow: none;
 }
 .logical-forms .logical-forms-page-navigation {
   display: flex;

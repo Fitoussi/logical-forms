@@ -15,7 +15,7 @@ function check( valid, message ) {
 /** Open one test-owned builder and wait for its normal public extension API. */
 async function open( page, name ) {
 	await page.goto( 'https://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id=' + fixture.forms[ name ], { waitUntil: 'networkidle0' } );
-	await page.waitForFunction( () => !! document.querySelector( '[data-drag-prototype]' )?.logicalFormsBuilder );
+	await page.waitForFunction( () => !! document.querySelector( '[data-form-builder]' )?.logicalFormsBuilder );
 }
 
 ( async () => {
@@ -37,7 +37,7 @@ async function open( page, name ) {
 		} );
 		await open( page, 'add' );
 		const cancelled = await page.evaluate( async () => {
-			const root = document.querySelector( '[data-drag-prototype]' );
+			const root = document.querySelector( '[data-form-builder]' );
 			const api = root.logicalFormsBuilder;
 			const before = JSON.stringify( api.getForm() );
 			root.addEventListener( 'logicalforms:field.before_create', event => event.preventDefault(), { once: true } );
@@ -46,7 +46,7 @@ async function open( page, name ) {
 		} );
 		check( cancelled && allocations === 0, 'The existing before_create hook can cancel without changing state or allocating' );
 		const added = await page.evaluate( async () => {
-			const root = document.querySelector( '[data-drag-prototype]' );
+			const root = document.querySelector( '[data-form-builder]' );
 			const api = root.logicalFormsBuilder;
 			const id = await api.addField( 'captcha', { kind: 'row', before: 'r_first' } );
 			const draft = api.getForm().definition;
@@ -71,7 +71,7 @@ async function open( page, name ) {
 		check( await page.$eval( '[data-builder-field-message]', el => !el.hidden && el.textContent.includes( 'Only one CAPTCHA' ) && el.getBoundingClientRect().top >= 0 && el.getBoundingClientRect().bottom <= innerHeight ), 'The limit alert is visible in the sidebar without scrolling the whole form' );
 		check( !! await page.$( '[data-drag-key].is-limit-highlight' ), 'The existing field is highlighted' );
 		const rejected = await page.evaluate( async id => {
-			const api = document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder;
+			const api = document.querySelector( '[data-form-builder]' ).logicalFormsBuilder;
 			const before = JSON.stringify( api.getForm() );
 			await api.duplicateField( id ).catch( () => false );
 			return before === JSON.stringify( api.getForm() );
@@ -79,7 +79,7 @@ async function open( page, name ) {
 		check( rejected && allocations === 1, 'Duplication leaves draft/version unchanged without allocating an ID' );
 		await page.screenshot( { path: 'artifacts/field-limits/limit-alert.png', fullPage: true } );
 		const unlimited = await page.evaluate( async () => {
-			const api = document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder;
+			const api = document.querySelector( '[data-form-builder]' ).logicalFormsBuilder;
 			return [ await api.addField( 'text', { kind: 'row', before: 'r_break' } ), await api.addField( 'text', { kind: 'row', before: 'r_break' } ) ];
 		} );
 		check( unlimited.every( id => id > 0 ) && allocations === 3, 'Ordinary fields keep unlimited creation' );
@@ -105,26 +105,26 @@ async function open( page, name ) {
 		await page.mouse.move( destination.x, destination.y, { steps: 15 } );
 		await new Promise( resolve => setTimeout( resolve, 150 ) );
 		await page.mouse.up();
-		await page.waitForFunction( () => Object.values( document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder.getForm().definition.fields ).some( field => field.type === 'captcha' ) );
+		await page.waitForFunction( () => Object.values( document.querySelector( '[data-form-builder]' ).logicalFormsBuilder.getForm().definition.fields ).some( field => field.type === 'captcha' ) );
 		check( await page.evaluate( () => {
-			const draft = document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder.getForm().definition;
+			const draft = document.querySelector( '[data-form-builder]' ).logicalFormsBuilder.getForm().definition;
 			return draft.fields[ draft.layout.rows.at( -1 ).fields[0] ].type === 'captcha';
 		} ), 'Actual palette dragging onto the first page also places CAPTCHA on the final page' );
 		await page.click( '[data-drag-undo]' );
-		check( await page.evaluate( () => !Object.values( document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder.getForm().definition.fields ).some( field => field.type === 'captcha' ) ), 'Undo removes the automatically placed field in one step' );
+		check( await page.evaluate( () => !Object.values( document.querySelector( '[data-form-builder]' ).logicalFormsBuilder.getForm().definition.fields ).some( field => field.type === 'captcha' ) ), 'Undo removes the automatically placed field in one step' );
 		await open( page, 'add' );
 		const sectionTarget = await page.evaluate( async () => {
-			const api = document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder;
+			const api = document.querySelector( '[data-form-builder]' ).logicalFormsBuilder;
 			const id = await api.addField( 'captcha', { kind: 'row', group: 4, before: null } );
 			const draft = api.getForm().definition;
 			return draft.layout.rows.at( -1 ).fields[0] === id && draft.layout.groups[4].rows.length === 0;
 		} );
 		check( sectionTarget, 'A Section target adds CAPTCHA at the final main boundary without changing the Section' );
 		await page.click( '[data-builder-save]' );
-		await page.waitForFunction( () => document.querySelector( '[data-drag-prototype]' ).logicalFormsBuilder.getForm().version > 1 );
+		await page.waitForFunction( () => document.querySelector( '[data-form-builder]' ).logicalFormsBuilder.getForm().version > 1 );
 		await page.setViewport( { width: 390, height: 844 } );
 		const narrow = await page.evaluate( async () => {
-			const root = document.querySelector( '[data-drag-prototype]' );
+			const root = document.querySelector( '[data-form-builder]' );
 			await root.logicalFormsBuilder.addField( 'captcha' ).catch( () => false );
 			return !root.querySelector( '[data-builder-field-message]' ).hidden && document.documentElement.scrollWidth <= innerWidth + 1;
 		} );
@@ -134,7 +134,7 @@ async function open( page, name ) {
 		await open( page, 'group' );
 		const beforeGroup = allocations;
 		const group = await page.evaluate( async () => {
-			const root = document.querySelector( '[data-drag-prototype]' );
+			const root = document.querySelector( '[data-form-builder]' );
 			const api = root.logicalFormsBuilder;
 			const before = JSON.stringify( api.getForm() );
 			await api.duplicateField( 3 ).catch( () => false );

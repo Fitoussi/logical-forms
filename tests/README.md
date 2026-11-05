@@ -1,5 +1,147 @@
 # Logical Forms tests
 
+## Merge tags
+
+With the standalone Logical Forms Reference extension active, run
+`bash tools/wp-local --user=1 eval-file tests/integration/merge-tags.php`.
+The in-memory cases exercise registration, built-ins, generated compound tags,
+picker and no-JS markup, email payload preparation, visitor recaps and encoded
+redirect query values. They neither save records nor send mail.
+
+## Embed
+
+On the local development site, set up the Entries admin fixtures with
+`LFORMS_ENTRIES_QA_MODE=setup` and refresh test sessions with
+`LFORMS_ENTRIES_QA_MODE=cookies` if needed. Run
+`LFORMS_EMBED_QA_MODE=setup bash tools/wp-local --user=1 eval-file tests/integration/embed-fixtures.php`,
+then `node tests/browser/embed.cjs`. This suite uses disposable published pages
+and a draft and expects Block and Classic editors on the local installation.
+Run the Embed fixture script again with `LFORMS_EMBED_QA_MODE=cleanup` before
+cleaning up the Entries admin fixtures.
+
+## New form chooser
+
+Run `tests/integration/entries-admin-fixtures.php` with
+`LFORMS_ENTRIES_QA_MODE=setup` through local WP-CLI, then run
+`tests/integration/new-form.php` as administrator and
+`node tests/browser/new-form.cjs`. They track every created form in the existing
+private ledger. PHP covers all fifteen native definitions, tailored actions,
+RSVP conditions, two-page Client intake, date/upload/consent validation, naming
+defaults, provider validation, extension catalog, escaped failed drafts, permissions and nonces.
+Chrome covers both entry points, keyboard cards, name suggestions/user edits,
+responsive layout, combined local search/categories, retained filtered selection,
+Blank/empty results, search Enter, native JS/no-JS creation, failure retention and denied access.
+Finish with `LFORMS_ENTRIES_QA_MODE=cleanup` using the same fixture script; it
+removes only tracked records/sessions and compares existing form/entry/index rows.
+Do not overlap another fixture run or restore owner records to an old snapshot.
+
+The existing `forms-page.php` / `forms-page.cjs` suites additionally exercise the
+list's Add form destination and native creation, alongside bulk/list regression.
+They have their own fixture ledger and must be cleaned up before the outer
+Entries fixture when both are used together.
+
+## Action editors and Settings/Tools presentation
+
+For Messages section alignment, use the same disposable fixture session below,
+then run `node tests/browser/messages-settings-layout.cjs` and
+`bash tools/wp-local --user=1 eval-file tests/integration/messages-settings-layout.php`.
+Browser checks cover all four categories, aligned fields/Save, local dirty feedback,
+responsive stacking and native no-JS controls. It never submits settings. PHP
+renders synthetic invalid drafts in memory to check field order, value escaping,
+examples, section/error associations and all 28 controls, then confirms the saved
+Messages option unchanged. Finish with ordinary fixture cleanup.
+
+For Email section alignment, use that fixture session and run
+`node tests/browser/email-settings-layout.cjs` and
+`bash tools/wp-local --user=1 eval-file tests/integration/email-settings-layout.php`.
+Browser checks cover six widths, no-JS controls and the existing local change /
+cancellable Save events. PHP renders synthetic background, synchronous failed-draft,
+saved and unavailable states, checking native command/nonce/version/mode contracts.
+Neither suite saves sending settings, processes queued work or sends email.
+The PHP suite confirms the sending-preference option remains unchanged.
+
+For Captcha section alignment, use the same fixture cookies below, then run
+`node tests/browser/captcha-settings-layout.cjs` and
+`bash tools/wp-local --user=1 eval-file tests/integration/captcha-settings-layout.php`.
+The browser checks native no-JS columns, widths, top alignment, responsive layout
+and retained save/test bindings. An optional private pre-edit contract digest in
+`.cache/captcha-layout/contract-before.json` also verifies native control/value
+and public widget-option parity. No values are recorded in its output. The PHP
+test temporarily overrides only option reads to exercise missing credentials,
+removes its filter and proves the stored option unchanged. Neither test saves keys,
+requests CAPTCHA verification or submits forms; finish with fixture cleanup.
+
+For the Appearance layout trial, use the same disposable fixture setup/cookies
+below, then run `node tests/browser/appearance-layout.cjs` before cleanup. It
+covers native disclosure keyboard interaction, local preview/reset, dirty-state
+neutrality, invalid collapsed controls, multiple PHP error groups, retained Save
+values, desktop/mobile layout and native no-JS Save. Only fixture form settings
+are written; no submissions, mail or global settings are involved.
+
+On gmwdev.local, run sequentially with PHP 8.3+ and sufficient CLI memory:
+
+```bash
+LFORMS_ENTRIES_QA_MODE=setup bash tools/wp-local --user=1 eval-file tests/integration/entries-admin-fixtures.php
+LFORMS_ENTRIES_QA_MODE=cookies bash tools/wp-local --user=1 eval-file tests/integration/entries-admin-fixtures.php
+node tests/browser/action-settings-layout.cjs
+bash tools/wp-local --user=1 eval-file tests/integration/action-settings-layout.php
+node tests/browser/settings-tools-layout.cjs
+node tests/browser/settings-content-layout.cjs
+node tests/browser/settings-save-feedback.cjs
+LFORMS_ENTRIES_QA_MODE=cleanup bash tools/wp-local --user=1 eval-file tests/integration/entries-admin-fixtures.php
+```
+
+Do not overwrite an existing private `.cache/entries-admin-fixtures.json` ledger.
+Action checks save only the owned form's configurations: modes, rich-editor sync,
+tags, predicates, priority, disabled drafts, duplication/deletion, PHP rejection
+and native no-JS Save. The PHP test adds/removes in-process presentation filters
+to prove extra provider settings and hooks survive grouping. No submissions or
+email sends occur. Settings/Tools checks read ten native no-JS routes, desktop /
+768px / 390px layout, control sizes, titles, caps and command proofs; they do not
+save global settings, invoke CAPTCHA verification, import or download exports.
+Content and Save-feedback suites cover the existing shared presentation and
+native lifecycle. Cleanup removes only ledger fixtures and compares preexisting
+form/entry/index rows; results are in `artifacts/entries-admin/preservation.json`.
+November 4 acceptance: 38 + 20 + 106 + 92 + 61 = 317 checks passed.
+
+## Native Forms list
+
+On gmwdev.local, run sequentially:
+
+```bash
+LF_FORMS_QA=setup bash tools/wp-local --user=1 eval-file tests/integration/forms-page.php
+node tests/browser/forms-page.cjs
+LF_FORMS_QA=cleanup bash tools/wp-local --user=1 eval-file tests/integration/forms-page.php
+```
+
+The self-contained setup fingerprints owner/Profiles tables and product options,
+then creates ledger-owned forms, one entry and an isolated admin session under
+ignored .cache/forms-list. It exercises bulk permissions/nonces, malformed
+selection, stale/fresh partial outcomes, retained entries, bounded queries,
+pagination and the existing row-action filter. Chrome checks real native bulk/
+single actions, select-all, pagination, search, creation/duplication and no-JS
+mobile behavior. Cleanup verifies titles before deleting only ledger records and
+its session, checks original fingerprints and removes the credential-bearing
+fixture. Do not overwrite an existing fixture or run setup twice without cleanup.
+
+## Rating validation metadata
+
+With Logical Forms active locally, run these sequentially:
+
+```bash
+bash tools/wp-local eval-file tests/integration/rating-validation.php
+node tests/browser/rating-validation.cjs
+```
+
+The PHP test reads all registered providers, treats warnings as failures, checks
+default/custom-message metadata and frontend/builder rendering, then exercises
+Rating scales 2–10 through the normal value-processing pipeline. It also checks
+Number/Slider range messages. No forms, entries, site settings or uploads are
+created or saved. Only ignored `.cache/rating-validation` artifacts are written.
+The browser test uses that PHP-rendered HTML, production frontend assets and local
+Chrome; it checks Required/correction, selection/clearing, keyboard behavior,
+390px width and native controls with JS disabled. It does not submit live entries.
+
 ## Global Messages
 
 On gmwdev.local, run the following sequentially:
@@ -49,6 +191,20 @@ before removing only tracked forms/entries/indexes/session. Finish by comparing
 owner fingerprints. Credential-free check lists/screenshots remain in `.cache`.
 
 ## Configuration transfer
+
+For the focused Tools layout pass, use the disposable entries-admin fixture
+session above, then `node tests/browser/tools-layout.cjs` and
+`bash tools/wp-local --user=1 eval-file tests/integration/tools-layout.php`.
+The browser checks four routes at six widths, native JS/no-JS form choosing,
+filter reloads, column selection, JSON/CSV downloads and fixture-only import copies.
+New copies are appended to the entries fixture ledger for ordinary cleanup.
+It never imports or downloads site settings. The PHP suite renders synthetic
+review warnings/errors, Page mappings, result notices and command/payload proofs,
+then confirms the three global settings options remain unchanged.
+An optional pre-edit run with `LFORMS_TOOLS_LAYOUT=capture` stores only hashes of
+native forms/controls in `.cache/tools-layout/contract-before.json`; use that
+baseline only with the same unchanged fixture/form list, then archive it before
+repeating native import tests. Finish with entries-admin fixture cleanup.
 
 The focused suite uses tracked disposable forms/pages and a private session in
 `.cache/transfer/fixture.json`. Do not overwrite an existing ledger. Run in order:
@@ -223,7 +379,7 @@ never use an owner form for test writes. No frontend submission behavior changes
 ## Section/Group containers
 
 Run `node tests/js/section-groups.cjs`, `node tests/js/grid.cjs` and
-`node tests/js/drag-prototype.cjs` for the pure layout/model checks. Run the
+`node tests/js/builder-state.cjs` for the pure layout/model checks. Run the
 isolated WordPress check through the local wrapper:
 
 ```sh
@@ -491,7 +647,7 @@ Use the web PHP limit, not the CLI default, for truncation tests.
 
 The grid harness now includes the current honeypot page setting and expects the
 already-approved 400px sidebar. These repair stale test assumptions, not runtime
-behavior. Read-only field/shared-settings smoke checks never Save demo options.
+behavior. Read-only field/shared-settings smoke checks never Save product options.
 Evidence and source/data-preservation records are in artifacts/rest-js-readability/.
 Production bundles are rebuilt with minification enabled.
 
@@ -539,9 +695,10 @@ Evidence is under ignored `artifacts/name-field/`.
 
 ## Bootstrap and rendering cleanup
 
-On gmw-dev, Reference is opted in by the local MU bridge; plugin core never loads
-examples automatically. The bridge also registers it for the late manual plugin
-require used by `--skip-plugins` test runs.
+On gmw-dev, Reference is provided by the separately activated local
+`logical-forms-reference` plugin. Its own read-only integration test checks public
+registration, prefix validation and existing forms. Core Field API tests do not
+require that extension, and Logical Forms contains no provider source or MU bridge.
 
 Set up `choice-fixtures.php` with `LFORMS_CHOICES_QA_MODE=setup`; its default Email
 is disabled. Run `rendering-cleanup.php` through the PHP 8.3 WordPress loader, then
@@ -672,86 +829,57 @@ and the active plugin. This example uses existing local administrator ID 1; choo
 the intended authorized account on another local setup. To skip unrelated plugins,
 use --skip-plugins --skip-themes --user=1 with an eval command that first requires
 logical-forms.php and then this harness after WordPress has bootstrapped. It
-exercises the real framework lifecycle and demo store using a unique test-owned option removed in finally. It restores the
+exercises the real framework lifecycle using the tests-only SettingsStore and a
+unique test-owned option removed in finally. It restores the
 request's current user and removes its temporary namespace-copy fixture. The copied
 fixture follows the Settings/UI/Controls namespace and component template paths.
 It does not create an account or modify Logical Profiles settings.
 
-## Browser acceptance
+## Production-screen cleanup regression
 
 ```sh
-PLAYWRIGHT_MODULE=/absolute/path/to/playwright \
-CHROME_EXECUTABLE=/absolute/path/to/Chrome \
-node tests/browser/settings.cjs
-
-PLAYWRIGHT_MODULE=/absolute/path/to/playwright \
-CHROME_EXECUTABLE=/absolute/path/to/Chrome \
-node tests/browser/settings-extra.cjs
+LFORMS_CLEANUP_QA_MODE=setup bash tools/wp-local --user=1 eval-file tests/integration/demo-cleanup.php
+node tests/browser/demo-cleanup.cjs
+LFORMS_CLEANUP_QA_MODE=cleanup bash tools/wp-local --user=1 eval-file tests/integration/demo-cleanup.php
 ```
 
-Supply a private .cache/browser-session.json with a cookies array for an
-existing authorized local administrator. Never include it in Git or artifacts.
-The owner-authorized run used a dedicated one-hour WordPress session and destroyed
-only that session afterward. Regenerate a local session before another run.
-tools/wp-local points to this machine's Local PHP/socket, not a portable CI runtime.
+Use only on the authorized local gmwdev site. Setup checks the production page map,
+removed classes/callbacks, then creates one uniquely named form and a short-lived
+administrator session. Browser acceptance checks real screens, removed URLs,
+creation/duplication/resizing/removal/Undo and explicit Save/reload. Cleanup removes
+only that ledger-owned form and session and compares original Forms/Entries/indexes/
+runs/options and Profiles fingerprints. Evidence lives in ignored `.cache/demo-cleanup/`.
+Never publish its credential-bearing fixture file.
 
-The main browser harness saves synthetic values in lforms_settings_demo for
-review; run it only on the authorized local site. It tests HTTP saves, stale forms,
-validation/nonces, nested tabs, independent preview forms, control values,
-no-JavaScript saves and prefix isolation. The extra harness covers keyboard
-selection/removal, focus, narrow controls and the native dirty-navigation prompt.
-Search checks wait for visible filtered results before pressing Enter.
+The old browser suites for Settings/Isolation/Field demos and the standalone drag
+prototype were removed with their runtime screens. Shared Framework lifecycle,
+isolation, controls and guards remain covered by `tests/integration/settings.php`
+with `tests/support/SettingsStore.php`, excluded from distribution.
+The cleanup preservation check permits only the two expressly retired demo options
+to be removed; all product/Profiles option prefixes and original owned tables are
+fingerprinted. The standalone Reference plugin owns its own extension tests.
 
-Results/screenshots go to ignored artifacts/settings-demo/. The maintained
-[review report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/settings-demo-2026-10-26/REPORT.md>)
-records the completed run and its limits.
-
-## Field API integration and browser checks
+## Field API integration
 
 ```sh
-bash tools/wp-local --skip-plugins --skip-themes --user=1 eval 'require WP_PLUGIN_DIR . "/logical-forms/logical-forms.php"; require WP_PLUGIN_DIR . "/logical-forms/tests/integration/fields.php";'
-
-PLAYWRIGHT_MODULE=/absolute/path/to/playwright \
-CHROME_EXECUTABLE=/absolute/path/to/Chrome \
-node tests/browser/fields.cjs
+bash tools/wp-local --user=1 eval-file tests/integration/fields.php
 ```
 
-The integration harness uses a unique test-owned option removed in finally. It
-checks registration, strict native settings, invalid extensions, core lifecycle,
-external fields, escaping/accessibility, generated options, stale saves, missing
-providers and permissions. The browser harness uses the same private session
-file described above, saves synthetic values only in lforms_field_api_demo and
-processes test field values without storing entries. It covers generic bindings, HTTP
-nonce/shape validation, two instances, stale editors, native no-JS saves, mobile
-layout and read-only checks of the existing Settings/Isolation pages.
+Checks registration, native settings, core/external field lifecycle, malformed
+providers, escaping/accessibility and generated real builder options. It does not
+persist demo configuration. Real browser field tests use disposable saved forms.
+See the [Field API guide](../docs/developers/fields.md).
 
-Field results and screenshots go to ignored artifacts/fields-first-pass/. The
-[Field API guide](../docs/developers/fields.md) describes current scope and limits.
-The owner spacing sniff under tools/Standards/ supplements WordPress PHPCS; the
-same formatting was applied to owned test/tool PHP. Dependencies are excluded.
-
-## Drag prototype
+## Builder model
 
 ```sh
-npm run test:drag
-
-PLAYWRIGHT_MODULE=/absolute/path/to/playwright \
-CHROME_EXECUTABLE=/absolute/path/to/Chrome \
-node tests/browser/drag-prototype.cjs
+npm run test:builder
 ```
 
-The model checks run without WordPress. Browser checks use the same private
-session-file mechanism described above and mutate only the page's in-memory
-layout. They cover click-to-add, real sidebar/existing-field mouse drags,
-three/four-column rows, full-row rejection, stable IDs, empty-row cleanup,
-Escape/outside/touch cancellation, immediate clicks after dragging, keyboard
-shortcuts, Undo/Clear, reload, internal-canvas autoscroll, emulated touch and narrow
-layouts. Full-window checks verify adjoining panes, hidden WordPress chrome,
-removed Move controls, palette search and Close restoring the admin layout.
-The harness also reads the existing Field API and Settings demo screens without
-saving their values. Model output goes to artifacts/drag-prototype/state.json; current browser output
-and screenshots go to artifacts/builder-polish/.
-
+`tests/js/builder-state.cjs` exercises the production row model without WordPress,
+DOM or storage. Grid and Section suites supplement it. No browser-only demo editor
+or local field-allocation branch is shipped. Output goes to ignored
+`artifacts/builder-state/state.json`.
 
 ## Working builder
 
@@ -780,12 +908,8 @@ requests, stale editors, HTTP nonces, narrow layout and dirty navigation. WordPr
 core's unrelated ViewTransition opt-in-aborted diagnostic is excluded from builder
 page-error counts. Current evidence is under artifacts/working-builder/.
 
-The separate browser-only prototype suite still resets on reload and now uses the shared builder
-shell/options with persistence disabled. Its 49 checks supplement the working
-builder suite. The model's 34 checks include independent duplication and full-row
-placement. Physical touch devices, Firefox/Safari, minimum WP/PHP versions and
-multisite have not been accepted by these local Chromium tests.
-
+Physical touch devices, Firefox/Safari, minimum WordPress and multisite are not
+claimed by the local Chromium regression.
 
 ## Field-instance PHP API
 
@@ -883,7 +1007,7 @@ A fresh integration fixture plus eight allocations is required for a repeat run.
 Existing form/field/frontend integration fixtures use numeric IDs and current
 schema-3 definitions. The working-builder browser suite awaits pending creation/rendering
 before reading state. The pure placement model remains compatible with opaque row
-identities; the separate browser-only prototype uses local numeric field IDs.
+identities; real field identities are allocated by the server.
 
 Current source contracts are [Forms](../docs/developers/forms.md) and
 [builder JavaScript](../docs/developers/builder-javascript.md). Local acceptance
@@ -1014,6 +1138,66 @@ HTML and real list/detail extension callbacks. Run
 as above. Browser tests cover UI/filtering/paging, scoped ownership, management,
 verified JS outcomes/cancellation, no free editing controls, mobile and no-JS.
 
+`node tests/browser/entries-layout.cjs` uses those same disposable fixtures and
+Puppeteer Core with local Chrome. It checks the November 4 list layout, minimal
+header, form-picker position, toolbar panels, keyboard/outside closing, active
+filter count, native search/date/page-size controls, scoped Export shortcut,
+column preferences, pagination, bulk read/unread, contextual/detail boundaries,
+narrow-screen overflow and no-JS search/column saving. Its credential-free results
+and screenshots are ignored under `.cache/entries-surface/`. A partial run resets
+only the disposable user's columns for its owned test form before retrying.
+
+`node tests/browser/entry-detail-layout.cjs` uses the same disposable fixtures.
+It checks the matching detail width/colors/control sizing, compact headings and
+management links, native Previous/Next with filtered positions, first/last edges,
+cross-page boundaries, ascending order, Back state, mobile and no-JS navigation.
+Results/screenshots stay in ignored `.cache/entry-detail-surface/`. Finish with
+the fixture helper's cleanup mode; submitted values remain read-only.
+
+`node tests/browser/form-header.cjs` uses the Entries fixture setup/cookies and
+cleanup to verify shared buttons/eye links, equivalent section switches, action
+and entry state resets, dirty-prompt cancellation, keyboard, responsive and no-JS
+navigation. `wp eval-file tests/integration/form-header.php --user=1` uses the same
+fixture ledger for read-only native routing/escaping checks. Results are written
+only under ignored `.cache/form-header/`; never publish fixture cookies/ledgers.
+
+`node tests/browser/settings-save-feedback.cjs` uses the same recorded fixture
+setup/cookies/cleanup for General, Appearance and both action editors. It checks
+quiet/dirty/reverted feedback, cancelable save/add hooks, later submit cancellation,
+the actual accepted-submit busy state, reduced motion, verified success/expiry,
+PHP rejection/draft preservation and no-JS Save. It observes native events across
+ordinary redirects rather than pausing requests. No entries are submitted or
+notifications sent. Raw results stay in ignored `.cache/settings-save-feedback/`.
+
+`node tests/browser/settings-content-layout.cjs` uses that fixture to check all
+four Settings sections, including action lists/Add/Edit. It verifies General's
+shared panel/title/description/control styles, title toggles, rich editors, local
+Appearance preview changes, responsive widths and PHP-rendered headings without
+JS. It does not save drafts. Results/screenshots stay in `.cache/settings-content/`.
+The PHP form-header test also covers heading escaping and optional title actions.
+
+`node tests/browser/general-settings-layout.cjs` uses those fixture forms and
+administrator session for the General-only presentation pass. It checks control
+names, dimensions, labels, visible CSS classes, local dirty/reverted feedback,
+save.before cancellation, a held native POST for spinner/busy verification,
+receipt-backed temporary success, retained error drafts/versions, preservation of
+unedited controls, mobile and no-JS Save. Its Appearance assertion now expects the
+shared General panel. Use settings-save-feedback.cjs for current native Save
+observation without pausing the navigation request.
+Results/screenshots stay in ignored `.cache/general-surface/`. Cleanup through the
+original entries fixture helper, which verifies preexisting forms/entries/indexes.
+
+For field-aware values, run the same fixture setup/cookies first, then
+`LFORMS_ENTRIES_FILTER_MODE=setup` through
+`tests/integration/entry-value-filters.php`. It appends only owned fixtures to the
+same cleanup ledger. Run that file without the setup flag for canonical request,
+query and PHP rendering assertions; run `node tests/browser/entry-value-filters.cjs`
+for local control changes, label/value distinctions, Custom/historical/zero
+searches, selection membership, export state, mobile and no-JS Update controls.
+Output stays in `.cache/entry-value-filters/`. Finish with the original fixture
+helper's cleanup mode. `entries-layout.cjs` also verifies the title/navigation/
+table-toolbar placement and independent Columns form in JS/no-JS flows.
+
 Run the fixture PHP with `LFORMS_ENTRIES_QA_MODE=cleanup` afterward, even after
 a failed test. It removes only collected forms/entries/users, verifies all
 preexisting rows against its baseline and then deletes the session ledger.
@@ -1077,8 +1261,8 @@ and submissions integration suites supply shared-path regression coverage.
 
 ## Twelve-column grid
 
-Run `node tests/js/grid.cjs` for pure geometry/placement checks alongside test:drag.
-The separate prototype model is unchanged. Run `tests/integration/grid.php` through
+Run `node tests/js/grid.cjs` for pure geometry/placement checks alongside
+`npm run test:builder`. Run `tests/integration/grid.php` through
 the standard local WP-CLI loader. It creates a disposable form/session and private
 `.cache/grid-fixture.json`, refusing to overwrite an existing ledger. It checks
 canonical stored maps, equal-width input defaults, explicit maps, malformed widths, submit spans, native
@@ -1438,7 +1622,7 @@ counts, complete saves and rejection before builder/API ID allocation:
 
 ```sh
 bash tools/wp-local --skip-plugins --skip-themes --user=1 eval 'require WP_PLUGIN_DIR . "/logical-forms/logical-forms.php"; require LFORMS_PATH . "tests/integration/field-limits.php";'
-node tests/js/drag-prototype.cjs
+node tests/js/builder-state.cjs
 ```
 
 The browser fixture changes no CAPTCHA credentials, creates no entries and sends
@@ -1468,7 +1652,7 @@ mkdir -p .cache/repeater
 bash tools/wp-local --skip-plugins --skip-themes --user=1 eval 'require WP_PLUGIN_DIR . "/logical-forms/logical-forms.php"; require LFORMS_PATH . "tests/integration/repeater.php";'
 node tests/js/repeater.cjs
 node tests/js/section-groups.cjs
-node tests/js/drag-prototype.cjs
+node tests/js/builder-state.cjs
 ```
 
 The JS test uses jsdom and esbuild with PHP-authored markup: it verifies row IDs,

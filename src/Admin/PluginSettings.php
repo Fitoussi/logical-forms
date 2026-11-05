@@ -1,54 +1,38 @@
 <?php
 /**
- * Development demonstration: the host adapter lives outside Settings/.
+ * Product settings and screen callbacks outside the reusable Settings framework.
  *
  * @package LogicalForms\Admin
  */
 
 namespace LogicalForms\Admin;
 
-use LogicalForms\Admin\Settings\UI\Controls;
 use LogicalForms\Admin\Settings\Framework;
-use LogicalForms\Admin\Builder\FieldDemo;
-use LogicalForms\Admin\Builder\DragPrototype;
 use LogicalForms\Admin\Builder\FormBuilder;
+use LogicalForms\Admin\Forms\NewForm;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
- * Supply product identity, navigation and demo callbacks without editing Framework.
+ * Supply product identity, navigation and production screen callbacks.
  */
 final class PluginSettings extends Framework {
 
 	/**
-	 * Demo-owned persistence.
-	 *
-	 * @var DemoStore
-	 */
-	private DemoStore $store;
-
-	/**
-	 * Optional development panel outside the shared Settings folder.
-	 *
-	 * @var FieldDemo|null
-	 */
-	private ?FieldDemo $field_demo;
-
-	/**
-	 * Browser-only drag experiment outside the shared Settings module.
-	 *
-	 * @var DragPrototype|null
-	 */
-	private ?DragPrototype $drag_prototype;
-
-	/**
-	 * Real saved-form listing and creation.
+	 * Real saved-form listing and lifecycle commands.
 	 *
 	 * @var FormsScreen|null
 	 */
 	private ?FormsScreen $forms_screen;
+
+	/**
+	 * Explicit blank or starter form creation.
+	 *
+	 * @var NewForm|null
+	 */
+	private ?NewForm $new_form;
 
 	/**
 	 * Working editor for saved forms.
@@ -67,31 +51,29 @@ final class PluginSettings extends Framework {
 	/**
 	 * Receive the host service before Framework reads configuration.
 	 *
-	 * @param DemoStore                               $store      Isolated demo storage.
-	 * @param FieldDemo|null                          $field_demo Optional field development panel.
-	 * @param DragPrototype|null                      $drag_prototype Optional movement experiment.
 	 * @param FormsScreen|null                        $forms_screen Saved-form listing.
 	 * @param FormBuilder|null                        $form_builder Working saved-form editor.
 	 * @param \LogicalForms\Admin\Entries\Screen|null $entries_screen Entries administration.
+	 * @param NewForm|null                            $new_form New-form chooser.
 	 */
-	public function __construct( DemoStore $store, ?FieldDemo $field_demo = null, ?DragPrototype $drag_prototype = null, ?FormsScreen $forms_screen = null, ?FormBuilder $form_builder = null, ?\LogicalForms\Admin\Entries\Screen $entries_screen = null ) {
-		$this->store          = $store;
-		$this->field_demo     = $field_demo;
-		$this->drag_prototype = $drag_prototype;
+	public function __construct( ?FormsScreen $forms_screen = null, ?FormBuilder $form_builder = null, ?\LogicalForms\Admin\Entries\Screen $entries_screen = null, ?NewForm $new_form = null ) {
 		$this->forms_screen   = $forms_screen;
+		$this->new_form       = $new_form;
 		$this->form_builder   = $form_builder;
 		$this->entries_screen = $entries_screen;
 	}
 
 	/**
-	 * Define product settings and the separate development callback map.
+	 * Define the product settings and screen callback map.
 	 *
 	 * @return array Settings configuration.
 	 */
 	protected function configuration(): array {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- Read-only route flags compared with a fixed string, never rendered; saved-form editors keep their own header.
 		$compact_forms = ! isset( $_GET['form_id'] ) && 'settings' !== ( $_GET['view'] ?? '' );
-		$message_tabs  = [];
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only flag controls presentation; the Entries controller validates the route.
+		$compact_entries = ! isset( $_GET['entry_id'] );
+		$message_tabs    = [];
 
 		foreach ( \LogicalForms\Messages::groups() as $id => $title ) {
 			$message_tabs[ $id ] = [
@@ -109,7 +91,7 @@ final class PluginSettings extends Framework {
 			'title'           => LFORMS_PLUGIN_NAME,
 			'description'     => __( 'Forms and plugin settings', 'logical-forms' ),
 			'capability'      => 'manage_options',
-			'default_page'    => 'overview',
+			'default_page'    => 'forms',
 			'show_navigation' => false,
 			'menu'            => [
 				'title'  => LFORMS_PLUGIN_NAME,
@@ -119,14 +101,11 @@ final class PluginSettings extends Framework {
 			'assets'          => $this->assets(),
 			'strings'         => $this->strings(),
 			'pages'           => [
-				'forms'         => [
+				'forms'    => [
+					'slug'           => LFORMS_SLUG . '-forms',
 					'compact_header' => $compact_forms,
 					'title'          => __( 'Forms', 'logical-forms' ),
 					'menu_title'     => __( 'Forms', 'logical-forms' ),
-					'header_actions' => [
-						$this,
-						'forms_heading_actions',
-					],
 					'load'           => [
 						$this,
 						'load_forms',
@@ -136,20 +115,29 @@ final class PluginSettings extends Framework {
 						'render_forms',
 					],
 				],
-				'entries'       => [
-					'menu_title' => __( 'Entries', 'logical-forms' ),
-					'title'      => __( 'Entries', 'logical-forms' ),
-					'width'      => 'wide',
-					'load'       => [
+				'new'      => [
+					'slug'           => LFORMS_SLUG . '-new',
+					'compact_header' => true,
+					'title'          => __( 'New form', 'logical-forms' ),
+					'menu_title'     => __( 'New form', 'logical-forms' ),
+					'load'           => [ $this, 'load_new_form' ],
+					'render'         => [ $this, 'render_new_form' ],
+				],
+				'entries'  => [
+					'compact_header' => $compact_entries,
+					'menu_title'     => __( 'Entries', 'logical-forms' ),
+					'title'          => __( 'Entries', 'logical-forms' ),
+					'width'          => $compact_entries ? 'standard' : 'wide',
+					'load'           => [
 						$this,
 						'load_entries',
 					],
-					'render'     => [
+					'render'         => [
 						$this,
 						'render_entries',
 					],
 				],
-				'settings'      => [
+				'settings' => [
 					'compact_header' => true,
 					'title'          => __( 'Settings', 'logical-forms' ),
 					'menu_title'     => __( 'Settings', 'logical-forms' ),
@@ -172,7 +160,7 @@ final class PluginSettings extends Framework {
 						],
 					],
 				],
-				'tools'         => [
+				'tools'    => [
 					'compact_header' => true,
 					'title'          => __( 'Tools', 'logical-forms' ),
 					'menu_title'     => __( 'Tools', 'logical-forms' ),
@@ -206,99 +194,10 @@ final class PluginSettings extends Framework {
 						],
 					],
 				],
-				'overview'      => [
-					'title'       => __( 'Overview', 'logical-forms' ),
-					'menu_title'  => __( 'Overview', 'logical-forms' ),
-					'description' => __( 'A working preview of the shared Oddly Logical settings interface.', 'logical-forms' ),
-					'render'      => [
-						$this,
-						'render_overview',
-					],
-				],
-				'settings-demo' => [
-					'title'       => __( 'Settings demo', 'logical-forms' ),
-					'menu_title'  => __( 'Settings demo', 'logical-forms' ),
-					'description' => __( 'These are development examples. Saved values do not configure forms or send email.', 'logical-forms' ),
-					'default_tab' => 'general',
-					'tabs'        => [
-						'general'  => $this->form( __( 'General', 'logical-forms' ), 'render_general' ),
-						'emails'   => [
-							'title'         => __( 'Emails', 'logical-forms' ),
-							'default_child' => 'sender',
-							'children'      => [
-								'sender'        => array_merge(
-									$this->form( __( 'Sender', 'logical-forms' ), 'render_sender' ),
-									[ 'after_render' => [ $this,  'render_preview' ] ]
-								),
-								'notifications' => $this->form( __( 'Notifications', 'logical-forms' ), 'render_notifications' ),
-							],
-						],
-						'controls' => $this->form( __( 'Controls', 'logical-forms' ), 'render_controls' ),
-					],
-				],
-				'isolation'     => [
-					'title'       => __( 'Isolation demo', 'logical-forms' ),
-					'menu_title'  => __( 'Isolation demo', 'logical-forms' ),
-					'description' => __( 'Two independently prefixed panels share this page. Their selections and unsaved indicators work separately.', 'logical-forms' ),
-					'width'       => 'wide',
-					'load'        => [
-						$this,
-						'load_isolation',
-					],
-					'render'      => [
-						$this,
-						'render_isolation',
-					],
-				],
-				'drag'          => [
-					'title'       => __( 'Drag prototype', 'logical-forms' ),
-					'menu_title'  => __( 'Drag prototype', 'logical-forms' ),
-					'description' => __( 'Try adding fields and arranging rows before the full builder.', 'logical-forms' ),
-					'width'       => 'wide',
-					'load'        => [
-						$this,
-						'load_drag',
-					],
-					'render'      => [
-						$this,
-						'render_drag',
-					],
-				],
-				'fields'        => [
-					'title'       => __( 'Field API preview', 'logical-forms' ),
-					'menu_title'  => __( 'Field API preview', 'logical-forms' ),
-					'description' => __( 'Configure and test individual field instances. The full form builder is a later step.', 'logical-forms' ),
-					'load'        => [
-						$this,
-						'load_fields',
-					],
-					'render'      => [
-						$this,
-						'render_fields',
-					],
-				],
 			],
 		];
 	}
 
-	/**
-	 * Add the product-owned Forms action beside the shared page heading.
-	 *
-	 * @param array $view Prepared screen data.
-	 *
-	 * @return void
-	 */
-	public function forms_heading_actions( array $view ): void {
-		if ( ! isset( $view['data']['form'] ) ) {
-			echo '<a class="button button-primary lforms-button" href="' . esc_url(
-				FormsScreen::list_url(
-					[
-						'lf_new' => '1',
-					]
-				)
-			) . '">' . esc_html__( '+ Add New', 'logical-forms' ) . '</a>';
-		}
-	}
 
 	/**
 	 * Load authorized Entries data before output.
@@ -321,6 +220,26 @@ final class PluginSettings extends Framework {
 	}
 
 	/**
+	 * Prepare the chooser before the shared shell emits output.
+	 *
+	 * @return array|\WP_Error New-form controls or unavailable error.
+	 */
+	public function load_new_form() {
+		return $this->new_form ? $this->new_form->load() : new \WP_Error( 'logical_forms_unavailable', __( 'Form creation is unavailable.', 'logical-forms' ) );
+	}
+
+	/**
+	 * Render native starter cards inside the shared shell.
+	 *
+	 * @param array $view Prepared screen data.
+	 *
+	 * @return void
+	 */
+	public function render_new_form( array $view ): void {
+		$this->new_form?->render( $view );
+	}
+
+	/**
 	 * Load saved-form metadata through the shared service.
 	 *
 	 * @param array $route Shell route.
@@ -339,6 +258,8 @@ final class PluginSettings extends Framework {
 				return ( new Notifications() )->load();
 			} elseif ( 'appearance' === $section ) {
 				return ( new FormSettings( 'appearance' ) )->load();
+			} elseif ( is_string( $section ) && \LogicalForms\Forms\SettingsTabs::get( $section ) ) {
+				return ( new FormSettings( $section ) )->load();
 			} else {
 				return ( new FormSettings() )->load();
 			}
@@ -406,82 +327,7 @@ final class PluginSettings extends Framework {
 	}
 
 	/**
-	 * Enqueue the movement experiment without reading or saving any form.
-	 *
-	 * @param array $route Registered shell route.
-	 *
-	 * @return array|\WP_Error Empty view or unavailable prototype.
-	 */
-	public function load_drag( array $route ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Shared loader contract.
-		return $this->drag_prototype ? $this->drag_prototype->load() : new \WP_Error( 'logical_forms_drag_unavailable', __( 'The drag prototype is unavailable.', 'logical-forms' ) );
-	}
-
-	/**
-	 * Render the browser-only development canvas.
-	 *
-	 * @param array $view Shared shell view.
-	 *
-	 * @return void
-	 */
-	public function render_drag( array $view ): void {
-
-		if ( $this->drag_prototype ) {
-			$this->drag_prototype->render( $view );
-		}
-	}
-
-	/**
-	 * Delegate development commands without using the settings save lifecycle.
-	 *
-	 * @param array $route Registered route.
-	 *
-	 * @return array|\WP_Error Prepared field view.
-	 */
-	public function load_fields( array $route ) {
-		return $this->field_demo ? $this->field_demo->load( $route ) : new \WP_Error( 'logical_forms_demo_unavailable', __( 'The field development panel is unavailable.', 'logical-forms' ) );
-	}
-
-	/**
-	 * Supply scoped presentation helpers to the builder-owned adapter.
-	 *
-	 * @param array $view Shared shell view.
-	 *
-	 * @return void
-	 */
-	public function render_fields( array $view ): void {
-		if ( $this->field_demo ) {
-			$this->field_demo->render( $view, $this->ui() );
-		}
-	}
-
-	/**
-	 * Return one common editable tab definition.
-	 *
-	 * @param string $title    Translated title.
-	 * @param string $renderer Public render method.
-	 *
-	 * @return array Tab definition.
-	 */
-	private function form( string $title, string $renderer ): array {
-		return [
-			'title'  => $title,
-			'load'   => [
-				$this,
-				'load_settings',
-			],
-			'render' => [
-				$this,
-				$renderer,
-			],
-			'save'   => [
-				$this,
-				'save_settings',
-			],
-		];
-	}
-
-	/**
-	 * Supply trusted build locations to every demo instance.
+	 * Supply trusted build locations to the product settings shell.
 	 *
 	 * @return array Asset context.
 	 */
@@ -499,15 +345,13 @@ final class PluginSettings extends Framework {
 	 * @return array Shared translated labels.
 	 */
 	private function strings(): array {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- Read-only fixed route comparison for product versus demo labels.
-		$product = 'logical-forms-settings' === ( $_GET['page'] ?? '' );
 		return [
-			'save'          => $product ? __( 'Save settings', 'logical-forms' ) : __( 'Save demo values', 'logical-forms' ),
-			'saved'         => $product ? __( 'Settings saved.', 'logical-forms' ) : __( 'Demo values saved.', 'logical-forms' ),
+			'save'          => __( 'Save settings', 'logical-forms' ),
+			'saved'         => __( 'Settings saved.', 'logical-forms' ),
 			'unsaved'       => __( 'Unsaved changes', 'logical-forms' ),
 			'invalid_nonce' => __( 'Your settings session expired. Reload the page before trying again.', 'logical-forms' ),
-			'failed'        => $product ? __( 'Settings could not be saved. Your changes are still shown below.', 'logical-forms' ) : __( 'Demo values could not be saved. Your changes are still shown below.', 'logical-forms' ),
-			'unavailable'   => $product ? __( 'These settings are unavailable.', 'logical-forms' ) : __( 'This demo view is unavailable.', 'logical-forms' ),
+			'failed'        => __( 'Settings could not be saved. Your changes are still shown below.', 'logical-forms' ),
+			'unavailable'   => __( 'These settings are unavailable.', 'logical-forms' ),
 			'no_results'    => __( 'No matching options', 'logical-forms' ),
 			'search'        => __( 'Search options', 'logical-forms' ),
 			'remove'        => __( 'Remove item', 'logical-forms' ),
@@ -517,114 +361,6 @@ final class PluginSettings extends Framework {
 			/* translators: %s: Setting label. */
 			'help_for'      => __( 'Help for %s', 'logical-forms' ),
 		];
-	}
-
-	/**
-	 * Derive a known demo group from the already registered route.
-	 *
-	 * @param array $route Prepared route.
-	 *
-	 * @return string Demo group identity.
-	 */
-	private function group( array $route ): string {
-		return implode( '_', $route['tabs'] );
-	}
-
-	/**
-	 * Load a group and handle the explicitly separate, nonce-protected preview.
-	 *
-	 * @param array $route Registered route.
-	 *
-	 * @return array|\WP_Error Prepared values, digest and optional preview feedback.
-	 */
-	public function load_settings( array $route ) {
-		$view        = $this->store->load( $this->group( $route ) );
-		$sender_path = [
-			'emails',
-			'sender',
-		];
-
-		if (
-			! is_wp_error( $view )
-			&& $sender_path === $route['tabs']
-			&& 'POST' === ( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) )
-			&& isset( $_POST['lforms_demo_preview'] )
-		) {
-			$nonce                   = isset( $_POST['lforms_preview_nonce'] ) && is_string( $_POST['lforms_preview_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['lforms_preview_nonce'] ) ) : '';
-			$view['data']['preview'] = current_user_can( 'manage_options' ) && wp_verify_nonce( $nonce, 'lforms_demo_preview' )
-				? __( 'Preview action completed. This demonstration sends no email and does not save the settings form.', 'logical-forms' )
-				: __( 'The preview request could not be verified.', 'logical-forms' );
-		}
-
-		return $view;
-	}
-
-	/**
-	 * Delegate the verified command to the demo's authoritative saving service.
-	 *
-	 * @param array $input   Untrusted values.
-	 * @param array $context Registered route and posted version.
-	 *
-	 * @return true|\WP_Error Save result.
-	 */
-	public function save_settings( array $input, array $context ) {
-		return $this->store->save( $this->group( $context ), $input, $context['version'] );
-	}
-
-	/**
-	 * Introduce the review scope with the shared panels and theme.
-	 *
-	 * @param array $view Prepared view.
-	 *
-	 * @return void
-	 */
-	public function render_overview( array $view ): void {
-		$ui = $this->ui();
-		$ui->grid_start();
-		$ui->panel_start(
-			[
-				'title' => __( 'One shared settings folder', 'logical-forms' ),
-			]
-		);
-		echo '<p>' . esc_html__( 'The header, navigation, panels, controls, colors and interactions come from the isolated Settings folder.', 'logical-forms' ) . '</p>';
-		echo '<p>' . esc_html__( 'The plugin adapter supplies the pages, callbacks and example values.', 'logical-forms' ) . '</p>';
-		$url = $this->url( 'settings-demo' );
-		echo '<p><a class="button lforms-button" href="' . esc_url( $url ) . '">' . esc_html__( 'Open settings demo', 'logical-forms' ) . '</a></p>';
-		$ui->panel_end();
-		$ui->panel_start(
-			[
-				'title' => __( 'What to try', 'logical-forms' ),
-			]
-		);
-		echo '<ul><li>' . esc_html__( 'Change values, save and revisit a tab.', 'logical-forms' ) . '</li><li>' . esc_html__( 'Try an invalid email or an older open form.', 'logical-forms' ) . '</li><li>' . esc_html__( 'Explore Emails → Sender and Notifications.', 'logical-forms' ) . '</li><li>' . esc_html__( 'Compare the two independent panels on Isolation demo.', 'logical-forms' ) . '</li></ul>';
-		$ui->panel_end();
-		$ui->grid_end();
-	}
-
-	/**
-	 * Render a known native input through the common control API.
-	 *
-	 * @param Controls $ui    Scoped controls.
-	 * @param array    $view  Values and errors.
-	 * @param string   $key   Field key.
-	 * @param string   $label Translated label.
-	 * @param string   $type  Native input type.
-	 * @param array    $attrs Optional native attributes.
-	 *
-	 * @return void
-	 */
-	private function input( Controls $ui, array $view, string $key, string $label, string $type = 'text', array $attrs = [] ): void {
-		$ui->input(
-			[
-				'id'         => $ui->id( $key ),
-				'name'       => 'settings[' . $key . ']',
-				'label'      => $label,
-				'type'       => $type,
-				'value'      => $view['values'][ $key ] ?? '',
-				'error'      => $view['errors'][ $key ] ?? '',
-				'attributes' => $attrs,
-			]
-		);
 	}
 
 	/**
@@ -702,17 +438,21 @@ final class PluginSettings extends Framework {
 		$ui    = $this->ui();
 		$group = '';
 		$title = \LogicalForms\Messages::groups()[ $view['route']['tabs'][1] ];
-		echo '<section class="lforms-plugin-settings" aria-label="' . esc_attr__( 'Messages', 'logical-forms' ) . '">';
-		echo '<h2 class="screen-reader-text">' . esc_html( $title ) . '</h2>';
+		echo '<section class="lforms-plugin-settings lforms-messages-settings" aria-label="' . esc_attr__( 'Messages', 'logical-forms' ) . '">';
+		echo '<h2 class="lforms-plugin-title">' . esc_html( $title ) . '</h2>';
 		echo '<p>' . esc_html__( 'Set validation messages for every form on this site. Leave blank to use the translated default. A field’s custom message takes priority.', 'logical-forms' ) . '</p>';
+		echo '<div class="lforms-plugin-sections">';
 
 		foreach ( \LogicalForms\Messages::group_fields( $view['route']['tabs'][1] ) as $key => $field ) {
 			if ( $group !== $field['group'] ) {
-				$group = $field['group'];
-
-				if ( $group !== $title ) {
-					echo '<h3>' . esc_html( $group ) . '</h3>';
+				if ( '' !== $group ) {
+					echo '</div></section>';
 				}
+
+				$group         = $field['group'];
+				$group_id      = $ui->id( 'message-group-' . $key );
+				$heading_class = 'file-upload' === $field['section'] ? 'screen-reader-text' : '';
+				echo '<section class="lforms-plugin-section" aria-labelledby="' . esc_attr( $group_id ) . '"><h3 class="' . esc_attr( $heading_class ) . '" id="' . esc_attr( $group_id ) . '">' . esc_html( $group ) . '</h3><div>';
 			}
 
 			$ui->input(
@@ -729,7 +469,11 @@ final class PluginSettings extends Framework {
 			);
 		}
 
-		echo '</section>';
+		if ( '' !== $group ) {
+			echo '</div></section>';
+		}
+
+		echo '</div></section>';
 	}
 
 	/**
@@ -795,7 +539,8 @@ final class PluginSettings extends Framework {
 	 * @return void
 	 */
 	public function render_captcha( array $view ): void {
-		echo '<section class="lforms-plugin-settings" aria-label="' . esc_attr__( 'Captcha', 'logical-forms' ) . '">';
+		echo '<section class="lforms-plugin-settings lforms-captcha-settings" aria-label="' . esc_attr__( 'Captcha', 'logical-forms' ) . '">';
+		echo '<h2 class="lforms-plugin-title">' . esc_html__( 'Captcha', 'logical-forms' ) . '</h2>';
 		CaptchaSettings::render( $this->ui(), $view );
 		echo '</section>';
 	}
@@ -808,442 +553,9 @@ final class PluginSettings extends Framework {
 	 * @return void
 	 */
 	public function render_email_settings( array $view ): void {
-		echo '<section class="lforms-plugin-settings" aria-label="' . esc_attr__( 'Email', 'logical-forms' ) . '">';
+		echo '<section class="lforms-plugin-settings lforms-email-settings" aria-label="' . esc_attr__( 'Email', 'logical-forms' ) . '">';
+		echo '<h2 class="lforms-plugin-title">' . esc_html__( 'Email', 'logical-forms' ) . '</h2>';
 		EmailDelivery::render( $view['data'], $this->ui() );
 		echo '</section>';
-	}
-
-	/**
-	 * Render ordinary fields and a checkbox in equal-height panels.
-	 *
-	 * @param array $view Prepared view.
-	 *
-	 * @return void
-	 */
-	public function render_general( array $view ): void {
-		$ui = $this->ui();
-		$ui->grid_start();
-		$ui->panel_start(
-			[
-				'title' => __( 'Example contact', 'logical-forms' ),
-			]
-		);
-		$this->input(
-			$ui,
-			$view,
-			'name',
-			__( 'Name', 'logical-forms' ),
-			'text',
-			[
-				'required' => true,
-			]
-		);
-		$this->input(
-			$ui,
-			$view,
-			'contact_email',
-			__( 'Contact email', 'logical-forms' ),
-			'email',
-			[
-				'required' => true,
-			]
-		);
-		$this->input( $ui, $view, 'website', __( 'Website', 'logical-forms' ), 'url' );
-		$ui->panel_end();
-		$ui->panel_start(
-			[
-				'title' => __( 'Example preferences', 'logical-forms' ),
-			]
-		);
-		$ui->select(
-			[
-				'id'      => $ui->id( 'priority' ),
-				'name'    => 'settings[priority]',
-				'label'   => __( 'Priority', 'logical-forms' ),
-				'value'   => $view['values']['priority'] ?? '',
-				'options' => [
-					'standard' => __( 'Standard', 'logical-forms' ),
-					'priority' => __( 'Priority', 'logical-forms' ),
-				],
-				'error'   => $view['errors']['priority'] ?? '',
-			]
-		);
-		$ui->checkbox(
-			[
-				'id'          => $ui->id( 'enabled' ),
-				'name'        => 'settings[enabled]',
-				'label'       => __( 'Enable this example preference', 'logical-forms' ),
-				'checked'     => true === ( $view['values']['enabled'] ?? false ),
-				'description' => __( 'This value is stored for the demo only.', 'logical-forms' ),
-				'error'       => $view['errors']['enabled'] ?? '',
-			]
-		);
-		$ui->panel_end();
-		$ui->grid_end();
-	}
-
-	/**
-	 * Render the child tab's example sender inputs.
-	 *
-	 * @param array $view Prepared view.
-	 *
-	 * @return void
-	 */
-	public function render_sender( array $view ): void {
-		$ui = $this->ui();
-		$ui->grid_start();
-		$ui->panel_start(
-			[
-				'title' => __( 'Example sender', 'logical-forms' ),
-			]
-		);
-		$this->input(
-			$ui,
-			$view,
-			'sender_name',
-			__( 'Sender name', 'logical-forms' ),
-			'text',
-			[
-				'required' => true,
-			]
-		);
-		$this->input(
-			$ui,
-			$view,
-			'sender_email',
-			__( 'Sender email', 'logical-forms' ),
-			'email',
-			[
-				'required' => true,
-			]
-		);
-		$ui->panel_end();
-		$ui->panel_start(
-			[
-				'title' => __( 'Independent actions', 'logical-forms' ),
-			]
-		);
-		echo '<p>' . esc_html__( 'The preview action below has its own form. It does not submit or save these sender values.', 'logical-forms' ) . '</p>';
-		echo '<p>' . esc_html__( 'Save or discard any changes before running the preview action.', 'logical-forms' ) . '</p>';
-		$ui->panel_end();
-		$ui->grid_end();
-	}
-
-	/**
-	 * Keep the separate action outside the Framework's automatic form.
-	 *
-	 * @param array $view Prepared view.
-	 *
-	 * @return void
-	 */
-	public function render_preview( array $view ): void {
-		$ui = $this->ui();
-		$ui->panel_start(
-			[
-				'title' => __( 'Preview action', 'logical-forms' ),
-				'width' => 'full',
-			]
-		);
-
-		if ( isset( $view['data']['preview'] ) ) {
-			$ui->notice( $view['data']['preview'] );
-		}
-
-		echo '<form method="post" action="' . esc_url(
-			$this->url(
-				'settings',
-				[
-					'emails',
-					'sender',
-				]
-			)
-		) . '">';
-		wp_nonce_field( 'lforms_demo_preview', 'lforms_preview_nonce' );
-		echo '<button class="button lforms-button" type="submit" name="lforms_demo_preview" value="1" data-settings-disable-when-dirty>' . esc_html__( 'Run preview action', 'logical-forms' ) . '</button></form>';
-		$ui->panel_end();
-	}
-
-	/**
-	 * Render a boolean and multiline message without sending notifications.
-	 *
-	 * @param array $view Prepared view.
-	 *
-	 * @return void
-	 */
-	public function render_notifications( array $view ): void {
-		$ui = $this->ui();
-		$ui->grid_start();
-		$ui->panel_start(
-			[
-				'title' => __( 'Example notification', 'logical-forms' ),
-				'width' => 'full',
-			]
-		);
-		$ui->checkbox(
-			[
-				'id'          => $ui->id( 'enabled' ),
-				'name'        => 'settings[enabled]',
-				'label'       => __( 'Enable this demo notification value', 'logical-forms' ),
-				'checked'     => true === ( $view['values']['enabled'] ?? false ),
-				'description' => __( 'No emails are sent by this demonstration.', 'logical-forms' ),
-				'error'       => $view['errors']['enabled'] ?? '',
-			]
-		);
-		$this->input(
-			$ui,
-			$view,
-			'subject',
-			__( 'Subject', 'logical-forms' ),
-			'text',
-			[
-				'required' => true,
-			]
-		);
-		$ui->textarea(
-			[
-				'id'         => $ui->id( 'message' ),
-				'name'       => 'settings[message]',
-				'label'      => __( 'Message', 'logical-forms' ),
-				'value'      => $view['values']['message'] ?? '',
-				'attributes' => [
-					'rows'     => 5,
-					'required' => true,
-				],
-				'error'      => $view['errors']['message'] ?? '',
-			]
-		);
-		$ui->panel_end();
-		$ui->grid_end();
-	}
-
-	/**
-	 * Supply labels for the optgroup/select demonstration.
-	 *
-	 * @return array Native grouped choices.
-	 */
-	private function categories(): array {
-		return [
-			__( 'Project work', 'logical-forms' ) => [
-				'design'      => __( 'Design', 'logical-forms' ),
-				'development' => __( 'Development', 'logical-forms' ),
-			],
-			__( 'Operations', 'logical-forms' )   => [
-				'support'  => __( 'Support', 'logical-forms' ),
-				'content'  => __( 'Content', 'logical-forms' ),
-				'research' => __( 'Research', 'logical-forms' ),
-			],
-		];
-	}
-
-	/**
-	 * Render the optional searchable native multiselect.
-	 *
-	 * @param Controls $ui    Current controls.
-	 * @param array    $view  View values/errors.
-	 * @param string   $name  Native name, independent of this UI's prefix.
-	 *
-	 * @return void
-	 */
-	private function category_control( Controls $ui, array $view, string $name = 'settings[categories][]' ): void {
-		$ui->select(
-			[
-				'id'          => $ui->id( 'categories' ),
-				'name'        => $name,
-				'label'       => __( 'Categories', 'logical-forms' ),
-				'value'       => $view['values']['categories'] ?? [],
-				'options'     => $this->categories(),
-				'searchable'  => true,
-				'attributes'  => [
-					'multiple'                       => true,
-					'size'                           => 5,
-					'data-settings-ui-enhanced-help' => __( 'Search categories and use × to remove a selected item.', 'logical-forms' ),
-				],
-				'description' => __( 'Hold Ctrl or Command to select multiple native options.', 'logical-forms' ),
-				'error'       => $view['errors']['categories'] ?? '',
-			]
-		);
-	}
-
-	/**
-	 * Exercise number/date/password/readonly and multiple-value shapes.
-	 *
-	 * @param array $view Prepared view.
-	 *
-	 * @return void
-	 */
-	public function render_controls( array $view ): void {
-		$ui = $this->ui();
-		$ui->grid_start();
-		$ui->panel_start(
-			[
-				'title' => __( 'Native inputs', 'logical-forms' ),
-			]
-		);
-		$this->input(
-			$ui,
-			$view,
-			'amount',
-			__( 'Example amount', 'logical-forms' ),
-			'number',
-			[
-				'min'      => 0,
-				'max'      => 500,
-				'step'     => '0.25',
-				'required' => true,
-			]
-		);
-		$this->input( $ui, $view, 'date', __( 'Example date', 'logical-forms' ), 'date' );
-		$ui->input(
-			[
-				'id'          => $ui->id( 'password' ),
-				'name'        => 'demo_password',
-				'label'       => __( 'Password display example', 'logical-forms' ),
-				'type'        => 'password',
-				'value'       => 'must-never-render',
-				'description' => __( 'This field is always blank and is not saved.', 'logical-forms' ),
-				'attributes'  => [
-					'autocomplete' => 'new-password',
-				],
-			]
-		);
-		$ui->panel_end();
-		$ui->panel_start(
-			[
-				'title' => __( 'Choices and states', 'logical-forms' ),
-			]
-		);
-		echo '<input type="hidden" name="settings[categories]" value="">';
-		$this->category_control( $ui, $view );
-		$ui->input(
-			[
-				'id'         => $ui->id( 'readonly' ),
-				'name'       => 'demo_readonly',
-				'label'      => __( 'Read-only example', 'logical-forms' ),
-				'value'      => __( 'Fixed example value', 'logical-forms' ),
-				'attributes' => [
-					'readonly' => true,
-				],
-			]
-		);
-		$ui->input(
-			[
-				'id'         => $ui->id( 'disabled' ),
-				'name'       => 'demo_disabled',
-				'label'      => __( 'Disabled example', 'logical-forms' ),
-				'value'      => __( 'Unavailable example', 'logical-forms' ),
-				'attributes' => [
-					'disabled' => true,
-				],
-			]
-		);
-		$ui->panel_end();
-		$ui->panel_start(
-			[
-				'title' => __( 'Multiline text', 'logical-forms' ),
-				'width' => 'full',
-			]
-		);
-		$ui->textarea(
-			[
-				'id'         => $ui->id( 'notes' ),
-				'name'       => 'settings[notes]',
-				'label'      => __( 'Notes', 'logical-forms' ),
-				'value'      => $view['values']['notes'] ?? '',
-				'error'      => $view['errors']['notes'] ?? '',
-				'attributes' => [
-					'rows' => 4,
-				],
-			]
-		);
-		$ui->panel_end();
-		$ui->grid_end();
-	}
-
-	/**
-	 * Enqueue standalone owners before the admin head.
-	 *
-	 * @param array $route Registered route.
-	 *
-	 * @return array Empty data, with no settings reads or writes.
-	 */
-	public function load_isolation( array $route ): array {
-		$prefixes = [
-			'alpha',
-			'beta',
-		];
-
-		foreach ( $prefixes as $prefix ) {
-			$ui = new Controls(
-				[
-					'prefix'   => $prefix,
-					'instance' => 'demo',
-					'strings'  => $this->strings(),
-				]
-			);
-			$ui->enqueue( $this->assets() );
-		}
-
-		return [];
-	}
-
-	/**
-	 * Render independent ownership roots inside one page.
-	 *
-	 * @param array $view Prepared view.
-	 *
-	 * @return void
-	 */
-	public function render_isolation( array $view ): void {
-		$main = $this->ui();
-		$main->grid_start();
-
-		$prefix_labels = [
-			'alpha' => 'A',
-			'beta'  => 'B',
-		];
-
-		foreach ( $prefix_labels as $prefix => $label ) {
-			$main->panel_start(
-				[
-					'title' => sprintf( /* translators: %s: Demo instance letter. */ __( 'Instance %s', 'logical-forms' ), $label ),
-				]
-			);
-			$ui = new Controls(
-				[
-					'prefix'   => $prefix,
-					'instance' => 'demo',
-					'strings'  => $this->strings(),
-				]
-			);
-			$ui->scope_start( true );
-			echo '<form method="post" data-settings-form>';
-			$ui->input(
-				[
-					'id'    => $ui->id( 'email' ),
-					'name'  => 'example[email]',
-					'label' => __( 'Example email', 'logical-forms' ),
-					'value' => strtolower( $label ) . '@example.test',
-					'type'  => 'email',
-				]
-			);
-			$this->category_control(
-				$ui,
-				[
-					'values' => [
-						'categories' => [
-							'design',
-						],
-					],
-				],
-				'example[categories][]'
-			);
-			echo '<p><span data-settings-dirty role="status" hidden>' . esc_html__( 'Unsaved changes', 'logical-forms' ) . '</span></p>';
-			echo '<button type="reset" class="button ' . esc_attr( $prefix . '-button' ) . '">' . esc_html__( 'Reset this panel', 'logical-forms' ) . '</button></form>';
-			$ui->scope_end();
-			$main->panel_end();
-		}
-
-		$main->grid_end();
-		echo '<p class="lforms-introduction">' . esc_html__( 'These two panels keep their values only in this page. They have no save command or option store.', 'logical-forms' ) . '</p>';
 	}
 }

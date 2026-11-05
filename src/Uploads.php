@@ -40,6 +40,11 @@ final class Uploads {
 		add_action( 'logical_forms_entry_updated', [ self::class, 'entry_changed' ], 10, 2 );
 		add_action( 'logical_forms_entry_deleted', [ self::class, 'entry_deleted' ] );
 		add_action( 'logical_forms_form_updated', [ self::class, 'form_changed' ], 10, 2 );
+		add_filter( 'posts_where', [ self::class, 'exclude_public_records' ], 10, 2 );
+		add_filter( 'rest_pre_dispatch', [ self::class, 'protect_media_request' ], 10, 3 );
+		add_filter( 'rest_prepare_attachment', [ self::class, 'protect_media_response' ], 10, 2 );
+		add_filter( 'oembed_response_data', [ self::class, 'protect_embed' ], 10, 2 );
+		add_filter( 'wp_get_attachment_url', [ self::class, 'attachment_url' ], 10, 2 );
 	}
 
 	/**
@@ -92,7 +97,7 @@ final class Uploads {
 	 * @return true|\WP_Error Removal result.
 	 */
 	public static function delete_temporary( int $id, int $form_id, int $field_id, string $owner ) {
-		$meta = self::metadata( $id );
+		$meta = self::metadata( $id, false, true );
 
 		if ( ! $meta || $meta['form_id'] !== $form_id || $meta['field_id'] !== $field_id ) {
 			return self::error( __( 'Invalid upload target.', 'logical-forms' ), 403 );
@@ -109,13 +114,13 @@ final class Uploads {
 	 * @return array|null Safe descriptor or missing resource.
 	 */
 	public static function descriptor( int $id ): ?array {
-		$meta = self::metadata( $id );
+		$meta = self::metadata( $id, false, true );
 
 		if ( ! $meta || 'attachment' !== get_post_type( $id ) || ! empty( $meta['deleting'] ) ) {
 			return null;
 		}
 
-		$url = wp_get_attachment_url( $id );
+		$url = 'private' === ( $meta['storage'] ?? '' ) ? self::file_url( $id, $meta ) : wp_get_attachment_url( $id );
 		return [
 			'id'        => $id,
 			'name'      => $meta['name'],
@@ -131,12 +136,13 @@ final class Uploads {
 	 *
 	 * @param int  $id Attachment ID.
 	 * @param bool $locked Whether the caller owns the form transaction.
+	 * @param bool $fresh Whether to bypass the metadata cache for access checks.
 	 *
 	 * @return array|null Ownership record.
 	 */
-	private static function metadata( int $id, bool $locked = false ): ?array {
+	private static function metadata( int $id, bool $locked = false, bool $fresh = false ): ?array {
 		global $wpdb;
-		$json = $locked ? $wpdb->get_var( $wpdb->prepare( 'SELECT meta_value FROM %i WHERE post_id=%d AND meta_key=%s FOR UPDATE', $wpdb->postmeta, $id, self::META ) ) : get_post_meta( $id, self::META, true );
+		$json = $locked || $fresh ? $wpdb->get_var( $wpdb->prepare( 'SELECT meta_value FROM %i WHERE post_id=%d AND meta_key=%s', $wpdb->postmeta, $id, self::META ) . ( $locked ? ' FOR UPDATE' : '' ) ) : get_post_meta( $id, self::META, true );
 		$meta = is_string( $json ) ? json_decode( $json, true ) : null;
 		return is_array( $meta ) && isset( $meta['form_id'], $meta['field_id'], $meta['owner'], $meta['entry_id'], $meta['expires'], $meta['name'], $meta['mime'], $meta['extension'], $meta['size'] ) ? $meta : null;
 	}
@@ -256,6 +262,12 @@ final class Uploads {
 			return is_wp_error( $result ) ? $result : self::error( __( 'This file could not be accepted.', 'logical-forms' ) );
 		}
 
+		$root = self::private_directory();
+
+		if ( is_wp_error( $root ) ) {
+			return $root;
+		}
+
 		$started = Transaction::begin();
 
 		if ( is_wp_error( $started ) ) {
@@ -301,11 +313,10 @@ final class Uploads {
 
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 			require_once ABSPATH . 'wp-admin/includes/image.php';
-			$file['name']       = bin2hex( random_bytes( 16 ) ) . '.' . $extension;
-			$file['type']       = $check['type'];
-			$directory          = new self();
-			$directory->form_id = $form['id'];
-			$directory->target  = $target;
+			$file['name']    = bin2hex( random_bytes( 16 ) ) . '.' . $extension;
+			$file['type']    = $check['type'];
+			$directory       = new self();
+			$directory->root = $root;
 			add_filter( 'upload_dir', [ $directory, 'directory' ] );
 			try {
 				$uploaded = wp_handle_upload(
@@ -324,11 +335,21 @@ final class Uploads {
 			}
 
 			$path = $uploaded['file'];
-			$id   = wp_insert_attachment(
+
+			if ( wp_normalize_path( (string) realpath( dirname( $path ) ) ) !== $root ) {
+				return self::error( __( 'The upload storage was redirected outside its protected directory. Please contact the site administrator.', 'logical-forms' ), 503 );
+			}
+
+			// WordPress derives permissions from the parent; keep the final file owner-only.
+			if ( ! chmod( $path, 0600 ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- Native owned upload path, no remote filesystem credentials.
+				return self::error( __( 'The upload storage could not be secured. Please contact the site administrator.', 'logical-forms' ), 503 );
+			}
+
+			$id = wp_insert_attachment(
 				[
 					'post_title'     => $name,
 					'post_mime_type' => $uploaded['type'],
-					'post_status'    => 'inherit',
+					'post_status'    => 'private',
 				],
 				$path,
 				0,
@@ -353,6 +374,10 @@ final class Uploads {
 				'extension' => $extension,
 				'size'      => (int) $bytes,
 				'digest'    => $digest,
+				'storage'   => 'private',
+				'root'      => $root,
+				'file'      => basename( $path ),
+				'token'     => bin2hex( random_bytes( 32 ) ),
 			];
 
 			if (
@@ -374,7 +399,7 @@ final class Uploads {
 					clean_post_cache( $id );
 				}
 
-				if ( $path && is_file( $path ) ) {
+				if ( $path && is_file( $path ) && self::within( (string) realpath( $path ), $root ) ) {
 					wp_delete_file( $path );
 				}
 			}
@@ -394,32 +419,275 @@ final class Uploads {
 	}
 
 	/**
-	 * Scope WordPress's directory filter to the current file operation.
+	 * Protected root for the current upload operation.
 	 *
-	 * @var int
+	 * @var string
 	 */
-	private int $form_id = 0;
+	private string $root = '';
 
 	/**
-	 * Form/provider context for directory extensions.
-	 *
-	 * @var array
-	 */
-	private array $target = [];
-
-	/**
-	 * Select a plugin-owned directory, not a private-storage claim.
+	 * Give WordPress an already checked private path, without a public URL mapping.
 	 *
 	 * @param array $directory WordPress directory mapping.
 	 *
 	 * @return array Scoped upload mapping.
 	 */
 	public function directory( array $directory ): array {
-		$subdirectory        = '/logical-forms/' . $this->form_id;
-		$directory['subdir'] = $subdirectory;
-		$directory['path']   = $directory['basedir'] . $subdirectory;
-		$directory['url']    = $directory['baseurl'] . $subdirectory;
-		return apply_filters( 'logical_forms_upload_directory', $directory, $this->target['field'], $this->target['form'], [ 'surface' => 'upload' ] );
+		$directory['subdir']  = '';
+		$directory['basedir'] = $this->root;
+		$directory['path']    = $this->root;
+		$directory['baseurl'] = '';
+		$directory['url']     = '';
+		$directory['error']   = false;
+		return $directory;
+	}
+
+	/**
+	 * Resolve a durable local root before moving any uploaded bytes.
+	 *
+	 * @return string|\WP_Error Canonical protected directory or configuration failure.
+	 */
+	private static function private_directory() {
+		$document_root = isset( $_SERVER['DOCUMENT_ROOT'] ) && is_string( $_SERVER['DOCUMENT_ROOT'] ) ? realpath( sanitize_text_field( wp_unslash( $_SERVER['DOCUMENT_ROOT'] ) ) ) : false;
+		$root          = defined( 'LFORMS_UPLOAD_PRIVATE_DIR' ) ? LFORMS_UPLOAD_PRIVATE_DIR : ( $document_root ? dirname( $document_root ) . '/.logical-forms-files/' . substr( hash( 'sha256', home_url() . ':' . get_current_blog_id() ), 0, 24 ) : '' );
+		$message       = __( 'Secure upload storage is unavailable. The site administrator must configure LFORMS_UPLOAD_PRIVATE_DIR outside the public web directory.', 'logical-forms' );
+
+		if ( ! is_string( $root ) || ! path_is_absolute( $root ) || wp_is_stream( $root ) || preg_match( '#(?:^|[\\\\/])\.\.(?:[\\\\/]|$)#', $root ) ) {
+			return self::error( $message, 503 );
+		}
+
+		$root     = untrailingslashit( wp_normalize_path( $root ) );
+		$ancestor = $root;
+		$parts    = [];
+
+		while ( ! is_dir( $ancestor ) && dirname( $ancestor ) !== $ancestor ) {
+			array_unshift( $parts, basename( $ancestor ) );
+			$ancestor = dirname( $ancestor );
+		}
+
+		$canonical = realpath( $ancestor );
+		$candidate = $canonical ? wp_normalize_path( $canonical ) . ( $parts ? '/' . implode( '/', $parts ) : '' ) : '';
+		$existing  = is_dir( $candidate );
+
+		if ( ! $candidate || ! self::safe_root( $candidate ) || ! wp_mkdir_p( $candidate ) || ! self::safe_root( $candidate ) || ! wp_is_writable( $candidate ) ) {
+			return self::error( $message, 503 );
+		}
+
+		if ( ! $existing && ! chmod( $candidate, 0700 ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- Restrict only a newly created owned directory, never an existing host directory.
+			return self::error( $message, 503 );
+		}
+
+		clearstatcache( true, $candidate );
+
+		if ( 0 !== ( fileperms( $candidate ) & 0077 ) ) {
+			return self::error( $message, 503 );
+		}
+
+		return wp_normalize_path( realpath( $candidate ) );
+	}
+
+	/**
+	 * Reject roots mapped into any public filesystem tree known to WordPress.
+	 *
+	 * @param string $root Absolute storage root or candidate.
+	 *
+	 * @return bool Whether this root is outside the known public trees.
+	 */
+	private static function safe_root( string $root ): bool {
+		$uploads  = wp_upload_dir( null, false );
+		$public   = [
+			ABSPATH,
+			WP_CONTENT_DIR,
+			$uploads['basedir'],
+			isset( $_SERVER['DOCUMENT_ROOT'] ) && is_string( $_SERVER['DOCUMENT_ROOT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['DOCUMENT_ROOT'] ) ) : '',
+		];
+		$resolved = realpath( $root );
+		$root     = $resolved ? $resolved : $root;
+
+		foreach ( $public as $directory ) {
+			$path = $directory ? realpath( $directory ) : false;
+
+			if ( $path && ( self::within( $root, $path ) || self::within( $path, $root ) ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Compare canonical paths on a directory boundary, including Windows casing.
+	 *
+	 * @param string $path Candidate path.
+	 * @param string $root Directory boundary.
+	 *
+	 * @return bool Whether the path is the root or its descendant.
+	 */
+	private static function within( string $path, string $root ): bool {
+		$path = wp_normalize_path( $path );
+		$root = untrailingslashit( wp_normalize_path( $root ) );
+
+		if ( '\\' === DIRECTORY_SEPARATOR ) {
+			$path = strtolower( $path );
+			$root = strtolower( $root );
+		}
+
+		return $path === $root || str_starts_with( $path, $root . '/' );
+	}
+
+	/**
+	 * Produce a stable bearer link only for a claimed protected file.
+	 *
+	 * @param int   $id Attachment identity.
+	 * @param array $meta Current ownership record, possibly inside its claim transaction.
+	 *
+	 * @return string Download URL or empty temporary URL.
+	 */
+	private static function file_url( int $id, array $meta ): string {
+		if ( ! $meta['entry_id'] || ! empty( $meta['deleting'] ) || ! is_string( $meta['token'] ?? null ) || ! preg_match( '/^[a-f0-9]{64}$/D', $meta['token'] ) ) {
+			return '';
+		}
+
+		return add_query_arg(
+			[
+				'logical_forms_file' => $id,
+				'key'                => $meta['token'],
+			],
+			home_url( '/' )
+		);
+	}
+
+	/**
+	 * Keep standard attachment URL consumers away from protected filesystem paths.
+	 *
+	 * @param string $url WordPress attachment URL.
+	 * @param int    $id Attachment identity.
+	 *
+	 * @return string Existing public URL or controlled protected-file link.
+	 */
+	public static function attachment_url( string $url, int $id ): string {
+		$meta = self::metadata( $id );
+		return $meta && 'private' === ( $meta['storage'] ?? '' ) ? self::file_url( $id, $meta ) : $url;
+	}
+
+	/**
+	 * Resolve a committed download without trusting cached claims or entry values.
+	 *
+	 * @param int    $id Attachment identity.
+	 * @param string $token Opaque file token supplied by the link holder.
+	 *
+	 * @return array|null Internal path and safe descriptor, or a missing resource.
+	 */
+	public static function download( int $id, string $token ): ?array {
+		$meta = self::metadata( $id, false, true );
+
+		if (
+			! $meta
+			|| 'private' !== ( $meta['storage'] ?? '' )
+			|| ! $meta['entry_id']
+			|| ! empty( $meta['deleting'] )
+			|| ! is_string( $meta['token'] ?? null )
+			|| ! hash_equals( $meta['token'], $token )
+			|| ! is_string( $meta['root'] ?? null )
+			|| ! is_string( $meta['file'] ?? null )
+			|| basename( $meta['file'] ) !== $meta['file']
+		) {
+			return null;
+		}
+
+		global $wpdb;
+		$entry  = $wpdb->get_var( $wpdb->prepare( 'SELECT field_values FROM %i WHERE id=%d AND form_id=%d', Installer::entries_table(), $meta['entry_id'], $meta['form_id'] ) );
+		$values = is_string( $entry ) ? json_decode( $entry, true ) : [];
+		$root   = realpath( $meta['root'] );
+		$path   = $root ? realpath( $root . '/' . $meta['file'] ) : false;
+
+		if (
+			! in_array( (string) $id, $values[ $meta['field_id'] ] ?? [], true )
+			|| ! $root
+			|| ! self::safe_root( $root )
+			|| ! $path
+			|| ! self::within( $path, $root )
+			|| ! is_file( $path )
+			|| ! is_readable( $path )
+		) {
+			return null;
+		}
+
+		return [
+			'path' => $path,
+			'name' => $meta['name'],
+		];
+	}
+
+	/**
+	 * Exclude owned attachments from public WordPress collection/discovery queries.
+	 *
+	 * @param string    $where Existing SQL conditions.
+	 * @param \WP_Query $query Current query.
+	 *
+	 * @return string Conditions excluding owned files for non-managers.
+	 */
+	public static function exclude_public_records( string $where, \WP_Query $query ): string {
+		$types = (array) $query->get( 'post_type' );
+
+		if ( current_user_can( 'manage_options' ) || ( ! $query->is_attachment() && ! in_array( 'attachment', $types, true ) && ! in_array( 'any', $types, true ) ) ) {
+			return $where;
+		}
+
+		global $wpdb;
+		return $where . $wpdb->prepare( ' AND NOT EXISTS (SELECT 1 FROM %i AS lforms_owned WHERE lforms_owned.post_id=%i.ID AND lforms_owned.meta_key=%s)', $wpdb->postmeta, $wpdb->posts, self::META );
+	}
+
+	/**
+	 * Reject direct Media REST requests independently of attachment post status.
+	 *
+	 * @param mixed            $result Existing short-circuit result.
+	 * @param \WP_REST_Server  $server REST server.
+	 * @param \WP_REST_Request $request Current request.
+	 *
+	 * @return mixed Existing result or a nondisclosing error.
+	 */
+	public static function protect_media_request( $result, \WP_REST_Server $server, \WP_REST_Request $request ) {
+		if ( ! current_user_can( 'manage_options' ) && preg_match( '#^/wp/v2/media/([1-9][0-9]*)(?:/|$)#', $request->get_route(), $matches ) && self::metadata( (int) $matches[1], false, true ) ) {
+			return new \WP_Error( 'rest_post_invalid_id', __( 'Invalid post ID.' ), [ 'status' => 404 ] );
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Apply the same boundary to embedded or internally dispatched Media responses.
+	 *
+	 * @param mixed    $response Prepared Media response.
+	 * @param \WP_Post $post Attachment record.
+	 *
+	 * @return mixed Original response or a nondisclosing error.
+	 */
+	public static function protect_media_response( $response, \WP_Post $post ) {
+		return ! current_user_can( 'manage_options' ) && self::metadata( $post->ID, false, true ) ? new \WP_Error( 'rest_post_invalid_id', __( 'Invalid post ID.' ), [ 'status' => 404 ] ) : $response;
+	}
+
+	/**
+	 * Suppress attachment embeds without affecting ordinary public media.
+	 *
+	 * @param array|false $data Prepared embed information.
+	 * @param \WP_Post    $post Embedded post.
+	 *
+	 * @return array|false Original data or no public embed.
+	 */
+	public static function protect_embed( $data, \WP_Post $post ) {
+		return ! current_user_can( 'manage_options' ) && 'attachment' === $post->post_type && self::metadata( $post->ID, false, true ) ? false : $data;
+	}
+
+	/**
+	 * Check a direct attachment page without exposing its title or URL.
+	 *
+	 * @param int $id Queried attachment identity.
+	 *
+	 * @return bool Whether public discovery must stop.
+	 */
+	public static function hidden_attachment( int $id ): bool {
+		return ! current_user_can( 'manage_options' ) && null !== self::metadata( $id, false, true );
 	}
 
 	/**

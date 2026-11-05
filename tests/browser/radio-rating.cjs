@@ -98,7 +98,7 @@ function check( valid, message ) {
 
 		await page.setCookie( ...fixture.cookies );
 		await page.goto( 'https://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id=' + fixture.form_id, { waitUntil: 'networkidle0' } );
-		await page.$eval( '[data-drag-prototype]', ( node ) => node.logicalFormsBuilder.selectField( 1 ) );
+		await page.$eval( '[data-form-builder]', ( node ) => node.logicalFormsBuilder.selectField( 1 ) );
 		const setting = '[data-setting-key=show_clear_selection]';
 		check( await page.$eval( setting, ( input ) => input.type === 'checkbox' && ! input.checked ), 'Builder exposes the default-off checkbox' );
 		await page.click( setting );
@@ -109,9 +109,9 @@ function check( valid, message ) {
 		await page.click( '[data-builder-save]' );
 		await page.waitForFunction( () => document.querySelector( '[data-builder-save-state]' )?.textContent === 'Changes saved' );
 		await page.reload( { waitUntil: 'networkidle0' } );
-		await page.$eval( '[data-drag-prototype]', ( node ) => node.logicalFormsBuilder.selectField( 1 ) );
+		await page.$eval( '[data-form-builder]', ( node ) => node.logicalFormsBuilder.selectField( 1 ) );
 		check( await page.$eval( setting, ( input ) => input.checked ), 'Save and reload persist the admin preference' );
-		await page.$eval( '[data-drag-prototype]', ( node ) => node.logicalFormsBuilder.selectField( 5 ) );
+		await page.$eval( '[data-form-builder]', ( node ) => node.logicalFormsBuilder.selectField( 5 ) );
 		check( await page.$eval( setting, ( input ) => ! input.checked && ! input.closest( '.lforms-settings-field' ).hidden ), 'Single Image Choices exposes the default-off General checkbox' );
 		await page.click( setting );
 		check( !! await page.$( '[data-drag-key="5"] [data-clear-choice]' ), 'Image Choices previews the clearing preference locally' );
@@ -122,7 +122,7 @@ function check( valid, message ) {
 		await page.click( '[data-builder-save]' );
 		await page.waitForFunction( () => document.querySelector( '[data-builder-save-state]' )?.textContent === 'Changes saved' );
 		await page.reload( { waitUntil: 'networkidle0' } );
-		await page.$eval( '[data-drag-prototype]', ( node ) => node.logicalFormsBuilder.selectField( 5 ) );
+		await page.$eval( '[data-form-builder]', ( node ) => node.logicalFormsBuilder.selectField( 5 ) );
 		check( await page.$eval( setting, ( input ) => input.checked ), 'Save and reload persist the Image Choices preference' );
 		check( errors.length === 0, 'No browser runtime errors: ' + errors.join( '; ' ) );
 		fs.writeFileSync( directory + 'browser.json', JSON.stringify( checks, null, 2 ) );

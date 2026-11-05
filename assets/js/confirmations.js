@@ -1,5 +1,6 @@
 import { mountMergeTags } from './_merge-tags.js';
 import { mountActionList } from './_action-list.js';
+import { createSaveFeedback } from './_settings-feedback.js';
 
 mountActionList( 'confirmations' );
 
@@ -7,14 +8,13 @@ mountActionList( 'confirmations' );
 for ( const form of document.querySelectorAll( '[data-confirmation-settings]' ) ) {
 	const $ = window.jQuery;
 	const strings = JSON.parse( form.dataset.strings );
-	const status = form.querySelector( '[data-general-save-state]' );
-	const button = form.querySelector( 'button[type=submit]' );
 	const mode = form.querySelector( '[name="settings[mode]"]' );
 	const message = form.querySelector( '[name="settings[message]"]' );
 
 	if ( ! mode || ! message ) {
 		continue;
 	}
+	const feedback = createSaveFeedback( form, strings );
 
 	/**
 	 * Find the WordPress visual editor associated with this message control.
@@ -100,8 +100,7 @@ for ( const form of document.querySelectorAll( '[data-confirmation-settings]' ) 
 				).hidden = ! active;
 			}
 		}
-		status.textContent = changed() ? strings.unsaved : strings.saved;
-		status.dataset.state = changed() ? 'dirty' : 'saved';
+		feedback.update( changed() );
 	};
 	update();
 	baseline = snapshot();
@@ -230,8 +229,7 @@ for ( const form of document.querySelectorAll( '[data-confirmation-settings]' ) 
 		queueMicrotask( () => {
 			if ( ! event.defaultPrevented ) {
 				submitting = true;
-				button.disabled = true;
-				status.textContent = strings.saving;
+				feedback.start( event, () => { submitting = false; } );
 			}
 		} );
 	} );
@@ -245,7 +243,7 @@ for ( const form of document.querySelectorAll( '[data-confirmation-settings]' ) 
 	} );
 	window.addEventListener( 'pageshow', () => {
 		submitting = false;
-		button.disabled = false;
+		feedback.reset();
 		sync();
 		update();
 	} );

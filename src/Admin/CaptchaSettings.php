@@ -58,13 +58,13 @@ final class CaptchaSettings {
 	public static function render( Controls $ui, array $view ): void {
 		$settings = Settings::get();
 		$provider = Settings::provider();
-		echo '<p>' . esc_html__( 'Configure Cloudflare Turnstile, then add a CAPTCHA field to each form you want to protect.', 'logical-forms' ) . ' <a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Get Turnstile keys', 'logical-forms' ) . '</a></p>';
+		echo '<p class="lforms-plugin-intro">' . esc_html__( 'Configure Cloudflare Turnstile, then add a CAPTCHA field to each form you want to protect.', 'logical-forms' ) . ' <a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Get Turnstile keys', 'logical-forms' ) . '</a></p>';
 
 		if ( ! empty( $view['data']['message'] ) ) {
 			echo '<div role="status">' . esc_html( $view['data']['message'] ) . '</div>';
 		}
 
-		echo '<form method="post">';
+		echo '<div class="lforms-plugin-sections"><section class="lforms-plugin-section" aria-labelledby="lforms-captcha-configuration"><h2 id="lforms-captcha-configuration">' . esc_html__( 'Configuration', 'logical-forms' ) . '</h2><div><form method="post">';
 		wp_nonce_field( 'logical_forms_captcha_settings', '_captcha_nonce' );
 		$ui->select(
 			[
@@ -116,16 +116,17 @@ final class CaptchaSettings {
 				],
 			]
 		);
-		echo '<div class="lforms-save"><button type="submit" class="button button-primary lforms-button">' . esc_html__( 'Save keys', 'logical-forms' ) . '</button></div></form>';
-		echo '<h3>' . esc_html__( 'Test saved configuration', 'logical-forms' ) . '</h3>';
+		echo '<div class="lforms-save"><button type="submit" class="button button-primary lforms-button">' . esc_html__( 'Save keys', 'logical-forms' ) . '</button></div></form></div></section>';
+		echo '<section class="lforms-plugin-section" aria-labelledby="lforms-captcha-verification"><h2 id="lforms-captcha-verification">' . esc_html__( 'Verification', 'logical-forms' ) . '</h2><div>';
 
 		if ( is_wp_error( $provider ) ) {
 			echo '<p>' . esc_html__( 'Save both keys to test verification.', 'logical-forms' ) . '</p>';
-			return;
+		} else {
+			Captcha::enqueue( true );
+			$options = $provider->public_options( [ 'action' => 'logical_forms_setup' ] );
+			echo '<div data-captcha data-captcha-test data-captcha-options="' . esc_attr( wp_json_encode( $options ) ) . '" data-test-url="' . esc_url( \LogicalForms\Http\Routes::url( 'captcha/test' ) ) . '" data-test-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '"><div data-captcha-widget></div><input type="hidden" data-captcha-token value=""><div data-captcha-status role="status" aria-live="polite"></div><button type="button" class="button lforms-button" data-captcha-test-button>' . esc_html__( 'Test configuration', 'logical-forms' ) . '</button></div>';
 		}
 
-		Captcha::enqueue( true );
-		$options = $provider->public_options( [ 'action' => 'logical_forms_setup' ] );
-		echo '<div data-captcha data-captcha-test data-captcha-options="' . esc_attr( wp_json_encode( $options ) ) . '" data-test-url="' . esc_url( \LogicalForms\Http\Routes::url( 'captcha/test' ) ) . '" data-test-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '"><div data-captcha-widget></div><input type="hidden" data-captcha-token value=""><div data-captcha-status role="status" aria-live="polite"></div><button type="button" class="button lforms-button" data-captcha-test-button>' . esc_html__( 'Test configuration', 'logical-forms' ) . '</button></div>';
+		echo '</div></section></div>';
 	}
 }

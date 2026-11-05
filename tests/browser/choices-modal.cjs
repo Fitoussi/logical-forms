@@ -43,7 +43,7 @@ function assert( valid, label ) {
 
 		/** Use the public builder API, awaiting its existing local/REST queue. */
 		async function command( name, ...args ) {
-			return page.locator( '[data-drag-prototype]' ).evaluate(
+			return page.locator( '[data-form-builder]' ).evaluate(
 				async ( element, call ) => {
 					const result = await element.logicalFormsBuilder[ call.name ]( ...call.args );
 					await element.logicalFormsBuilder.whenIdle();
@@ -243,7 +243,7 @@ function assert( valid, label ) {
 			await form.locator( 'input[name="logical_forms[fields][2]"][value="0"]' ).isChecked(),
 			'Frontend retains the bulk-added zero default'
 		);
-		const previewUrl = await page.locator( '.lforms-builder-preview' ).getAttribute( 'href' );
+		const previewUrl = await page.locator( '.lforms-form-header-preview' ).getAttribute( 'href' );
 		if ( ! previewUrl ) throw new Error( 'Missing protected Preview link' );
 		await front.goto( previewUrl, { waitUntil: 'networkidle' } );
 		assert(

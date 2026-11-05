@@ -7,6 +7,12 @@ match, independently of the Entries table's current page. Select all, Deselect a
 and the download work without JavaScript. A form-specific Entries shortcut carries
 its filters and the explicit summary-search field identities into Tools.
 
+The Tools presentation uses General-style Form / Filters / Columns section rows,
+with shared titles, spacing and controls. Matching counts sit with Filters; column
+checkboxes use a compact grid. Controls and action buttons align in one capped
+column and stack below 1001px. The form chooser, filter GET form, column identity
+and POST download override are unchanged; no Tools-specific JS is required.
+
 Only users with `manage_options` can read/export entries. The native POST also
 verifies the `lforms_tools` nonce. Export never marks entries read, revalidates
 their values, sends notifications or changes stored data. There is no new REST

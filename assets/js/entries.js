@@ -2,6 +2,117 @@
 ( () => {
 	const $ = window.jQuery;
 	document.querySelectorAll( '[data-entries-root]' ).forEach( ( root ) => {
+		const $picker = $( root ).find( '.lforms-entry-form-picker' );
+
+		/**
+		 * Load the selected form through its native GET, clearing prior list filters.
+		 *
+		 * @return {void}
+		 */
+		function chooseForm() {
+			this.form.requestSubmit();
+		}
+
+		$picker.find( 'select' ).on( 'change', chooseForm );
+
+		const $filters = $( root ).find( '#lforms-entry-filter-form' );
+
+		if ( $filters.length ) {
+			const $field = $filters.find( '#entry-field' );
+			const $match = $filters.find( '#entry-compare' );
+			const $choice = $filters.find( '#entry-choice' );
+			const $choiceField = $filters.find( '[name=choice_field]' );
+			const $value = $filters.find( '#entry-search' );
+			const $textControl = $filters.find( '[data-entry-text-control]' );
+			const $choiceControl = $filters.find( '[data-entry-choice-control]' );
+			const $label = $filters.find( '[data-entry-value-label]' );
+
+			/**
+			 * Show manual entry for text comparisons or an explicit Custom value choice.
+			 *
+			 * @return {void}
+			 */
+			function showValueInput() {
+				const usesChoices = ! $choice.prop( 'disabled' );
+				$textControl.prop( 'hidden', usesChoices && $choice.val() !== 'custom' );
+				$label.text( usesChoices ? $label.attr( 'data-custom-label' ) : $label.attr( 'data-value-label' ) );
+			}
+
+			/**
+			 * Clone PHP-rendered options when the field or comparison changes locally.
+			 * Keep the current saved value, including historical values and the string zero.
+			 *
+			 * @return {void}
+			 */
+			function updateValueControl() {
+				const template = root.querySelector( 'template[data-entry-choice-field="' + $field.val() + '"]' );
+				const usesChoices = $match.val() === '=' && Boolean( template );
+				const value = $value.val();
+				$choice.prop( 'disabled', ! usesChoices );
+				$choiceField.prop( 'disabled', ! usesChoices ).val( $field.val() );
+				$choiceControl.prop( 'hidden', ! usesChoices );
+
+				if ( usesChoices ) {
+					$choice.empty().append( template.content.cloneNode( true ) );
+					const known = $choice.find( 'option' ).filter( function () {
+						return this.value === 'value:' + value;
+					} ).length > 0;
+					$choice.val( known ? 'value:' + value : ( value === '' ? '' : 'custom' ) );
+				}
+
+				showValueInput();
+			}
+
+			/**
+			 * Mirror a selected identity into the canonical search input.
+			 * Labels remain presentation; server requests continue to search saved values.
+			 *
+			 * @return {void}
+			 */
+			function selectValue() {
+				const choice = $choice.val();
+
+				if ( choice.startsWith( 'value:' ) ) {
+					$value.val( choice.slice( 6 ) );
+				} else if ( choice === '' ) {
+					$value.val( '' );
+				}
+
+				showValueInput();
+			}
+
+			$field.add( $match ).on( 'change', updateValueControl );
+			$choice.on( 'change', selectValue );
+			updateValueControl();
+		}
+
+		/**
+		 * Close list tool panels when leaving them; native details handles opening.
+		 * Escape returns focus to the trigger for keyboard users.
+		 *
+		 * @param {Event} event Pointer or keyboard event.
+		 * @return {void}
+		 */
+		function closeTools( event ) {
+			const escape = event.type === 'keydown' && event.key === 'Escape';
+
+			if ( event.type === 'keydown' && ! escape ) {
+				return;
+			}
+
+			$( root ).find( '.lforms-entry-tool[open]' ).each( function () {
+				if ( escape || ! this.contains( event.target ) ) {
+					this.open = false;
+
+					if ( escape ) {
+						$( this ).children( 'summary' ).trigger( 'focus' );
+					}
+				}
+			} );
+		}
+
+		$( document ).on( 'click keydown', closeTools );
+
 		/**
 		 * Dispatch the existing native extension event and retain cancellation semantics.
 		 *

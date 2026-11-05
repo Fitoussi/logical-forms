@@ -1,7 +1,7 @@
 {
   "name": "oddlylogical/logical-forms",
   "type": "wordpress-plugin",
-  "description": "Logical Forms WordPress plugin skeleton.",
+  "description": "Logical Forms WordPress form builder.",
   "license": "GPL-3.0-or-later",
   "require": {
     "php": ">=8.3"

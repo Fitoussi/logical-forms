@@ -34,7 +34,7 @@ function check( value, label ) {
 
 		/** Read the current draft through the existing public builder API. */
 		const draft = () =>
-			page.$eval( '[data-drag-prototype]', ( root ) =>
+			page.$eval( '[data-form-builder]', ( root ) =>
 				root.logicalFormsBuilder.getForm()
 			);
 
@@ -49,7 +49,7 @@ function check( value, label ) {
 				),
 				page.click( '[data-builder-save]' ),
 			] );
-			await page.$eval( '[data-drag-prototype]', ( root ) =>
+			await page.$eval( '[data-form-builder]', ( root ) =>
 				root.logicalFormsBuilder.whenIdle()
 			);
 		}

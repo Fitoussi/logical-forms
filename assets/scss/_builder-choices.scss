@@ -1,4 +1,4 @@
-.lforms-drag-prototype {
+.lforms-form-builder {
  .lforms-choice-panel { --lforms-choice-handle-width:22px; --lforms-choice-default-width:20px; --lforms-choice-columns:var(--lforms-choice-handle-width) var(--lforms-choice-default-width) minmax(0,1fr) 48px; margin:20px 0; min-width:0; }
  .lforms-choice-panel.has-values { --lforms-choice-columns:var(--lforms-choice-handle-width) var(--lforms-choice-default-width) minmax(0,1fr) minmax(0,1fr) 48px; }
  .lforms-choice-panel.has-images { --lforms-choice-columns:var(--lforms-choice-handle-width) var(--lforms-choice-default-width) minmax(0,1fr) 76px 48px; }
@@ -34,13 +34,12 @@
  .lforms-choice-primary [data-choice-insert], .lforms-choice-primary [data-choice-remove] { width:24px; min-height:26px; padding:0; border-color:transparent; background:transparent; color:var(--lforms-admin-muted); font-size:18px; line-height:1; }
  .lforms-choice-primary [data-choice-insert]:hover, .lforms-choice-primary [data-choice-remove]:hover { background:#f3f3ef; color:var(--lforms-admin-text); }
  .lforms-choice-primary [data-choice-handle] { padding:0; border:0; font-size:20px; cursor:grab; }
- .lforms-choice-panel .lforms-choice-primary input[type=radio][data-choice-default], .lforms-choice-panel .lforms-choice-primary input[type=checkbox][data-choice-default] { appearance:auto; display:inline-block; width:16px; height:16px; min-height:16px; padding:0; margin:0; accent-color:var(--lforms-admin-accent); }
- .lforms-choice-primary input[type=radio][data-choice-default] { border-radius:50%; }
- .lforms-choice-primary input[type=checkbox][data-choice-default] { border-radius:3px; }
+ .lforms-choice-panel .lforms-choice-primary input[data-choice-default] { display:inline-block; width:16px; height:16px; min-width:16px; min-height:16px; padding:0; margin:0; }
+ .lforms-choice-primary input[type=radio][data-choice-default] { appearance:auto; border-radius:50%; accent-color:var(--lforms-admin-accent); }
+ .lforms-choice-primary input[type=checkbox][data-choice-default] { appearance:none; border-radius:2px; }
  // Native controls paint their own marks; suppress WordPress's additional marks.
- .lforms-choice-primary input[data-choice-default]::before,
- .lforms-drag-card .logical-forms-radio-choice input.lforms-drag-input::before,
- .lforms-drag-card .logical-forms-checkbox-choice input.lforms-drag-input::before { content:none; }
+ .lforms-choice-primary input[type=radio][data-choice-default]::before,
+ .lforms-drag-card .logical-forms-radio-choice input.lforms-drag-input::before { content:none; }
  .lforms-choice-primary input[data-choice-label], .lforms-choice-primary input[data-choice-value] { min-width:0; margin:0; font-size:13px; }
  .lforms-choice-panel:not(.has-values) .lforms-choice-primary input[data-choice-value] { display:none; }
  .has-values .lforms-choice-primary input[data-choice-value] { display:block; }
@@ -73,7 +72,7 @@
  .lforms-drag-field-preview { margin:0; padding:0; border:0; min-width:0; }
  .logical-forms-radio-options, .logical-forms-checkbox-options { display:flex; flex-direction:column; gap:8px; }
  .logical-forms-radio-choice, .logical-forms-checkbox-choice { display:flex; align-items:center; gap:9px; font-size:14px; }
- .lforms-drag-card .logical-forms-checkbox-choice input.lforms-drag-input { appearance:auto; width:17px; min-width:17px; height:17px; min-height:17px; padding:0; border-radius:3px; accent-color:var(--lforms-admin-accent); }
+ .lforms-drag-card .logical-forms-checkbox-choice input.lforms-drag-input { width:17px; min-width:17px; height:17px; min-height:17px; padding:0; }
  .lforms-drag-card .logical-forms-radio-choice input.lforms-drag-input { appearance:auto; width:17px; min-width:17px; height:17px; min-height:17px; padding:0; border-radius:50%; accent-color:var(--lforms-admin-accent); }
  .lforms-drag-card select.lforms-drag-input { line-height:normal; padding-block:6px; }
  .lforms-drag-card select[multiple].lforms-drag-input { height:auto; min-height:112px; background-image:none; padding:7px 9px; }

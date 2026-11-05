@@ -5,6 +5,16 @@
 **Logical Forms → Settings → Messages** provides 28 plain-text overrides in four
 sidebar categories: General (Required, formats and masks), Limits, Date and Time,
 and File Upload. Each category saves only its own controls, preserving the others.
+
+The November 4 presentation pass gives each declared message group a left-hand
+section heading and a consistent controls column on the right, matching General
+form settings and Captcha. Page titles remain visible. Save aligns with inputs,
+including while Unsaved changes is displayed. Small screens stack the section
+heading above its inputs. The native form, category keys, placeholders, token
+hints, error associations, guards and message values are unchanged. Limits groups
+Characters / Selections / Numbers; Date and Time groups Date / Time. File Upload
+omits its redundant visible section caption while retaining an accessible heading
+and the same control/Save alignment.
 Blank uses the
 provider's existing translated fallback. The field's explicit Required/invalid
 message wins, followed by a matching site message. The generic invalid message

@@ -10,6 +10,7 @@ namespace LogicalForms\Admin;
 use LogicalForms\API;
 use LogicalForms\Forms\Settings;
 use LogicalForms\Forms\Appearance;
+use LogicalForms\Forms\SettingsTabs;
 use LogicalForms\Admin\Settings\UI\Controls;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -24,7 +25,7 @@ final class FormSettings {
 	/**
 	 * Select one native settings editor while retaining the shared save lifecycle.
 	 *
-	 * @param string $section General or appearance, chosen by the page router.
+	 * @param string $section Settings destination chosen by the page router.
 	 */
 	public function __construct( private string $section = 'general' ) {
 	}
@@ -52,17 +53,17 @@ final class FormSettings {
 	 * Build a form-owned destination within the existing Forms menu.
 	 *
 	 * @param int    $id Form identity.
-	 * @param string $section General or appearance destination.
+	 * @param string $section Settings destination.
 	 *
 	 * @return string General Settings URL.
 	 */
 	public static function url( int $id, string $section = 'general' ): string {
 		$url = add_query_arg( 'view', 'settings', FormsScreen::editor_url( $id ) );
-		return 'appearance' === $section ? add_query_arg( 'section', 'appearance', $url ) : $url;
+		return 'general' === $section ? $url : add_query_arg( 'section', $section, $url );
 	}
 
 	/**
-	 * Keep the form's four settings destinations consistent across their pages.
+	 * Keep native and registered settings destinations consistent across pages.
 	 *
 	 * @param int    $id Form identity.
 	 * @param string $current Selected settings page.
@@ -70,15 +71,31 @@ final class FormSettings {
 	 * @return void
 	 */
 	public static function sidebar( int $id, string $current ): void {
-		$pages = [
+		$pages     = [
 			'general'       => [ __( 'General', 'logical-forms' ), self::url( $id ) ],
 			'appearance'    => [ __( 'Appearance', 'logical-forms' ), self::url( $id, 'appearance' ) ],
 			'confirmations' => [ __( 'Confirmations', 'logical-forms' ), Confirmations::url( $id ) ],
 			'notifications' => [ __( 'Notifications', 'logical-forms' ), Notifications::url( $id ) ],
 		];
+		$positions = [
+			'general'       => 10,
+			'appearance'    => 20,
+			'confirmations' => 30,
+			'notifications' => 40,
+		];
+
+		foreach ( SettingsTabs::all() as $slug => $tab ) {
+			if ( current_user_can( $tab['capability'] ) ) {
+				$pages[ $slug ]     = [ $tab['title'], self::url( $id, $slug ) ];
+				$positions[ $slug ] = $tab['position'];
+			}
+		}
+
+		asort( $positions, SORT_NUMERIC );
 		echo '<nav class="lforms-general-sidebar" aria-label="' . esc_attr__( 'Form settings sections', 'logical-forms' ) . '">';
 
-		foreach ( $pages as $key => $page ) {
+		foreach ( array_keys( $positions ) as $key ) {
+			$page = $pages[ $key ];
 			echo '<a href="' . esc_url( $page[1] ) . '"' . ( $key === $current ? ' aria-current="page"' : '' ) . '>' . esc_html( $page[0] ) . '</a>';
 		}
 
@@ -95,6 +112,7 @@ final class FormSettings {
 		$requested = isset( $_GET['form_id'] ) && is_string( $_GET['form_id'] ) ? sanitize_text_field( wp_unslash( $_GET['form_id'] ) ) : '';
 		$id        = ctype_digit( $requested ) ? (int) $requested : 0;
 		$form      = API::get_form( $id );
+		$tab       = SettingsTabs::get( $this->section );
 
 		if ( is_wp_error( $form ) ) {
 			return $form;
@@ -102,6 +120,10 @@ final class FormSettings {
 
 		if ( 'trash' === $form['status'] ) {
 			return new \WP_Error( 'logical_forms_settings_trash', __( 'Restore this form before editing its settings.', 'logical-forms' ) );
+		}
+
+		if ( $tab && ! current_user_can( $tab['capability'] ) ) {
+			return new \WP_Error( 'logical_forms_settings_forbidden', __( 'You cannot access these form settings.', 'logical-forms' ), [ 'status' => 403 ] );
 		}
 
 		$settings = Settings::prepare( $form['definition']['settings'] );
@@ -117,6 +139,8 @@ final class FormSettings {
 		$data        = [
 			'general_settings'    => true,
 			'appearance_settings' => 'appearance' === $this->section,
+			'extension_tab'       => $tab,
+			'section'             => $this->section,
 			'form'                => $form,
 			'values'              => array_merge( $data_values, $settings ),
 			'held_version'        => $form['version'],
@@ -126,6 +150,12 @@ final class FormSettings {
 
 		if ( 'appearance' === $this->section ) {
 			$data['values'] = $settings['appearance'];
+		} elseif ( $tab ) {
+			$data['values'] = [];
+
+			foreach ( $tab['fields'] as $key => $field ) {
+				$data['values'][ $key ] = $settings['extensions'][ $this->section ][ $key ] ?? $field['default'];
+			}
 		}
 
 		if ( 'POST' === sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) {
@@ -141,6 +171,7 @@ final class FormSettings {
 						'user'    => get_current_user_id(),
 						'form_id' => $id,
 						'version' => $result['version'],
+						'section' => $this->section,
 					],
 					MINUTE_IN_SECONDS
 				);
@@ -168,7 +199,13 @@ final class FormSettings {
 				$key   = 'lforms_general_' . hash( 'sha256', $receipt );
 				$saved = get_transient( $key );
 
-				if ( is_array( $saved ) && get_current_user_id() === $saved['user'] && $saved['form_id'] === $id && $saved['version'] === $form['version'] ) {
+				if (
+					is_array( $saved )
+					&& get_current_user_id() === $saved['user']
+					&& $id === $saved['form_id']
+					&& $saved['version'] === $form['version']
+					&& ( $saved['section'] ?? '' ) === $this->section
+				) {
 					$data['saved'] = true;
 					delete_transient( $key );
 				}
@@ -228,7 +265,18 @@ final class FormSettings {
 		}
 
 		$settings = $input['settings'] ?? null;
-		$keys     = 'appearance' === $this->section ? array_keys( Appearance::fields() ) : self::SETTINGS;
+		$tab      = SettingsTabs::get( $this->section );
+		$keys     = self::SETTINGS;
+
+		if ( $tab ) {
+			if ( ! current_user_can( $tab['capability'] ) ) {
+				return new \WP_Error( 'logical_forms_settings_forbidden', __( 'You cannot change these form settings.', 'logical-forms' ), [ 'status' => 403 ] );
+			}
+
+			$keys = array_keys( $tab['fields'] );
+		} elseif ( 'appearance' === $this->section ) {
+			$keys = array_keys( Appearance::fields() );
+		}
 
 		if (
 			'1' !== ( $input['complete'] ?? null )
@@ -240,6 +288,17 @@ final class FormSettings {
 			|| array_diff_key( $settings, array_flip( $keys ) )
 		) {
 			return new \WP_Error( 'logical_forms_settings_input', __( 'The settings request is incomplete. Nothing was saved.', 'logical-forms' ) );
+		}
+
+		if ( $tab ) {
+			$settings = SettingControls::submitted( $settings, $tab['fields'] );
+
+			if ( is_wp_error( $settings ) ) {
+				return $settings;
+			}
+
+			$patch = [ 'settings' => [ 'extensions' => [ $this->section => $settings ] ] ];
+			return API::update_form_settings( $id, $patch, (int) $input['version'] );
 		}
 
 		if ( 'appearance' === $this->section ) {
@@ -291,7 +350,7 @@ final class FormSettings {
 	 * @return string Classes including the form-settings scope.
 	 */
 	public function body_class( $classes ): string {
-		return $classes . ' lforms-form-settings-screen';
+		return $classes . ' lforms-form-settings-screen' . ( 'general' === $this->section ? ' lforms-form-general-screen' : '' );
 	}
 
 	/**
@@ -305,6 +364,11 @@ final class FormSettings {
 	public function render( array $view, Controls $ui ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Controls are used by the included template.
 		$data     = $view['data'];
 		$template = ! empty( $data['appearance_settings'] ) ? 'appearance' : 'form-settings';
+
+		if ( ! empty( $data['extension_tab'] ) ) {
+			$template = 'form-settings-extension';
+		}
+
 		require LFORMS_PATH . 'templates/admin/' . $template . '.php';
 	}
 

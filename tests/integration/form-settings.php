@@ -99,7 +99,9 @@ $fixture = [
 ];
 file_put_contents( $ledger, wp_json_encode( $fixture ) );
 $id = $form['id'];
-$assert( $form['definition']['settings'] === Settings::defaults(), 'New forms resolve the shared native defaults' );
+// Creation prepares nested Appearance defaults before storage.
+$defaults = $ok( Settings::prepare( Settings::defaults() ) );
+$assert( $form['definition']['settings'] === $defaults, 'New forms resolve the prepared shared native defaults' );
 $settings = $ok( API::get_form_settings( $id ) );
 $assert( $settings['version'] === $form['version'] && $settings['title'] === $form['title'], 'Settings read exposes the held version and canonical identity' );
 $same = $ok( API::update_form_settings( $id, [], $form['version'] ) );

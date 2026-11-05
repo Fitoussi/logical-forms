@@ -13,8 +13,8 @@ const assert=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);console.l
   const context=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:1050}});
   await context.addCookies(fixture.cookies);page=await context.newPage();page.on('pageerror',e=>{if(!e.message.includes('ViewTransition'))errors.push(e.message)});page.on('dialog',dialog=>dialog.accept());
   await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id='+fixture.form_id,{waitUntil:'networkidle'});
-  await page.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.logicalFormsBuilder);
-  const command=async(name,...args)=>page.locator('[data-drag-prototype]').evaluate(async(el,{name,args})=>{const value=await el.logicalFormsBuilder[name](...args);await el.logicalFormsBuilder.whenIdle();return value},{name,args});
+  await page.waitForFunction(()=>document.querySelector('[data-form-builder]')?.logicalFormsBuilder);
+  const command=async(name,...args)=>page.locator('[data-form-builder]').evaluate(async(el,{name,args})=>{const value=await el.logicalFormsBuilder[name](...args);await el.logicalFormsBuilder.whenIdle();return value},{name,args});
   assert(await page.locator('[data-drag-type=checkboxes]').count()===1,'Checkboxes appears in the registered palette');
   await command('selectField',id);
   const original=await command('getField',id);

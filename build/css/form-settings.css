@@ -1,12 +1,12 @@
-.lforms-drag-prototype .lforms-conditions-editor, .lforms-general .lforms-conditions-editor {
+.lforms-form-builder .lforms-conditions-editor, .lforms-general .lforms-conditions-editor {
   border-block: 1px solid var(--lforms-admin-border);
 }
-.lforms-drag-prototype .lforms-conditions-editor + .lforms-conditions-editor,
-.lforms-drag-prototype .lforms-conditions-editor + input[type=hidden] + .lforms-conditions-editor, .lforms-general .lforms-conditions-editor + .lforms-conditions-editor,
+.lforms-form-builder .lforms-conditions-editor + .lforms-conditions-editor,
+.lforms-form-builder .lforms-conditions-editor + input[type=hidden] + .lforms-conditions-editor, .lforms-general .lforms-conditions-editor + .lforms-conditions-editor,
 .lforms-general .lforms-conditions-editor + input[type=hidden] + .lforms-conditions-editor {
   border-block-start: 0;
 }
-.lforms-drag-prototype .lforms-condition-trigger, .lforms-general .lforms-condition-trigger {
+.lforms-form-builder .lforms-condition-trigger, .lforms-general .lforms-condition-trigger {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -20,18 +20,18 @@
   font-weight: 500;
   cursor: pointer;
 }
-.lforms-drag-prototype .lforms-condition-trigger > .logical-forms-icon, .lforms-general .lforms-condition-trigger > .logical-forms-icon {
+.lforms-form-builder .lforms-condition-trigger > .logical-forms-icon, .lforms-general .lforms-condition-trigger > .logical-forms-icon {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
 }
-.lforms-drag-prototype .lforms-condition-status, .lforms-general .lforms-condition-status {
+.lforms-form-builder .lforms-condition-status, .lforms-general .lforms-condition-status {
   margin-inline-start: auto;
   color: var(--lforms-admin-muted);
   font-size: 12px;
   font-weight: 400;
 }
-.lforms-drag-prototype .lforms-condition-dialog, .lforms-general .lforms-condition-dialog {
+.lforms-form-builder .lforms-condition-dialog, .lforms-general .lforms-condition-dialog {
   box-sizing: border-box;
   width: min(880px, 100vw - 32px);
   max-height: 85vh;
@@ -43,14 +43,14 @@
   color: var(--lforms-admin-text);
   font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
-.lforms-drag-prototype .lforms-condition-dialog[open], .lforms-general .lforms-condition-dialog[open] {
+.lforms-form-builder .lforms-condition-dialog[open], .lforms-general .lforms-condition-dialog[open] {
   display: flex;
   flex-direction: column;
 }
-.lforms-drag-prototype .lforms-condition-dialog::backdrop, .lforms-general .lforms-condition-dialog::backdrop {
+.lforms-form-builder .lforms-condition-dialog::backdrop, .lforms-general .lforms-condition-dialog::backdrop {
   background: rgba(25, 28, 24, 0.35);
 }
-.lforms-drag-prototype .lforms-condition-dialog-header, .lforms-drag-prototype .lforms-condition-dialog-footer, .lforms-general .lforms-condition-dialog-header, .lforms-general .lforms-condition-dialog-footer {
+.lforms-form-builder .lforms-condition-dialog-header, .lforms-form-builder .lforms-condition-dialog-footer, .lforms-general .lforms-condition-dialog-header, .lforms-general .lforms-condition-dialog-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -58,23 +58,23 @@
   gap: 12px;
   padding: 16px 20px;
 }
-.lforms-drag-prototype .lforms-condition-dialog-header, .lforms-general .lforms-condition-dialog-header {
+.lforms-form-builder .lforms-condition-dialog-header, .lforms-general .lforms-condition-dialog-header {
   border-bottom: 1px solid var(--lforms-admin-border);
 }
-.lforms-drag-prototype .lforms-condition-dialog .lforms-condition-dialog-header h2, .lforms-general .lforms-condition-dialog .lforms-condition-dialog-header h2 {
+.lforms-form-builder .lforms-condition-dialog .lforms-condition-dialog-header h2, .lforms-general .lforms-condition-dialog .lforms-condition-dialog-header h2 {
   margin: 0;
   font-size: 18px;
 }
-.lforms-drag-prototype .lforms-condition-dialog-footer, .lforms-general .lforms-condition-dialog-footer {
+.lforms-form-builder .lforms-condition-dialog-footer, .lforms-general .lforms-condition-dialog-footer {
   justify-content: flex-end;
   border-top: 1px solid var(--lforms-admin-border);
 }
-.lforms-drag-prototype .lforms-condition-dialog-body, .lforms-general .lforms-condition-dialog-body {
+.lforms-form-builder .lforms-condition-dialog-body, .lforms-general .lforms-condition-dialog-body {
   min-height: 0;
   padding: 20px;
   overflow: auto;
 }
-.lforms-drag-prototype .lforms-condition-dialog-button, .lforms-general .lforms-condition-dialog-button {
+.lforms-form-builder .lforms-condition-dialog-button, .lforms-general .lforms-condition-dialog-button {
   min-height: 34px;
   padding: 6px 10px;
   border: 1px solid var(--lforms-admin-border);
@@ -85,12 +85,12 @@
   font-size: 13px;
   cursor: pointer;
 }
-.lforms-drag-prototype .lforms-condition-intro, .lforms-general .lforms-condition-intro {
+.lforms-form-builder .lforms-condition-intro, .lforms-general .lforms-condition-intro {
   margin: 0 0 18px;
   color: var(--lforms-admin-muted);
   font-size: 13px;
 }
-.lforms-drag-prototype .lforms-condition-sentence, .lforms-general .lforms-condition-sentence {
+.lforms-form-builder .lforms-condition-sentence, .lforms-general .lforms-condition-sentence {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -98,8 +98,8 @@
   margin: 20px 0;
   font-size: 13px;
 }
-.lforms-drag-prototype .lforms-condition-dialog select,
-.lforms-drag-prototype .lforms-condition-dialog input[type=text], .lforms-general .lforms-condition-dialog select,
+.lforms-form-builder .lforms-condition-dialog select,
+.lforms-form-builder .lforms-condition-dialog input[type=text], .lforms-general .lforms-condition-dialog select,
 .lforms-general .lforms-condition-dialog input[type=text] {
   box-sizing: border-box;
   min-height: 40px;
@@ -108,42 +108,44 @@
   max-width: 100%;
   margin: 0;
   padding: 7px 10px;
-  border: 1px solid var(--lforms-admin-border);
+  border: 1px solid var(--lforms-admin-input-border);
   border-radius: 4px;
-  background: #fff;
+  background-color: #fff;
   color: inherit;
   font: inherit;
   font-size: 13px;
 }
-.lforms-drag-prototype .lforms-condition-sentence select, .lforms-general .lforms-condition-sentence select {
-  display: inline-block;
+.lforms-form-builder .lforms-condition-dialog select, .lforms-general .lforms-condition-dialog select {
+  padding-inline-end: 30px;
+}
+.lforms-form-builder .lforms-condition-dialog .lforms-condition-sentence > select, .lforms-general .lforms-condition-dialog .lforms-condition-sentence > select {
   width: auto;
   min-width: 90px;
 }
-.lforms-drag-prototype .lforms-condition-row, .lforms-drag-prototype .lforms-condition-columns, .lforms-general .lforms-condition-row, .lforms-general .lforms-condition-columns {
+.lforms-form-builder .lforms-condition-row, .lforms-form-builder .lforms-condition-columns, .lforms-general .lforms-condition-row, .lforms-general .lforms-condition-columns {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr) 52px;
   gap: 10px;
   align-items: center;
 }
-.lforms-drag-prototype .lforms-condition-columns, .lforms-general .lforms-condition-columns {
+.lforms-form-builder .lforms-condition-columns, .lforms-general .lforms-condition-columns {
   margin-bottom: 6px;
   font-size: 12px;
   color: var(--lforms-admin-muted);
 }
-.lforms-drag-prototype .lforms-condition-row, .lforms-general .lforms-condition-row {
+.lforms-form-builder .lforms-condition-row, .lforms-general .lforms-condition-row {
   margin-bottom: 12px;
 }
-.lforms-drag-prototype .lforms-condition-row input, .lforms-drag-prototype .lforms-condition-row select, .lforms-general .lforms-condition-row input, .lforms-general .lforms-condition-row select {
+.lforms-form-builder .lforms-condition-row input, .lforms-form-builder .lforms-condition-row select, .lforms-general .lforms-condition-row input, .lforms-general .lforms-condition-row select {
   width: 100%;
   text-overflow: ellipsis;
 }
-.lforms-drag-prototype .lforms-condition-buttons, .lforms-general .lforms-condition-buttons {
+.lforms-form-builder .lforms-condition-buttons, .lforms-general .lforms-condition-buttons {
   display: inline-flex;
   grid-column: 4;
   gap: 0;
 }
-.lforms-drag-prototype .lforms-condition-buttons button, .lforms-general .lforms-condition-buttons button {
+.lforms-form-builder .lforms-condition-buttons button, .lforms-general .lforms-condition-buttons button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -156,52 +158,93 @@
   font-size: 20px;
   cursor: pointer;
 }
-.lforms-drag-prototype .lforms-condition-buttons button:hover, .lforms-general .lforms-condition-buttons button:hover {
+.lforms-form-builder .lforms-condition-buttons button:hover, .lforms-general .lforms-condition-buttons button:hover {
   color: var(--lforms-admin-accent);
 }
-.lforms-drag-prototype .lforms-condition-help, .lforms-drag-prototype .lforms-condition-warning, .lforms-general .lforms-condition-help, .lforms-general .lforms-condition-warning {
+.lforms-form-builder .lforms-condition-help, .lforms-form-builder .lforms-condition-warning, .lforms-general .lforms-condition-help, .lforms-general .lforms-condition-warning {
   font-size: 12px;
   color: var(--lforms-admin-muted);
   line-height: 1.5;
 }
-.lforms-drag-prototype .lforms-condition-help, .lforms-general .lforms-condition-help {
+.lforms-form-builder .lforms-condition-help, .lforms-general .lforms-condition-help {
   margin: 18px 0 0;
 }
-.lforms-drag-prototype .lforms-condition-warning, .lforms-general .lforms-condition-warning {
+.lforms-form-builder .lforms-condition-warning, .lforms-general .lforms-condition-warning {
   grid-column: 1/-1;
   margin: 0;
 }
-.lforms-drag-prototype .lforms-condition-badge, .lforms-general .lforms-condition-badge {
+.lforms-form-builder .lforms-condition-badge, .lforms-general .lforms-condition-badge {
   font-size: 11px;
   font-weight: 400;
   color: var(--lforms-admin-muted);
   margin-inline-start: 8px;
 }
 @media (max-width: 600px) {
-  .lforms-drag-prototype .lforms-condition-dialog-body, .lforms-drag-prototype .lforms-condition-dialog-header, .lforms-drag-prototype .lforms-condition-dialog-footer, .lforms-general .lforms-condition-dialog-body, .lforms-general .lforms-condition-dialog-header, .lforms-general .lforms-condition-dialog-footer {
+  .lforms-form-builder .lforms-condition-dialog-body, .lforms-form-builder .lforms-condition-dialog-header, .lforms-form-builder .lforms-condition-dialog-footer, .lforms-general .lforms-condition-dialog-body, .lforms-general .lforms-condition-dialog-header, .lforms-general .lforms-condition-dialog-footer {
     padding: 12px;
   }
-  .lforms-drag-prototype .lforms-condition-columns, .lforms-general .lforms-condition-columns {
+  .lforms-form-builder .lforms-condition-columns, .lforms-general .lforms-condition-columns {
     display: none;
   }
-  .lforms-drag-prototype .lforms-condition-row, .lforms-general .lforms-condition-row {
+  .lforms-form-builder .lforms-condition-row, .lforms-general .lforms-condition-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 52px;
     gap: 8px;
     padding-block: 12px;
     border-top: 1px solid var(--lforms-admin-border);
   }
-  .lforms-drag-prototype .lforms-condition-row .lforms-condition-source, .lforms-general .lforms-condition-row .lforms-condition-source {
+  .lforms-form-builder .lforms-condition-row .lforms-condition-source, .lforms-general .lforms-condition-row .lforms-condition-source {
     grid-column: 1/-1;
   }
-  .lforms-drag-prototype .lforms-condition-buttons, .lforms-general .lforms-condition-buttons {
+  .lforms-form-builder .lforms-condition-buttons, .lforms-general .lforms-condition-buttons {
     grid-column: 3;
   }
-  .lforms-drag-prototype .lforms-condition-status, .lforms-general .lforms-condition-status {
+  .lforms-form-builder .lforms-condition-status, .lforms-general .lforms-condition-status {
     max-width: 45%;
     text-align: end;
   }
 }
 
+body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-controls .lforms-appearance-preset {
+  display: block;
+  padding: 0 0 18px;
+}
+body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-preset h2 {
+  margin: 0 0 16px;
+}
+body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-group {
+  border-top: 1px solid var(--general-border);
+}
+body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+  list-style: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-group > summary::-webkit-details-marker {
+  display: none;
+}
+body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-group > summary::after {
+  content: "";
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-group[open] > summary::after {
+  transform: rotate(45deg);
+}
+body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-group > .lforms-appearance-grid {
+  padding-bottom: 18px;
+}
 body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -219,7 +262,7 @@ body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-color > i
   right: 0;
   bottom: 0;
   width: 34px;
-  height: 40px;
+  height: 38px;
   padding: 2px;
   border: 1px solid var(--general-border);
   border-radius: 4px;
@@ -227,16 +270,20 @@ body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-color > i
   cursor: pointer;
 }
 body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-preview {
+  min-width: 0;
   border: 1px solid var(--general-border);
-  border-radius: 6px;
-  padding: 16px;
+  border-radius: 4px;
+  padding: 12px;
   margin-top: 24px;
 }
 body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-preview h2 {
   margin: 0 0 8px;
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 600;
 }
 body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-preview > p {
+  margin: 0 0 12px;
   font-size: 12px;
   color: var(--lforms-admin-muted);
 }
@@ -250,15 +297,9 @@ body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-preview i
 @media (min-width: 1400px) {
   body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-workspace {
     display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    gap: 24px;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 20px;
     align-items: start;
-  }
-  body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-controls .lforms-general-section {
-    display: block;
-  }
-  body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-controls h2 {
-    margin: 0 0 16px;
   }
   body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -266,7 +307,7 @@ body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-preview i
   body.lforms-form-settings-screen .lforms-appearance .lforms-appearance-preview {
     position: sticky;
     top: 40px;
-    margin-top: 28px;
+    margin-top: 0;
   }
 }
 @media (max-width: 600px) {
@@ -281,48 +322,6 @@ body.lforms-form-settings-screen .lforms-general .lforms-general-actions a.lform
   color: #fff;
   text-decoration: none;
 }
-body.lforms-form-settings-screen .lforms-general .lforms-action-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 12px;
-}
-body.lforms-form-settings-screen .lforms-general .lforms-action-heading h1 {
-  margin: 0;
-}
-body.lforms-form-settings-screen .lforms-general .lforms-action-heading.is-editing {
-  justify-content: flex-start;
-  gap: 16px;
-}
-body.lforms-form-settings-screen .lforms-general .lforms-action-heading-toggle .lforms-settings-field {
-  margin: 0;
-}
-body.lforms-form-settings-screen .lforms-general .lforms-action-heading-toggle .lforms-config-check > span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-body.lforms-form-settings-screen .lforms-general .lforms-action-heading a.lforms-general-save,
-body.lforms-form-settings-screen .lforms-general .lforms-action-heading a.lforms-general-save:hover,
-body.lforms-form-settings-screen .lforms-general .lforms-action-heading a.lforms-general-save:focus {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  padding: 10px 18px;
-  border-radius: 24px;
-  background: var(--lforms-admin-accent);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 500;
-  text-decoration: none;
-}
 body.lforms-form-settings-screen .lforms-general .lforms-action-row {
   display: flex;
   align-items: center;
@@ -330,7 +329,7 @@ body.lforms-form-settings-screen .lforms-general .lforms-action-row {
   margin-bottom: 10px;
   padding: 16px;
   border: 1px solid var(--lforms-admin-border);
-  border-radius: 6px;
+  border-radius: 4px;
   background: #fff;
 }
 body.lforms-form-settings-screen .lforms-general .lforms-action-title {
@@ -367,8 +366,11 @@ body.lforms-form-settings-screen .lforms-general .lforms-action-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
   padding: 6px 4px;
   border: 0;
+  border-radius: 4px;
   background: transparent;
   color: var(--lforms-admin-muted);
   cursor: pointer;
@@ -379,6 +381,9 @@ body.lforms-form-settings-screen .lforms-general .lforms-action-icon .logical-fo
 }
 body.lforms-form-settings-screen .lforms-general .lforms-action-icon:hover {
   color: var(--lforms-admin-accent);
+}
+body.lforms-form-settings-screen .lforms-general [data-notification-operation=delete] .lforms-action-icon:hover {
+  color: var(--lforms-admin-danger);
 }
 body.lforms-form-settings-screen .lforms-general .lforms-action-toggle {
   position: relative;
@@ -433,7 +438,7 @@ body.lforms-form-settings-screen .lforms-general .lforms-action-conditions {
 body.lforms-form-settings-screen {
   --lforms-form-settings-canvas:#f7f7f4;
   --lforms-form-settings-panel:#fff;
-  --lforms-form-settings-panel-border:#e4e6e1;
+  --lforms-form-settings-panel-border:#dedbd3;
   --lforms-admin-canvas:var(--lforms-form-settings-canvas);
   --lforms-form-settings-width:1110px;
   --lforms-form-settings-gutter:32px;
@@ -442,6 +447,8 @@ body.lforms-form-settings-screen {
 }
 body.lforms-form-settings-screen .lforms-app {
   --lforms-admin-canvas:var(--lforms-form-settings-canvas);
+  --lforms-admin-border:#dedbd3;
+  --lforms-admin-input-border:#858d94;
 }
 body.lforms-form-settings-screen .lforms-app .lforms-content {
   max-width: none;
@@ -457,7 +464,7 @@ body.lforms-form-settings-screen #wpfooter {
   display: none;
 }
 body.lforms-form-settings-screen .lforms-general {
-  --general-border:#e0e2dc;
+  --general-border:#dedbd3;
   margin: 0;
   color: var(--lforms-admin-text);
 }
@@ -492,18 +499,15 @@ body.lforms-form-settings-screen .lforms-general-actions [data-general-save-stat
 body.lforms-form-settings-screen .lforms-general-actions [data-state=dirty] {
   color: var(--lforms-admin-warning);
 }
-body.lforms-form-settings-screen .lforms-general-actions .lforms-general-preview {
-  font-size: 13px;
-}
 body.lforms-form-settings-screen .lforms-general-save {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 42px;
-  padding: 9px 21px;
+  min-height: 38px;
+  padding: 7px 16px;
   border: 0;
-  border-radius: 24px;
+  border-radius: 4px;
   color: var(--lforms-admin-on-accent);
   background: var(--lforms-admin-accent);
   font: inherit;
@@ -541,31 +545,64 @@ body.lforms-form-settings-screen .lforms-general-sidebar > a {
 body.lforms-form-settings-screen .lforms-general-sidebar > a[aria-current]::before {
   position: absolute;
   content: "";
-  width: 5px;
-  height: 5px;
-  left: 0;
-  top: calc(50% - 2px);
+  width: 7px;
+  height: 7px;
+  inset-inline-start: 1px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-14deg);
   border-radius: 1px;
   background: var(--lforms-admin-accent);
 }
 body.lforms-form-settings-screen .lforms-general-main {
   min-width: 0;
-  padding: 28px;
+  padding: 24px;
   border: 1px solid var(--lforms-form-settings-panel-border);
-  border-radius: 5px;
+  border-radius: 4px;
   background: var(--lforms-form-settings-panel);
 }
-body.lforms-form-settings-screen .lforms-general-main > h1 {
+body.lforms-form-settings-screen .lforms-settings-heading {
+  margin-bottom: 22px;
+}
+body.lforms-form-settings-screen .lforms-settings-heading-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+body.lforms-form-settings-screen .lforms-settings-heading-row > h1 {
   padding: 0;
   margin: 0;
+  min-width: 0;
   font-size: 27px;
+  line-height: 1.3;
   font-weight: 650;
-  letter-spacing: -0.8px;
+  letter-spacing: normal;
+}
+body.lforms-form-settings-screen .lforms-settings-heading-actions {
+  flex-shrink: 0;
+}
+body.lforms-form-settings-screen .lforms-general .lforms-settings-heading-actions .lforms-settings-field {
+  margin: 0;
+}
+body.lforms-form-settings-screen .lforms-settings-heading-actions .lforms-config-check > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 body.lforms-form-settings-screen .lforms-general-description {
-  margin: 7px 0 26px;
+  margin: 7px 0 22px;
   color: var(--lforms-admin-muted);
   font-size: 13px;
+  line-height: 1.6;
+}
+body.lforms-form-settings-screen .lforms-settings-heading > .lforms-general-description {
+  margin-bottom: 0;
 }
 body.lforms-form-settings-screen .lforms-general-sections {
   padding: 0;
@@ -576,12 +613,19 @@ body.lforms-form-settings-screen .lforms-general-sections {
 body.lforms-form-settings-screen .lforms-general-section {
   display: grid;
   grid-template-columns: 140px minmax(0, 1fr);
-  gap: 22px;
-  padding: 28px 0;
+  gap: 20px;
+  padding: 24px 0;
+}
+body.lforms-form-settings-screen .lforms-general-section:first-child {
+  padding-top: 0;
+}
+body.lforms-form-settings-screen .lforms-general-section:last-child {
+  padding-bottom: 0;
 }
 body.lforms-form-settings-screen .lforms-general-section > h2 {
-  margin: 3px 0 0;
-  font-size: 15px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
   font-weight: 600;
 }
 body.lforms-form-settings-screen .lforms-general-section > div {
@@ -591,44 +635,36 @@ body.lforms-form-settings-screen .lforms-general-section + .lforms-general-secti
   border-top: 1px solid var(--general-border);
 }
 body.lforms-form-settings-screen .lforms-general .lforms-settings-field {
-  margin-top: 20px;
+  margin-top: 18px;
 }
 body.lforms-form-settings-screen .lforms-general .lforms-settings-field:first-child {
   margin-top: 0;
 }
-body.lforms-form-settings-screen .lforms-general .lforms-settings-field > input:not([type=checkbox]), body.lforms-form-settings-screen .lforms-general .lforms-settings-field > select, body.lforms-form-settings-screen .lforms-general .lforms-settings-field > textarea {
+body.lforms-form-settings-screen .lforms-general .lforms-settings-field > label:not(.lforms-config-check) {
+  font-weight: 500;
+}
+body.lforms-form-settings-screen .lforms-general .lforms-settings-field > input:not([type=checkbox]):not([type=hidden]), body.lforms-form-settings-screen .lforms-general .lforms-settings-field > select, body.lforms-form-settings-screen .lforms-general .lforms-settings-field > textarea {
+  min-height: 38px;
+  padding: 7px 11px;
   background: #fff;
-  border-color: #92978c;
+  border-color: var(--lforms-admin-input-border);
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+body.lforms-form-settings-screen .lforms-general .lforms-settings-field > select:not([multiple]) {
+  height: 38px;
+  padding-inline-end: 30px;
 }
 body.lforms-form-settings-screen .lforms-general .lforms-settings-field > textarea {
   min-height: 90px;
 }
+body.lforms-form-settings-screen .lforms-general .lforms-settings-field > :is(input, select, textarea)[aria-invalid=true] {
+  border-color: var(--lforms-admin-danger);
+}
 body.lforms-form-settings-screen .lforms-general .lforms-settings-field--checkbox {
   margin-top: 13px;
-}
-body.lforms-form-settings-screen .lforms-general-advanced {
-  border-top: 1px solid var(--general-border);
-}
-body.lforms-form-settings-screen .lforms-general-advanced > summary {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 21px 0;
-  list-style: none;
-  cursor: pointer;
-}
-body.lforms-form-settings-screen .lforms-general-advanced > summary::-webkit-details-marker {
-  display: none;
-}
-body.lforms-form-settings-screen .lforms-general-advanced > summary > span {
-  font-size: 22px;
-  line-height: 1;
-}
-body.lforms-form-settings-screen .lforms-general-advanced[open] > summary > span {
-  transform: rotate(90deg);
-}
-body.lforms-form-settings-screen .lforms-general-advanced-fields {
-  padding: 0 0 28px 162px;
 }
 @media (max-width: 1200px) {
   body.lforms-form-settings-screen {
@@ -645,9 +681,6 @@ body.lforms-form-settings-screen .lforms-general-advanced-fields {
     grid-template-columns: 115px minmax(0, 1fr);
     gap: 18px;
   }
-  body.lforms-form-settings-screen .lforms-general-advanced-fields {
-    padding-left: 133px;
-  }
 }
 @media (max-width: 1000px) {
   body.lforms-form-settings-screen .lforms-general-actions [data-general-save-state] {
@@ -660,10 +693,7 @@ body.lforms-form-settings-screen .lforms-general-advanced-fields {
     display: block;
   }
   body.lforms-form-settings-screen .lforms-general-section > h2 {
-    margin: 0 0 20px;
-  }
-  body.lforms-form-settings-screen .lforms-general-advanced-fields {
-    padding-left: 0;
+    margin: 0 0 16px;
   }
 }
 @media (max-width: 782px) {
@@ -689,10 +719,6 @@ body.lforms-form-settings-screen .lforms-general-advanced-fields {
   body.lforms-form-settings-screen .lforms-general-actions {
     gap: 10px;
   }
-  body.lforms-form-settings-screen .lforms-general-save {
-    font-size: 12px;
-    padding: 9px 14px;
-  }
 }
 @media (max-width: 480px) {
   body.lforms-form-settings-screen .lforms-general-actions {
@@ -702,22 +728,8 @@ body.lforms-form-settings-screen .lforms-general-advanced-fields {
   }
 }
 
-body.lforms-form-settings-screen .lforms-confirmations .lforms-general-sidebar > a:not([aria-current]) {
-  font-weight: 400;
-  color: var(--lforms-admin-muted);
-}
-body.lforms-form-settings-screen .lforms-confirmations .lforms-general-main > h2 {
-  margin: 30px 0 24px;
-  font-size: 17px;
-}
-body.lforms-form-settings-screen .lforms-confirmations .lforms-settings-field {
-  margin: 22px 0;
-}
 body.lforms-form-settings-screen .lforms-confirmations .lforms-settings-field > select {
   max-width: 100%;
-}
-body.lforms-form-settings-screen .lforms-confirmations textarea {
-  min-height: 160px;
 }
 body.lforms-form-settings-screen .lforms-confirmations .lforms-confirmation-placeholders {
   margin: 24px 0;
@@ -736,6 +748,31 @@ body.lforms-form-settings-screen .lforms-general-sidebar > a:not([aria-current])
   color: var(--lforms-admin-muted);
 }
 
+body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notifications) .lforms-action-intro {
+  margin: 0 0 18px;
+  color: var(--lforms-admin-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notifications) .lforms-action-help {
+  margin: 8px 0 0;
+  color: var(--lforms-admin-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notifications) .lforms-action-footer {
+  margin: 24px 0 0;
+  font-size: 13px;
+}
+body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notifications) .lforms-action-footer a {
+  color: var(--lforms-admin-text);
+}
+body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notifications) .lforms-action-merge-field {
+  margin-top: 18px;
+}
+body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notifications) .lforms-action-merge-field:first-child {
+  margin-top: 0;
+}
 body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notifications) .lforms-editor-heading {
   display: flex;
   align-items: center;
@@ -745,7 +782,8 @@ body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notification
 }
 body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notifications) .lforms-editor-heading > label {
   margin: 0;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
 }
 body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notifications) .wp-editor-wrap {
   clear: both;
@@ -764,7 +802,7 @@ body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notification
   font-family: monospace;
 }
 body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notifications) .mce-toolbar-grp {
-  background: #f8f9f8;
+  background: #f7f5f0;
 }
 body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notifications) .lforms-merge-tags {
   position: relative;
@@ -775,13 +813,15 @@ body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notification
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 38px;
   border: 1px solid var(--general-border);
-  border-radius: 5px;
-  padding: 6px 10px;
+  border-radius: 4px;
+  padding: 7px 11px;
   background: #fff;
   color: var(--lforms-admin-text);
   cursor: pointer;
   font: inherit;
+  font-size: 13px;
 }
 body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notifications) .lforms-merge-toggle > span {
   color: var(--lforms-admin-accent);
@@ -796,11 +836,11 @@ body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notification
   top: calc(100% + 8px);
   right: 0;
   width: 350px;
-  max-width: calc(100vw - 40px);
+  max-width: calc(100vw - 82px);
   box-sizing: border-box;
   padding: 14px;
   border: 1px solid var(--general-border);
-  border-radius: 8px;
+  border-radius: 4px;
   background: #fff;
   box-shadow: 0 10px 30px rgba(30, 35, 32, 0.1098039216);
 }
@@ -878,9 +918,29 @@ body.lforms-form-settings-screen :is(.lforms-confirmations, .lforms-notification
   }
 }
 
-body.lforms-form-settings-screen .lforms-notifications .lforms-general-main > .lforms-settings-field {
-  margin-top: 22px;
+body.js.lforms-form-settings-screen .lforms-action-merge-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
 }
-body.lforms-form-settings-screen .lforms-notifications .lforms-general-main .lforms-settings-field > select {
-  max-width: 100%;
+body.js.lforms-form-settings-screen .lforms-action-merge-field > .lforms-settings-field {
+  display: contents;
+}
+body.js.lforms-form-settings-screen .lforms-action-merge-field > .lforms-settings-field > :is(label, .lforms-settings-label-row) {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+}
+body.js.lforms-form-settings-screen .lforms-action-merge-field > .lforms-settings-field > :is(input, select, textarea) {
+  grid-column: 1/-1;
+  grid-row: 2;
+}
+body.js.lforms-form-settings-screen .lforms-action-merge-field > .lforms-settings-field > .lforms-config-help {
+  grid-column: 1/-1;
+  margin: 0;
+}
+body.js.lforms-form-settings-screen .lforms-action-merge-field > .lforms-merge-tags {
+  grid-column: 2;
+  grid-row: 1;
 }

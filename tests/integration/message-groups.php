@@ -5,7 +5,6 @@
  * @package LogicalForms\Tests
  */
 
-use LogicalForms\Admin\DemoStore;
 use LogicalForms\Admin\PluginSettings;
 use LogicalForms\Admin\Settings\Navigation;
 use LogicalForms\Messages;
@@ -34,7 +33,7 @@ $ok = static function ( $result ) {
 	return $result;
 };
 $assert( $original === get_option( Messages::OPTION ), 'Subtab tests own the exact recorded temporary settings' );
-$host = new PluginSettings( new DemoStore() );
+$host = new PluginSettings();
 $configuration = ( new ReflectionMethod( $host, 'configuration' ) )->invoke( $host );
 $navigation = $ok( Navigation::create( $configuration ) );
 $default = $ok( $navigation->resolve( 'settings', [ 'messages' ] ) );

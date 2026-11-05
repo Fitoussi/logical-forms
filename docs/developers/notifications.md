@@ -12,8 +12,9 @@ now select each notification independently. Attachments, SMTP service, bulk rese
 and a global run dashboard remain deferred.
 
 The Notifications list uses compact bordered rows with the enable switch before
-the name and Duplicate/Delete icons on the right. Add notification sits beside
-the list title within its content width. Conditions use the same PHP-rendered
+the name and Duplicate/Delete icons on the right. Disabled cards explicitly say
+Disabled alongside their condition summary. Add notification is in the shared
+header. Conditions use the same PHP-rendered
 modal and typed field inputs as Confirmations and the builder, with All/Any but
 no Show/Hide effect. Editing is local; native Save retains nonce/version guards.
 No-JS Save preserves the configured predicate. Nonmatches create Skipped runs
@@ -22,6 +23,14 @@ decision. Resend re-evaluates current configuration/values; Retry keeps a retain
 original payload and does not re-evaluate predicates.
 
 ## Configuration and Email provider
+
+The editor follows General's section layout: Details, Recipients, Sender and
+Content. CC/BCC remain ordinary optional controls under Recipients, without an
+Advanced disclosure. Filtered provider settings not in these known groups render
+once in Additional settings using their existing declarations. Grouping is a
+view concern, not a new provider API. Subject's merge tag picker sits beside its
+label; the message retains the Visual/Code editor. Native names, predicates,
+form proofs, validation errors and no-JS Save are unchanged.
 
 Name/structured values use the existing frozen-payload flow. Whole-field tags
 format the complete Name; `{field:ID.first}` and other declared inputs work in
@@ -66,7 +75,7 @@ including configuration and run reads, require `manage_options` and ready storag
 | `reply_email`, `reply_field_id` | One static address or numeric Email field ID. |
 | `subject` | `New submission: {form_title}`, maximum 255 bytes after expansion. |
 | `message` | `{all_fields}`; Visual/Code HTML editor, maximum 64 KiB configured text. |
-| `cc`, `bcc` | Optional comma-separated static addresses under Advanced. |
+| `cc`, `bcc` | Optional comma-separated static addresses under Recipients. |
 
 Use a site-authorized From address and the visitor's Email field as Reply-To.
 Recipient/Reply-To fields must actually be Email fields; arbitrary field value tags are
@@ -78,8 +87,8 @@ ordinary braces save unchanged and remain literal for extension filters. Typed
 payloads are checked after all planning filters and
 again immediately before execution.
 
-Subject supports `{form_title}`, `{entry_id}`, `{field:N}`. Body also supports
-`{all_fields}`. Value/title substitutions are escaped as text in HTML; all-fields
+Subject and body use the [shared merge-tag registry](merge-tags.md) and automatic
+field tags. Body also supports `{all_fields}`. Ordinary substitutions are escaped as text in HTML. The summary
 uses current field labels and provider-formatted field values in a table. Dropdown/Radio
 field values display current choice labels, including Checkboxes/Multi-select selections,
 retaining an unavailable-value fallback;

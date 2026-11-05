@@ -5,7 +5,7 @@
  * @package LogicalForms\Tests
  */
 
-use LogicalForms\Admin\DemoStore;
+use LogicalForms\Tests\SettingsStore;
 use LogicalForms\Admin\Settings\Assets;
 use LogicalForms\Admin\Settings\UI\Controls;
 use LogicalForms\Admin\Settings\Framework;
@@ -14,6 +14,8 @@ use LogicalForms\Admin\Settings\Navigation;
 if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;
 }
+
+require_once LFORMS_PATH . 'tests/support/SettingsStore.php';
 
 /**
  * Exercise real Framework callbacks while keeping the option store test-owned.
@@ -58,16 +60,16 @@ final class LogicalFormsSettingsFixture extends Framework {
 	/**
 	 * Test-owned store.
 	 *
-	 * @var DemoStore
+	 * @var SettingsStore
 	 */
-	private DemoStore $store;
+	private SettingsStore $store;
 
 	/**
 	 * Configure known editable, nested, readonly and forbidden destinations.
 	 *
-	 * @param DemoStore $store Test-owned storage.
+	 * @param SettingsStore $store Test-owned storage.
 	 */
-	public function __construct( DemoStore $store ) {
+	public function __construct( SettingsStore $store ) {
 		$this->store       = $store;
 		$editable          = [
 			'title'  => 'General',
@@ -137,7 +139,7 @@ final class LogicalFormsSettingsFixture extends Framework {
 	}
 
 	/**
-	 * Load a snapshot through the real demo store.
+	 * Load a snapshot through the real fixture store.
 	 *
 	 * @param array $route Registered route.
 	 *
@@ -208,8 +210,8 @@ $parse             = static function ( $html ) {
 	libxml_use_internal_errors( $previous );
 	return new DOMXPath( $dom );
 };
-$option            = 'lforms_settings_demo_test_' . str_replace( '-', '', wp_generate_uuid4() );
-$store             = new DemoStore( $option );
+$option            = 'lforms_settings_fixture_test_' . str_replace( '-', '', wp_generate_uuid4() );
+$store             = new SettingsStore( $option );
 $fixture           = new LogicalFormsSettingsFixture( $store );
 $prepare           = new ReflectionMethod( Framework::class, 'prepare' );
 $view_property     = new ReflectionProperty( Framework::class, 'view' );
@@ -222,7 +224,7 @@ $run               = static function ( $page, $query = [], $post = [], $method =
 $input             = [
 	'name'          => 'Example 李',
 	'contact_email' => 'example@example.test',
-	'website'       => 'https://example.test/demo',
+	'website'       => 'https://example.test/fixture',
 	'priority'      => 'standard',
 	'enabled'       => '1',
 ];
@@ -234,7 +236,7 @@ $copy              = get_temp_dir() . 'lforms-settings-copy-' . wp_generate_uuid
 try {
 	$check( current_user_can( 'manage_options' ), 'Existing administrator supplies the required capability' );
 	$check( true === $fixture->register() && true === $fixture->register(), 'Valid configuration registers idempotently' );
-	$check( false === get_option( $option, false ), 'Registration does not create demo storage' );
+	$check( false === get_option( $option, false ), 'Registration does not create fixture storage' );
 	$view = $run( 'settings' );
 	$check(
 		[
@@ -317,6 +319,12 @@ try {
 		'Forbidden tab never calls its loader'
 	);
 	$check( $is_error( $run( 'unknown' )['error'], 'settings_not_found' ), 'Unknown page does not select a callback' );
+	$explicit_slug = $fixture->definition;
+	$explicit_slug['pages']['settings']['slug'] = 'fixture-product-settings';
+	$navigation = $ok( Navigation::create( $explicit_slug ) );
+	$check( 'fixture-product-settings' === $navigation->slug( 'settings' ), 'The initial page can retain an explicit product menu slug' );
+	$explicit_slug['pages']['settings']['slug'] = 'invalid/slug';
+	$check( $is_error( Navigation::create( $explicit_slug ), 'settings_definition' ), 'Invalid explicit page slugs are rejected' );
 
 	$bads = [
 		[
@@ -397,7 +405,7 @@ try {
 	$check( 'Example 李' === $ok( $store->load( 'general' ) )['values']['name'], 'Canonical Unicode values persist through the host store' );
 	$check( ! isset( $fixture->contexts[0]['user_id'] ) && 'general' === $fixture->contexts[0]['tabs'][0], 'Save context comes from the registered route, not posted identity' );
 	$view = $run( 'settings', [], $command, 'POST' );
-	$check( $is_error( $view['error'], 'demo_conflict' ) && ! $redirect_property->getValue( $fixture ) && $view['version'] === $held, 'Stale form cannot overwrite or silently adopt a new digest' );
+	$check( $is_error( $view['error'], 'fixture_conflict' ) && ! $redirect_property->getValue( $fixture ) && $view['version'] === $held, 'Stale form cannot overwrite or silently adopt a new digest' );
 
 	$snapshot = $ok( $store->load( 'general' ) );
 	$sender   = $ok( $store->load( 'emails_sender' ) );
@@ -418,7 +426,7 @@ try {
 	$command['fixture_main_version']      = $ok( $store->load( 'general' ) )['version'];
 	$command['settings']['contact_email'] = 'invalid';
 	$view                                 = $run( 'settings', [], $command, 'POST' );
-	$check( $is_error( $view['error'], 'demo_validation' ) && isset( $view['errors']['contact_email'] ), 'Host validation returns associated field errors' );
+	$check( $is_error( $view['error'], 'fixture_validation' ) && isset( $view['errors']['contact_email'] ), 'Host validation returns associated field errors' );
 	$check( 'example@example.test' === $ok( $store->load( 'general' ) )['values']['contact_email'], 'Validation failure does not overwrite saved values' );
 	$fixture->fail_save  = true;
 	$command['settings'] = $input;
@@ -442,7 +450,7 @@ try {
 	$failed        = $store->save( 'general', $input, $before_value['version'] );
 	remove_filter( 'query', $fault );
 	$wpdb->suppress_errors( $previous_errors );
-	$check( is_wp_error( $failed ) && $before_value === $ok( $store->load( 'general' ) ), 'Failed database write preserves the previous demo snapshot' );
+	$check( is_wp_error( $failed ) && $before_value === $ok( $store->load( 'general' ) ), 'Failed database write preserves the previous fixture snapshot' );
 
 	$ui = new Controls(
 		[
@@ -600,7 +608,7 @@ try {
 	wp_set_current_user( 0 );
 	$loads = $fixture->loads;
 	$check( $is_error( $run( 'settings' )['error'], 'settings_forbidden' ) && $loads === $fixture->loads, 'Anonymous routing cannot load private values' );
-	$check( $is_error( $store->save( 'general', $input, '' ), 'demo_forbidden' ), 'Host write API independently checks capability' );
+	$check( $is_error( $store->save( 'general', $input, '' ), 'fixture_forbidden' ), 'Host write API independently checks capability' );
 	wp_set_current_user( $actor );
 	$check( $before_profiles === hash( 'sha256', serialize( get_option( 'lprofiles_settings' ) ) ), 'Profiles settings remain unchanged by all integration cases' );
 } catch ( Throwable $error ) {

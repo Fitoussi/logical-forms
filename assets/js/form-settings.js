@@ -1,11 +1,12 @@
+import { createSaveFeedback } from './_settings-feedback.js';
+
 /**
  * Page-owned native save feedback and documented bubbling settings events.
  */
 for ( const form of document.querySelectorAll( '[data-general-settings]' ) ) {
 	const $ = window.jQuery;
 	const strings = JSON.parse( form.dataset.strings );
-	const status = form.querySelector( '[data-general-save-state]' );
-	const button = form.querySelector( 'button[type="submit"]' );
+	const feedback = createSaveFeedback( form, strings );
 
 	/**
 	 * Serialize the current editable values for dirty-state comparison.
@@ -51,8 +52,7 @@ for ( const form of document.querySelectorAll( '[data-general-settings]' ) ) {
 	 * @return {void}
 	 */
 	const update = () => {
-		status.textContent = dirty() ? strings.unsaved : strings.saved;
-		status.dataset.state = dirty() ? 'dirty' : 'saved';
+		feedback.update( dirty() );
 		const select = form.querySelector( '[name="status"]' );
 		if ( select ) {
 			form.querySelector( '#' + CSS.escape( select.id + '-help' ) ).textContent = strings[ select.value ] || '';
@@ -76,9 +76,7 @@ for ( const form of document.querySelectorAll( '[data-general-settings]' ) ) {
 				return;
 			}
 			submitting = true;
-			button.disabled = true;
-			status.textContent = strings.saving;
-			form.setAttribute( 'aria-busy', 'true' );
+			feedback.start( event, () => { submitting = false; } );
 		} );
 	} );
 	window.addEventListener( 'beforeunload', ( event ) => {
@@ -89,8 +87,7 @@ for ( const form of document.querySelectorAll( '[data-general-settings]' ) ) {
 	} );
 	window.addEventListener( 'pageshow', () => {
 		submitting = false;
-		button.disabled = false;
-		form.removeAttribute( 'aria-busy' );
+		feedback.reset();
 		update();
 	} );
 	update();

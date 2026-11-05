@@ -1,13 +1,15 @@
 /* Product settings use a compact header; only real child categories need a sidebar. */
 body.lforms-settings-screen.lforms-plugin-settings-screen {
-	--lforms-admin-canvas: #fff;
-	background: #fff;
+	--lforms-admin-canvas: #f7f7f4;
+	background: #f7f7f4;
 
 	.lforms-app {
-		--lforms-admin-canvas: #fff;
+		--lforms-admin-canvas: #f7f7f4;
 		--lforms-admin-input: #fff;
-		--lforms-admin-border: #e0e3e6;
-		--lforms-content-width: 1100px;
+		--lforms-admin-border: #dedbd3;
+		--lforms-admin-input-border: #858d94;
+		--lforms-content-width: 1046px;
+		--lforms-admin-control-radius: 4px;
 
 		.lforms-header--compact {
 			display: grid;
@@ -56,6 +58,16 @@ body.lforms-settings-screen.lforms-plugin-settings-screen {
 
 		.lforms-content { padding-top: 36px; }
 		.lforms-settings-content { min-width: 0; grid-column: 2; }
+		.lforms-settings-field {
+			margin-top: 18px;
+			&:first-child { margin-top: 0; }
+			> label:not(.lforms-config-check) { font-weight: 500; }
+			> input:not([type=checkbox]):not([type=hidden]), > select, > textarea { min-height: 38px; padding: 7px 11px; border-radius: 4px; font-size: 13px; font-weight: 400; line-height: 1.6; }
+			> select:not([multiple]) { height: 38px; padding-inline-end: 30px; }
+			> input:is([type=date], [type=time]) { height: 38px; }
+		}
+		:is(.lforms-button, .lforms-save .button) { box-sizing: border-box; min-height: 38px; padding: 7px 16px; border-radius: 4px; font-size: 13px; line-height: 1.6; }
+		.lforms-button.button-primary, .lforms-save .button-primary { color: #fff; }
 
 		.lforms-settings-content > form[data-settings-form] > .lforms-save {
 			max-width: 640px;
@@ -84,7 +96,6 @@ body.lforms-settings-screen.lforms-plugin-settings-screen {
 
 		.lforms-plugin-settings {
 			#lforms-export-entries {
-				margin-bottom: 40px;
 				.lforms-csv-filters,
 				.lforms-csv-columns {
 					display: grid;
@@ -100,7 +111,7 @@ body.lforms-settings-screen.lforms-plugin-settings-screen {
 				}
 				.lforms-csv-filters { margin: 20px 0; }
 			}
-			&.lforms-transfer > form > p > label:has(input[type="checkbox"]) {
+			&.lforms-transfer .lforms-transfer-selection > p > label:has(input[type="checkbox"]) {
 				display: flex;
 				align-items: center;
 				gap: 8px;
@@ -124,9 +135,7 @@ body.lforms-settings-screen.lforms-plugin-settings-screen {
 				justify-content: flex-start;
 			}
 
-			> h3 {
-				margin-top: 32px;
-			}
+			> h3 { margin: 24px 0 14px; font-size: 14px; line-height: 1.5; font-weight: 600; }
 
 			[data-captcha-status] {
 				margin: 12px 0;
@@ -166,19 +175,17 @@ body.lforms-settings-screen.lforms-plugin-settings-screen {
 
 // Product Settings and Tools share the reviewed Form Settings working surface.
 body.lforms-settings-screen.lforms-plugin-settings-screen {
-	--lforms-admin-canvas: #f7f7f4;
-	background: #f7f7f4;
 	#wpfooter { display: none; }
 	.lforms-app {
-		--lforms-admin-canvas: #f7f7f4;
-		--lforms-content-width: 1046px;
+		--lforms-plugin-section-label: 140px;
+		--lforms-plugin-section-gap: 20px;
 		.lforms-content { max-width: 1110px; padding-top: 38px; }
 		.lforms-settings-layout { grid-template-columns: 170px minmax(0, 1fr); gap: 0; align-items: start; }
 		.lforms-settings-content {
 			box-sizing: border-box;
-			padding: 28px;
-			border: 1px solid #e4e6e1;
-			border-radius: 5px;
+			padding: 24px;
+			border: 1px solid var(--lforms-admin-border);
+			border-radius: 4px;
 			background: #fff;
 		}
 		.lforms-settings-sidebar {
@@ -187,14 +194,68 @@ body.lforms-settings-screen.lforms-plugin-settings-screen {
 			gap: 0;
 			a { position: relative; padding: 8px 18px; color: var(--lforms-admin-muted); font-weight: 400; }
 			[aria-current] { color: var(--lforms-admin-text); font-weight: 600; }
-			[aria-current]::before { position: absolute; content: ''; width: 5px; height: 5px; inset-inline-start: 0; top: calc(50% - 2px); border-radius: 1px; background: var(--lforms-admin-accent); }
+			[aria-current]::before {
+				position: absolute; content: ''; width: 7px; height: 7px; inset-inline-start: 1px; top: 50%;
+				transform: translateY(-50%) rotate(-14deg); border-radius: 1px; background: var(--lforms-admin-accent);
+			}
 		}
-		.lforms-transfer > h2:first-child,
+		.lforms-transfer > h2,
 		#lforms-export-forms > h2,
-		#lforms-export-entries > h2 { margin: 0; font-size: 27px; line-height: 1.3; font-weight: 650; letter-spacing: -.8px; }
+		#lforms-export-entries > h2 { margin: 0; font-size: 27px; line-height: 1.3; font-weight: 650; letter-spacing: normal; }
+		.lforms-transfer form > p > label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+		.lforms-transfer input[type=file] { box-sizing: border-box; max-width: 100%; min-height: 38px; font-size: 13px; }
 		.lforms-transfer p { color: var(--lforms-admin-muted); }
+		.lforms-plugin-title { margin: 0; font-size: 27px; line-height: 1.3; font-weight: 650; letter-spacing: normal; }
+		.lforms-plugin-title + p { margin: 7px 0 22px; color: var(--lforms-admin-muted); font-size: 13px; line-height: 1.6; }
+		:is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-transfer) {
+			.lforms-plugin-section {
+				display: grid; grid-template-columns: var(--lforms-plugin-section-label) minmax(0, 1fr); gap: var(--lforms-plugin-section-gap); padding: 24px 0;
+				&:first-child { padding-top: 0; }
+				&:last-child { padding-bottom: 0; }
+				+ .lforms-plugin-section { border-top: 1px solid var(--lforms-admin-border); }
+				> :is(h2, h3) { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 600; }
+				> div { grid-column: 2; min-width: 0; width: 100%; max-width: 640px; }
+				> div > p:first-child { margin-top: 0; }
+			}
+			.lforms-settings-field { width: 100%; }
+		}
+		form[data-settings-form]:has(> .lforms-messages-settings) > .lforms-save {
+			margin-inline-start: calc(var(--lforms-plugin-section-label) + var(--lforms-plugin-section-gap));
+			max-width: min(640px, calc(100% - var(--lforms-plugin-section-label) - var(--lforms-plugin-section-gap)));
+			// Keep Save aligned when the existing unsaved status becomes visible.
+			button { order: -1; }
+		}
+		.lforms-captcha-settings {
+			form > .lforms-settings-field:first-of-type { margin-top: 0; }
+			.lforms-save { margin: 18px 0 0; }
+			[data-captcha-test], [data-captcha-widget] { width: 100%; }
+			[data-captcha-status]:empty { margin: 0; }
+		}
+		.lforms-email-settings {
+			form > .lforms-settings-field { margin-top: 0; }
+			.lforms-save { margin: 18px 0 0; }
+		}
+		.lforms-transfer {
+			.button-link { color: var(--lforms-admin-text); }
+			.lforms-plugin-section:first-of-type { padding-top: 0; }
+			form > .lforms-settings-field:first-of-type { margin-top: 0; }
+			.lforms-save { margin: 18px 0 0; }
+			.lforms-transfer-item { margin: 0 0 18px; overflow-wrap: anywhere; }
+			.lforms-transfer-selection > p:first-of-type { margin-top: 0; }
+			#lforms-csv-options { margin-top: 0; padding-top: 24px; border-top: 1px solid var(--lforms-admin-border); }
+			.lforms-csv-column-selection { margin: 0; padding: 0; border: 0; min-width: 0; }
+		}
 	}
-	@media (max-width: 1200px) { .lforms-app .lforms-settings-layout { grid-template-columns: 135px minmax(0, 1fr); } }
+	@media (max-width: 1200px) {
+		.lforms-app { --lforms-plugin-section-label: 115px; --lforms-plugin-section-gap: 18px; }
+		.lforms-app .lforms-settings-layout { grid-template-columns: 135px minmax(0, 1fr); }
+	}
+	@media (max-width: 1000px) {
+		.lforms-app {
+			:is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-transfer) .lforms-plugin-section { display: block; > :is(h2, h3) { margin-bottom: 16px; } }
+			form[data-settings-form]:has(> .lforms-messages-settings) > .lforms-save { margin-inline-start: 0; max-width: 640px; }
+		}
+	}
 	@media (max-width: 782px) {
 		.lforms-app {
 			.lforms-content { padding: 26px 20px 34px; }

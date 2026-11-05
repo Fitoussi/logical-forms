@@ -326,7 +326,7 @@ if ( 'rich' === $mode ) {
 	$display = new \LogicalForms\Admin\Entries\Display( \LogicalForms\Loader::fields() );
 	$html = $display->value( $updated['field_values'][ $fixture['rich_id'] ], $form['definition']['fields'][ $fixture['rich_id'] ], $updated, $form, [ 'surface' => 'detail' ] );
 	$assert( str_contains( $html, '<h2>Hello heading</h2>' ), 'Entry details preserve the supported passive rich formatting' );
-	$assert( 'Hello heading More text' === \LogicalForms\MergeTags::value( 'field:' . $fixture['rich_id'], $updated, $form ), 'Ordinary field merge tags keep their plain-text escaping contract' );
+	$assert( 'Hello heading More text' === \LogicalForms\MergeTags\Resolver::value( 'field:' . $fixture['rich_id'], $updated, $form ), 'Ordinary field merge tags keep their plain-text escaping contract' );
 	$action = $form['definition']['actions']['items'][2];
 	$action['settings']['message'] = '{all_fields}';
 	$email = new \LogicalForms\Actions\Providers\Email( $action );

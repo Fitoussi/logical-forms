@@ -39,10 +39,10 @@ function assert( valid, message ) {
 			{ waitUntil: 'networkidle' }
 		);
 		await builder.waitForFunction(
-			() => document.querySelector( '[data-drag-prototype]' )?.logicalFormsBuilder
+			() => document.querySelector( '[data-form-builder]' )?.logicalFormsBuilder
 		);
 		await builder
-			.locator( '[data-drag-prototype]' )
+			.locator( '[data-form-builder]' )
 			.evaluate( ( node ) => node.logicalFormsBuilder.selectField( 5 ) );
 		assert(
 			await builder
@@ -57,7 +57,7 @@ function assert( valid, message ) {
 			'Interval editor is a native numeric control bounded to whole minutes'
 		);
 		await builder
-			.locator( '[data-drag-prototype]' )
+			.locator( '[data-form-builder]' )
 			.evaluate( ( node ) => node.logicalFormsBuilder.selectField( 4 ) );
 		const format = builder.locator( '[data-setting-key=format]' );
 		const initialFormat = await format.inputValue();
@@ -89,10 +89,10 @@ function assert( valid, message ) {
 		assert( renders.length === 0, 'Standard Date settings require no REST render request' );
 		await builder.reload( { waitUntil: 'networkidle' } );
 		await builder.waitForFunction(
-			() => document.querySelector( '[data-drag-prototype]' )?.logicalFormsBuilder
+			() => document.querySelector( '[data-form-builder]' )?.logicalFormsBuilder
 		);
 		await builder
-			.locator( '[data-drag-prototype]' )
+			.locator( '[data-form-builder]' )
 			.evaluate( ( node ) => node.logicalFormsBuilder.selectField( 4 ) );
 		assert(
 			( await builder.locator( '[data-setting-key=format]' ).inputValue() ) === 'd/m/Y',
@@ -101,7 +101,7 @@ function assert( valid, message ) {
 		await builder.screenshot( { path: path.join( output, 'builder.png' ) } );
 		const preview = await admin.newPage();
 		await preview.goto(
-			await builder.locator( '.lforms-builder-preview' ).getAttribute( 'href' ),
+			await builder.locator( '.lforms-form-header-preview' ).getAttribute( 'href' ),
 			{ waitUntil: 'networkidle' }
 		);
 		assert(

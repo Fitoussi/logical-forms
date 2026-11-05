@@ -204,7 +204,7 @@ $saved_values = json_decode( $saved['field_values'], true );
 $assert( ! isset( $saved_values[3] ) && '12.5' === $saved_values[ $number ], 'Authoritative entry JSON excludes forged hidden data and retains Number' );
 $assert( '0' === $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE entry_id=%d AND field_id=3', Installer::index_table(), $saved['id'] ) ), 'Hidden data has no persistent search index rows' );
 $assert( '1' === $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE form_id=%d AND origin=%s', Installer::entries_table(), $form['id'], 'submission' ) ), 'Accepted retries create no duplicate entry' );
-$assert( '' === \LogicalForms\MergeTags::value( 'field:3', [ 'field_values' => $saved_values ], $form ), 'Hidden content does not reach merge tags' );
+$assert( '' === \LogicalForms\MergeTags\Resolver::value( 'field:3', [ 'field_values' => $saved_values ], $form ), 'Hidden content does not reach merge tags' );
 $html = $ok( Loader::renderer()->render( $form['id'] ) );
 $assert( str_contains( $html, ' data-conditions' ) && ! str_contains( $html, 'data-conditions=' ) && ! str_contains( $html, 'style=' ), 'Frontend marks conditional forms without inline configuration or grid styles' );
 

@@ -20,9 +20,6 @@ use LogicalForms\Fields\Email;
 use LogicalForms\Fields\Paragraph;
 use LogicalForms\Frontend\Renderer;
 use LogicalForms\Frontend\Controller as FrontendController;
-use LogicalForms\Admin\Builder\FieldDemo;
-use LogicalForms\Admin\Builder\DragPrototype;
-use LogicalForms\Admin\Builder\FieldDemoStore;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -62,6 +59,22 @@ final class Plugin {
 	 * @var Registry
 	 */
 	private Registry $fields;
+
+	/**
+	 * Shared picker and template tag definitions.
+	 *
+	 * @var \LogicalForms\MergeTags\Registry|null
+	 */
+	private ?\LogicalForms\MergeTags\Registry $merge_tags = null;
+
+	/**
+	 * Access registered merge tags.
+	 *
+	 * @return \LogicalForms\MergeTags\Registry|null Ready tag catalog.
+	 */
+	public function merge_tags(): ?\LogicalForms\MergeTags\Registry {
+		return $this->merge_tags;
+	}
 
 	/**
 	 * Access registered providers for shared value formatting after initialization.
@@ -221,6 +234,7 @@ final class Plugin {
 		$this->runner          = new \LogicalForms\Actions\Runner( $this->action_registry );
 		$this->runner->register();
 		\LogicalForms\Uploads::register();
+		( new \LogicalForms\Frontend\Downloads() )->register();
 		$this->entries     = new \LogicalForms\Entries( $this->forms, $this->fields );
 		$this->renderer    = new Renderer( $this->forms );
 		$this->submissions = new \LogicalForms\Submissions( $this->forms, $this->fields, new \LogicalForms\Actions\Dispatcher( $this->action_registry ), new \LogicalForms\Actions\Planner( $this->action_registry ) );
@@ -262,14 +276,14 @@ final class Plugin {
 	 * @return void
 	 */
 	public function register_admin(): void {
-		$demo         = new FieldDemo( $this->fields, new FieldDemoStore( $this->fields ) );
 		$forms_screen = new FormsScreen( $this->forms );
 		$forms_screen->register();
 		( new \LogicalForms\Admin\ActionRuns() )->register();
 		( new \LogicalForms\Admin\Tools() )->register();
+		( new \LogicalForms\Admin\Forms\Embed( $this->forms ) )->register();
 		$entries_screen = new \LogicalForms\Admin\Entries\Screen( new \LogicalForms\Admin\Entries\Display( $this->fields ) );
 		$entries_screen->register();
-		$settings = new \LogicalForms\Admin\PluginSettings( new \LogicalForms\Admin\DemoStore(), $demo, new DragPrototype( $this->fields ), $forms_screen, new FormBuilder( $this->fields, $this->forms ), $entries_screen );
+		$settings = new \LogicalForms\Admin\PluginSettings( $forms_screen, new FormBuilder( $this->fields, $this->forms ), $entries_screen, new \LogicalForms\Admin\Forms\NewForm( $this->forms ) );
 		$result   = $settings->register();
 
 		if ( is_wp_error( $result ) ) {
@@ -335,7 +349,11 @@ final class Plugin {
 		$this->fields->register( new \LogicalForms\Fields\Checkboxes() );
 		$this->fields->register( new \LogicalForms\Fields\ImageChoices() );
 		$this->fields->register( new \LogicalForms\Fields\MultiSelect() );
+		$this->merge_tags = new \LogicalForms\MergeTags\Registry();
+		\LogicalForms\MergeTags\Resolver::register_core( $this->merge_tags );
 		do_action( 'logical_forms_register_fields', $this->fields );
+		do_action( 'logical_forms_register_merge_tags', $this->merge_tags );
 		do_action( 'logical_forms_register_actions', $this->action_registry );
+		do_action( 'logical_forms_register_form_settings_tabs' );
 	}
 }

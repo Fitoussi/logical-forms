@@ -46,10 +46,10 @@ async function fill( form, label, repeat = 'a@example.com' ) {
 			{ waitUntil: 'networkidle' }
 		);
 		await builder.waitForFunction(
-			() => document.querySelector( '[data-drag-prototype]' )?.logicalFormsBuilder
+			() => document.querySelector( '[data-form-builder]' )?.logicalFormsBuilder
 		);
 		await builder
-			.locator( '[data-drag-prototype]' )
+			.locator( '[data-form-builder]' )
 			.evaluate( ( node ) => node.logicalFormsBuilder.selectField( 4 ) );
 		const card = builder.locator( '[data-drag-key="4"]' );
 		assert(
@@ -114,7 +114,7 @@ async function fill( form, label, repeat = 'a@example.com' ) {
 		);
 		await builder.reload( { waitUntil: 'networkidle' } );
 		await builder.waitForFunction(
-			() => document.querySelector( '[data-drag-prototype]' )?.logicalFormsBuilder
+			() => document.querySelector( '[data-form-builder]' )?.logicalFormsBuilder
 		);
 		assert(
 			( await builder

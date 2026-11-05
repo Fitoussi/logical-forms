@@ -22,28 +22,15 @@ final class MergeTags {
 	 * @param array  $form Protected form context.
 	 * @param string $editor_id Target editor/textarea identity.
 	 *
-	 * @param bool   $all_fields Include the email-body aggregate tag.
+	 * @param string $surface Template destination.
 	 *
 	 * @return void
 	 */
-	public static function render( array $form, string $editor_id, bool $all_fields = false ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Target identity is consumed by the included template.
-		$groups = [
-			__( 'Form', 'logical-forms' )   => [
-				[
-					'label' => __( 'Form title', 'logical-forms' ),
-					'value' => '{form_title}',
-				],
-			],
-			__( 'Entry', 'logical-forms' )  => [
-				[
-					'label' => __( 'Entry ID', 'logical-forms' ),
-					'value' => '{entry_id}',
-				],
-			],
-			__( 'Fields', 'logical-forms' ) => [],
-		];
+	public static function render( array $form, string $editor_id, string $surface = 'confirmation' ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Target identity is consumed by the included template.
+		$context = [ 'surface' => $surface ];
+		$groups  = \LogicalForms\Loader::merge_tags()?->groups( $form, $context ) ?? [];
 
-		if ( $all_fields ) {
+		if ( \LogicalForms\MergeTags\Resolver::supports_summary( $surface ) ) {
 			$groups[ __( 'Entry', 'logical-forms' ) ][] = [
 				'label' => __( 'All fields', 'logical-forms' ),
 				'value' => '{all_fields}',
@@ -79,7 +66,10 @@ final class MergeTags {
 			}
 		}
 
-		$groups = apply_filters( 'logical_forms_merge_tags', $groups, $form, [ 'surface' => $all_fields ? 'email' : 'confirmation' ] );
+		$context['destination'] = $surface;
+		// Keep the original picker filter's surface key for existing integrations.
+		$context['surface'] = 'email_body' === $surface ? 'email' : 'confirmation';
+		$groups             = apply_filters( 'logical_forms_merge_tags', $groups, $form, $context );
 		require LFORMS_PATH . 'templates/admin/merge-tags.php';
 	}
 }

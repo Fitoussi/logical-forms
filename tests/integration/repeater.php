@@ -182,12 +182,12 @@ try {
 	$submitted = $wpdb->get_var( $wpdb->prepare( 'SELECT field_values FROM %i WHERE form_id=%d AND origin=%s ORDER BY id DESC LIMIT 1', Installer::entries_table(), $form_id, 'submission' ) );
 	$submitted = json_decode( $submitted, true );
 	$assert( $accepted['accepted'] && array_column( $submitted[ $parent ]['rows'], 'id' ) === [ '3', '1' ], 'Submission fingerprinting leaves ordered browser row values intact' );
-	$tag = LogicalForms\MergeTags::value( 'field:' . $parent, $entry, $form );
+	$tag = LogicalForms\MergeTags\Resolver::value( 'field:' . $parent, $entry, $form );
 	$assert( str_contains( $tag, 'Alpha' ) && str_contains( $tag, 'Beta' ), 'Whole-repeater merge tags format every saved row' );
 	$values[ $parent ]['rows'] = [ $row( '3', 'Gamma', '30' ) ];
 	$entry = $ok( API::update_entry( $entry['id'], [ 'field_values' => $values ], $entry['version'], $form['version'] ) );
 	$assert( count( $entry['field_values'][ $parent ]['rows'] ) === 1, 'Entry updates replace and reindex the collection atomically' );
-	$column = LogicalForms\MergeTags::value( 'field:' . $text, $entry, $form );
+	$column = LogicalForms\MergeTags\Resolver::value( 'field:' . $text, $entry, $form );
 	$assert( 'Gamma' === $column, 'Child merge tags format the ordered repeated column' );
 	$formatter = new LogicalForms\Admin\Entries\Display( LogicalForms\Loader::fields() );
 	$assert( ! $formatter->is_empty( $entry['field_values'][ $parent ], $form['definition']['fields'][ $parent ], $form, $parent ), 'Entry details recognize a populated repeater' );

@@ -3,7 +3,7 @@
  * Logical Forms plugin bootstrap.
  *
  * Plugin Name:       Logical Forms
- * Description:       Logical Forms development preview with isolated Settings demo pages.
+ * Description:       Build forms, collect entries and manage confirmations and notifications.
  * Version:           0.1.0-dev
  * Author:            Eyal Fitoussi
  * Requires at least: 6.5

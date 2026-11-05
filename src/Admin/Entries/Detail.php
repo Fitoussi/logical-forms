@@ -112,42 +112,66 @@ final class Detail {
 		}
 
 		Display::action( 'logical_forms_entry_detail_before', $form['id'], $entry, $form, $context );
-		echo '<div class="lforms-entry-heading"><a href="' . esc_url( Screen::url( $data['state'] ) ) . '">← ' . esc_html__( 'Back to entries', 'logical-forms' ) . '</a><h2>' . esc_html( '#' . $entry['id'] . ' · ' . $form['title'] ) . '</h2>';
-		$items = $data['result']['items'];
-		$index = array_search( $entry['id'], array_column( $items, 'id' ), true );
-
-		if ( false !== $index ) {
-			$step_labels = [
-				-1 => __( 'Previous', 'logical-forms' ),
-				1  => __( 'Next', 'logical-forms' ),
-			];
-
-			foreach ( $step_labels as $step => $label ) {
-				$neighbor = $items[ $index + $step ] ?? null;
-				$state    = $data['state'];
-
-				if ( ! $neighbor && ( $state['paged'] + $step ) > 0 ) {
-					$state['paged'] += $step;
-					$args            = Screen::query_args( $state, $state['form_id'] ? $form : null );
-					$page            = is_wp_error( $args ) ? $args : \LogicalForms\API::query_entries( $args );
-
-					if ( ! is_wp_error( $page ) && $page['items'] ) {
-						$neighbor = -1 === $step ? end( $page['items'] ) : $page['items'][0];
-					}
-				}
-
-				if ( $neighbor ) {
-					echo '<a class="button lforms-button" href="' . esc_url( Screen::url( $state, $neighbor['id'] ) ) . '">' . esc_html( $label ) . '</a> ';
-				}
-			}
-		}
-
-		echo '</div><div class="lforms-entry-detail"><div>';
+		echo '<div class="lforms-entry-heading"><a class="lforms-entry-back" href="' . esc_url( Screen::url( $data['state'] ) ) . '">← ' . esc_html__( 'Back to entries', 'logical-forms' ) . '</a><div class="lforms-entry-title-row"><h2>' . esc_html( '#' . $entry['id'] . ' · ' . $form['title'] ) . '</h2>';
+		$this->navigation( $data );
+		echo '</div></div><div class="lforms-entry-detail"><div>';
 		do_meta_boxes( $screen, 'normal', null );
 		echo '</div><aside>';
 		do_meta_boxes( $screen, 'side', null );
 		echo '</aside></div>';
 		Display::action( 'logical_forms_entry_detail_after', $form['id'], $entry, $form, $context );
+	}
+
+	/**
+	 * Navigate the current filtered result, including adjacent list pages.
+	 *
+	 * @param array $data Authorized entry and prepared list result.
+	 *
+	 * @return void
+	 */
+	private function navigation( array $data ): void {
+		$items = $data['result']['items'];
+		$index = array_search( $data['entry']['id'], array_column( $items, 'id' ), true );
+
+		if ( false === $index ) {
+			return;
+		}
+
+		$position    = ( $data['result']['page'] - 1 ) * $data['result']['per_page'] + $index + 1;
+		$total       = $data['result']['total'];
+		$step_labels = [
+			-1 => __( 'Previous entry', 'logical-forms' ),
+			1  => __( 'Next entry', 'logical-forms' ),
+		];
+		echo '<nav class="lforms-entry-pagination" aria-label="' . esc_attr__( 'Entry navigation', 'logical-forms' ) . '"><span class="lforms-entry-position">';
+		/* translators: 1: Current entry position, 2: Total entries in the filtered list. */
+		echo esc_html( sprintf( __( 'Entry %1$s of %2$s', 'logical-forms' ), number_format_i18n( $position ), number_format_i18n( $total ) ) );
+		echo '</span><span class="lforms-entry-steps">';
+
+		foreach ( $step_labels as $step => $label ) {
+			$neighbor = $items[ $index + $step ] ?? null;
+			$state    = $data['state'];
+			$has_step = $position + $step > 0 && $position + $step <= $total;
+			$class    = 'lforms-entry-step ' . ( -1 === $step ? 'is-previous' : 'is-next' );
+
+			if ( ! $neighbor && $has_step ) {
+				$state['paged'] += $step;
+				$args            = Screen::query_args( $state, $state['form_id'] ? $data['form'] : null );
+				$page            = is_wp_error( $args ) ? $args : \LogicalForms\API::query_entries( $args );
+
+				if ( ! is_wp_error( $page ) && $page['items'] ) {
+					$neighbor = -1 === $step ? end( $page['items'] ) : $page['items'][0];
+				}
+			}
+
+			if ( $neighbor ) {
+				echo '<a class="' . esc_attr( $class ) . '" href="' . esc_url( Screen::url( $state, $neighbor['id'] ) ) . '" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '"><span class="screen-reader-text">' . esc_html( $label ) . '</span></a>';
+			} else {
+				echo '<span class="' . esc_attr( $class ) . '" aria-disabled="true" aria-label="' . esc_attr( $label ) . '"><span class="screen-reader-text">' . esc_html( $label ) . '</span></span>';
+			}
+		}
+
+		echo '</span></nav>';
 	}
 
 	/**
@@ -160,7 +184,7 @@ final class Detail {
 	 * @return void
 	 */
 	public function render_field_values( array $entry, array $form, array $context ): void {
-		echo '<details class="lforms-entry-empty-toggle"><summary>' . esc_html__( 'Display options', 'logical-forms' ) . '</summary><label><input type="checkbox" data-hide-empty> ' . esc_html__( 'Hide empty values', 'logical-forms' ) . '</label></details><dl class="lforms-entry-values">';
+		echo '<label class="lforms-entry-empty-toggle"><input type="checkbox" data-hide-empty> ' . esc_html__( 'Hide empty values', 'logical-forms' ) . '</label><dl class="lforms-entry-values">';
 		$ids = [];
 
 		foreach ( $form['definition']['layout']['rows'] as $row ) {

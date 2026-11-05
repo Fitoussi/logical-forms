@@ -34,11 +34,18 @@ final class ActionList {
 		$page         = $confirmation ? Confirmations::class : Notifications::class;
 
 		foreach ( $order as $position => $id ) {
-			$item    = $collection['items'][ $id ];
-			$default = $confirmation && $id === $collection['default_confirmation_id'];
-			$logic   = $item['conditional_logic'] ?? Action::condition_defaults();
-			$summary = $default ? __( 'Default · Used when no alternative matches', 'logical-forms' ) : ( $logic['enabled'] ? sprintf( /* translators: %s: rule count. */ _n( 'Conditional · %s rule', 'Conditional · %s rules', count( $logic['rules'] ), 'logical-forms' ), number_format_i18n( count( $logic['rules'] ) ) ) : __( 'Always', 'logical-forms' ) );
-			echo '<section class="lforms-action-row" data-action-row="' . esc_attr( (string) $id ) . '">';
+			$item     = $collection['items'][ $id ];
+			$default  = $confirmation && $id === $collection['default_confirmation_id'];
+			$logic    = $item['conditional_logic'] ?? Action::condition_defaults();
+			$summary  = $default ? __( 'Default · Used when no alternative matches', 'logical-forms' ) : ( $logic['enabled'] ? sprintf( /* translators: %s: rule count. */ _n( 'Conditional · %s rule', 'Conditional · %s rules', count( $logic['rules'] ), 'logical-forms' ), number_format_i18n( count( $logic['rules'] ) ) ) : __( 'Always', 'logical-forms' ) );
+			$title_id = 'lforms-action-' . $form['id'] . '-' . $id . '-title';
+
+			if ( ! $item['enabled'] ) {
+				/* translators: %s: action's condition summary. */
+				$summary = sprintf( __( 'Disabled · %s', 'logical-forms' ), $summary );
+			}
+
+			echo '<section class="lforms-action-row" aria-labelledby="' . esc_attr( $title_id ) . '" data-action-row="' . esc_attr( (string) $id ) . '">';
 
 			if ( $default ) {
 				echo '<button type="button" class="lforms-action-toggle" role="switch" aria-checked="true" aria-label="' . esc_attr__( 'Default confirmation is always enabled', 'logical-forms' ) . '" disabled></button>';
@@ -46,7 +53,7 @@ final class ActionList {
 				self::command( $form, $item, 'toggle', $item['enabled'] ? __( 'Disable', 'logical-forms' ) : __( 'Enable', 'logical-forms' ) );
 			}
 
-			echo '<div class="lforms-action-title"><h2><a href="' . esc_url( $page::url( $form['id'], $id ) ) . '">' . esc_html( $item['name'] ) . '</a></h2><span>' . esc_html( $summary ) . '</span></div><div class="lforms-action-buttons">';
+			echo '<div class="lforms-action-title"><h2 id="' . esc_attr( $title_id ) . '"><a href="' . esc_url( $page::url( $form['id'], $id ) ) . '">' . esc_html( $item['name'] ) . '</a></h2><span>' . esc_html( $summary ) . '</span></div><div class="lforms-action-buttons">';
 
 			if ( $confirmation && ! $default ) {
 				if ( $position > 0 ) {

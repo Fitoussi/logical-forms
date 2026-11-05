@@ -1,3 +1,108 @@
+New form uses a dedicated PHP chooser at logical-forms-new, reached from Add form
+and the New form submenu immediately below Forms. Blank is initially selected;
+Fourteen starters use ordinary native definitions and tailored submit text,
+confirmation messages and notification subjects, with no saved template dependency.
+RSVP uses native conditions; Client intake uses two pages. Local search/categories
+filter PHP cards while keeping Blank available and retaining selection/name.
+No-JS shows every card. Keep optional name fallback,
+user-edited name retention, read-only browsing/Cancel and explicit nonce/capability
+protected creation through Forms::create(). Catalog hook is
+logical_forms_form_templates; optional category labels use
+logical_forms_form_template_categories. Fixed cards render in PHP, filter/name/progress UI in
+readable jQuery. Old inline creation and its admin-post callback are removed.
+Reuse Forms' compact header/width/colors; preserve owner data and Profiles.
+See docs/developers/new-form.md and planning/starter-library-2026-11-04/REPORT.md.
+
+Tools now shares General's section layout and product typography/control sizing.
+Keep Import Configuration file, Review/Export Forms, Export Site settings and
+CSV Form / Filters / Columns sections aligned and responsive. Retain the Export
+sidebar and every native GET/POST form, nonce, command, payload, source index,
+Page mapping, warning and download override. Fixed wrappers stay in Tools PHP /
+entries-export.php with product CSS only; no new controller or shared framework.
+Presentation acceptance imports only disposable form copies, never site settings.
+Builder remains last; preserve owner forms/entries and Logical Profiles.
+
+Messages and Email share Captcha's product-scoped section rows: headings on
+the left, native controls on the right, one capped width and responsive stacking.
+Keep visible page titles and existing Messages subtabs. Limits uses Characters /
+Selections / Numbers, Date and Time uses Date / Time, and File Upload keeps its
+inner heading screen-reader-only while preserving control/Save alignment. Email
+uses Delivery with the existing Sending mode form and aligned Save beneath it.
+Keep all 28 controls and their values/examples/token hints/error associations;
+do not change category routes or save guards. The existing Save area aligns with
+the controls and stays anchored when dirty status appears. Builder remains last.
+No generic Settings framework, native Email lifecycle or validation behavior changes.
+
+Captcha Settings now uses product-scoped Configuration/Verification section rows
+matching General's left label/right controls pattern. Align the first setting
+label and all inputs/Save/widget content in one capped column, stacking at 1000px.
+Keep verification outside the native credentials form, missing-key feedback and
+all existing nonce/control/provider bindings. Email/Messages are separate next
+reviews; Builder remains last by owner preference. No shared framework changes.
+The owner also restored visible Captcha, Email and Messages-category titles, using
+General's 27px/650 typography and matching description spacing. This supersedes
+the earlier preference to hide those content headings; the generic shell H1 stays hidden.
+
+Appearance's November 4 layout trial uses a 300px controls column and wider sticky
+preview at the existing wide-screen breakpoint, retaining shared page geometry.
+Preset stays visible; native details groups start with Typography open. Keep all
+controls mounted, expand PHP error groups and reveal invalid native controls.
+Opening groups never changes dirty state or storage. Preserve local preview,
+reset, no-JS Save and the isolated preview document; no expand mode was added.
+
+The November 4 action/settings review uses General-style Details/Response for
+Confirmations and Details/Recipients/Sender/Content for Notifications. Keep CC/BCC
+visible and render unmapped filtered provider declarations once in Additional
+settings. Disabled cards explicitly identify state; merge tag placement is CSS
+only. Preserve native names/proofs, hooks, modes, conditions, priorities and Save.
+Plugin Settings/Tools now share the 24px warm panel, 4px corners and 38px controls
+in product plugin-settings.scss; retain 640px settings caps, left Save and hidden
+Messages headings. The generic framework, builder, frontend and Profiles are unchanged.
+
+Form Settings content uses General's reviewed baseline across General, Appearance,
+Confirmations and Notifications: one white 24px/4px panel, shared 27px/650 heading,
+description spacing, 500-weight labels and 38px native controls. Reuse the small
+form-settings-heading.php partial with optional page-owned title actions. Preserve
+each template's native form/controller/hooks, rich editor, cards, conditions and
+isolated Appearance preview. Product form-settings.scss owns the common styles;
+do not add a parent page class or change shared Settings, frontend or Profiles.
+
+The November 4 shared header pass centralizes 38px/4px primary actions and the
+outlined saved-preview eye in FormHeader. Use its PHP native form switcher across
+Build, Settings sections and selected Entries. Preserve builder name editing,
+page-owned dirty prompts and action/save lifecycles; switch action editors to the
+other form's list and reset entry/filter state. Keep global Entries' chooser,
+charcoal menu links, bounded metadata queries and no-JS navigation. See
+docs/developers/form-header.md. Leave Logical Profiles unchanged.
+
+All four form Settings editors now share Save/status markup and the display-only
+_settings-feedback.js helper. Keep page-owned native guards, rich-editor sync,
+dirty comparisons and lifecycle events. Quiet clean status, spinner/Saving/busy
+on accepted submit, temporary verified success and retained failure feedback are
+consistent. Respect cancellation/pageshow and unavailable-provider buttons. Do not
+expand this UI helper into a save controller. List operations and Build stay separate.
+
+The November 4 Forms pass replaces the custom table with Admin/Forms/ListTable
+extending WP_List_Table. Keep rendering in the table and writes in FormsScreen.
+Bulk Trash/Restore uses bounded current-page selection and existing operation/
+version proofs; preserve partial-outcome reporting and inactive restoration.
+Forms alone uses cream table headings/hover, plain counts, + Add form beside the
+title, 38px controls/4px corners and consistent 10px body-cell padding. Preserve
+row-action hooks, native no-JS commands and other screens/Profiles. No custom-table
+adapter or migration remains; see docs/developers/forms.md.
+
+Upload access hardening is implemented; see docs/developers/file-upload.md. New
+files stay in durable outside-web-root storage, temporary URLs are empty, and
+committed files use opaque public-by-link GET/HEAD downloads. Keep fresh claim
+and retained-reference checks in Uploads, streaming in Frontend/Downloads, and
+owned Media discovery scoped to non-managers. Preserve legacy public files/URLs,
+attachment IDs, claim/cleanup hooks and unsupported Repeater-upload behavior.
+LFORMS_UPLOAD_PRIVATE_DIR is deployment configuration, not a portable setting.
+The unreleased public-directory-map filter is retired; do not add an adapter or
+silently restore public staging. Include protected storage in backups; downloads
+require the active plugin. Login/roles/passwords, offload, rate limiting and
+historical file conversion remain separate work. Leave Logical Profiles unchanged.
+
 Global Messages live under Settings → Messages. Messages owns sparse site
 overrides; explicit field messages win and blanks retain translated provider text.
 Resolve contextual limits/formats on PHP and share the resulting strings with JS;
@@ -88,9 +193,8 @@ is the single editor for the existing site-wide sending preference; per-form
 Notifications links there. Preserve its global nonce, capability, version/receipt
 guards, hooks and native no-JS Save. The real Settings screen opts into the compact
 header with category tabs and a white canvas; the H1 is visually hidden. Registered
-child tabs use a left submenu; desktop content always reserves its width. Settings
-demo remains a separate development route using the full header. Product styling
-stays outside the shared Settings folder. The presentation-only compact_header
+child tabs use a left submenu; desktop content always reserves its width.
+Product styling stays outside the shared Settings folder. The presentation-only compact_header
 page flag is default false; never add product storage or worker logic to the shell.
 See docs/developers/plugin-settings.md. One display-only,
 full-row CAPTCHA per form, on its unconditional final page; its containing Section
@@ -512,8 +616,8 @@ loading, shared Settings, owner records and Logical Profiles; no migration.
 The approved bootstrap/rendering cleanup is implemented. Core Action registration
 runs with Field registration at init; translated admin configuration waits until
 init priority 20, and REST controllers/builder adapters are constructed only on
-rest_api_init. Keep Form loading unchanged. Reference is an opt-in example excluded
-from distribution; gmw-dev preserves it through a local MU registration bridge.
+rest_api_init. Keep Form loading unchanged. Reference lives entirely in the sibling
+logical-forms-reference plugin; there is no core implementation or MU loader.
 Forms own the boolean honeypot setting (default true); output and submission checks
 honor it without weakening signed browser verification. Renderer converts layout
 spans into generic wrapper_attributes; Field has no grid-specific render contract.
@@ -541,7 +645,8 @@ and Dashicons without a closed icon-name list; keep accessible names on controls
 Frontend artwork is available but does not add input decoration automatically.
 Field subclasses now omit the redundant Field suffix (Text, Email, Paragraph,
 Select, Radio, Checkboxes, MultiSelect and abstract Choice); base Field stays.
-The bundled example is Acme\Reference\Reference. Preserve stored type keys and
+The independent local extension is Acme\Reference\Reference in the sibling
+logical-forms-reference plugin. Preserve stored type keys and
 behavior; no old-class aliases or migration are needed. Leave Profiles unchanged.
 See docs/developers/icons.md and the shared-icons acceptance report.
 
@@ -636,23 +741,10 @@ owns shared bootstrap/tooling conventions, and the workspace
 [AGENTS.md](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/AGENTS.md>)
 owns common PHP formatting.
 
-Current authorization includes the isolated Settings folder and demonstration
-pages on gmwdev.local. Implement the reviewed class API, reusable controls/theme/JS,
-demo callbacks and isolated demo-value storage. Activate and test this local plugin
-for review. Keep Logical Profiles unchanged, including its source and settings.
-The owner also authorized the first Field API pass: field classes/registry/options,
-a builder-owned options adapter, a small development panel, the external Reference
-example and local tests. Keep shared Settings behavior unchanged for this pass;
-the owner separately authorized applying shared PHP spacing and multiline-array
-formatting throughout this plugin, including its Settings copy.
-The owner also authorized the small SortableJS drag prototype: click-to-add,
-sidebar creation and field arrangement into rows, with browser-only state and
-local interaction tests. That original prototype authorization did not include form storage; the subsequent
-working-builder authorization below now includes one forms table.
-The owner subsequently requested full-window builder polish with a compact header,
-adjoining sidebar/canvas, a cleaner Gravity-inspired appearance and no Move field
-button. Scope that chrome/style change to the prototype; keep shared Settings and
-Profiles unchanged. That was the browser-only milestone; the subsequent authorization below supersedes it.
+The Settings framework and saved builder are production infrastructure. The
+November 4 cleanup removes the earlier Settings/Field/Isolation/Drag demo screens,
+callbacks, stores and asset entries. Keep tests under tests/ and examples excluded
+from release; do not restore demo routes or compatibility aliases.
 The owner now authorized the first working builder milestone: one forms table,
 public forms APIs, real save/reopen, and selected-field settings replacing Add fields
 in the sidebar. Preserve the current design and Profiles. Keep short New row/Insert
@@ -714,7 +806,7 @@ Do not copy the earlier experimental backend into this plugin.
 Keep runtime Composer at root and quality dependencies under tools/. Use the
 configured ruleset and targeted checks. Preserve unrelated files and source
 checkouts. No commit, push, remote repository, packaging or publication is included
-in this Settings demonstration request.
+without separate owner authorization.
 
 
 The owner now authorized the first Entries admin milestone: list/detail, basic
@@ -747,6 +839,14 @@ visible form name and existing form tabs/actions), the flat card-free content ar
 and removal of the visible Form settings caption above the General sidebar item.
 Keep these changes in the product-owned page template/styles. Retain accessible
 navigation labels, the shared Settings folder and Logical Profiles unchanged.
+
+The November 4 General-only refinement has lforms-form-general-screen: keep the
+1110px/sidebar shell while matching warm borders, 4px corners, 38px controls and
+500-weight labels. CSS classes stays in the normal page flow, without an Advanced
+disclosure; preserve the advanced hook identifier and native field names. General
+alone uses temporary saved feedback, an unsaved badge and a Saving spinner/label.
+Keep the native writer, nonce/version/completion guards, cancellation/events,
+pageshow reset and no-JS Save intact. Other settings pages remain a later pass.
 
 
 The owner now authorized the submit button builder milestone first, before the
@@ -785,9 +885,33 @@ vertical spacing. The submit component has no field ID. Leave Profiles unchanged
 The owner authorized the shared minimal form header with centered Build / Settings /
 Entries across the saved builder, General Settings and contextual Entries list/detail.
 Use the product-owned presentation helper and retain page-owned actions/controllers.
-Contextual Entries is a flat surface without the redundant title/form picker/card;
-keep global Entries, its picker, all management guards and domain APIs intact. Leave
-Logical Profiles, shared Settings/ and the standalone drag prototype unchanged.
+Selected-form Entries uses the shared header regardless of the optional context
+flag. Both entry routes retain the same title/form picker and flat table surface;
+All forms keeps its generic product header. Keep all management guards and domain APIs intact. Leave
+Logical Profiles and shared Settings/ unchanged.
+
+The November 4 Entries list follow-up now matches Forms' centered 1110px outer
+layout, pale canvas, cream table colors, plain counts and 38px/4px controls. Global
+form selection sits beside the Entries title on both entry routes. Status navigation has Filters/Export
+at its far right; the top table toolbar groups count, pagination and Columns on
+the right. Columns controls target a separate protected POST using native form
+association, never nested forms. Filters owns field/match/value: choice Equals
+uses configured whole-field condition metadata, with Custom value for history;
+other comparisons/text/summary use text. JS clones PHP option templates locally;
+no-JS Update controls reloads choices and reopens Filters. Keep only scalar search
+in canonical navigation/export; preserve zero-valued filters. Fixed tool controls
+stay in PHP; native details retain no-JS GET/POST and outside/Escape closing.
+Keep entry details outside
+the lforms-entries-list-screen scope. Preserve all queries, management hooks,
+nonce/version guards, per-user columns and export state. See entries-admin.md.
+
+The subsequent detail pass uses its own lforms-entries-detail-screen body scope
+with the same 1110px shell, warm borders, white panels and 38px/4px controls.
+Keep panel-heading margins at zero and native management links compact. Previous/
+Next arrows and Entry X of Y sit at the title row's right, follow the prepared
+filtered/sorted result and cross list-page boundaries using the existing query
+adapter. No JS navigation, new position query, storage or editing API is added.
+If the entry is outside the prepared result, omit its position/neighbor controls.
 
 
 The owner now authorized the shared Actions API and reviewed first Confirmations
@@ -914,7 +1038,7 @@ submission planning intact, update the standards/report and test. Logical Profil
 remains unchanged.
 
 The owner next authorized named methods for all remaining owned WordPress hook
-callbacks and menu callbacks, including the loaded Reference field example.
+callbacks and menu callbacks. External extensions follow the same callback style.
 Preserve each hook's priority/arguments and operation-local context. The copied
 Settings framework may change only these adapters; keep its guards and lifecycle.
 Leave other closures and tests unchanged. Update the standards/report and test

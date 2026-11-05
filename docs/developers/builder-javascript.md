@@ -153,7 +153,7 @@ function extendBuilder(builder) {
   // Call unsubscribe() when this extension no longer needs its listener.
 }
 
-const root = document.querySelector('[data-drag-prototype]');
+const root = document.querySelector('[data-form-builder]');
 if (root?.logicalFormsBuilder) extendBuilder(root.logicalFormsBuilder);
 else document.addEventListener('logicalforms:builder.ready', event => {
   extendBuilder(event.detail.builder);
@@ -311,7 +311,7 @@ admin-ajax request and are unaffected by that transport choice.
 ## Submit button component
 
 The saved-form builder has a form-owned submit component at the end of its canvas.
-The standalone drag experiment is unchanged. It appears when field value fields exist;
+It appears when fields exist;
 removing the last field hides it without erasing its settings. It has no field ID
 and does not emit field added/updated/removed events for its own changes.
 
@@ -353,7 +353,7 @@ The saved builder resolves implicit equal widths without writing them on read.
   integer columns are clamped to the edge's current 3-column minimum/effective
   maximum. It adjusts only the immediate next neighbor, or spare space for a final
   field. Returns true on an accepted change, false on no-op, veto, missing field,
-  invalid type, busy editor or the browser-only prototype.
+  invalid type or busy editor.
 - `builder.resizeSubmit(columns)` accepts native integers 3–12, or zero to restore
   natural width. Returns the same boolean change result. It keeps the submit
   component form-owned and fixed at the form end.

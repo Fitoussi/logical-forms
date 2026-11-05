@@ -124,6 +124,32 @@ class Repeater extends Group {
 	}
 
 	/**
+	 * Pair the row limits and the two button captions in the Builder.
+	 *
+	 * @return array Compact builder collections.
+	 */
+	protected function get_builder_setting_rows(): array {
+		return [
+			'row_limits'  => [
+				'label'  => __( 'Row limits', 'logical-forms' ),
+				'layout' => 'pair',
+				'rows'   => [
+					'min_rows' => __( 'Min', 'logical-forms' ),
+					'max_rows' => __( 'Max', 'logical-forms' ),
+				],
+			],
+			'row_buttons' => [
+				'label'  => __( 'Row button text', 'logical-forms' ),
+				'layout' => 'pair',
+				'rows'   => [
+					'add_label'    => __( 'Add row', 'logical-forms' ),
+					'remove_label' => __( 'Remove row', 'logical-forms' ),
+				],
+			],
+		];
+	}
+
+	/**
 	 * Keep configured counts finite and consistent.
 	 *
 	 * @param array $settings Prepared settings.

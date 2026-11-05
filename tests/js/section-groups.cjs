@@ -9,7 +9,7 @@ const assert = require( 'node:assert/strict' );
 		Buffer.from(
 			fs.readFileSync( path.join( __dirname, '../../assets/js', file ), 'utf8' )
 		).toString( 'base64' );
-	const model = await import( source( '_drag-prototype-state.js' ) );
+	const model = await import( source( '_builder-state.js' ) );
 	const esbuild = require( 'esbuild' );
 	const bundled = esbuild.buildSync( {
 		entryPoints: [ path.join( __dirname, '../../assets/js/_conditions.js' ) ],
@@ -27,8 +27,8 @@ const assert = require( 'node:assert/strict' );
 			'utf8'
 		)
 		.replace(
-			"'./_drag-prototype-state.js'",
-			JSON.stringify( source( '_drag-prototype-state.js' ) )
+			"'./_builder-state.js'",
+			JSON.stringify( source( '_builder-state.js' ) )
 		);
 	const grid = await import(
 		'data:text/javascript;base64,' + Buffer.from( gridSource ).toString( 'base64' )

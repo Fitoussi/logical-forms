@@ -18,6 +18,8 @@ $form           = $data['form'];
 $values         = $data['values'];
 $settings_error = $data['error'];
 $messages       = is_wp_error( $settings_error ) ? ( $settings_error->get_error_data()['settings'] ?? [] ) : [];
+$fields         = Appearance::fields();
+$expanded       = [ 'sizing' => true ];
 $groups         = [
 	'preset'  => __( 'Preset', 'logical-forms' ),
 	'sizing'  => __( 'Typography & controls', 'logical-forms' ),
@@ -26,10 +28,17 @@ $groups         = [
 	'buttons' => __( 'Buttons', 'logical-forms' ),
 ];
 $strings        = [
-	'saved'   => __( 'All changes saved', 'logical-forms' ),
+	'saved'   => __( 'Changes saved', 'logical-forms' ),
 	'unsaved' => __( 'Unsaved changes', 'logical-forms' ),
 	'saving'  => __( 'Saving…', 'logical-forms' ),
 ];
+
+// Keep rejected controls visible when PHP returns an invalid draft.
+foreach ( $messages as $key => $message ) {
+	if ( isset( $fields[ $key ] ) ) {
+		$expanded[ $fields[ $key ]['group'] ] = true;
+	}
+}
 ?>
 <form class="lforms-general lforms-appearance" method="post" action="<?php echo esc_url( FormSettings::url( $form['id'], 'appearance' ) ); ?>" data-general-settings data-appearance-settings data-settings-section="appearance" data-form-id="<?php echo esc_attr( (string) $form['id'] ); ?>" data-saved="<?php echo $data['saved'] ? 'true' : 'false'; ?>" data-has-error="<?php echo $settings_error ? 'true' : 'false'; ?>" data-strings="<?php echo esc_attr( wp_json_encode( $strings ) ); ?>">
 	<input type="hidden" name="section" value="appearance">
@@ -40,19 +49,26 @@ $strings        = [
 	FormHeader::render(
 		$form,
 		'settings',
-		static function () use ( $form, $settings_error ): void {
-			echo '<div class="lforms-general-actions"><span data-general-save-state role="status" aria-live="polite">' . esc_html( $settings_error ? __( 'Unsaved changes', 'logical-forms' ) : __( 'All changes saved', 'logical-forms' ) ) . '</span>';
-			echo '<a class="lforms-general-preview" href="' . esc_url( Controller::preview_url( $form['id'] ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Preview form', 'logical-forms' ) . '</a>';
-			echo '<button type="submit" class="lforms-general-save">' . esc_html__( 'Save changes', 'logical-forms' ) . '</button></div>';
-		}
+		static function () use ( $form, $settings_error, $data ): void {
+			echo '<div class="lforms-general-actions">';
+			FormHeader::save_status( $data['saved'], (bool) $settings_error );
+			FormHeader::publishing_actions( $form );
+			FormHeader::save_button();
+			echo '</div>';
+		},
+		'appearance'
 	);
 	?>
 	<div class="lforms-general-layout">
 		<?php FormSettings::sidebar( $form['id'], 'appearance' ); ?>
 		<div class="lforms-general-main">
-			<h1><?php esc_html_e( 'Appearance', 'logical-forms' ); ?></h1>
-			<p class="lforms-general-description"><?php esc_html_e( 'Choose a starting style for this form. Blank overrides use the preset; fonts inherit your site’s font family. Field widths stay in the builder grid.', 'logical-forms' ); ?></p>
 			<?php
+			$heading = [
+				'title'       => __( 'Appearance', 'logical-forms' ),
+				'description' => __( 'Choose a starting style for this form. Blank overrides use the preset; fonts inherit your site’s font family. Field widths stay in the builder grid.', 'logical-forms' ),
+			];
+			require __DIR__ . '/form-settings-heading.php';
+
 			if ( $settings_error ) {
 				$ui->notice( $settings_error->get_error_message(), 'error' );
 			}
@@ -60,12 +76,19 @@ $strings        = [
 			<div class="lforms-appearance-workspace">
 			<div>
 			<div class="lforms-appearance-controls">
-				<?php foreach ( $groups as $group => $group_title ) : ?>
-				<section class="lforms-general-section" aria-labelledby="<?php echo esc_attr( $ui->id( 'appearance-' . $group ) ); ?>">
-					<h2 id="<?php echo esc_attr( $ui->id( 'appearance-' . $group ) ); ?>"><?php echo esc_html( $group_title ); ?></h2>
+				<?php
+				foreach ( $groups as $group => $group_title ) :
+					$group_id = $ui->id( 'appearance-' . $group );
+
+					if ( 'preset' === $group ) {
+						echo '<section class="lforms-general-section lforms-appearance-preset" aria-labelledby="' . esc_attr( $group_id ) . '"><h2 id="' . esc_attr( $group_id ) . '">' . esc_html( $group_title ) . '</h2>';
+					} else {
+						echo '<details class="lforms-appearance-group"' . ( isset( $expanded[ $group ] ) ? ' open' : '' ) . '><summary id="' . esc_attr( $group_id ) . '">' . esc_html( $group_title ) . '</summary>';
+					}
+					?>
 					<div class="lforms-appearance-grid">
 					<?php
-					foreach ( Appearance::fields() as $key => $field ) {
+					foreach ( $fields as $key => $field ) {
 						if ( $group !== $field['group'] ) {
 							continue;
 						}
@@ -105,15 +128,17 @@ $strings        = [
 					}
 					?>
 					</div>
-				</section>
-				<?php endforeach; ?>
+					<?php
+					echo 'preset' === $group ? '</section>' : '</details>';
+				endforeach;
+				?>
 			</div>
 			<button type="button" class="button" data-appearance-reset hidden><?php esc_html_e( 'Reset overrides to preset', 'logical-forms' ); ?></button>
 			<p class="lforms-general-description"><?php esc_html_e( 'Changing the preset keeps explicit overrides. Clear a value or reset overrides to use preset defaults. Ensure custom colors have readable contrast.', 'logical-forms' ); ?></p>
 			</div>
 			<section class="lforms-appearance-preview" aria-labelledby="lforms-appearance-preview-title">
 				<h2 id="lforms-appearance-preview-title"><?php esc_html_e( 'Form preview', 'logical-forms' ); ?></h2>
-				<p><?php esc_html_e( 'Style changes preview locally. Save changes to apply them to embedded forms. The preview uses the preview document’s font family.', 'logical-forms' ); ?></p>
+				<p><?php esc_html_e( 'Preview updates as you edit. Save changes to apply.', 'logical-forms' ); ?></p>
 				<iframe src="<?php echo esc_url( Controller::preview_url( $form['id'] ) ); ?>" title="<?php esc_attr_e( 'Read-only form appearance preview', 'logical-forms' ); ?>" data-appearance-preview></iframe>
 			</section>
 			</div>

@@ -18,13 +18,13 @@ const session=JSON.parse(fs.readFileSync(path.join(root,'.cache/browser-session.
   page=await context.newPage();
   const track=target=>target.on('pageerror',error=>{if(!error.message.includes('ViewTransition opt-in disabled'))errors.push(error.message)});
   track(page);
-  const mounted=target=>target.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.dataset.dragMounted==='true');
-  const data=(target=page)=>target.locator('[data-drag-document]').evaluate(async node=>{await document.querySelector('[data-drag-prototype]').logicalFormsBuilder.whenIdle();return JSON.parse(node.textContent)});
+  const mounted=target=>target.waitForFunction(()=>document.querySelector('[data-form-builder]')?.dataset.dragMounted==='true');
+  const data=(target=page)=>target.locator('[data-form-builder]').evaluate(async node=>{await node.logicalFormsBuilder.whenIdle();return node.logicalFormsBuilder.getForm().definition;});
   const card=key=>page.locator(`[data-drag-key="${key}"]`);
   const option=key=>page.locator(`[data-builder-options] [data-setting-key="${key}"]`);
   const add=async type=>{await page.locator('[data-builder-add-tab]').click();await page.locator(`[data-drag-type="${type}"]`).click()};
   const save=async()=>{if(await page.locator('[data-builder-save]').isDisabled())throw new Error('Save unexpectedly disabled');const response=page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('logical-forms/v1/forms/'));await page.locator('[data-builder-save]').click();const result=await response;await page.waitForFunction(()=>document.querySelector('[data-builder-save-state]').textContent!=='Saving…');return result};
-  const begin=async source=>{const box=await source.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+18,box.y+box.height/2+8,{steps:4});await page.waitForFunction(()=>document.querySelector('[data-drag-prototype]').dataset.dragActive==='true')};
+  const begin=async source=>{const box=await source.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+18,box.y+box.height/2+8,{steps:4});await page.waitForFunction(()=>document.querySelector('[data-form-builder]').dataset.dragActive==='true')};
   const move=async(x,y)=>{await page.mouse.move(x,y,{steps:10});await wait(80)};
   await page.goto(url,{waitUntil:'networkidle'});
   await page.locator('#lforms-new-form-title').fill('LForms QA Browser '+Date.now());
@@ -129,7 +129,7 @@ const session=JSON.parse(fs.readFileSync(path.join(root,'.cache/browser-session.
   assert(await stale.locator('[data-builder-title]').inputValue()==='Unsaved stale draft','A conflict keeps the losing editor draft visible');
   stale.on('dialog',d=>d.accept());await stale.close({runBeforeUnload:false});
   const access=await page.evaluate(async()=>{
-   const c=window.logicalFormsBuilderConfig[document.querySelector('[data-drag-prototype]').dataset.builderConfig];
+   const c=window.logicalFormsBuilderConfig[document.querySelector('[data-form-builder]').dataset.builderConfig];
    const headers={'Content-Type':'application/json','X-WP-Nonce':'invalid'};
    return {bad:(await fetch(c.endpoint,{method:'PUT',headers,body:JSON.stringify({version:1,title:'Blocked'})})).status,missing:(await fetch(c.endpoint)).status};
   });

@@ -1,5 +1,9 @@
 # Logical Forms
 
+[Embed a form](docs/developers/embed.md) from the shared Build, Settings or
+Entries header. Open an existing page for review, create a page draft or copy
+the shortcode.
+
 [Entry CSV export](docs/developers/entry-export.md) adds filtered, selected-column
 downloads under Tools, including no-JS controls and readable structured values.
 
@@ -115,7 +119,8 @@ search projections and merge tags. Existing entry APIs, guards and four tables
 remain in place. No local data conversion is needed.
 
 Bootstrap keeps translated provider/admin setup at init and REST adapters at
-rest_api_init. Reference is now a separate local development opt-in. General
+rest_api_init. Reference now belongs entirely to the standalone local
+`logical-forms-reference` plugin; core has no loader for it. General
 Settings includes per-form honeypot protection. Renderer owns layout classes;
 Field accepts generic wrapper attributes, with documented frontend/Preview
 [rendering filters](docs/developers/frontend.md#rendering-extension-filters).
@@ -130,8 +135,8 @@ The [Action API](docs/developers/actions.md) uses independent configured objects
 properties and derived definitions, following the Field API. Configuration saves,
 visitor responses, durable task execution and storage retain separate owners.
 
-Local development preview in gmw-dev, October 27, 2026. The plugin is active on
-gmwdev.local and demonstrates the isolated Oddly Logical Settings folder.
+Logical Forms is in active development in gmw-dev. Its administration screens are
+Forms, Entries, Settings and Tools; Forms is the default destination.
 
 - [Forms](http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms):
   Lighter management styling, All/Active/Inactive/Trash views, entry counts, Add New and guarded row actions;
@@ -163,35 +168,24 @@ gmwdev.local and demonstrates the isolated Oddly Logical Settings folder.
   retain single field values. Enhanced control adds bundled Tom Select search, enabled
   by default for Multi-select and optional for Dropdown, with a native fallback.
   Labels and saved values remain separate.
-- [Frontend demo](http://gmwdev.local/logical-forms-frontend-demo/):
-  active form rendered with `[logical_forms id="13"]`. The builder Preview link
-  also renders saved inactive forms for administrators. Public output uses one grid
-  with direct field wrappers, documented CSS hooks and `logical_forms[fields][ID]`
-  control names; entry APIs retain `field_values`. [Frontend guide](docs/developers/frontend.md).
-  Each field has one `.logical-forms-control` input-area container. Field/action
-  setting declarations use `type`, `description` and optional `attributes`, with
-  adapter-owned names/bindings and unchanged saved visitor help values.
+- [Frontend rendering](docs/developers/frontend.md): embed a saved active form
+  using `[logical_forms id="FORM_ID"]`. Administrator Preview also supports saved
+  inactive forms. Public controls use `logical_forms[fields][ID]`; entry APIs use
+  `field_values`. Each field has one `.logical-forms-control` input-area container.
 - [Settings](https://gmwdev.local/wp-admin/admin.php?page=logical-forms-settings):
   plugin-wide configuration with compact header tabs. **Captcha** owns the
   existing Turnstile keys, default theme and protected setup test; **Email** owns
   the site-wide sending mode. A left submenu appears only for registered subsections.
   [Settings page guide](docs/developers/plugin-settings.md).
-- [Settings demo](http://gmwdev.local/wp-admin/admin.php?page=logical-forms-settings-demo):
-  General, nested Emails tabs and a control gallery with real demo-value saves.
-- [Isolation demo](http://gmwdev.local/wp-admin/admin.php?page=logical-forms-isolation):
-  two independently prefixed panels on the same page.
 - [REST bootstrap and controller map](docs/developers/rest.md): one namespace and
   lifecycle callback, with separate Forms and internal Action Worker controllers.
 - [Shared folder and API](src/Admin/Settings/README.md), with
   [controls](src/Admin/Settings/UI/Controls.php) and component templates under Settings/UI/.
-- [Field API preview](http://gmwdev.local/wp-admin/admin.php?page=logical-forms-fields):
-  generated Text/Email/Reference options, saved instance settings and request-only
-  value testing. [Field API guide](docs/developers/fields.md).
-- [Drag prototype](http://gmwdev.local/wp-admin/admin.php?page=logical-forms-drag):
-  full-window editor with a compact header, field search and adjoining panes.
-  Click or drag fields and arrange up to four per row. Browser-only state resets
-  on reload. [Implementation notes](docs/developers/drag-prototype.md).
-- [Host subclass](src/Admin/PluginSettings.php) and [demo store](src/Admin/DemoStore.php).
+- [Field API](docs/developers/fields.md) and the saved
+  [builder](docs/developers/builder-javascript.md) provide real field settings and previews.
+- [Product host](src/Admin/PluginSettings.php) registers production screens only.
+- [Tools](docs/developers/configuration-transfer.md): form and site-settings transfer,
+  plus [entry CSV export](docs/developers/entry-export.md).
 - [Entries](http://gmwdev.local/wp-admin/admin.php?page=logical-forms-entries):
   white list/detail surfaces, read-only field_values, search/filtering, per-user columns
   and basic management. Secondary date/page-size controls are under More filters.
@@ -201,8 +195,7 @@ gmwdev.local and demonstrates the isolated Oddly Logical Settings folder.
   version checks, read/status updates, trash/restore and permanent deletion.
   Saved field removals confirm and erase affected entry values/index rows.
 
-The Settings demo pages save demonstration values only. Working saved forms use
-separate General, Confirmations and Notifications pages. Native
+Saved forms use General, Appearance, Confirmations and Notifications pages. Native
 [frontend submissions and hooks](docs/developers/submissions.md) atomically save
 validated entries, search indexes and durable task intents; confirmation is the
 independent visitor response. Email uses WordPress/SMTP transport through immediate
@@ -210,8 +203,8 @@ background requests with cron recovery, or the site-wide During submission optio
 Both retain honest handoff/unknown statuses and explicit protected recovery.
 Logical Profiles and the builder remain unchanged by Notifications.
 
-Database structure 5 directly installs four `logical_forms_` tables, including
-`logical_forms_action_runs`. Form schema 4 and entry/index formats 1 remain current.
+Database structure 6 directly installs four `logical_forms_` tables, including
+`logical_forms_action_runs`. Form schema 5 and entry/index formats 1 remain current.
 The [installation guide](docs/developers/database.md) explains current-schema
 validation and one-time local preservation. No obsolete development converter or
 read adapter is retained.
@@ -249,14 +242,14 @@ Open logical-forms.code-workspace for named checks and asset build-on-save.
 npm run watch includes the shared Settings sources. Root vendor/ owns runtime
 autoloading; tools/vendor/ and node_modules/ contain development dependencies.
 Tom Select is bundled into the Settings script, with dependency notices under
-build/licenses/. No Composer runtime library was added for the demo.
+build/licenses/. Composer runtime dependencies remain separate from tools/.
 
 [Test instructions](tests/README.md) cover WordPress integration and browser checks.
 PHPUnit is configured but currently has no application cases; its empty run is
-not the demonstration's acceptance evidence.
+not acceptance evidence.
 
-PHP formatting follows the shared workspace guide: nonempty arrays are multiline
-with trailing commas; complete if/foreach blocks have separating blank lines.
+PHP formatting follows the shared workspace guide and the detailed repository
+array-layout rules; complete if/foreach blocks have separating blank lines.
 The configured PHPCS rules enforce this for runtime PHP.
 
 

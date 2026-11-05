@@ -169,7 +169,7 @@ class Time extends Text {
 	}
 
 	/**
-	 * Group component captions and prompts while retaining the shared controls.
+	 * Pair the time bounds and group component captions and prompts.
 	 *
 	 * @return array Compact builder collections.
 	 */
@@ -183,6 +183,14 @@ class Time extends Text {
 		}
 
 		return [
+			'time_range'   => [
+				'label'  => __( 'Time range', 'logical-forms' ),
+				'layout' => 'pair',
+				'rows'   => [
+					'min' => __( 'Earliest', 'logical-forms' ),
+					'max' => __( 'Latest', 'logical-forms' ),
+				],
+			],
 			'placeholders' => [
 				'label' => __( 'Placeholders', 'logical-forms' ),
 				'rows'  => $placeholders,

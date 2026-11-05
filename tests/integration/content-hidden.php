@@ -152,7 +152,7 @@ $entry = $ok( API::create_entry( $form['id'], $values, $form['version'] ) );
 $assert( ! isset( $entry['field_values'][ $content_id ] ) && '0' === $entry['field_values'][ $hidden_id ], 'Entry API persists only value-bearing fields' );
 $error = API::update_entry( $entry['id'], [ 'field_values' => [ $content_id => 'forged' ] ], $entry['version'], $form['version'] );
 $assert( is_wp_error( $error ) && 'logical_forms_display_only' === $error->get_error_code(), 'Explicit Entry API Content writes have a clear error' );
-$assert( '' === LogicalForms\MergeTags::value( 'field:' . $content_id, $entry, $form ) && '0' === LogicalForms\MergeTags::value( 'field:' . $hidden_id, $entry, $form ), 'Merge tags omit Content and retain stored Hidden values' );
+$assert( '' === LogicalForms\MergeTags\Resolver::value( 'field:' . $content_id, $entry, $form ) && '0' === LogicalForms\MergeTags\Resolver::value( 'field:' . $hidden_id, $entry, $form ), 'Merge tags omit Content and retain stored Hidden values' );
 $assert( ! in_array( $content_id, LogicalForms\Admin\Entries\Screen::columns( $form ), true ), 'Summary columns omit display-only fields' );
 $entry = $ok( API::update_entry( $entry['id'], [ 'field_values' => [ $hidden_id => 'updated' ] ], $entry['version'], $form['version'] ) );
 $assert( 'updated' === $entry['field_values'][ $hidden_id ], 'Hidden supports normal versioned answer updates' );

@@ -217,11 +217,11 @@ async function content( page, value ) {
 		);
 		await builder.waitForFunction(
 			() =>
-				document.querySelector( '[data-drag-prototype]' )
+				document.querySelector( '[data-form-builder]' )
 					?.logicalFormsBuilder
 		);
 		await builder.$eval(
-			'[data-drag-prototype]',
+			'[data-form-builder]',
 			( root, id ) => root.logicalFormsBuilder.selectField( id ),
 			fixture.rich_id
 		);
@@ -256,7 +256,7 @@ async function content( page, value ) {
 			),
 			'Undo restores the rich default preview'
 		);
-		await builder.$eval( '[data-drag-prototype]', ( root ) =>
+		await builder.$eval( '[data-form-builder]', ( root ) =>
 			root.logicalFormsBuilder.selectField( 2 )
 		);
 		assert(

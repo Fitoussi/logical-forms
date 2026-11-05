@@ -38,7 +38,7 @@ function assert( valid, message ) {
 			{ waitUntil: 'networkidle' }
 		);
 		await builder
-			.locator( '[data-drag-prototype]' )
+			.locator( '[data-form-builder]' )
 			.evaluate( ( node ) => node.logicalFormsBuilder.selectField( 5 ) );
 		const style = builder.locator( '[data-setting-key=input_style]' );
 		assert(
@@ -74,7 +74,7 @@ function assert( valid, message ) {
 			'Hide label follows Placeholder and the Enhanced checkbox is removed'
 		);
 		await builder
-			.locator( '[data-drag-prototype]' )
+			.locator( '[data-form-builder]' )
 			.evaluate( ( node ) => node.logicalFormsBuilder.selectField( 6 ) );
 		await style.selectOption( 'picker' );
 		assert(
@@ -128,7 +128,7 @@ function assert( valid, message ) {
 		);
 		await builder.reload( { waitUntil: 'networkidle' } );
 		await builder
-			.locator( '[data-drag-prototype]' )
+			.locator( '[data-form-builder]' )
 			.evaluate( ( node ) => node.logicalFormsBuilder.selectField( 5 ) );
 		await builder.locator( '[data-setting-group=appearance] > summary' ).evaluate( ( node ) => {
 			node.parentElement.open = true;
@@ -141,7 +141,7 @@ function assert( valid, message ) {
 		);
 		await builder.reload( { waitUntil: 'networkidle' } );
 		await builder
-			.locator( '[data-drag-prototype]' )
+			.locator( '[data-form-builder]' )
 			.evaluate( ( node ) => node.logicalFormsBuilder.selectField( 5 ) );
 		assert(
 			( await builder.locator( '[data-setting-key=day_placeholder]' ).inputValue() ) ===

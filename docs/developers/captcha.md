@@ -17,6 +17,19 @@ Remove saved secret setting removes it. Global saves require manage_options and
 the page nonce. The setup test uses saved credentials, manage_options and a REST
 nonce at POST `logical-forms/v1/captcha/test`.
 
+The November 4 Settings layout groups Configuration and Verification into the
+same two-column section pattern as General form settings: 140px section labels,
+a 20px gap and one aligned controls column capped at 640px. The first setting
+label aligns with its section heading; inputs, Save and verification content
+share the same left edge and available width. At the medium breakpoint the label
+column narrows to 115px; at 1000px and below headings stack above their controls.
+The existing compact header, reserved sidebar alignment and page width remain.
+The visible Captcha title is restored with General's 27px/650 typography and
+matching description spacing. Verification stays outside the native credentials
+form, including its widget/token/status/test bindings. Missing credentials still
+show setup feedback with complete section markup. This is product-owned PHP/CSS
+presentation only; native save controls, nonces, values and provider options remain.
+
 ## Field and layout contract
 
 - `Fields\Captcha` is a configured, display-only, full-row field; it has no entry

@@ -1,5 +1,313 @@
 # Logical Forms continuation
 
+## Builder option pairs and dependent settings — November 4
+
+The follow-up pairs Repeater button text, Date range and Time range. Group
+headings use the same 13px and 400 weight as setting labels. Builder settings
+and paired groups use 16px bottom spacing. The Builder uses a 4px control
+radius for text, number and select settings. Plain Builder
+checkboxes follow the product accent, and choice-row defaults use the same
+2px checkbox corner radius. The conditional modal keeps Show/Hide and Any/All
+inline when space permits. The Build name uses a clickable pencil and a focus
+underline. Undo and Clear share the Preview and Embed border.
+
+Eight follow-up Chrome checks covered the header, paired settings, matching
+400-weight labels, checkbox styling and conditional modal wrapping. The final
+fixture cleanup matched the baseline forms, entries and index rows.
+
+Character limits, numeric ranges, selection limits and Repeater row limits
+share a compact Builder layout with Min and Max below the inputs. Matching
+help appears once per pair. The controls retain their names and validation,
+and the full group hides when an input mask or single-selection mode hides
+its members. Dynamic population indents its active dependent setting with a
+muted rule. Sidebar inputs use the existing input-border token and native
+selects retain the WordPress chevron.
+
+Twelve local Chrome checks covered the eight field types, visibility,
+retained dependent values, responsive stacking and computed control styles.
+The asset build, 34 Builder state checks and targeted PHPCS passed. Temporary
+forms, entries and users were removed. The only baseline difference was form
+#1088's next-field-ID counter. Entries and index rows matched exactly.
+
+## Embed workflow — November 4
+
+The shared selected-form header shows the text **Embed** beside Preview on
+Build, Settings and Entries. Its dialog offers editable-page search, a native
+page draft and a shortcode to copy. The existing-page handoff appends in the
+native editor's buffer and checks for the same form before insertion. The
+dialog mounts outside workspace save forms. See developers/embed.md and
+planning/embed-2026-11-04/REPORT.md.
+
+## Expanded starter library — November 4
+
+Fourteen editable starters plus Blank now cover Contact, Quote, Feedback, Event,
+Newsletter, Support, Job application, Appointment request, RSVP, Testimonial,
+File submission, Volunteer, Client intake and Customer satisfaction survey.
+They use native fields/settings/actions, tailored submit/response/email text,
+RSVP conditions and a two-page Client intake. Newsletter needs an integration
+to subscribe automatically; Appointment remains a request. Local search/category
+filters retain selection/name and keep Blank visible; no-JS shows all cards.
+Catalog/category hooks are documented in developers/new-form.md. No new schema,
+remote library or edition decisions. See planning/starter-library-2026-11-04/REPORT.md.
+
+## New form chooser — November 4
+
+Owner approved a dedicated New form route and WordPress submenu below Forms,
+replacing the inline creation box. Blank plus Contact / Request a quote / Feedback /
+Event registration starters have optional naming and explicit Create → builder.
+Native PHP POST goes through Forms::create(); GET/Cancel/selection never write.
+All starters save ordinary editable fields/layout/actions; no template dependency
+or migration. Extensions use logical_forms_form_templates. Readable jQuery only
+suggests untouched names and shows native-submit progress; no-JS creation works.
+See developers/new-form.md and planning/new-form-flow-2026-11-04/REPORT.md for
+verification and preservation evidence. The broader Builder review remains last.
+
+## Tools section layout — November 4
+
+Tools now matches the General-style section rows, title/description spacing,
+640px-capped controls/actions and responsive stacking. Import uses Configuration
+file; form review and export use Forms; site settings export uses Site settings.
+CSV groups Form / Filters / Columns with its count in Filters. Keep the compact
+header, Export sidebar, native GET/POST command structure, payloads/nonces,
+review warnings/resource mappings, selection and download behavior. No new Tools
+JS/controller, shared framework, frontend or Profiles changes. Builder stays last.
+See developers/configuration-transfer.md and planning/tools-layout-2026-11-04/REPORT.md.
+208 distinct acceptance checks passed, including four pre-edit control hashes,
+native JS/no-JS fixture imports, form JSON and filtered CSV downloads. Disposable records
+and sessions were removed with preexisting form/entry/index rows identical. No
+site settings import/download or mail/CAPTCHA operations occurred.
+
+## Messages refinement and Email layout — November 4
+
+Owner approved retaining Messages subtabs/page titles while reducing repeated
+captions. Limits now groups Characters / Selections / Numbers; Date and Time
+groups Date / Time. File Upload's inner caption is screen-reader-only, with its
+controls/Save still aligned with other pages. These are display labels only;
+all 28 message keys, category routes, values and native save guards remain.
+Email now shares the section pattern with Delivery left and the native Sending
+mode form / Save right, responsive below 1001px. Notices, held versions, nonce,
+command flags and local cancellable lifecycle events are retained. No sending,
+worker, shared Settings framework, frontend or Profiles changes. Builder stays last.
+See the follow-up in planning/messages-settings-layout-2026-11-04/REPORT.md.
+296 acceptance checks passed with no settings POST, mail sending or CAPTCHA test.
+Fixtures were removed and preexisting form/entry/index rows match their baseline.
+
+## Messages Settings section alignment — November 4
+
+All four Messages categories now use Captcha/General-style section rows with
+declared group headings left and 640px-capped controls right. Required / Formats /
+Input masks remain General's groups; other categories retain their existing group.
+Visible page titles, native labels/values/placeholders/token hints/error IDs and
+category routes remain intact. Product CSS shares the Captcha column dimensions
+and responsive stacking; the Framework's existing Save area aligns without moving
+when Unsaved changes appears. No native save/validation/framework JS changes or
+global settings writes. See developers/plugin-settings.md and the planning
+messages-settings-layout-2026-11-04 report. Email is next; Builder remains last.
+276 focused/regression checks passed. No global settings were saved; disposable
+fixtures were removed with preexisting form/entry/index rows identical to baseline.
+
+## Captcha Settings section alignment — November 4
+
+Owner wants Builder last. Captcha is the first plugin Settings content review:
+Configuration / Verification uses General-style section headings on the left and
+aligned controls on the right, capped at 640px. Input widths, Save and verification
+content align; first setting/section labels share a top edge. Narrow screens stack
+labels. PHP wrappers and product-scoped CSS only; native controls/values/nonce/
+provider options match the pre-edit digest. Both configured and missing-key
+branches render complete markup. Email/Messages remain individual next passes.
+See developers/captcha.md and captcha-settings-layout-2026-11-04 report. No saved
+credentials, frontend, Builder or Profiles changes.
+Owner follow-up restores visible titles on Captcha, Email and all Messages
+categories, matching General's typography and description spacing. Only the
+generic Settings shell H1 stays visually hidden. Other category content remains
+unchanged pending individual review.
+The final presentation/read-only PHP suites passed 159 checks. Native controls/
+public widget options matched the pre-edit digest before the title follow-up;
+final fixtures were removed with preexisting form/entry/index rows identical.
+
+## Appearance layout trial — November 4
+
+Appearance keeps General's shared shell, title and page width, with 300px controls
+beside a wider sticky preview on wide screens. Preset is fixed; Typography,
+Spacing, Colors and Buttons use native details/summary groups, Typography open
+initially. Browser/PHP rejection reveals invalid controls without removing any
+successful fields. Live preview and Reset include closed groups; native JS/no-JS
+Save is unchanged. Preview frame/document insets are 12px/16px with shorter help.
+See developers/appearance.md, tests/browser/appearance-layout.cjs and the planning
+appearance-layout-2026-11-04 report. Builder, frontend and Profiles are unchanged.
+Acceptance passed 182 focused/regression checks; fixture cleanup confirmed
+preexisting form/entry/index rows identical and removed the disposable records.
+
+## Action editors, plugin Settings and Tools review — November 4
+
+Confirmations now groups Details / Response; Notifications groups Details /
+Recipients / Sender / Content, with visible CC/BCC and Additional settings for
+unmapped filtered declarations. Subject/query merge tags align beside labels;
+rich editors and no-JS controls retain their existing behavior. Action cards
+have accessible heading names and explicit Disabled summaries. The shared header
+owns verified save feedback without a redundant Notification saved notice.
+Plugin Settings/Tools adopt General's 24px warm panel, 4px corners and 38px native
+controls in product CSS only; existing field caps, tabs and left Save remain.
+The focused and regression suites passed 317 checks. Disposable fixtures were
+removed and preexisting form/entry/index rows matched their baseline. See the
+admin-settings-review-2026-11-04 report, action-settings-layout browser/PHP tests
+and settings-tools-layout.cjs. No builder, frontend or Logical Profiles changes.
+
+## Shared Form Settings content — November 4
+
+General's reviewed panel/title/control styles now apply to Appearance and both
+action pages. The four templates use `form-settings-heading.php` for escaped
+title/description with an optional trusted title-action callback. Enabled controls
+remain owned by their action view. Common CSS is consolidated in form-settings.scss;
+Appearance's controls/preview and action cards/editors keep their page-specific
+arrangements. Native forms, controllers, hooks, save feedback and frontend styles
+are unchanged. Leave Logical Profiles unchanged. See the content-shell report in
+the planning workspace and developers/form-settings.md.
+
+## Consistent Settings Save feedback — November 4
+
+General, Appearance, Confirmation and Notification editors now share FormHeader's
+PHP Save/status markup and the small _settings-feedback.js presentation helper.
+Clean status is quiet; edits/errors show Unsaved changes. Accepted native saves
+show a spinner/Saving label and busy/disabled state; verified success clears after
+three seconds. Preserve per-editor sync/validation/events, held versions, receipts
+and no-JS flows. Late native cancellation restores flags/controls; pageshow restores
+the original disabled-provider state. List Add links/operations, builder and Profiles
+are unchanged. See developers/form-header.md and settings-save-feedback.cjs.
+
+## Shared form header — November 4
+
+FormHeader now owns the 38px/4px primary actions and outlined saved-preview eye
+across Build, all form Settings sections and Entries. A PHP/native-details form
+switcher keeps equivalent sections, resets action/entry identities and leaves
+page-owned unsaved prompts intact. Build retains its editable name and a separate
+chevron. Selected Entries removes the duplicate title-row picker; global All forms
+keeps it. Menu links are charcoal per owner feedback; current form is bold/subtle.
+No save/storage lifecycle changes. See developers/form-header.md, the focused
+browser/PHP tests and workspace shared-form-header-2026-11-04 report.
+
+## General Settings presentation — November 4
+
+General now has the explicit lforms-form-general-screen scope: the existing
+1110px/sidebar layout, warm borders, white panel, 4px corners, 38px controls,
+500-weight labels and tighter section rhythm. CSS classes is a regular visible
+section; the Advanced disclosure and its unused styles are removed. Its advanced
+hook identifier and field names remain unchanged. General Save shows a spinner/
+Saving label, temporary receipt-verified success, and an unsaved badge only for a
+draft/error. The protected native POST, held versions, events and no-JS path are
+unchanged. Appearance/Confirmations/Notifications retain their existing styling
+and feedback. See docs/developers/form-settings.md and general-settings-layout.cjs.
+
+## Entries list layout and field-aware filters — November 4
+
+Global and form-context Entries lists now match Forms' centered 1110px layout,
+pale canvas, cream table colors, plain counts, 38px controls and 4px corners.
+The global chooser sits beside Entries; selected forms now use the header switcher.
+Any loaded form uses the shared Build/Settings/Entries header, regardless of
+context=form; All forms uses the compact product header. A scoped list rule keeps
+the generic compact header hidden when the form header is present. Status navigation
+has Filters/Export at the far right; the table toolbar groups count, pagination
+and Columns on the right. Columns' external protected POST uses native form
+association so it remains separate from the surrounding bulk form.
+Filters now contains field/match/value together. Equals on choice providers uses
+current labels/saved identities from configured whole-field condition metadata;
+Custom value supports historical/removed identities. Other comparisons/text/summary
+use text. JS swaps PHP-rendered option templates locally; no-JS Update controls
+refreshes the selected provider and reopens Filters. Only scalar search persists
+through navigation/export; zero now performs a real query. Disclosures remain
+mutually exclusive, with outside/Escape closing and existing native no-JS saves.
+Columns scrolls and identifies repeated names by field ID. Single-page lists omit
+unnecessary navigation while retaining counts.
+Entry details now opt into their own matching 1110px presentation scope, warm
+borders, compact panel headings and direct management links. Native Previous/Next
+arrows and Entry X of Y sit at the title row's right. Position and neighbors follow
+the prepared filtered/sorted result, including page boundaries and no-JS. Queries,
+management guards, column storage, export semantics and saved data are preserved.
+See docs/developers/entries-admin.md,
+tests/browser/entries-layout.cjs, tests/browser/entry-value-filters.cjs and workspace
+entries-admin-2026-11-04 report.
+
+## Native Forms list and styling — November 4
+
+Forms now uses Admin/Forms/ListTable extending WP_List_Table. The former custom
+table/row rendering helpers are removed. FormsScreen retains prepared queries and
+version-checked writes; the table owns columns, selection, native row actions and
+top/bottom navigation. Bulk Move to trash/Restore uses a separate protected POST,
+at most 20 selected rows, operation/version proofs and explicit per-form outcomes.
+Stale targets are not retried; entries remain intact; Restore is inactive.
+Pagination retains safe filtered GET state and clamps emptied last pages.
+The owner's one-form pagination trial is complete: PER_PAGE is restored to 20.
+Both toolbars keep the form count but omit navigation when there is only one page.
+
+Forms-only styling retains the 1110px shell/pale canvas, adds cream headings/hover
+and plain filter counts, and moves + Add form beside the title. Controls are 38px
+with 4px corners. Body cells and checkbox cells share 10px vertical padding; the
+checkbox aligns to the title's first line. Row actions retain their native hook
+and stay grouped (no Preview float); hover does not add text underlines.
+No schema/compatibility layer, other-screen styling or Profiles changes.
+Bulk Activate/Deactivate was recommended in discussion but is not implemented in
+this pass. See the workspace forms-admin-2026-11-04 report and Forms guide.
+
+## Runtime demo removal and external Reference — November 4
+
+Overview/Settings demo/Isolation/Field API/Drag demo routes, callbacks, storage
+classes and demo-only assets are removed. Forms is the landing page with its
+explicit logical-forms-forms slug, supported by the shared shell's optional page
+slug. The saved builder has no browser-only mode, generic templates or hidden
+document/count output. Production state helpers live in _builder-state.js; the
+root is lforms-form-builder with data-form-builder. Tests use the existing facade.
+Settings lifecycle fixtures stay under tests/, excluded from runtime/distribution.
+
+Reference is entirely in the separately activated local logical-forms-reference
+plugin. It uses the public hook and Text API; core has no source/bootstrap for it
+and the local MU bridge is removed. acme_reference and owner forms #7/#13 retain
+their fields/settings/entries unchanged. The two obsolete demo options were
+deleted directly once; no runtime migration/adapter is retained. Meaningful tests
+remain, along with release-excluded Action examples. Preserve earlier upload and
+Rating work and Logical Profiles. See the workspace demo-cleanup-2026-11-04 report
+for checks, data preservation and the external plugin's source location.
+
+Older demo entries below describe historical milestones, not current routes.
+
+## Rating metadata correction — November 4
+
+Audit A1 is fixed in Rating::get_validation_options(): use Field's shared metadata
+instead of Number's range/step settings, which Rating does not declare. Preserve
+radio interaction, Required/custom messages, numeric storage and PHP scale checks.
+All 26 bundled types plus the enabled Reference extension passed warning-as-error
+metadata and frontend/builder rendering checks on PHP 8.3/8.5. The focused browser
+regression uses production JS and native no-JS controls without saving entries.
+See tests/README.md and the workspace rating-validation-2026-11-04 report.
+Demo/package cleanup remains next; this task does not authorize it. Owner data,
+Logical Profiles and the earlier upload work remain unchanged.
+
+## Upload access design — November 3
+
+Upload protection is implemented; developers/file-upload.md owns its current
+contract and links the workspace report. New uploads stay outside public roots;
+temporary descriptors have empty URLs and committed retained files use stable
+public-by-link native GET/HEAD downloads. Preserve attachment IDs, existing public
+files/links and claim/cleanup hooks. Frontend/Downloads owns streaming only; Uploads
+owns paths, metadata, discovery filtering and lifecycle. No new table/framework or
+historical migration. LFORMS_UPLOAD_PRIVATE_DIR is host-only configuration; the old
+development public-directory-map filter is retired. Backups must include private
+storage and deactivation leaves new links unavailable. Do not claim role-based
+privacy or upload CAPTCHA/rate limiting. Repeater uploads remain unsupported.
+The report separates 36 isolated mechanism checks from real Test Site 2 browser,
+transaction/lifecycle, formatting/API and preservation acceptance. Leave Logical
+Profiles and owner data unchanged.
+
+## Overnight beta-readiness review — November 2
+
+The [audit summary](beta-readiness-2026-11-02.md) links the authoritative Test Site 2
+report and evidence for source checkpoint `2a32d43`. No runtime changes were made.
+Public beta gates: Rating metadata warnings, staged-upload anonymous discovery,
+and shipped development demo navigation/obsolete descriptions. Follow-ups include
+Forms list count aggregation and an executable portable test entry point. Current
+Field/Form/Action architecture remains appropriate. Test fixtures and sessions were
+cleaned; Test Site 2's original settings/posts/plugin load order were preserved,
+and the audit installation was left inactive. Logical Profiles was untouched.
+
 ## GitHub development checkpoint — November 2
 
 Owner authorized committing/pushing the accumulated work to the existing private
@@ -1156,7 +1464,7 @@ Four equal-width fields per row is the experiment's initial limit. It supports
 sidebar click/drag, existing-field handles, row creation/cleanup, insertion guides,
 invalid/cancelled drops, a keyboard placement dialog, removal, Undo and Clear.
 
-[Implementation notes](../developers/drag-prototype.md) own the adapter/model
+[Implementation notes](../developers/builder-javascript.md) own the adapter/model
 boundary and repeatable checks. SortableJS 1.15.7 is pinned and bundled, with its
 MIT notice generated outside the unchanged shared Settings module. The pure model
 is independent of Sortable and the DOM. Sortable supplies fallback dragging and
@@ -1187,7 +1495,7 @@ panel were removed. Hidden JSON remains for development checks. Rejected placeme
 gets a brief visible message. Keyboard movement uses Alt + arrow shortcuts on a
 focused field. This does not add persistence or the full field-options editor.
 The pure placement model, shared Settings folder, core Fields and Profiles are
-unchanged. The [current implementation guide](../developers/drag-prototype.md)
+unchanged. The [current implementation guide](../developers/builder-javascript.md)
 and [polish acceptance report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/builder-polish-2026-10-27/REPORT.md>)
 own the new behavior and checks; the first interaction report remains historical.
 

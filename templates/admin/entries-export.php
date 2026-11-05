@@ -13,8 +13,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <section id="lforms-export-entries">
-	<h2><?php esc_html_e( 'Export entries', 'logical-forms' ); ?></h2>
+	<h2 class="lforms-plugin-title"><?php esc_html_e( 'Export entries', 'logical-forms' ); ?></h2>
 	<p><?php esc_html_e( 'Download one CSV row per entry. Repeater rows stay together in one cell. All matching entries are included, regardless of table pagination.', 'logical-forms' ); ?></p>
+	<section class="lforms-plugin-section" aria-labelledby="lforms-csv-form-title">
+		<h3 id="lforms-csv-form-title"><?php esc_html_e( 'Form', 'logical-forms' ); ?></h3>
+		<div>
 	<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
 		<input type="hidden" name="page" value="logical-forms-tools"><input type="hidden" name="lforms_tab" value="export"><input type="hidden" name="lforms_subtab" value="entries">
 		<?php
@@ -51,16 +54,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 			]
 		);
 		?>
-		<button type="submit" class="button lforms-button"><?php esc_html_e( 'Choose form', 'logical-forms' ); ?></button>
+		<div class="lforms-save"><button type="submit" class="button lforms-button"><?php esc_html_e( 'Choose form', 'logical-forms' ); ?></button></div>
 	</form>
+		</div>
+	</section>
 	<?php
 	if ( is_wp_error( $request ) || is_wp_error( $columns ) || is_wp_error( $matches ) ) {
 		$export_error = is_wp_error( $request ) ? $request : ( is_wp_error( $columns ) ? $columns : $matches );
 		$ui->notice( $export_error->get_error_message(), 'error' );
 	} elseif ( is_array( $request ) ) {
 		$state = $request['state'];
-		/* translators: %d: matching entry count. */
-		echo '<p>' . esc_html( sprintf( _n( '%d matching entry', '%d matching entries', $matches['total'], 'logical-forms' ), $matches['total'] ) ) . '</p>';
 		?>
 	<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" id="lforms-csv-options">
 		<input type="hidden" name="page" value="logical-forms-tools"><input type="hidden" name="lforms_tab" value="export"><input type="hidden" name="lforms_subtab" value="entries"><input type="hidden" name="form_id" value="<?php echo esc_attr( (string) $state['form_id'] ); ?>">
@@ -69,6 +72,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 			echo '<input type="hidden" name="search_fields[]" value="' . esc_attr( (string) $search_id ) . '">';
 		}
 
+		echo '<section class="lforms-plugin-section" aria-labelledby="lforms-csv-filters-title"><h3 id="lforms-csv-filters-title">' . esc_html__( 'Filters', 'logical-forms' ) . '</h3><div>';
+		/* translators: %d: matching entry count. */
+		echo '<p>' . esc_html( sprintf( _n( '%d matching entry', '%d matching entries', $matches['total'], 'logical-forms' ), $matches['total'] ) ) . '</p>';
 		echo '<div class="lforms-csv-filters">';
 		$ui->select(
 			[
@@ -153,8 +159,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 			]
 		);
 		?>
-		<button class="button lforms-button" type="submit"><?php esc_html_e( 'Update filters', 'logical-forms' ); ?></button>
-		<fieldset class="lforms-transfer-item"><legend><?php esc_html_e( 'Columns', 'logical-forms' ); ?></legend>
+		<div class="lforms-save"><button class="button lforms-button" type="submit"><?php esc_html_e( 'Update filters', 'logical-forms' ); ?></button></div>
+		</div></section>
+		<section class="lforms-plugin-section" aria-labelledby="lforms-csv-columns-title"><h3 id="lforms-csv-columns-title"><?php esc_html_e( 'Columns', 'logical-forms' ); ?></h3><div>
+		<fieldset class="lforms-csv-column-selection"><legend class="screen-reader-text"><?php esc_html_e( 'Columns', 'logical-forms' ); ?></legend>
 			<button class="button-link" name="selection" value="all" type="submit"><?php esc_html_e( 'Select all', 'logical-forms' ); ?></button> · <button class="button-link" name="selection" value="none" type="submit"><?php esc_html_e( 'Deselect all', 'logical-forms' ); ?></button>
 			<div class="lforms-csv-columns">
 			<?php
@@ -180,7 +188,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</div>
 		</fieldset><input type="hidden" name="columns_loaded" value="1">
 		<?php Tools::hidden( 'export_entries' ); ?>
-		<button type="submit" formmethod="post" formaction="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="button button-primary lforms-button"><?php esc_html_e( 'Download CSV', 'logical-forms' ); ?></button>
+		<div class="lforms-save"><button type="submit" formmethod="post" formaction="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="button button-primary lforms-button"><?php esc_html_e( 'Download CSV', 'logical-forms' ); ?></button></div>
+		</div></section>
 	</form>
 	<?php } ?>
 </section>

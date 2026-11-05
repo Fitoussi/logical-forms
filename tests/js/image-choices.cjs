@@ -71,7 +71,7 @@ function prepare( window ) {
 	browser.eval( fs.readFileSync( directory + 'config.js', 'utf8' ) );
 	browser.eval( fs.readFileSync( 'build/js/setting-controls.min.js', 'utf8' ) );
 	browser.eval( fs.readFileSync( 'build/js/form-builder.min.js', 'utf8' ) );
-	const root = browser.document.querySelector( '[data-drag-prototype]' );
+	const root = browser.document.querySelector( '[data-form-builder]' );
 	const api = root.logicalFormsBuilder;
 	check( root.dataset.dragMounted, 'true', 'Actual production builder mounts the PHP templates' );
 	api.selectField( 1 );

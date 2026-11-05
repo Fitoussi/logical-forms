@@ -184,6 +184,24 @@ class Text extends Field {
 	}
 
 	/**
+	 * Display character limits together in the Builder.
+	 *
+	 * @return array Compact builder collections.
+	 */
+	protected function get_builder_setting_rows(): array {
+		return [
+			'character_limits' => [
+				'label'  => __( 'Character limits', 'logical-forms' ),
+				'layout' => 'pair',
+				'rows'   => [
+					'min_length' => __( 'Min', 'logical-forms' ),
+					'max_length' => __( 'Max', 'logical-forms' ),
+				],
+			],
+		];
+	}
+
+	/**
 	 * Opt in plain Text without enabling masks on its formatted child providers.
 	 *
 	 * Extensions with a compatible text input may override this method explicitly.

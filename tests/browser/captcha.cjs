@@ -189,9 +189,9 @@ async function submit( page, mode ) {
 		check( true, 'Protected admin configuration test succeeds with real dummy widget' );
 		await adminPage.screenshot( { path: 'artifacts/captcha/settings.png', fullPage: true } );
 		await adminPage.goto( 'https://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id=' + fixture.forms.ajax, { waitUntil: 'networkidle0' } );
-		await adminPage.waitForFunction( () => !! document.querySelector( '[data-drag-prototype]' )?.logicalFormsBuilder );
+		await adminPage.waitForFunction( () => !! document.querySelector( '[data-form-builder]' )?.logicalFormsBuilder );
 		const builder = await adminPage.evaluate( async () => {
-			const root = document.querySelector( '[data-drag-prototype]' );
+			const root = document.querySelector( '[data-form-builder]' );
 			const api = root.logicalFormsBuilder;
 			const before = JSON.stringify( api.getForm() );
 			await api.duplicateField( 2 ).catch( () => false );

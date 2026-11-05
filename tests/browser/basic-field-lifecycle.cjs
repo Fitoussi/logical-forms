@@ -32,7 +32,7 @@ function assert( valid, label ) {
 
 		/** Invoke one existing builder command and settle queued work. */
 		async function command( name, ...args ) {
-			return page.locator( '[data-drag-prototype]' ).evaluate(
+			return page.locator( '[data-form-builder]' ).evaluate(
 				async ( element, call ) => {
 					const result = await element.logicalFormsBuilder[ call.name ](
 						...call.args

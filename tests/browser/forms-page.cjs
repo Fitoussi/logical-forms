@@ -1,46 +1,159 @@
-const fs=require('node:fs');const path=require('node:path');const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
-const root=path.resolve(__dirname,'../..');const ledger=path.join(root,'.cache/entries-admin-fixtures.json');const f=JSON.parse(fs.readFileSync(ledger));const checks=[],errors=[];
-const assert=(v,l)=>{if(!v)throw new Error(l);checks.push(l)};
-const remember=id=>{if(!Number.isInteger(id)||id<1)throw new Error('Invalid created fixture identity');if(!f.forms.includes(id)){f.forms.push(id);fs.writeFileSync(ledger,JSON.stringify(f))}};
-(async()=>{const b=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXECUTABLE});let failure;
-try{
-const c=await b.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:1000}});await c.addCookies(f.cookies.administrator);const p=await c.newPage();p.on('pageerror',e=>{if(!e.message.includes('ViewTransition'))errors.push(e.message)});
-const base=f.url.split('&form_id=')[0].replace('logical-forms-entries','logical-forms-forms');const url=base+'&lf_search=Entries%20QA';
-const go=async(u=url)=>{await p.goto(u,{waitUntil:'networkidle'});const d=p.getByText('Dismiss',{exact:true});if(await d.count())await d.first().click().catch(()=>{})};
-const row=id=>p.locator('tr[data-form-id="'+id+'"]');
-await go();
-assert(await p.locator('.lforms-navigation').count()===0,'Product top navigation is absent when disabled');
-assert(await p.locator('#toplevel_page_logical-forms .wp-submenu a').filter({hasText:/^Entries$/}).count()===1,'Entries remains in the WordPress sidebar');
-assert(await p.locator('#toplevel_page_logical-forms .wp-submenu a').filter({hasText:/^Settings demo$/}).count()===1,'Settings remains in the WordPress sidebar');
-assert(await p.locator('.lforms-page-heading h1').innerText()==='Forms'&&await p.locator('.lforms-page-heading').getByRole('link',{name:'+ Add New',exact:true}).count()===1,'Compact page heading places Add New beside Forms');
-assert(await p.locator('.lforms-forms-table thead th').allTextContents().then(v=>v.join('|')==='Form|Status|ID|Entries'),'Table has the requested four columns');
-assert(await p.locator('tbody tr[data-form-id]').count()===2,'All view excludes trash and respects title search');
-assert(await row(f.forms[0]).locator('td').nth(2).innerText()===String(f.forms[0]),'IDs display actual stored identities');
-assert(await row(f.forms[0]).locator('td').nth(3).innerText()==='4','Entry count reflects saved accepted entries');
-await row(f.forms[0]).hover();assert((await row(f.forms[0]).getByRole('link',{name:'Settings',exact:true}).getAttribute('href')).includes('view=settings'),'Settings links to the working per-form General page');
-assert(await row(f.forms[0]).getByRole('link',{name:'Preview',exact:true}).getAttribute('target')==='_blank','Preview opens the protected saved form separately');
-assert(await p.locator('.lforms-forms-create').count()===0,'Creation inputs stay out of the ordinary list');
-await p.screenshot({path:path.join(root,'artifacts/forms-page/list-desktop.png'),fullPage:true});
-await p.locator('.lforms-forms-views').getByRole('link',{name:/^Active/}).click();await p.waitForLoadState('networkidle');assert(await p.locator('tbody tr[data-form-id]').count()===1&&await row(f.forms[0]).count()===1,'Active tab shows only active matching forms');
-await p.locator('.lforms-forms-views').getByRole('link',{name:/^Inactive/}).click();await p.waitForLoadState('networkidle');assert(await p.locator('tbody tr[data-form-id]').count()===1&&await row(f.forms[1]).count()===1,'Inactive tab shows only inactive matching forms');
-await go();await row(f.forms[0]).hover();const commandForm=row(f.forms[0]).locator('form').filter({has:p.locator('[name=command][value=trash]')});const stale=await commandForm.evaluate(form=>Object.fromEntries(new FormData(form)));
-await row(f.forms[0]).getByRole('button',{name:'Trash',exact:true}).click();await p.waitForLoadState('networkidle');assert(await row(f.forms[0]).count()===0,'Native trash moves the form out of All');
-const staleResult=await c.request.post(new URL('admin-post.php',base).href,{form:stale,maxRedirects:0});assert(staleResult.status()===409,'Repeated stale form action returns conflict');
-await p.locator('.lforms-forms-views').getByRole('link',{name:/^Trash/}).click();await p.waitForLoadState('networkidle');assert(await row(f.forms[0]).count()===1,'Trash view exposes retained form');
-assert(await row(f.forms[0]).locator('td').nth(3).innerText()==='4','Trash preserves saved entry count');
-await row(f.forms[0]).hover();await row(f.forms[0]).getByRole('button',{name:'Restore as inactive',exact:true}).click();await p.waitForLoadState('networkidle');await p.locator('.lforms-forms-views').getByRole('link',{name:/^Inactive/}).click();await p.waitForLoadState('networkidle');assert((await row(f.forms[0]).innerText()).includes('Inactive'),'Restore returns form as inactive');
-await row(f.forms[0]).hover();await row(f.forms[0]).getByRole('button',{name:'Duplicate',exact:true}).click();await p.waitForLoadState('networkidle');const duplicateId=Number(new URL(p.url()).searchParams.get('form_id'));remember(duplicateId);
-assert(duplicateId!==f.forms[0]&&(await p.locator('[data-builder-title]').inputValue()).includes('(copy)'),'Duplicate opens a new saved copy in the existing builder');
-assert(await p.locator('.lforms-page-heading').isHidden(),'Shared heading does not intrude into fullscreen builder');
-await go(base);await p.locator('.lforms-page-heading').getByRole('link',{name:'+ Add New',exact:true}).click();await p.waitForLoadState('networkidle');
-assert(await p.locator('.lforms-forms-create').count()===1,'Add New opens the explicit name/create controls without a write');
-await p.locator('#lforms-new-form-title').fill('Forms Page Browser QA');await p.getByRole('button',{name:'Create form',exact:true}).click();await p.waitForLoadState('networkidle');const created=Number(new URL(p.url()).searchParams.get('form_id'));remember(created);assert(created!==duplicateId&&await p.locator('[data-builder-title]').inputValue()==='Forms Page Browser QA','Explicit Create saves and opens the form');
-await go(base.replace('logical-forms-forms','logical-forms-settings-demo')+'&lforms_tab=controls');assert(await p.locator('.lforms-navigation').count()===0&&await p.locator('.lforms-tabs').count()>0,'Hiding primary navigation preserves local settings tabs');
-const small=await b.newContext({ignoreHTTPSErrors:true,javaScriptEnabled:false,viewport:{width:390,height:950}});await small.addCookies(f.cookies.administrator);const m=await small.newPage();await m.goto(url,{waitUntil:'networkidle'});
-assert(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile Forms page fits without horizontal overflow');
-assert(await m.locator('.lforms-form-actions').first().isVisible(),'Mobile/no-JS row actions are visible');await m.screenshot({path:path.join(root,'artifacts/forms-page/list-mobile.png'),fullPage:true});
-await m.locator('tr[data-form-id="'+f.forms[1]+'"]').getByRole('button',{name:'Trash',exact:true}).click();await m.waitForLoadState('networkidle');assert(await m.locator('tr[data-form-id="'+f.forms[1]+'"]').count()===0,'No-JavaScript trash submits natively');await small.close();
-const sub=await b.newContext({ignoreHTTPSErrors:true});await sub.addCookies(f.cookies.subscriber);assert((await sub.request.get(base)).status()===403,'Subscriber cannot view protected Forms administration');await sub.close();
-assert(errors.length===0,'No product JavaScript errors occurred');
-}catch(e){failure=e}finally{fs.writeFileSync(path.join(root,'artifacts/forms-page/browser.json'),JSON.stringify({passed:checks.length,checks,errors,failure:failure?.message||null},null,2));await b.close()}
-if(failure)throw failure;console.log(JSON.stringify({passed:checks.length}));})().catch(e=>{console.error(e.message);process.exitCode=1});
+/**
+ * Exercise the native Forms list with tracked disposable data and real Chrome.
+ *
+ * Run the matching PHP setup first; it owns cookies and the cleanup ledger.
+ */
+const fs = require( 'node:fs' );
+const path = require( 'node:path' );
+const assert = require( 'node:assert/strict' );
+const puppeteer = require( 'puppeteer-core' );
+const root = path.resolve( __dirname, '../..' );
+const directory = path.join( root, '.cache/forms-list' );
+const ledger = path.join( directory, 'fixture.json' );
+const fixture = JSON.parse( fs.readFileSync( ledger ) );
+const checks = [];
+const errors = [];
+
+/** Record observable outcomes without printing session credentials. */
+function check( condition, message ) {
+	assert.ok( condition, message );
+	checks.push( message );
+	console.log( 'PASS ' + message );
+}
+
+/** Track only newly created test forms so cleanup can identify them safely. */
+function remember( id ) {
+	assert.ok( Number.isInteger( id ) && id > 0 );
+	fixture.forms.push( id );
+	fs.writeFileSync( ledger, JSON.stringify( fixture ) );
+}
+
+/** Submit a native button and wait for the redirect/render to complete. */
+async function submit( page, selector ) {
+	await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( selector ) ] );
+}
+
+( async () => {
+	const browser = await puppeteer.launch( {
+		executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+		headless: true,
+		args: [ '--ignore-certificate-errors' ],
+	} );
+	const page = await browser.newPage();
+	const site = fixture.url.replace( /^http:/, 'https:' );
+	const base = site + '/wp-admin/admin.php?page=logical-forms-forms';
+	const filtered = base + '&lf_search=' + encodeURIComponent( fixture.prefix );
+	const rowSelector = 'tbody tr[data-form-id]';
+	const go = async ( url = filtered ) => page.goto( url, { waitUntil: 'networkidle0' } );
+	const count = async () => ( await page.$$( rowSelector ) ).length;
+	let failure;
+	await page.setCookie( ...fixture.cookies.map( ( cookie ) => ( { ...cookie, url: site } ) ) );
+	await page.setViewport( { width: 1600, height: 1000 } );
+	page.on( 'pageerror', ( error ) => errors.push( error.message ) );
+	try {
+		await go();
+		check( await page.$( '.wp-list-table.lforms-forms-table' ), 'Forms renders the native list table' );
+		check( await count() === 20, 'Only twenty matching forms render on the first page' );
+		check( await page.$$eval( '.tablenav', ( nodes ) => nodes.length === 2 ), 'Bulk controls and pagination repeat above and below the table' );
+		check( await page.$$eval( '.lforms-header .button', ( nodes ) => nodes.length === 0 ), 'Minimal header contains branding without the Add form action' );
+		check( await page.$eval( '.lforms-forms-heading', ( node ) => node.querySelector( 'h1' ).textContent === 'Forms' && node.querySelector( 'a' ).textContent === '+ Add form' ), 'Add form sits beside the visible Forms title' );
+			check( await page.$$eval( '.lforms-forms-heading .lforms-button, .lforms-forms-search input[type=search], .tablenav.top select, .tablenav.top button', ( nodes ) => nodes.every( ( node ) => Math.round( node.getBoundingClientRect().height ) === 38 && getComputedStyle( node ).borderRadius === '4px' ) ), 'Forms buttons, search and bulk selector share the approved 38px height and 4px radius' );
+		check( await page.$$eval( '.lforms-forms-views span', ( nodes ) => nodes.every( ( node ) => getComputedStyle( node ).backgroundColor === 'rgba(0, 0, 0, 0)' ) ), 'Filter counts have no background badges' );
+		check( await page.$eval( '.lforms-forms-table thead th.column-title', ( node ) => getComputedStyle( node ).backgroundColor === 'rgb(247, 245, 240)' ), 'Table heading uses the subtle cream surface' );
+		check( await page.$eval( rowSelector + ' .column-title', ( node ) => getComputedStyle( node ).backgroundColor === 'rgb(255, 255, 255)' ), 'Resting rows remain white' );
+		await page.hover( rowSelector );
+		check( await page.$eval( rowSelector + ' .column-title', ( node ) => getComputedStyle( node ).backgroundColor === 'rgb(250, 248, 243)' ), 'Hover warms slightly toward cream' );
+		await page.mouse.move( 0, 0 );
+		await page.focus( rowSelector + ' .lforms-form-title' );
+		check( await page.$eval( rowSelector + ' .row-actions', ( node ) => getComputedStyle( node ).position === 'static' ), 'Keyboard focus exposes native row actions' );
+		check( await page.$$eval( 'form form', ( nodes ) => nodes.length === 0 ), 'Bulk and individual commands do not create nested forms' );
+		check( await page.$eval( rowSelector + ' button[form]', ( button ) => button.form && button.form !== button.closest( 'form' ) ), 'Row commands are bound to their own native POST forms' );
+		await page.screenshot( { path: path.join( directory, 'desktop.png' ), fullPage: true } );
+
+			await submit( page, '.tablenav.top .next-page' );
+		check( await count() === 6, 'Next page shows the remaining six matching forms' );
+		check( await page.$eval( '.tablenav.top .paging-input', ( node ) => node.textContent === '2 of 2' ), 'Current page and total page count are accurate' );
+		await submit( page, '.tablenav.top .first-page' );
+		await page.click( '#cb-select-all-1' );
+		check( await page.$$eval( 'tbody input[name="selected[]"]:checked', ( nodes ) => nodes.length === 20 ), 'Native select-all checks only this page' );
+		await page.select( '#forms-command', 'trash' );
+		await submit( page, '.tablenav.top button[name="bulk_position"]' );
+		check( await count() === 6 && ( await page.$eval( '.lforms-forms-feedback', ( node ) => node.textContent ) ).includes( '20 forms moved to trash' ), 'Bulk trash reports success and leaves other pages untouched' );
+
+		await go( filtered + '&lf_view=trash' );
+		await page.click( '#cb-select-all-1' );
+		await page.select( '#forms-command2', 'restore' );
+		await submit( page, '.tablenav.bottom button[name="bulk_position"]' );
+		check( ( await page.$eval( '.lforms-forms-feedback', ( node ) => node.textContent ) ).includes( '20 forms restored as inactive' ), 'Bottom bulk Restore reports inactive restoration' );
+		check( await count() === 2, 'Only the unselected trash forms remain' );
+		await page.select( '#forms-command', 'restore' );
+		await submit( page, '.tablenav.top button[name="bulk_position"]' );
+		check( ( await page.$eval( '.lforms-forms-feedback', ( node ) => node.textContent ) ).includes( 'Select at least one form' ), 'Empty selection returns a list notice' );
+
+		await go();
+		const badStatus = await page.evaluate( async () => {
+			const form = document.querySelector( '.lforms-forms-bulk' );
+			const body = new FormData( form );
+			body.set( '_wpnonce', 'invalid' );
+			body.set( 'command', 'trash' );
+			body.set( 'bulk_position', 'top' );
+			body.append( 'selected[]', form.querySelector( '[name="selected[]"]' ).value );
+				return ( await fetch( form.getAttribute( 'action' ), { method: 'POST', body } ) ).status;
+		} );
+		check( badStatus === 400, 'Native endpoint refuses a bad bulk nonce' );
+		check( ( await page.evaluate( async ( url ) => ( await fetch( url ) ).status, site + '/wp-admin/admin-post.php?action=lforms_bulk_forms' ) ) === 405, 'GET cannot run bulk mutations' );
+
+		await go( filtered + '&lf_view=trash' );
+		await page.setJavaScriptEnabled( false );
+		await page.setViewport( { width: 390, height: 950 } );
+		await go( filtered + '&lf_view=trash' );
+		check( await page.evaluate( () => document.documentElement.scrollWidth <= innerWidth + 1 ), 'Mobile native list fits the viewport without horizontal overflow' );
+		for ( const checkbox of await page.$$( 'tbody input[name="selected[]"]' ) ) {
+			await checkbox.click();
+		}
+		await page.select( '#forms-command', 'restore' );
+		await submit( page, '.tablenav.top button[name="bulk_position"]' );
+		check( await count() === 0, 'Bulk Restore works with JavaScript disabled' );
+		await go();
+		const button = rowSelector + ' button[form$="-trash"]';
+		await submit( page, button );
+		check( ( await page.$eval( '.lforms-forms-feedback', ( node ) => node.textContent ) ).includes( 'Form moved to trash' ), 'Single-row Trash still works without JavaScript' );
+		await page.screenshot( { path: path.join( directory, 'mobile.png' ), fullPage: true } );
+		await page.setJavaScriptEnabled( true );
+		await page.setViewport( { width: 1600, height: 1000 } );
+		await go( filtered + '&lf_view=trash' );
+			await page.hover( rowSelector );
+		await submit( page, rowSelector + ' button[form$="-restore"]' );
+		await go();
+		await page.hover( rowSelector );
+		await submit( page, rowSelector + ' button[form$="-duplicate"]' );
+		const copyId = Number( new URL( page.url() ).searchParams.get( 'form_id' ) );
+		remember( copyId );
+		check( await page.$eval( '[data-builder-title]', ( node ) => node.value.endsWith( '(copy)' ) ), 'Row Duplicate still creates an inactive copy and opens its builder' );
+		await go();
+		await submit( page, '.lforms-forms-heading a' );
+		check( await page.$( '#lforms-new-form-title' ), 'Add form opens the dedicated native creation screen' );
+		await page.$eval( '#lforms-new-form-title', ( node ) => { node.value = ''; } );
+		await page.type( '#lforms-new-form-title', fixture.prefix + ' browser-created' );
+		await submit( page, '.lforms-forms-create button' );
+		remember( Number( new URL( page.url() ).searchParams.get( 'form_id' ) ) );
+		check( await page.$( '[data-form-builder]' ), 'Explicit creation still opens the saved builder' );
+		await go( filtered + '&lf_search=' + encodeURIComponent( fixture.prefix + ' absent' ) );
+		check( await page.$eval( '.no-items', ( node ) => node.textContent.includes( 'No forms found' ) ), 'Empty search renders the native empty-state row' );
+		await go();
+		await page.$eval( '#lforms-form-search', ( node ) => { node.value = 'definitely-no-form-' + Date.now(); } );
+		await submit( page, '.lforms-forms-search button' );
+		check( await count() === 0 && new URL( page.url() ).searchParams.get( 'lf_search' ).startsWith( 'definitely-no-form-' ), 'Native GET search retains its validated term' );
+		check( errors.length === 0, 'No browser JavaScript errors' );
+		console.log( checks.length + ' Forms page browser checks passed.' );
+	} catch ( error ) {
+		failure = error;
+		await page.screenshot( { path: path.join( directory, 'failure.png' ), fullPage: true } ).catch( () => {} );
+	} finally {
+		fs.writeFileSync( path.join( directory, 'browser.json' ), JSON.stringify( { checks, errors, failure: failure?.message }, null, 2 ) );
+		await browser.close();
+	}
+	if ( failure ) {
+		throw failure;
+	}
+} )().catch( ( error ) => { console.error( error ); process.exitCode = 1; } );

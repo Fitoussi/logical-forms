@@ -24,7 +24,7 @@ const fixture = JSON.parse(
 			{ waitUntil: 'networkidle' }
 		);
 		await page.waitForFunction(
-			() => document.querySelector( '[data-drag-prototype]' )?.logicalFormsBuilder
+			() => document.querySelector( '[data-form-builder]' )?.logicalFormsBuilder
 		);
 		const before = await page.locator( '[data-drag-key]' ).count();
 		await page.locator( '[data-field-category=personal] [data-drag-type=email]' ).click();

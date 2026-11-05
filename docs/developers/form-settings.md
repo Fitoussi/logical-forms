@@ -12,17 +12,26 @@ pages, backed by the shared Actions API. The Integrations editor remains deferre
 
 Confirmations now has an ordered alternatives list and protected default fallback;
 Notifications evaluates each enabled action independently. Both use bordered
-horizontal rows with switches and icon commands, with Add beside the list title.
+horizontal rows with switches and icon commands, with Add in the shared header.
 Their rule editors share the existing field condition modal and native Save, not
 the full builder. See [conditional actions](actions.md#conditional-actions-and-confirmation-priority).
 
+The November 4 action-page review keeps General's section layout: Confirmations
+uses Details / Response; Notifications uses Details / Recipients / Sender /
+Content, with CC and BCC visible under Recipients. Additional filtered provider
+settings remain visible in Additional settings. Subject and redirect-query merge
+tag buttons sit beside their labels with JS; native no-JS controls and copyable
+tags retain normal document flow. Disabled cards say Disabled in their summary.
+Existing provider validation, conditions, priority, hooks and native Save guards
+are unchanged. The shared header alone shows receipt-verified save feedback.
+
 The October 27 implementation now uses the reviewed minimal form-workspace header:
 small Logical Forms identity linking back to Forms, current form name, ordinary
-centered Build/Settings/Entries links, text Preview action and rounded orange Save button.
+centered Build/Settings/Entries links, an outlined eye preview and compact orange Save button.
 The larger product banner is hidden only on this page. The quiet sidebar starts
 directly with General; its accessible navigation label remains. The November 2
 design trial uses a pale warm-gray canvas and one white working panel with a thin
-neutral border, 5px corners and no shadow. Section headings and thin dividers remain
+neutral border, 4px corners and no shadow. Section headings and thin dividers remain
 inside it; the separate sidebar has no desktop vertical border. This applies only
 to form General, Appearance, Confirmations and Notifications screens.
 The shared product-owned `Admin/FormHeader` template and
@@ -31,14 +40,49 @@ Entries. General content styles remain in `assets/scss/form-settings.scss`. They
 do not change the isolated Settings module, other admin screens or Logical Profiles.
 The installed page is a working design-review surface, not a finalized global theme.
 
+The November 4 [shared header](form-header.md) pass standardizes header primary
+actions at 38px/4px across these pages and Build, with one saved-preview eye link.
+The current form name opens a native form switcher, preserving the settings section.
+Builder keeps its editable title beside a switcher chevron. Native links retain
+existing unsaved-change prompts; action editors switch to the other form's list,
+never a similarly numbered action. Header menus use charcoal links and a quiet
+current-form background. No settings content or save lifecycle changes accompany
+this shared presentation update.
+
+The November 4 content consistency pass extends General's reviewed presentation
+to Appearance, Confirmations and Notifications, retaining the sidebar and 1110px
+outer / 1046px inner layout. Warm borders, white panels, 4px corners, 38px native
+inputs/single selects, 500-weight labels and tighter section spacing match the
+Forms/Entries management pages. General's title remains 27px/650 with its existing
+line height. All four pages use `templates/admin/form-settings-heading.php` for
+the escaped title/description and optional trusted title-action callback. The
+action editors still own their existing enabled toggle, including its accessible
+label, successful-control name and default-confirmation disabled state.
+
+`assets/scss/form-settings.scss` owns this small shared content shell under
+`lforms-form-settings-screen`; no parent page class or generic Settings framework
+change is involved. Each page keeps its content template, native form, controller,
+hooks and save lifecycle. Appearance retains its two-column controls/iframe layout
+on wide screens, with their tops aligned; the iframe's frontend styling is isolated.
+Appearance now uses a 300px settings column and compact native expandable groups
+to leave more width for its preview. See [Appearance](appearance.md) for the
+disclosure, validation and no-JS behavior.
+Action cards, rich editors, merge tags and conditions keep their separate behavior.
+The builder, other administration pages, frontend and Logical Profiles are outside
+this presentation scope.
+
+Form CSS classes is always visible under a normal CSS classes section; there is
+no Advanced disclosure. The existing `advanced` section hook identifier stays
+unchanged for extensions even though its title and presentation changed.
+
 Non-builder headers retain the full-width warm background while their identity,
 navigation and actions share the content's centered working width. Form Settings
 uses a 1110px outer layout with 32px horizontal gutters, giving the header a
 1046px inner width. The header's identity divider aligns with the sidebar column boundary
 on desktop. The main column has no separate 760px cap; ordinary selects use the
 same available width as text inputs. Global Settings
-uses its 1100px content token. Entries headers use the 1600px management width without
-narrowing the contextual table. Responsive gutters and the stacked mobile navigation
+uses its 1100px content token. Entries lists/details now share the 1110px outer
+layout and aligned header. Responsive gutters and the stacked mobile navigation
 remain. Only Build renders the close X; the brand remains the return-to-Forms link.
 These are product-owned styles, with no change to the builder's full-width header
 or the shared Settings renderer.
@@ -154,9 +198,17 @@ field values or settings. Refreshing the resulting page does not repeat the writ
 
 Validation/conflicts retain submitted controls **and their original held version**.
 A stale editor cannot silently fetch a new version and overwrite current data.
-The reload link discards the failed draft explicitly. Errors in Advanced open that
-section. JavaScript adds unsaved/busy feedback and a native leave-page prompt;
-the form and server validation remain functional without JavaScript.
+The reload link discards the failed draft explicitly. CSS class errors appear
+beside the always-visible control. General has no persistent clean-state message;
+edits show an Unsaved changes badge, and returning to the original values clears
+it. Native Save shows a decorative spinner and Saving label, disables only while
+submitting, then displays receipt-verified Changes saved for three seconds before
+clearing it. Errors retain Unsaved changes and the held version. The existing
+cancelable events, leave-page prompt and pageshow reset remain. Appearance and the
+Confirmation/Notification editors now share this same header feedback through the
+small [presentation helper](form-header.md#save-feedback), while retaining their
+own validation, rich-editor synchronization and native save handlers. No-JS uses the same protected POST and
+receipt; its success message remains visible without a JavaScript timer.
 
 Preview opens the last saved form in a separate protected tab. Unsaved settings
 are not transmitted to Preview. Only currently implemented navigation is shown;
@@ -177,6 +229,45 @@ back/forward restoration. It does not convert submission transport to AJAX. Serv
 validation errors rerender a usable form; Preview is always non-submitting.
 
 ## Extension points
+
+### Register a per-form Settings tab
+
+Attach a named callback to `logical_forms_register_form_settings_tabs` before
+WordPress `init`. Inside that callback, call
+`\LogicalForms\Forms\SettingsTabs::register( $slug, $tab )`. Use a prefixed slug
+with lowercase letters, digits and underscores, starting with a letter.
+Registration returns `true` or `WP_Error`. Core tab slugs and duplicate slugs
+are reserved.
+
+The declaration accepts a translated `title`, optional `description`,
+`position`, `capability`, and a nonempty `fields` map. Core tabs use positions
+10, 20, 30 and 40. Extension tabs default to 50. The capability defaults to
+`manage_options`. A stricter capability also gates the tab route and changed
+values through the form writer. The existing Forms management capability still
+governs access to complete definitions and exports.
+
+Use the shared Settings schema for `text`, `textarea`, `number`, `select`,
+`checkbox`, and `toggle` controls. Each field declares its native value type
+and a valid default. Core renders the shared form header and sidebar, accepts a
+native POST with a tab-specific nonce, and saves using the existing form
+version. The form-wide `logical_forms_form_settings_validation` filter can
+inspect the extension settings patch.
+
+The stored path is `definition.settings.extensions[slug]`.
+`SettingsTabs::values( $slug, $form )` reads effective values through the active
+schema and fills defaults for a form without saved values. It returns a
+`WP_Error` if the provider is unavailable or the stored data fails the current
+schema. To write from PHP, pass
+`[ 'settings' => [ 'extensions' => [ $slug => $values ] ] ]` to
+`API::update_form_settings()` with the held version. Supply the complete
+values for the namespace you are editing. Other namespaces are retained.
+
+These settings are portable configuration. They travel with protected form
+exports and stay recoverable while the add-on is absent. Import validates
+registered schemas and retains bounded JSON data for unavailable providers.
+Use the validated accessor before consuming imported data. Keep provider
+credentials in the extension's site configuration. The visitor form projection
+omits extension settings.
 
 - `logical_forms_form_settings_validation($valid, $patch, $current_form)` is a filter
   called by the settings patch API. Return true or `WP_Error`. Other output or a

@@ -1,5 +1,6 @@
 import { mountMergeTags } from './_merge-tags.js';
 import { mountActionList } from './_action-list.js';
+import { createSaveFeedback } from './_settings-feedback.js';
 
 mountActionList( 'notifications' );
 
@@ -7,7 +8,7 @@ mountActionList( 'notifications' );
 for ( const form of document.querySelectorAll( '[data-notification-settings]' ) ) {
 	const $ = window.jQuery;
 	const strings = JSON.parse( form.dataset.strings );
-	const state = form.querySelector( '[data-general-save-state]' );
+	const feedback = createSaveFeedback( form, strings );
 	const message = form.querySelector( '[name="settings[message]"]' );
 
 	/**
@@ -88,8 +89,7 @@ for ( const form of document.querySelectorAll( '[data-notification-settings]' ) 
 					( key.endsWith( '_id' ) ? 'field' : 'static' );
 			}
 		}
-		state.textContent = changed() ? strings.unsaved : strings.saved;
-		state.dataset.state = changed() ? 'dirty' : 'saved';
+		feedback.update( changed() );
 	};
 
 	/**
@@ -215,6 +215,7 @@ for ( const form of document.querySelectorAll( '[data-notification-settings]' ) 
 		queueMicrotask( () => {
 			if ( ! event.defaultPrevented ) {
 				submitting = true;
+				feedback.start( event, () => { submitting = false; } );
 			}
 		} );
 	} );
@@ -225,6 +226,12 @@ for ( const form of document.querySelectorAll( '[data-notification-settings]' ) 
 			event.preventDefault();
 			event.returnValue = '';
 		}
+	} );
+	window.addEventListener( 'pageshow', () => {
+		submitting = false;
+		feedback.reset();
+		sync();
+		update();
 	} );
 	update();
 	emit( 'ready' );

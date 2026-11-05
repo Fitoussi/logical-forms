@@ -12,6 +12,27 @@ parent gap settings. Compact/Standard/Comfortable minimum heights are
 36/40/46px. Clean has 3px corners; Soft retains its rounder 8px preset.
 The builder keeps its existing product-owned presentation.
 
+The settings page shares General's panel, heading, description and native control
+styles through the [Form Settings content shell](form-settings.md). Its controls
+and live preview remain page-owned. The shared admin styles do not enter the
+preview document or change the frontend presets described here.
+
+The November 4 layout trial keeps the shared page/header width and typography.
+On wide screens, a 300px controls column leaves the remaining space for a sticky
+preview, with a 20px gap. The preview frame uses 12px padding and its isolated
+document uses 16px; its explanation is shorter. Below the existing 1400px
+breakpoint, controls and preview stack as before.
+
+Preset is always visible. Typography & controls, Spacing & width, Colors and
+Buttons use native details/summary groups; Typography opens initially and the
+others start collapsed. Users can open more than one group, including without
+JS. Disclosure state is not saved and does not mark the form dirty. PHP opens
+groups containing rejected settings; native browser validation reveals an
+invalid collapsed control before focusing it. Inputs stay mounted and retain
+their ordinary names, values, constraints and native Save behavior. Reset and
+live preview continue to include controls in closed groups. No preview expand
+mode or new settings/storage were added.
+
 Neutral outlines share the Border color override: native/enhanced inputs,
 checkboxes/radios, image cards, repeater frames/separators, upload areas/files and
 the slider handle. Focus, selected choices and errors retain their semantic colors.

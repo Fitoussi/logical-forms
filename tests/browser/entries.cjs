@@ -17,9 +17,9 @@ const inspect=()=>JSON.parse(execFileSync('bash',['tools/wp-local','--skip-plugi
   page=await context.newPage();
   page.on('pageerror',e=>{if(!e.message.includes('ViewTransition opt-in disabled'))errors.push(e.message)});
   page.on('response',r=>{if(r.request().method()==='PUT'&&r.url().includes('logical-forms/v1/forms/'))requests.push({status:r.status(),body:r.request().postDataJSON()})});
-  const mounted=()=>page.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.dataset.dragMounted==='true');
-  const call=(method,...args)=>page.evaluate(async({method,args})=>document.querySelector('[data-drag-prototype]').logicalFormsBuilder[method](...args),{method,args});
-  const idle=()=>page.waitForFunction(()=>document.querySelector('[data-drag-prototype]').dataset.builderBusy==='false');
+  const mounted=()=>page.waitForFunction(()=>document.querySelector('[data-form-builder]')?.dataset.dragMounted==='true');
+  const call=(method,...args)=>page.evaluate(async({method,args})=>document.querySelector('[data-form-builder]').logicalFormsBuilder[method](...args),{method,args});
+  const idle=()=>page.waitForFunction(()=>document.querySelector('[data-form-builder]').dataset.builderBusy==='false');
   await page.goto('http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id='+fixture.forms.browser,{waitUntil:'networkidle'});await mounted();
   const before=inspect();
   assert(before.entries.browser.length===3&&before.index.browser.some(r=>Number(r.field_id)===2),'Browser fixture has saved entries and Email index values');
@@ -36,7 +36,7 @@ const inspect=()=>JSON.parse(execFileSync('bash',['tools/wp-local','--skip-plugi
   current=inspect();
   assert(current.forms.browser.version===1&&JSON.stringify(current.entries.browser)===JSON.stringify(before.entries.browser),'Canceling confirmation preserves the saved form and all entry values');
   assert((await call('getForm')).definition.fields[2]&&await page.locator('[data-builder-save]').isDisabled(),'Cancel keeps the field in the unchanged builder draft');
-  const bad=await page.evaluate(async()=>{const r=document.querySelector('[data-drag-prototype]'),c=window.logicalFormsBuilderConfig[r.dataset.builderConfig],b=r.logicalFormsBuilder.getForm();const x=await fetch(c.endpoint,{method:'PUT',headers:{'Content-Type':'application/json','X-WP-Nonce':'invalid'},body:JSON.stringify({version:b.version,title:b.title,status:b.status,definition:b.definition,confirm_delete_fields:[2]})});return x.status});
+  const bad=await page.evaluate(async()=>{const r=document.querySelector('[data-form-builder]'),c=window.logicalFormsBuilderConfig[r.dataset.builderConfig],b=r.logicalFormsBuilder.getForm();const x=await fetch(c.endpoint,{method:'PUT',headers:{'Content-Type':'application/json','X-WP-Nonce':'invalid'},body:JSON.stringify({version:b.version,title:b.title,status:b.status,definition:b.definition,confirm_delete_fields:[2]})});return x.status});
   assert(bad===403,'An invalid REST nonce cannot approve destructive cleanup');
   page.once('dialog',async dialog=>{dialogs.push(dialog.message());await dialog.accept()});
   await call('removeField',2);await idle();
@@ -62,12 +62,12 @@ const inspect=()=>JSON.parse(execFileSync('bash',['tools/wp-local','--skip-plugi
   const transient=await call('addField','paragraph');await call('whenIdle');page.once('dialog',async dialog=>{dialogs.push(dialog.message());await dialog.accept()});await call('removeField',transient);
   assert(await page.locator('[data-builder-save]').isDisabled(),'Adding then removing an unsaved field returns to a clean draft');
   // A stale editor cannot turn an earlier acknowledgement into destructive cleanup.
-  const stale=await context.newPage();await stale.goto(page.url(),{waitUntil:'networkidle'});await stale.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.dataset.dragMounted==='true');
+  const stale=await context.newPage();await stale.goto(page.url(),{waitUntil:'networkidle'});await stale.waitForFunction(()=>document.querySelector('[data-form-builder]')?.dataset.dragMounted==='true');
   await call('updateField',1,{label:'Current label'});await call('whenIdle');await page.locator('[data-builder-save]').click();await idle();
   let staleDialogs=0;stale.on('dialog',async d=>{staleDialogs++;await d.accept()});
-  await stale.evaluate(()=>document.querySelector('[data-drag-prototype]').logicalFormsBuilder.removeField(1)).catch(()=>false);
-  await stale.waitForFunction(()=>document.querySelector('[data-drag-prototype]').dataset.builderBusy==='false');
-  await stale.locator('[data-builder-save]').click();await stale.waitForFunction(()=>document.querySelector('[data-drag-prototype]').dataset.builderBusy==='false');
+  await stale.evaluate(()=>document.querySelector('[data-form-builder]').logicalFormsBuilder.removeField(1)).catch(()=>false);
+  await stale.waitForFunction(()=>document.querySelector('[data-form-builder]').dataset.builderBusy==='false');
+  await stale.locator('[data-builder-save]').click();await stale.waitForFunction(()=>document.querySelector('[data-form-builder]').dataset.builderBusy==='false');
   assert(staleDialogs===1&&await stale.locator('[data-builder-notice]').isVisible(),'Stale Save rejects the edit without repeating the simple deletion warning');
   current=inspect();assert(current.forms.browser.definition.fields[1]&&current.entries.browser[0].field_values[1]==='Alice','Stale removal preserves the current field and saved values');
   await page.screenshot({path:path.join(output,'builder-after-cleanup.png'),fullPage:true});

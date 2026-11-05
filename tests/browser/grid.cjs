@@ -7,8 +7,8 @@ const url=`http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_
 try{
  const context=await browser.newContext({viewport:{width:1500,height:1050},ignoreHTTPSErrors:true});await context.addCookies(fixture.cookies);
  const page=await context.newPage();page.on('pageerror',e=>{if(!e.message.includes('ViewTransition opt-in disabled'))errors.push(e.message)});
- const mounted=p=>p.waitForFunction(()=>document.querySelector('[data-drag-prototype]')?.dataset.dragMounted==='true');
- const data=()=>page.evaluate(async()=>{const b=document.querySelector('[data-drag-prototype]').logicalFormsBuilder;await b.whenIdle();return b.getForm()});
+ const mounted=p=>p.waitForFunction(()=>document.querySelector('[data-form-builder]')?.dataset.dragMounted==='true');
+ const data=()=>page.evaluate(async()=>{const b=document.querySelector('[data-form-builder]').logicalFormsBuilder;await b.whenIdle();return b.getForm()});
  const widths=async()=>{const d=(await data()).definition;return d.layout.rows[0].fields.map(id=>d.layout.rows[0].spans?.[id]||12/d.layout.rows[0].fields.length)};
  const handle=id=>page.locator(`[data-resize="${id}"]`);
  const drag=async(id,steps,finish=true)=>{const h=await handle(id).boundingBox();const pitch=await handle(id).evaluate(el=>{const p=el.closest('[data-drag-row]')||el.closest('[data-builder-submit]'),s=getComputedStyle(p);return ((p.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight))+14)/12});await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.mouse.move(h.x+h.width/2+pitch*steps,h.y+h.height/2,{steps:12});if(finish)await page.mouse.up()};
@@ -18,7 +18,7 @@ try{
  assert(await page.locator('[data-drag-type=text]').evaluate(el=>getComputedStyle(el).flexDirection==='row'&&el.getBoundingClientRect().height<55),'Palette buttons use the compact horizontal layout');
  assert(JSON.stringify(await widths())==='[4,4,4]'&&await page.locator('[data-builder-save]').isDisabled(),'Saved row opens as clean explicit equal thirds');
  assert(await handle(1).getAttribute('aria-valuemin')==='3'&&await handle(1).getAttribute('aria-valuemax')==='5','Resize edge exposes accessible neighboring bounds');
- await page.evaluate(()=>{window.gridEvents=[];const b=document.querySelector('[data-drag-prototype]').logicalFormsBuilder;for(const n of ['field.before_resize','field.resized'])b.on(n,d=>window.gridEvents.push({name:n,id:d.fieldId,span:d.span,previous:d.previousSpan,source:d.source}))});
+ await page.evaluate(()=>{window.gridEvents=[];const b=document.querySelector('[data-form-builder]').logicalFormsBuilder;for(const n of ['field.before_resize','field.resized'])b.on(n,d=>window.gridEvents.push({name:n,id:d.fieldId,span:d.span,previous:d.previousSpan,source:d.source}))});
  await drag(1,1);assert(JSON.stringify(await widths())==='[5,3,4]','Actual edge drag yields 5+3+4');
  await drag(1,2);assert(JSON.stringify(await widths())==='[5,3,4]','Neighbor minimum blocks further expansion without a cascade');
  await drag(1,-2);assert(JSON.stringify(await widths())==='[3,5,4]','Dragging back grows the immediate right neighbor');
@@ -28,7 +28,7 @@ try{
  assert(JSON.stringify((await data()).definition)===original,'Escape cancels a drag without committing geometry or history');
  await handle(2).focus();await page.keyboard.press('ArrowRight');assert(JSON.stringify(await widths())==='[4,5,3]','Keyboard moves the second shared boundary only');
  await page.locator('[data-drag-undo]').click();
- await page.evaluate(()=>{window.vetoResize=document.querySelector('[data-drag-prototype]').logicalFormsBuilder.on('field.before_resize',()=>false)});
+ await page.evaluate(()=>{window.vetoResize=document.querySelector('[data-form-builder]').logicalFormsBuilder.on('field.before_resize',()=>false)});
  await drag(1,1);assert(JSON.stringify(await widths())==='[4,4,4]','Before-resize veto cancels the entire two-field transition');await page.evaluate(()=>window.vetoResize());
  await handle(3).focus();await page.keyboard.press('ArrowLeft');assert(JSON.stringify(await widths())==='[4,4,3]','Last field shrink leaves an unused column');
  await handle(4).focus();await page.keyboard.press('Home');for(let i=0;i<2;i++)await page.keyboard.press('ArrowRight');
@@ -43,7 +43,7 @@ try{
  await page.keyboard.press('ArrowLeft');assert((await data()).definition.settings.button_span===11,'Submit width decreases in whole columns');
  await page.keyboard.press('Delete');assert((await data()).definition.settings.button_span===0,'Submit resize keyboard reset restores natural width');
  await drag('submit',3);assert((await data()).definition.settings.button_span>=3,'Submit button supports actual edge dragging');
- await page.evaluate(()=>document.querySelector('[data-drag-prototype]').logicalFormsBuilder.resizeSubmit(6));
+ await page.evaluate(()=>document.querySelector('[data-form-builder]').logicalFormsBuilder.resizeSubmit(6));
  assert((await page.evaluate(()=>window.gridEvents)).filter(e=>e.name==='field.resized').some(e=>e.id===2&&e.span===3),'Both affected neighbors receive resize events');
  assert(await save()===200,'Grid and submit spans save through the existing guarded PUT');
  const saved=(await data()).definition;await page.reload({waitUntil:'networkidle'});await mounted(page);
@@ -57,19 +57,19 @@ try{
  assert(await save(stale)===409&&await stale.locator('[data-builder-notice]').isVisible(),'Stale grid editor retains its draft after conflict');await stale.close({runBeforeUnload:false});
  await page.goto(url,{waitUntil:'networkidle'});await mounted(page);
  assert((await data()).definition.settings.button_span===6,'General save preserves builder-owned submit width');
- await page.evaluate(()=>document.querySelector('[data-drag-prototype]').logicalFormsBuilder.resizeField(4,6));
+ await page.evaluate(()=>document.querySelector('[data-form-builder]').logicalFormsBuilder.resizeField(4,6));
  const unsaved=JSON.stringify((await data()).definition);
  await page.route('**/logical-forms/v1/forms/*',route=>route.request().method()==='PUT'?route.abort('failed'):route.continue());await page.locator('[data-builder-save]').click();await page.waitForFunction(()=>!document.querySelector('[data-builder-notice]').hidden);
  assert(JSON.stringify((await data()).definition)===unsaved,'Failed grid save retains local widths');await page.unroute('**/logical-forms/v1/forms/*');assert(await save()===200,'Grid save retries successfully');
  // Exercise normal operations after explicit spans exist, including REST field creation.
- await page.evaluate(async()=>{const b=document.querySelector('[data-drag-prototype]').logicalFormsBuilder;await b.duplicateField(1);await b.whenIdle()});
+ await page.evaluate(async()=>{const b=document.querySelector('[data-form-builder]').logicalFormsBuilder;await b.duplicateField(1);await b.whenIdle()});
  assert((await data()).definition.layout.rows[0].fields.length===4,'Duplicate can join an explicitly sized three-field row');
  const duplicate=(await data()).definition.layout.rows[0].fields.find(id=>![1,2,3].includes(id));
- await page.evaluate(id=>document.querySelector('[data-drag-prototype]').logicalFormsBuilder.moveField(id,{kind:'row',before:null}),duplicate);
+ await page.evaluate(id=>document.querySelector('[data-form-builder]').logicalFormsBuilder.moveField(id,{kind:'row',before:null}),duplicate);
  const moved=(await data()).definition.layout.rows.at(-1);
  assert(moved.fields[0]===duplicate&&moved.spans[duplicate]>=3,'Moving a duplicate to a new row retains an explicit width');
  page.once('dialog',dialog=>dialog.accept());
- await page.evaluate(async id=>{const b=document.querySelector('[data-drag-prototype]').logicalFormsBuilder;await b.removeField(id);await b.whenIdle();},duplicate);
+ await page.evaluate(async id=>{const b=document.querySelector('[data-form-builder]').logicalFormsBuilder;await b.removeField(id);await b.whenIdle();},duplicate);
  assert(!(await data()).definition.layout.rows.some(row=>row.spans&&String(duplicate) in row.spans),'Removing a draft field cleans its width reference');
  // Return only this disposable draft to its saved state before inspecting Preview.
  await page.reload({waitUntil:'networkidle'});await mounted(page);

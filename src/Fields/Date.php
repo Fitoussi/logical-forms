@@ -126,7 +126,7 @@ class Date extends Text {
 	}
 
 	/**
-	 * Keep dropdown prompt rows together in the selected date format order.
+	 * Pair the date bounds and keep dropdown prompts in date format order.
 	 *
 	 * @return array Compact builder collections.
 	 */
@@ -146,6 +146,14 @@ class Date extends Text {
 		}
 
 		return [
+			'date_range'   => [
+				'label'  => __( 'Date range', 'logical-forms' ),
+				'layout' => 'pair',
+				'rows'   => [
+					'min' => __( 'Earliest', 'logical-forms' ),
+					'max' => __( 'Latest', 'logical-forms' ),
+				],
+			],
 			'placeholders' => [
 				'label' => __( 'Placeholders', 'logical-forms' ),
 				'rows'  => $rows,

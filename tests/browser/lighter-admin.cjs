@@ -27,31 +27,32 @@ const assert = (value, label) => { if (!value) throw new Error(label); checks.pu
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   await go(forms);
   assert(await page.locator('body').evaluate(node => node.classList.contains('lforms-management-screen')), 'Forms opts into the management palette');
-  assert(await style('.lforms-app', 'backgroundColor') === 'rgb(246, 247, 248)', 'Forms uses the light neutral canvas');
-  assert(await style('#wpcontent', 'backgroundColor') === 'rgb(246, 247, 248)', 'The surrounding WordPress content canvas is neutral too');
+  assert(await style('.lforms-app', 'backgroundColor') === 'rgb(247, 247, 244)', 'Forms uses the approved pale canvas');
+  assert(await style('#wpcontent', 'backgroundColor') === 'rgb(247, 247, 244)', 'The surrounding WordPress content canvas matches');
   assert(await style('.lforms-header', 'backgroundColor') === 'rgb(255, 253, 250)', 'The warm product header is retained');
   assert(await style('.lforms-form-title', 'color') === 'rgb(48, 55, 61)', 'Routine form links use charcoal');
   assert(Number(await style('.lforms-form-title', 'fontWeight')) >= 600, 'Actual form-title weight is retained');
   assert(await style('.lforms-forms-views [aria-current]', 'color') !== await style('.lforms-form-title', 'color'), 'Selected navigation retains its accent');
   assert(await style('.lforms-forms-table td', 'backgroundColor') === 'rgb(255, 255, 255)', 'Table rows use white surfaces');
   assert(await style('.lforms-forms-table td', 'textAlign') === 'start' || await style('.lforms-forms-table td', 'textAlign') === 'left', 'Form labels remain aligned to their headings');
-  assert(await style('.lforms-forms-table td:nth-child(3)', 'textAlign') === 'right', 'Numeric IDs and counts are end aligned');
+  assert(await style('.lforms-forms-table .column-id', 'textAlign') === 'right', 'Numeric IDs and counts are end aligned');
   await page.mouse.move(0, 0);
-  assert(await style('.lforms-form-actions', 'opacity') === '0', 'Desktop row actions are quiet at rest');
+  assert(await style('.lforms-forms-table .row-actions', 'position') === 'relative', 'Desktop row actions are quiet at rest');
   await page.locator('.lforms-form-title').first().focus();
-  assert(await style('.lforms-form-actions', 'opacity') === '1', 'Keyboard focus exposes row actions');
+  assert(await style('.lforms-forms-table .row-actions', 'position') === 'static', 'Keyboard focus exposes row actions');
   assert(await style('.lforms-form-title', 'outlineStyle') !== 'none', 'Keyboard link focus remains visible');
   await page.mouse.move(0, 0);await page.locator('.lforms-forms-search input[type=search]').focus();
   await page.screenshot({ path: path.join(output, 'forms-desktop.png'), fullPage: true });
   await go(entries);
   assert(await page.locator('.lforms-entry-filter-more').getAttribute('open') === null, 'Secondary filters start collapsed when unused');
-  await page.getByText('More filters', { exact: true }).click();
+  await page.locator('.lforms-entry-filter-more > summary').click();
   assert(await page.locator('#entry-after').isVisible(), 'Native disclosure reveals date and page-size controls');
   await page.locator('#entry-after').fill('2020-01-01');
   await page.locator('#entry-before').fill('2020-01-01');
-  await page.getByRole('button', { name: 'Filter', exact: true }).click();await page.waitForLoadState('networkidle');
-  assert(await page.locator('.lforms-entry-filter-more').getAttribute('open') !== null && await page.locator('#entry-after').inputValue() === '2020-01-01', 'Active filters reopen and retain their native values');
+  await page.getByRole('button', { name: 'Apply filters', exact: true }).click();await page.waitForLoadState('networkidle');
+  assert(await page.locator('.lforms-entry-filter-count').innerText() === '2' && await page.locator('#entry-after').inputValue() === '2020-01-01', 'Closed filters show an active count and retain native values');
   assert(await page.locator('tr[data-entry-id]').count() === 0, 'Date filtering still queries the protected API');
+  await page.locator('.lforms-entry-filter-more > summary').click();
   await page.getByRole('link', { name: 'Reset', exact: true }).click();await page.waitForLoadState('networkidle');
   assert(new URL(page.url()).searchParams.get('context') === 'form', 'Reset retains form workspace context');
   assert(await style('.wp-list-table', 'borderTopWidth') === '1px', 'Native list table gets a restrained outer boundary');
@@ -81,9 +82,9 @@ const assert = (value, label) => { if (!value) throw new Error(label); checks.pu
   }
   const native = await browser.newContext({ ignoreHTTPSErrors: true, javaScriptEnabled: false, viewport: { width: 390, height: 950 } });
   await native.addCookies(fixture.cookies.administrator);const nojs = await native.newPage();await nojs.goto(entries, { waitUntil: 'networkidle' });
-  await nojs.getByText('More filters', { exact: true }).click();await nojs.locator('#entry-size').fill('1');
-  await nojs.getByRole('button', { name: 'Filter', exact: true }).click();await nojs.waitForLoadState('networkidle');
-  assert(await nojs.locator('tr[data-entry-id]').count() === 1 && await nojs.locator('#entry-size').isVisible(), 'No-JavaScript disclosure and page-size filtering work');
+  await nojs.locator('.lforms-entry-filter-more > summary').click();await nojs.locator('#entry-size').fill('1');
+  await nojs.getByRole('button', { name: 'Apply filters', exact: true }).click();await nojs.waitForLoadState('networkidle');
+  assert(await nojs.locator('tr[data-entry-id]').count() === 1 && await nojs.locator('#entry-size').inputValue() === '1', 'No-JavaScript disclosure and page-size filtering work');
   await native.close();assert(errors.length === 0, 'No product JavaScript errors');
  } catch (error) { failure = error; }
  finally { fs.writeFileSync(path.join(output, 'browser.json'), JSON.stringify({ passed: checks.length, checks, errors, failure: failure?.message || null }, null, 2));await browser.close(); }

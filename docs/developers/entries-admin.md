@@ -26,6 +26,49 @@ submission/notification action was added.
 
 ## Pages and edition boundary
 
+The list uses the Forms page's centered 1110px outer layout, compact product
+header, pale canvas, cream table heading/hover, plain view counts and 38px controls
+with 4px corners. Selected-form lists/details use the [shared header switcher](form-header.md);
+All forms keeps its form chooser beside the Entries title.
+Changing the global chooser submits its native GET immediately when JavaScript is active;
+Choose form lives in `noscript`, preventing a flash before JS loads. Without
+JavaScript, the button remains usable. Switching
+forms resets pagination and filters by submitting only the route and selected form.
+The status-navigation row places Filters and Export entries at the far right.
+Bulk actions stay left above/below the table. The count, First/Previous/Next/Last
+links and top-only Columns control align right; a single page retains its count
+without navigation controls. Selecting a form shows the shared form header on
+either entry route; All forms retains the compact product header.
+
+Filters owns Search field, Match and Value together, followed by inclusive dates
+and page size. A selected choice field with Equals uses a dropdown displaying
+labels but searching saved identities. It reuses configured whole-field
+`get_condition_inputs()` metadata (`choice` / `multiple`), including compatible
+extension providers. Checkboxes/Multi-select/Image Choices match any one selected
+value. Contains, Starts with, text fields and Summary fields retain a text input.
+**Custom value…** exposes manual entry for historical/removed values and other
+literal searches. The string `0` is a real filter rather than an empty search.
+
+Fixed controls and choice options are PHP-rendered. JavaScript clones inert PHP
+option templates when field/match changes; it makes no request. Without JavaScript,
+**Update controls** refreshes the available choices and reopens Filters. The manual
+input remains available beside the choice selector in that mode; choose Custom
+value to use it. Choice submissions normalize into the existing scalar `search`
+state. Presentation-only `search_choice` / `choice_field` are omitted from links,
+column preferences, export state and saved form/entry data. Prefixing selected
+identities in transport distinguishes literal `custom` / `value:custom` values
+from the Custom value command; the query receives the unchanged saved identity.
+
+Filters and Columns are native disclosures with one open at a time and an active
+filter count. Columns uses a bounded scrolling list with field IDs and the existing
+per-user/per-form Save. Its controls use HTML `form` association with a separate
+protected POST form outside the bulk form; moving them into the table toolbar
+does not nest forms or submit column values with bulk operations. JavaScript also
+adds outside-click/Escape closing and keyboard focus restoration. Native GET/POST
+works without it. The export shortcut retains the selected form and validated
+filters. List-only styling is scoped by `lforms-entries-list-screen`; entry detail
+styling is unchanged.
+
 - All forms shows entry/form/date/read metadata; field IDs are local to each form.
 - A selected form shows up to three chosen summary fields. Columns are stored in
   per-user/per-form `lforms_entry_columns_{form_id}` user meta, without changing
@@ -54,15 +97,32 @@ submission/notification action was added.
 ## Selected-form workspace and shared header
 
 The product-owned `Admin/FormHeader` and `templates/admin/form-header.php` provide
-one minimal identity/header for Build, Settings and contextual Entries (list and
+one minimal identity/header for Build, Settings and selected-form Entries (list and
 detail). Build / Settings / Entries are centered independently of the left form
 identity and right page actions. Header CSS is in `assets/scss/form-header.scss`;
 small screens place navigation on a centered second row. Build retains its title
 input and save/Undo/Clear controls; Settings retains native Save/dirty handling.
 Product identity returns to Forms; only Build has the close X. Preview always
 targets the saved form. Non-builder header contents are centered within the page's
-working width, retaining the full-width background. Entries uses the 1600px
-management header width; contextual tables keep their existing fluid width.
+working width, retaining the full-width background. Selected-form entry lists use
+the same 1110px outer / 1046px inner width as Forms. Entry details now use that
+same centered width, pale canvas, warm borders and white panels. Their separate
+`lforms-entries-detail-screen` scope retains the field-value/meta-box extension
+contracts and native protected management commands. Panel titles have no inherited
+heading margins; the direct read/spam/trash links form a compact management row.
+Hide empty values is a PHP-rendered label beside the submitted-values panel title,
+aligned at the far right without a Display options disclosure. CSS grid places the
+existing control on that row; no JS-generated control or heading nesting is used.
+Its local hide/show handler and default unchecked state are unchanged.
+
+The title row places native Previous/Next arrow links at the right, with translated
+`Entry X of Y` text derived from the existing filtered query result. Unavailable
+neighbors are non-interactive, named disabled spans. Cross-page links use the same
+bounded query adapter and retain filters, form context, sort order and page size.
+There is no additional position/count query or client-side navigation. If a direct
+entry URL does not belong to the prepared result page, no misleading count or
+neighbor is rendered. Back to entries retains the current list state. All entry
+navigation works without JavaScript; presentation changes do not write entry data.
 
 `Screen::form_url( $form_id )` returns the contextual Entries route. This optional
 `context=form` is validated navigation state, not a query/permission option, and
@@ -71,16 +131,19 @@ paging, detail/neighbor links, column preferences and command redirects retain i
 Actual entry/form ownership and every existing POST/version/nonce guard still run.
 It does not provide rights or change entry data on GET.
 
-The contextual view hides the large product banner, redundant visible Entries
-heading and form picker. A screen-reader page heading remains. Its table has a
-white surface, light header, row dividers and no surrounding card; repeated footer
-headings are hidden while bottom bulk actions/pagination remain. Detail uses the
-same header with white field value/information/management panels and neutral borders.
+Header selection follows the successfully loaded form, not the optional context
+flag. A URL with `form_id` alone and `form_url()` use the same controller, form
+header, Entries title and table layout. The header switcher replaces the redundant
+title-row chooser on selected-form lists. Form details reached from All
+forms also show their owning form's header. The scoped list rule hides the generic
+shell header even when it has the compact class, preventing two visible headers.
+All forms, which has no selected form, keeps only the generic product header.
+The table retains its repeated native footer headings and bottom controls.
+Detail uses the same form header with its existing read-only management panels.
 
-The dashboard Entries route retains its heading, picker and existing layout.
-Selecting a form through that picker stays in dashboard context. Existing URLs
-with `form_id` alone also retain that view; callers wanting the workspace should
-use `form_url()`. The shared Settings/ folder, domain services, API and hooks remain
+The optional context flag still travels through existing navigation and command
+returns, without defining a separate visual page. The shared Settings/ folder,
+domain services, API and hooks remain
 unchanged. This is a presentation adapter, not a combined page controller.
 
 ## Lighter management presentation

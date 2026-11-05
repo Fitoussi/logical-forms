@@ -9,7 +9,7 @@ use LogicalForms\API;
 use LogicalForms\Loader;
 use LogicalForms\Conditions;
 use LogicalForms\Database\Installer;
-use LogicalForms\MergeTags;
+use LogicalForms\MergeTags\Resolver;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;
@@ -53,12 +53,12 @@ foreach ( $entries['items'] as $entry ) {
 
 $assert( 2 === count( $modes ), 'Both actual JS and no-JS acceptance entries are present' );
 $historical = $ok( API::get_entry( $fixture['temporal_entry_id'] ) );
-$assert( '29/02/2028' === MergeTags::value( 'field:4', $historical, $form ), 'Merge tags format canonical Date values using current field settings' );
+$assert( '29/02/2028' === Resolver::value( 'field:4', $historical, $form ), 'Merge tags format canonical Date values using current field settings' );
 $changed = $ok( API::update_field( $form['id'], 4, [ 'settings' => [ 'format' => 'm/d/Y' ] ], $form['version'] ) );
 $form = $changed['form'];
 $same_entry = $ok( API::get_entry( $historical['id'] ) );
 $assert( $same_entry['field_values'] === $historical['field_values'] && $same_entry['version'] === $historical['version'], 'Changing format never rewrites historical entry values or versions' );
-$assert( '02/29/2028' === MergeTags::value( 'field:4', $same_entry, $form ), 'Format changes affect presentation only, including merge tags' );
+$assert( '02/29/2028' === Resolver::value( 'field:4', $same_entry, $form ), 'Format changes affect presentation only, including merge tags' );
 $values = $same_entry['field_values'];
 $values[3] = 'DateTime API blank';
 $values[4] = '2026-10-30';

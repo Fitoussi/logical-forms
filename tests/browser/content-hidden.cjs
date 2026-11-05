@@ -41,7 +41,7 @@ function assert( valid, label ) {
 
 		/** Call the existing public builder interface and settle queued REST commands. */
 		async function command( name, ...args ) {
-			return page.locator( '[data-drag-prototype]' ).evaluate(
+			return page.locator( '[data-form-builder]' ).evaluate(
 				async ( element, call ) => {
 					const result = await element.logicalFormsBuilder[ call.name ](
 						...call.args

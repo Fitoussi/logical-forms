@@ -8,7 +8,8 @@ Appearance follows the canonical
 This folder owns the page shell, menu/tab lifecycle, controls, templates, theme,
 JavaScript and asset builder. Product definitions, translated strings, defaults,
 validators, storage and independent commands live outside it. See the executable
-[host subclass](../PluginSettings.php) and [demo store](../DemoStore.php).
+[product host](../PluginSettings.php). Framework lifecycle fixtures live under
+`tests/`; they are neither runtime screens nor runtime storage services.
 The workspace [API proposal](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/ODDLY-LOGICAL-SETTINGS-API-PROPOSAL.md>)
 records the design and callback examples; this README describes the implementation.
 
@@ -75,9 +76,12 @@ with a letter and have at most 40 characters each. They must identify the host
 uniquely. A PHP namespace remains a separate requirement.
 
 Pages accept title, menu_title, description, capability, width (standard or wide),
+optional slug (an explicit WordPress menu key),
 optional boolean show_navigation override, optional header_actions callback,
 and either content callbacks or tabs. menu_title opts a page into the WordPress
-submenu. The default page uses the root slug; others use {slug}-{id}. Header page
+submenu. Without an override the default page uses the root slug; others use
+{slug}-{id}. An explicit default-page slug also becomes the WordPress root-menu
+destination, keeping the landing-page choice independent of product URLs. Header page
 navigation includes accessible pages in configuration order when enabled. Hiding
 it does not remove or reroute WordPress menu entries. Local/nested tabs still render.
 header_actions receives the prepared view and prints destination-escaped controls
@@ -166,8 +170,8 @@ data fields supplies keyed messages; values can supply a host-prepared redisplay
 projection. Password controls always render blank. Hosts must redact other secrets.
 
 Independent commands belong in separate forms via after_render, with their own
-capability/nonce/handler. They can run before output in load. The Emails demo
-preview illustrates this without sending email or saving settings.
+capability/nonce/handler. They can run before output in load. Product CAPTCHA
+configuration testing is an example of an independent protected command.
 
 ## Full-page screen policy
 
@@ -273,8 +277,8 @@ tests prove two copies with different namespaces load in the same request.
 For compatible updates, replace the folder, repeat only namespace adaptation,
 rebuild assets, refresh autoloading and run host regressions. Assets::VERSION
 identifies module changes; PHP asset versions also include built file modification
-times. Breaking contracts require documented adapter changes. This prototype is
-not yet approved as the default for other plugins.
+times. Breaking contracts require documented adapter changes. Adoption by other
+plugins remains separately scoped.
 
 Screen, Assets and Navigation are internal. The extension surface is Framework, UI\Controls
 and the contract above. Shared PHP passed a PHPCompatibilityWP 7.4+ scan; runtime

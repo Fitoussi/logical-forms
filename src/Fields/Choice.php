@@ -187,6 +187,24 @@ abstract class Choice extends Field {
 	}
 
 	/**
+	 * Display selection limits together when the field permits multiple values.
+	 *
+	 * @return array Compact builder collections.
+	 */
+	protected function get_builder_setting_rows(): array {
+		return [
+			'selection_limits' => [
+				'label'  => __( 'Selection limits', 'logical-forms' ),
+				'layout' => 'pair',
+				'rows'   => [
+					'min_selections' => __( 'Min', 'logical-forms' ),
+					'max_selections' => __( 'Max', 'logical-forms' ),
+				],
+			],
+		];
+	}
+
+	/**
 	 * Declare common choices and defaults beside normal field settings.
 	 *
 	 * @return array Native setting declarations.

@@ -150,6 +150,7 @@ final class EmailDelivery {
 		}
 
 		if ( $data['settings'] ) {
+			echo '<div class="lforms-plugin-sections"><section class="lforms-plugin-section" aria-labelledby="lforms-email-delivery-title"><h3 id="lforms-email-delivery-title">' . esc_html__( 'Delivery', 'logical-forms' ) . '</h3><div>';
 			echo '<form method="post" action="' . esc_url( self::url() ) . '" data-email-delivery data-saved="' . ( $data['saved'] ? 'true' : 'false' ) . '" data-has-error="' . ( $data['error'] ? 'true' : 'false' ) . '">';
 
 			$key_values = [
@@ -176,7 +177,8 @@ final class EmailDelivery {
 					'description' => __( 'Background starts a separate request immediately and uses cron for recovery. During submission attempts email before showing the confirmation, which can make submission slower.', 'logical-forms' ),
 				]
 			);
-			echo '<button type="submit" class="button lforms-button">' . esc_html__( 'Save sending settings', 'logical-forms' ) . '</button></form>';
+			echo '<div class="lforms-save"><button type="submit" class="button lforms-button">' . esc_html__( 'Save sending settings', 'logical-forms' ) . '</button></div></form>';
+			echo '</div></section></div>';
 		}
 	}
 }

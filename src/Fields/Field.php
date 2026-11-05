@@ -1791,9 +1791,20 @@ abstract class Field {
 						continue;
 					}
 
+					$rows = array_intersect_key( $row_group['rows'], $section );
+					$pair = 'pair' === ( $row_group['layout'] ?? '' );
+
+					if ( $pair && 2 !== count( $rows ) ) {
+						continue;
+					}
+
 					if ( ! isset( $rendered_rows[ $name ] ) ) {
-						$rows = array_intersect_key( $row_group['rows'], $section );
-						$this->render_builder_setting_rows( $ui, $row_group['label'], $rows, $schema, $errors );
+						if ( $pair ) {
+							$this->render_builder_setting_pair( $ui, $name, $row_group['label'], $rows, $schema, $errors );
+						} else {
+							$this->render_builder_setting_rows( $ui, $row_group['label'], $rows, $schema, $errors );
+						}
+
 						$rendered_rows[ $name ] = true;
 					}
 
@@ -1814,6 +1825,48 @@ abstract class Field {
 	 */
 	protected function get_builder_setting_rows(): array {
 		return [];
+	}
+
+	/**
+	 * Render two related native settings under a single group heading.
+	 *
+	 * @param UI     $ui     Scoped controls.
+	 * @param string $name   Collection key.
+	 * @param string $label  Collection heading.
+	 * @param array  $rows   Two setting keys and concise labels in display order.
+	 * @param array  $schema Complete editable declarations.
+	 * @param array  $errors Current keyed feedback.
+	 *
+	 * @return void
+	 */
+	private function render_builder_setting_pair( UI $ui, string $name, string $label, array $rows, array $schema, array $errors ): void {
+		$keys           = array_keys( $rows );
+		$id             = $ui->id( 'field-' . $this->id . '-pair-' . $name );
+		$first_tooltip  = $schema[ $keys[0] ]['tooltip'] ?? '';
+		$second_tooltip = $schema[ $keys[1] ]['tooltip'] ?? '';
+		$shared_tooltip = $first_tooltip === $second_tooltip ? $first_tooltip : '';
+		?>
+		<div class="lforms-builder-setting-pair" role="group" aria-labelledby="<?php echo esc_attr( $id ); ?>">
+			<div class="lforms-settings-label-row">
+				<span id="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></span>
+				<?php $ui->tooltip( $id, $label, $shared_tooltip ); ?>
+			</div>
+			<div class="lforms-builder-setting-pair-controls">
+				<?php
+				foreach ( $rows as $key => $row_label ) {
+					$option          = $schema[ $key ];
+					$option['label'] = $row_label;
+
+					if ( '' !== $shared_tooltip ) {
+						$option['tooltip'] = '';
+					}
+
+					$this->render_builder_setting( $ui, $key, $option, $schema, $errors );
+				}
+				?>
+			</div>
+		</div>
+		<?php
 	}
 
 	/**
@@ -1860,7 +1913,8 @@ abstract class Field {
 		if ( $prefill ) {
 			$source  = $values['prefill_source'] ?? 'none';
 			$visible = 'internal' !== $this->get_visibility() && ( 'prefill_source' === $key || ( 'prefill_parameter' === $key ? 'parameter' === $source : 'current_user' === $source ) );
-			echo '<div data-prefill-setting="' . esc_attr( $key ) . '"' . ( $visible ? '' : ' hidden' ) . '>';
+			$class   = 'prefill_source' === $key ? 'lforms-builder-prefill-source' : 'lforms-builder-dependent-setting';
+			echo '<div class="' . esc_attr( $class ) . '" data-prefill-setting="' . esc_attr( $key ) . '"' . ( $visible ? '' : ' hidden' ) . '>';
 		}
 
 		if ( 'duplicate_message' === $key ) {
