@@ -9,7 +9,6 @@ namespace LogicalForms\Admin\Forms;
 
 use LogicalForms\Forms;
 use LogicalForms\Forms\Templates;
-use LogicalForms\Admin\FormsScreen;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -93,7 +92,7 @@ final class NewForm {
 			$result = $this->create( $input, $templates );
 
 			if ( ! is_wp_error( $result ) ) {
-				wp_safe_redirect( FormsScreen::editor_url( $result['id'] ), 303 );
+				wp_safe_redirect( Screen::editor_url( $result['id'] ), 303 );
 				exit;
 			}
 

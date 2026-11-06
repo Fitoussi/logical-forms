@@ -97,7 +97,7 @@ composition uses the same registry throughout and calls `register_core()` then.
 | `Actions/Dispatcher` | Explicitly resolve the required response after a newly accepted frontend submission. |
 | `Actions/Responses` | Bound and validate final message/redirect descriptors and destinations. |
 | `Actions/Providers/Confirmation` | Core message, published page or static URL response. |
-| `Admin/Confirmations` | Native page routing/POST adapter; no separate persistence engine. |
+| `Admin/Forms/Settings/Confirmations` | Native page and POST adapter for confirmation settings. |
 
 The public `API` class is a facade. Providers extend `ResponseAction`, rather than
 the facade, form record or admin page. Background providers extend `TaskAction`;

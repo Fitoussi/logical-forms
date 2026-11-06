@@ -276,7 +276,7 @@ The editor uses local standard previews, explicit REST refresh/Save, safe
 stale-response handling and Undo.
 Unmount cleans dialog/Sortable resources. No request allocates an individual option.
 
-`Admin/Builder/ChoicesEditor` renders the fixed interface through
+`Admin/Forms/Builder/ChoicesEditor` renders the fixed interface through
 `templates/admin/choices-editor.php` on initial load and explicit REST refresh.
 `logical_forms_choices_editor_html($html, $field_id, $option)` filters that escaped
 fixed markup; retain the `data-choice-*` bindings. Setting attributes and native

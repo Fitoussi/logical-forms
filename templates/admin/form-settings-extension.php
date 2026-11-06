@@ -5,8 +5,8 @@
  * @package LogicalForms\Admin
  */
 
-use LogicalForms\Admin\FormHeader;
-use LogicalForms\Admin\FormSettings;
+use LogicalForms\Admin\Forms\Header as FormHeader;
+use LogicalForms\Admin\Forms\Settings\FormSettings;
 use LogicalForms\Admin\SettingControls;
 
 if ( ! defined( 'ABSPATH' ) ) {

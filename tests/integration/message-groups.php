@@ -5,8 +5,8 @@
  * @package LogicalForms\Tests
  */
 
-use LogicalForms\Admin\PluginSettings;
-use LogicalForms\Admin\Settings\Navigation;
+use LogicalForms\Admin\Dashboard;
+use LogicalForms\Admin\Dashboard\Navigation;
 use LogicalForms\Messages;
 
 if ( ! defined( 'WP_CLI' ) || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
@@ -33,7 +33,7 @@ $ok = static function ( $result ) {
 	return $result;
 };
 $assert( $original === get_option( Messages::OPTION ), 'Subtab tests own the exact recorded temporary settings' );
-$host = new PluginSettings();
+$host = new Dashboard();
 $configuration = ( new ReflectionMethod( $host, 'configuration' ) )->invoke( $host );
 $navigation = $ok( Navigation::create( $configuration ) );
 $default = $ok( $navigation->resolve( 'settings', [ 'messages' ] ) );
@@ -48,8 +48,10 @@ $counts = [
 
 try {
 	foreach ( $counts as $section => $count ) {
-		$route = $ok( $navigation->resolve( 'settings', [ 'messages', $section ] ) )['route'];
-		$loaded = $ok( $host->load_messages( $route ) );
+		$resolved = $ok( $navigation->resolve( 'settings', [ 'messages', $section ] ) );
+		$route = $resolved['route'];
+		$save = $resolved['node']['save'];
+		$loaded = $ok( $resolved['node']['load']( $route ) );
 		$assert( count( $loaded['values'] ) === $count, $section . ': loads only its native controls' );
 		$assert( ! array_intersect_key( $seen, $loaded['values'] ), $section . ': does not overlap another section' );
 		$seen += $loaded['values'];
@@ -57,15 +59,15 @@ try {
 		$input = $loaded['values'];
 		$input[ $key ] = 'Section test ' . $section;
 		$context = $route + [ 'version' => $loaded['version'] ];
-		$ok( $host->save_messages( $input, $context ) );
+		$ok( $save( $input, $context ) );
 		$expected[ $key ] = $input[ $key ];
 		$assert( $expected === Messages::settings()['values'], $section . ': preserves every other message on save' );
-		$assert( is_wp_error( $host->save_messages( $loaded['values'], $context ) ), $section . ': stale edit cannot overwrite saved messages' );
+		$assert( is_wp_error( $save( $loaded['values'], $context ) ), $section . ': stale edit cannot overwrite saved messages' );
 		$context['version'] = Messages::settings()['version'];
 		unset( $input[ $key ] );
-		$assert( is_wp_error( $host->save_messages( $input, $context ) ), $section . ': incomplete controls fail before writing' );
+		$assert( is_wp_error( $save( $input, $context ) ), $section . ': incomplete controls fail before writing' );
 		$input = Messages::settings()['values'];
-		$assert( is_wp_error( $host->save_messages( $input, $context ) ), $section . ': foreign-section controls fail before writing' );
+		$assert( is_wp_error( $save( $input, $context ) ), $section . ': foreign-section controls fail before writing' );
 	}
 
 	$assert( count( $seen ) === 28 && ! array_diff_key( Messages::settings_fields(), $seen ), 'All 28 messages appear exactly once' );

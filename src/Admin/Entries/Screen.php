@@ -8,7 +8,7 @@
 namespace LogicalForms\Admin\Entries;
 
 use LogicalForms\API;
-use LogicalForms\Admin\FormHeader;
+use LogicalForms\Admin\Forms\Header as FormHeader;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

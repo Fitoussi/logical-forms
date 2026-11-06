@@ -1216,9 +1216,7 @@ html.lforms-builder-document {
 body.lforms-builder-screen {
   overflow: hidden;
 }
-body.lforms-builder-screen #wpadminbar, body.lforms-builder-screen #adminmenumain, body.lforms-builder-screen #wpfooter, body.lforms-builder-screen #screen-meta,
-body.lforms-builder-screen .lforms-app > .lforms-header, body.lforms-builder-screen .lforms-app > .lforms-navigation,
-body.lforms-builder-screen .lforms-content > h1, body.lforms-builder-screen .lforms-content > .lforms-page-heading, body.lforms-builder-screen .lforms-content > .lforms-introduction, body.lforms-builder-screen .wp-header-end {
+body.lforms-builder-screen #wpadminbar, body.lforms-builder-screen #adminmenumain, body.lforms-builder-screen #wpfooter, body.lforms-builder-screen #screen-meta, body.lforms-builder-screen .wp-header-end {
   display: none !important;
 }
 

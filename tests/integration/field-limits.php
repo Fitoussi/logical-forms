@@ -107,7 +107,7 @@ try {
 	$check( is_wp_error( $error ) && 'logical_forms_field_limit' === $error->get_error_code(), 'Field API rejects a third configured instance' );
 	$check( $form === API::get_form( $form['id'] ), 'Rejected API addition preserves the definition, version and allocator' );
 
-	$builder = new LogicalForms\Admin\Builder\Fields( Loader::forms(), $registry );
+	$builder = new LogicalForms\Admin\Forms\Builder\Fields( Loader::forms(), $registry );
 	$command = [
 		'version'    => $form['version'],
 		'definition' => $form['definition'],

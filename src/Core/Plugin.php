@@ -13,8 +13,9 @@ use LogicalForms\Forms;
 use LogicalForms\Forms\Definition;
 use LogicalForms\Database\Installer;
 use LogicalForms\Http\Routes;
-use LogicalForms\Admin\FormsScreen;
-use LogicalForms\Admin\Builder\FormBuilder;
+use LogicalForms\Admin\Entries\ActionRuns;
+use LogicalForms\Admin\Forms\Screen as FormsScreen;
+use LogicalForms\Admin\Forms\Builder\FormBuilder;
 use LogicalForms\Fields\Text;
 use LogicalForms\Fields\Email;
 use LogicalForms\Fields\Paragraph;
@@ -271,20 +272,20 @@ final class Plugin {
 	}
 
 	/**
-	 * Prepare translated admin settings after types register and before admin_init.
+	 * Register the admin dashboard after types register and before admin_init.
 	 *
 	 * @return void
 	 */
 	public function register_admin(): void {
 		$forms_screen = new FormsScreen( $this->forms );
 		$forms_screen->register();
-		( new \LogicalForms\Admin\ActionRuns() )->register();
+		( new ActionRuns() )->register();
 		( new \LogicalForms\Admin\Tools() )->register();
 		( new \LogicalForms\Admin\Forms\Embed( $this->forms ) )->register();
 		$entries_screen = new \LogicalForms\Admin\Entries\Screen( new \LogicalForms\Admin\Entries\Display( $this->fields ) );
 		$entries_screen->register();
-		$settings = new \LogicalForms\Admin\PluginSettings( $forms_screen, new FormBuilder( $this->fields, $this->forms ), $entries_screen, new \LogicalForms\Admin\Forms\NewForm( $this->forms ) );
-		$result   = $settings->register();
+		$dashboard = new \LogicalForms\Admin\Dashboard( $forms_screen, new FormBuilder( $this->fields, $this->forms ), $entries_screen, new \LogicalForms\Admin\Forms\NewForm( $this->forms ) );
+		$result    = $dashboard->register();
 
 		if ( is_wp_error( $result ) ) {
 			$this->settings_error = $result;
@@ -355,5 +356,6 @@ final class Plugin {
 		do_action( 'logical_forms_register_merge_tags', $this->merge_tags );
 		do_action( 'logical_forms_register_actions', $this->action_registry );
 		do_action( 'logical_forms_register_form_settings_tabs' );
+		do_action( 'logical_forms_register_site_settings_tabs' );
 	}
 }

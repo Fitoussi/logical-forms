@@ -384,7 +384,7 @@ body.lforms-settings-screen.lforms-management-screen .lforms-app .lforms-button:
   }
 }
 
-body.lforms-form-entries-screen .lforms-app > .lforms-header, body.lforms-form-entries-screen .lforms-page-heading, body.lforms-form-entries-screen #wpfooter {
+body.lforms-form-entries-screen #wpfooter {
   display: none;
 }
 body.lforms-form-entries-screen .lforms-app .lforms-content {
@@ -856,10 +856,6 @@ body.lforms-settings-screen.lforms-entries-detail-screen .lforms-app .lforms-ent
 body.lforms-settings-screen.lforms-entries-list-screen .lforms-app .lforms-entries tr:focus-within .row-actions,
 body.lforms-settings-screen.lforms-entries-detail-screen .lforms-app .lforms-entries tr:focus-within .row-actions {
   position: static;
-}
-body.lforms-settings-screen.lforms-entries-list-screen.lforms-form-entries-screen .lforms-app > .lforms-header,
-body.lforms-settings-screen.lforms-entries-detail-screen.lforms-form-entries-screen .lforms-app > .lforms-header {
-  display: none;
 }
 body.lforms-settings-screen.lforms-entries-list-screen.lforms-form-entries-screen .lforms-app .lforms-content,
 body.lforms-settings-screen.lforms-entries-detail-screen.lforms-form-entries-screen .lforms-app .lforms-content {

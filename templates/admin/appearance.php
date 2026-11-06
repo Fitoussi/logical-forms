@@ -5,8 +5,8 @@
  * @package LogicalForms\Admin
  */
 
-use LogicalForms\Admin\FormSettings;
-use LogicalForms\Admin\FormHeader;
+use LogicalForms\Admin\Forms\Settings\FormSettings;
+use LogicalForms\Admin\Forms\Header as FormHeader;
 use LogicalForms\Forms\Appearance;
 use LogicalForms\Frontend\Controller;
 

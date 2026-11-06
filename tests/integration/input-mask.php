@@ -125,7 +125,7 @@ $assert( str_contains( $markup, 'data-input-mask=' ) && str_contains( $markup, '
 $assert( str_contains( $markup, 'placeholder="Your code"' ) && str_contains( $markup, 'inputmode="numeric"' ), 'Retain placeholder and request numeric keyboard' );
 $assert( str_contains( $markup, '-mask-format' ) && ! str_contains( $markup, 'style=' ), 'Format has an association without inline styling' );
 ob_start();
-$field->render_builder_settings( new LogicalForms\Admin\Settings\UI\Controls( [
+$field->render_builder_settings( new LogicalForms\Admin\Dashboard\UI\Controls( [
 	'prefix'   => 'lforms',
 	'instance' => 'mask-test',
 ] ) );

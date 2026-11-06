@@ -5,8 +5,8 @@
  * @package LogicalForms\Tests
  */
 
-use LogicalForms\Admin\CaptchaSettings;
-use LogicalForms\Admin\Settings\UI\Controls;
+use LogicalForms\Admin\Dashboard\UI\Controls;
+use LogicalForms\Admin\Settings\CaptchaTab;
 use LogicalForms\Captcha\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -31,7 +31,7 @@ $assert   = static function ( bool $condition, string $label ) use ( &$checks ):
 };
 $render   = static function () use ( $ui ): string {
 	ob_start();
-	CaptchaSettings::render( $ui, [ 'data' => [] ] );
+	CaptchaTab::render( [ 'data' => [] ], $ui );
 	return ob_get_clean();
 };
 $html     = $render();
@@ -57,8 +57,8 @@ try {
 	$html = $render();
 	$assert( str_contains( $html, 'Save both keys to test verification.' ), 'Missing credentials retain setup feedback' );
 	$assert( ! str_contains( $html, 'data-captcha-test ' ), 'Missing credentials do not render a verification widget' );
-	$assert( 2 === substr_count( $html, '<section ' ) && 2 === substr_count( $html, '</section>' ), 'The missing-credentials branch closes both sections' );
-	$assert( str_ends_with( $html, '</div></section></div>' ), 'The missing-credentials branch closes its layout wrappers' );
+	$assert( 3 === substr_count( $html, '<section ' ) && 3 === substr_count( $html, '</section>' ), 'The missing-credentials branch closes the tab and its two sections' );
+	$assert( str_ends_with( $html, '</div></section></div></section>' ), 'The missing-credentials branch closes its layout wrappers' );
 } finally {
 	remove_filter( 'pre_option_logical_forms_captcha', $empty_credentials );
 }

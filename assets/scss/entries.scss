@@ -85,7 +85,7 @@
 
 // Preserve the selected-form header and wide workspace without changing the builder.
 body.lforms-form-entries-screen {
- .lforms-app > .lforms-header, .lforms-page-heading, #wpfooter { display:none; }
+ #wpfooter { display:none; }
  .lforms-app .lforms-content { max-width:none; padding:0; }
  .lforms-entry-content { padding:30px 32px 44px; }
  @media(max-width:782px) { .lforms-entry-content { padding:22px 18px 32px; } }
@@ -194,7 +194,6 @@ body.lforms-settings-screen.lforms-entries-detail-screen {
 
 	// Every selected-form route uses one form header and the same centered list.
 	&.lforms-form-entries-screen .lforms-app {
-		> .lforms-header { display: none; }
 		.lforms-content { max-width: none; padding: 0; }
 		.lforms-entry-content { box-sizing: border-box; max-width: 1110px; margin-inline: auto; padding: 38px 32px 48px; }
 	}

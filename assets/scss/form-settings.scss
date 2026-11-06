@@ -68,8 +68,6 @@ body.lforms-form-settings-screen {
 	--lforms-form-header-content-width:calc(var(--lforms-form-settings-width) - 2 * var(--lforms-form-settings-gutter));
 	.lforms-app { --lforms-admin-canvas:var(--lforms-form-settings-canvas); --lforms-admin-border:#dedbd3; --lforms-admin-input-border:#858d94; }
 	.lforms-app .lforms-content { max-width:none; padding:0; }
-	.lforms-app > .lforms-header { display:none; }
-	.lforms-page-heading { display:none; }
 	#wpfooter { display:none; }
 	.lforms-general {
 		--general-border:#dedbd3;

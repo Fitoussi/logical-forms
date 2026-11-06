@@ -1,0 +1,312 @@
+<?php
+/**
+ * Logical Forms dashboard registration and screen callbacks.
+ *
+ * @package LogicalForms\Admin
+ */
+
+namespace LogicalForms\Admin;
+
+use LogicalForms\Admin\Forms\Builder\FormBuilder;
+use LogicalForms\Admin\Dashboard\Framework;
+use LogicalForms\Admin\Forms\NewForm;
+use LogicalForms\Admin\Forms\Screen as FormsScreen;
+use LogicalForms\Admin\Forms\Workspace;
+use LogicalForms\Admin\Settings\Page as SettingsPage;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Supply product identity, navigation and production screen callbacks.
+ */
+final class Dashboard extends Framework {
+
+	/**
+	 * Forms list, builder and per-form settings.
+	 *
+	 * @var Workspace
+	 */
+	private Workspace $forms_workspace;
+
+	/**
+	 * Explicit blank or starter form creation.
+	 *
+	 * @var NewForm|null
+	 */
+	private ?NewForm $new_form;
+
+	/**
+	 * Entries administration screen.
+	 *
+	 * @var \LogicalForms\Admin\Entries\Screen|null
+	 */
+	private ?\LogicalForms\Admin\Entries\Screen $entries_screen;
+
+	/**
+	 * Product site Settings page.
+	 *
+	 * @var SettingsPage
+	 */
+	private SettingsPage $site_settings;
+
+	/**
+	 * Receive the host service before Framework reads configuration.
+	 *
+	 * @param FormsScreen|null                        $forms_screen Saved-form listing.
+	 * @param FormBuilder|null                        $form_builder Working saved-form editor.
+	 * @param \LogicalForms\Admin\Entries\Screen|null $entries_screen Entries administration.
+	 * @param NewForm|null                            $new_form New-form chooser.
+	 */
+	public function __construct( ?FormsScreen $forms_screen = null, ?FormBuilder $form_builder = null, ?\LogicalForms\Admin\Entries\Screen $entries_screen = null, ?NewForm $new_form = null ) {
+		$this->forms_workspace = new Workspace( $forms_screen, $form_builder );
+		$this->new_form        = $new_form;
+		$this->entries_screen  = $entries_screen;
+		$this->site_settings   = new SettingsPage();
+	}
+
+	/**
+	 * Share the registered dashboard controls with the site Settings page.
+	 *
+	 * @return void
+	 */
+	protected function after_register(): void {
+		$this->site_settings->set_controls( $this->ui() );
+	}
+
+	/**
+	 * Define the dashboard and screen callback map.
+	 *
+	 * @return array Dashboard configuration.
+	 */
+	protected function configuration(): array {
+		$assets = $this->assets();
+
+		return [
+			'prefix'          => LFORMS_PREFIX,
+			'instance'        => 'main',
+			'slug'            => LFORMS_SLUG,
+			'title'           => LFORMS_PLUGIN_NAME,
+			'description'     => __( 'Forms and plugin settings', 'logical-forms' ),
+			'capability'      => 'manage_options',
+			'default_page'    => 'forms',
+			'show_navigation' => false,
+			'show_heading'    => false,
+			'header_style'    => 'compact',
+			'navigation'      => [
+				'sections' => 'header',
+				'children' => 'sidebar',
+			],
+			'branding'        => [ 'logo_url' => $assets['url'] . 'images/settings-symbol.svg' ],
+			'menu'            => [
+				'title'  => LFORMS_PLUGIN_NAME,
+				'parent' => null,
+				'icon'   => 'dashicons-feedback',
+			],
+			'assets'          => $assets,
+			'strings'         => $this->strings(),
+			'pages'           => [
+				'forms'    => [
+					'slug'       => LFORMS_SLUG . '-forms',
+					'title'      => __( 'Forms', 'logical-forms' ),
+					'menu_title' => __( 'Forms', 'logical-forms' ),
+					'load'       => [ $this->forms_workspace, 'load' ],
+					'render'     => [
+						$this,
+						'render_forms',
+					],
+				],
+				'new'      => [
+					'slug'       => LFORMS_SLUG . '-new',
+					'title'      => __( 'New form', 'logical-forms' ),
+					'menu_title' => __( 'New form', 'logical-forms' ),
+					'load'       => [ $this, 'load_new_form' ],
+					'render'     => [ $this, 'render_new_form' ],
+				],
+				'entries'  => [
+					'menu_title' => __( 'Entries', 'logical-forms' ),
+					'title'      => __( 'Entries', 'logical-forms' ),
+					'load'       => [
+						$this,
+						'load_entries',
+					],
+					'render'     => [
+						$this,
+						'render_entries',
+					],
+				],
+				'settings' => $this->site_settings,
+				'tools'    => [
+					'title'       => __( 'Tools', 'logical-forms' ),
+					'menu_title'  => __( 'Tools', 'logical-forms' ),
+					'default_tab' => 'import',
+					'tabs'        => [
+						'import' => [
+							'title'  => __( 'Import', 'logical-forms' ),
+							'load'   => [ $this, 'load_tools' ],
+							'render' => [ $this, 'render_tools' ],
+						],
+						'export' => [
+							'title'         => __( 'Export', 'logical-forms' ),
+							'default_child' => 'forms',
+							'children'      => [
+								'forms'    => [
+									'title'  => __( 'Forms', 'logical-forms' ),
+									'load'   => [ $this, 'load_tools' ],
+									'render' => [ $this, 'render_tools' ],
+								],
+								'entries'  => [
+									'title'  => __( 'Entries', 'logical-forms' ),
+									'load'   => [ $this, 'load_tools' ],
+									'render' => [ $this, 'render_tools' ],
+								],
+								'settings' => [
+									'title'  => __( 'Site settings', 'logical-forms' ),
+									'load'   => [ $this, 'load_tools' ],
+									'render' => [ $this, 'render_tools' ],
+								],
+							],
+						],
+					],
+				],
+			],
+		];
+	}
+
+
+	/**
+	 * Load authorized Entries data before output.
+	 *
+	 * @return array|\WP_Error Prepared screen.
+	 */
+	public function load_entries() {
+		$loaded = $this->entries_screen ? $this->entries_screen->load() : new \WP_Error( 'logical_forms_unavailable', __( 'Entries are unavailable.', 'logical-forms' ) );
+
+		if ( is_wp_error( $loaded ) ) {
+			return $loaded;
+		}
+
+		$is_detail              = null !== $loaded['data']['entry'];
+		$loaded['presentation'] = [
+			'header_style'   => $loaded['data']['form'] ? 'none' : 'compact',
+			'render_heading' => false,
+			'navigation'     => [ 'children' => $is_detail ? 'horizontal' : 'sidebar' ],
+			'width'          => $is_detail ? 'wide' : 'standard',
+		];
+
+		return $loaded;
+	}
+
+	/**
+	 * Render Entries through its own administration classes.
+	 *
+	 * @param array $view Shared shell data.
+	 *
+	 * @return void
+	 */
+	public function render_entries( array $view ): void {
+		$this->entries_screen?->render( $view );
+	}
+
+	/**
+	 * Prepare the chooser before the shared shell emits output.
+	 *
+	 * @return array|\WP_Error New-form controls or unavailable error.
+	 */
+	public function load_new_form() {
+		return $this->new_form ? $this->new_form->load() : new \WP_Error( 'logical_forms_unavailable', __( 'Form creation is unavailable.', 'logical-forms' ) );
+	}
+
+	/**
+	 * Render native starter cards inside the shared shell.
+	 *
+	 * @param array $view Prepared screen data.
+	 *
+	 * @return void
+	 */
+	public function render_new_form( array $view ): void {
+		$this->new_form?->render( $view );
+	}
+
+	/**
+	 * Render the Forms workspace using the dashboard controls.
+	 *
+	 * @param array $view Loaded shell view.
+	 *
+	 * @return void
+	 */
+	public function render_forms( array $view ): void {
+		$this->forms_workspace->render( $view, $this->ui() );
+	}
+
+	/**
+	 * Supply trusted build locations to the product settings shell.
+	 *
+	 * @return array Asset context.
+	 */
+	private function assets(): array {
+		return [
+			'path'    => LFORMS_PATH . 'build/',
+			'url'     => LFORMS_URL . 'build/',
+			'version' => LFORMS_VERSION,
+		];
+	}
+
+	/**
+	 * Keep translations in the host rather than hardcoding a product text domain.
+	 *
+	 * @return array Shared translated labels.
+	 */
+	private function strings(): array {
+		return [
+			'save'          => __( 'Save settings', 'logical-forms' ),
+			'saved'         => __( 'Settings saved.', 'logical-forms' ),
+			'unsaved'       => __( 'Unsaved changes', 'logical-forms' ),
+			'invalid_nonce' => __( 'Your settings session expired. Reload the page before trying again.', 'logical-forms' ),
+			'failed'        => __( 'Settings could not be saved. Your changes are still shown below.', 'logical-forms' ),
+			'unavailable'   => __( 'These settings are unavailable.', 'logical-forms' ),
+			'no_results'    => __( 'No matching options', 'logical-forms' ),
+			'search'        => __( 'Search options', 'logical-forms' ),
+			'remove'        => __( 'Remove item', 'logical-forms' ),
+			/* translators: %s: Selected option label. */
+			'remove_item'   => __( 'Remove %s', 'logical-forms' ),
+			'maker_label'   => __( 'A product by', 'logical-forms' ),
+			/* translators: %s: Setting label. */
+			'help_for'      => __( 'Help for %s', 'logical-forms' ),
+		];
+	}
+
+	/**
+	 * Prepare native configuration transfer commands before rendering headers.
+	 *
+	 * @return array Transfer feedback and optional form review.
+	 */
+	public function load_tools(): array {
+		SettingsPage::enqueue();
+		add_filter( 'admin_body_class', [ $this, 'tools_body_class' ] );
+		return [ 'data' => Tools::load() ];
+	}
+
+	/**
+	 * Limit the working-panel presentation to the real Tools screen.
+	 *
+	 * @param string $classes Existing administration classes.
+	 *
+	 * @return string Scoped administration classes.
+	 */
+	public function tools_body_class( string $classes ): string {
+		return $classes . ' lforms-tools-screen';
+	}
+
+	/**
+	 * Render product-owned Tools controls in the shared shell.
+	 *
+	 * @param array $view Prepared page state.
+	 *
+	 * @return void
+	 */
+	public function render_tools( array $view ): void {
+		Tools::render( $view );
+	}
+}

@@ -494,8 +494,9 @@ inactive; there is no inferred previous-status history. New/source data remain
 subject to existing provider validation. Native management works without JS.
 
 `Admin/Forms/ListTable` directly extends `WP_List_Table`, replacing the custom
-table renderer. `FormsScreen` prepares the bounded query/counts and owns writes;
-the table owns columns, native select-all/row actions and top/bottom toolbars.
+table renderer. `Admin/Forms/Screen` queries and counts matching forms and
+handles native writes. The table owns columns, selection, row actions and
+the top and bottom toolbars.
 Pagination always shows the matching item count. Current/total pages and First/
 Previous/Next/Last links appear only when more than one page is needed (20 forms
 per page). It uses the existing safe GET navigation state; no mutation
@@ -530,7 +531,7 @@ remain the authoritative persistence events.
 The shared Settings folder is now revision 0.3.0, with boolean `show_navigation`
 (default true, optionally overridden per page) and a `header_actions($view)` slot.
 Logical Forms sets root show_navigation to false; WordPress sidebar menus and
-local page tabs remain registered/visible. See [the module API](../../src/Admin/Settings/README.md).
+local page tabs remain registered/visible. See [the module API](../../src/Admin/Dashboard/README.md).
 
 
 ## Resizable layout widths

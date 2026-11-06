@@ -208,7 +208,7 @@ foreach ( $schemes as $name => $scheme ) {
 	];
 }
 
-$fixture['url']        = \LogicalForms\Admin\Confirmations::url( $form['id'] );
+$fixture['url']        = \LogicalForms\Admin\Forms\Settings\Confirmations::url( $form['id'] );
 $fixture['public_url'] = get_permalink( $fixture['pages'][0] );
 $fixture['target_url'] = get_permalink( $fixture['pages'][1] );
 $save();

@@ -127,11 +127,11 @@ class PageBreak extends Field {
 	/**
 	 * Render the shared Next-button editor after the page-visibility trigger.
 	 *
-	 * @param \LogicalForms\Admin\Settings\UI\Controls $ui Builder controls.
+	 * @param \LogicalForms\Admin\Dashboard\UI\Controls $ui Builder controls.
 	 *
 	 * @return void
 	 */
-	public function render_next_button_settings( \LogicalForms\Admin\Settings\UI\Controls $ui ): void {
+	public function render_next_button_settings( \LogicalForms\Admin\Dashboard\UI\Controls $ui ): void {
 		$schema = $this->settings_fields ? $this->settings_fields : $this->get_settings_fields();
 		$this->render_builder_setting( $ui, 'next_button_logic', $schema['next_button_logic'], $schema, [] );
 	}

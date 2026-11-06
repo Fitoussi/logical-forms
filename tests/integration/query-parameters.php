@@ -89,7 +89,7 @@ try {
 	$qa_mail = $qa_ok( ( new \LogicalForms\Actions\Providers\Email( [ 'settings' => $qa_email_settings ] ) )->prepare( $qa_entry, $qa_form ) );
 	$qa_assert( str_contains( $qa_mail['message'], '<table>' ) && str_contains( $qa_mail['message'], esc_html( $qa_entry['field_values'][1] ) ) && ! str_contains( $qa_mail['message'], '{all_fields}' ), 'Email all_fields expands to escaped current labels and canonical values without sending mail' );
 	$qa_assert( str_contains( $qa_mail['message'], '{custom_tag} {field:01}' ) && '{custom_subject} ' . $qa_entry['id'] === $qa_mail['subject'], 'Unknown email body and subject tags survive for extension filters' );
-	$qa_native_email               = new \LogicalForms\Admin\Notifications();
+	$qa_native_email               = new \LogicalForms\Admin\Forms\Settings\Notifications();
 	$qa_native_settings            = array_map( 'strval', $qa_email_settings );
 	$qa_native_settings['message'] = '{all_fields} <p>{custom_native}</p>';
 	$qa_native_result              = $qa_ok(
@@ -270,7 +270,7 @@ try {
 			]
 		)
 	)['form'];
-	$qa_controller = new \LogicalForms\Admin\Confirmations();
+	$qa_controller = new \LogicalForms\Admin\Forms\Settings\Confirmations();
 	$qa_input      = [
 		'form_id'   => (string) $qa_id,
 		'action_id' => '1',

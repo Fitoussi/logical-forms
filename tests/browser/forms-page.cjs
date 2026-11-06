@@ -135,7 +135,7 @@ async function submit( page, selector ) {
 		check( await page.$( '#lforms-new-form-title' ), 'Add form opens the dedicated native creation screen' );
 		await page.$eval( '#lforms-new-form-title', ( node ) => { node.value = ''; } );
 		await page.type( '#lforms-new-form-title', fixture.prefix + ' browser-created' );
-		await submit( page, '.lforms-forms-create button' );
+		await submit( page, '.lforms-forms-create button[type="submit"]' );
 		remember( Number( new URL( page.url() ).searchParams.get( 'form_id' ) ) );
 		check( await page.$( '[data-form-builder]' ), 'Explicit creation still opens the saved builder' );
 		await go( filtered + '&lf_search=' + encodeURIComponent( fixture.prefix + ' absent' ) );

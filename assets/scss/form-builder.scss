@@ -16,9 +16,7 @@ html.lforms-builder-document {
 }
 body.lforms-builder-screen {
 	overflow: hidden;
-	#wpadminbar, #adminmenumain, #wpfooter, #screen-meta,
-	.lforms-app > .lforms-header, .lforms-app > .lforms-navigation,
-	.lforms-content > h1, .lforms-content > .lforms-page-heading, .lforms-content > .lforms-introduction, .wp-header-end { display: none !important; }
+	#wpadminbar, #adminmenumain, #wpfooter, #screen-meta, .wp-header-end { display: none !important; }
 }
 .lforms-form-builder {
 	.lforms-builder-page-header { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 18px; margin-block: 0 14px; color: var(--lforms-admin-muted); background: var(--lforms-admin-surface); border: 1px dashed var(--lforms-admin-border); border-radius: 5px; cursor: pointer; }

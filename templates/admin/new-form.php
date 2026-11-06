@@ -6,7 +6,7 @@
  */
 
 use LogicalForms\Admin\Forms\NewForm;
-use LogicalForms\Admin\FormsScreen;
+use LogicalForms\Admin\Forms\Screen as FormsScreen;
 use LogicalForms\Forms\Templates;
 
 if ( ! defined( 'ABSPATH' ) ) {

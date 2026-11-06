@@ -10,7 +10,7 @@
 /docs/
 /assets/js/
 /assets/scss/
-/src/Admin/Settings/assets/
+/src/Admin/Dashboard/assets/
 /artifacts/
 /dist/
 .gitignore

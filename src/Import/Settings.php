@@ -10,6 +10,7 @@ namespace LogicalForms\Import;
 use LogicalForms\Export;
 use LogicalForms\Notifications\Delivery;
 use LogicalForms\Captcha\Settings as CaptchaSettings;
+use LogicalForms\Settings\SiteTabs;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -28,13 +29,21 @@ final class Settings {
 	 * @return array|\WP_Error Validated configuration or failure.
 	 */
 	public static function prepare( array $settings ) {
+		$allowed = [
+			'email',
+			'captcha',
+			'messages',
+			'extensions',
+		];
+
 		if (
-			count( $settings ) !== 3
+			array_diff( array_keys( $settings ), $allowed )
 			|| ! is_array( $settings['email'] ?? null )
 			|| count( $settings['email'] ) !== 1
 			|| ! Delivery::valid_mode( $settings['email']['mode'] ?? null )
 			|| ! is_array( $settings['captcha'] ?? null )
 			|| ! is_array( $settings['messages'] ?? null )
+			|| ( array_key_exists( 'extensions', $settings ) && ! is_array( $settings['extensions'] ) )
 		) {
 			return new \WP_Error( 'logical_forms_settings_import', __( 'Choose a complete supported Logical Forms settings file.', 'logical-forms' ) );
 		}
@@ -50,11 +59,23 @@ final class Settings {
 			return $messages;
 		}
 
-		return [
+		$extensions = SiteTabs::prepare_transfer( $settings['extensions'] ?? [] );
+
+		if ( is_wp_error( $extensions ) ) {
+			return $extensions;
+		}
+
+		$prepared = [
 			'email'    => $settings['email'],
 			'captcha'  => $captcha,
 			'messages' => $messages,
 		];
+
+		if ( $extensions ) {
+			$prepared['extensions'] = $extensions;
+		}
+
+		return $prepared;
 	}
 
 	/**
@@ -90,6 +111,12 @@ final class Settings {
 			return $settings;
 		}
 
+		$plan = SiteTabs::import_plan( $settings['extensions'] ?? [] );
+
+		if ( is_wp_error( $plan ) ) {
+			return $plan;
+		}
+
 		$current = Delivery::settings();
 
 		if ( is_wp_error( $current ) ) {
@@ -117,6 +144,24 @@ final class Settings {
 			return new \WP_Error( $saved->get_error_code(), __( 'Email and CAPTCHA settings were applied, but validation messages could not be saved.', 'logical-forms' ), [ 'applied' => [ 'email', 'captcha' ] ] );
 		}
 
+		$applied = [
+			'email',
+			'captcha',
+			'messages',
+		];
+
+		foreach ( $plan as $slug => $edit ) {
+			$saved = SiteTabs::import( $slug, $edit );
+
+			if ( is_wp_error( $saved ) ) {
+				/* translators: %s: List of categories already applied. */
+				$message = sprintf( __( 'An extension’s settings could not be saved. Already applied: %s.', 'logical-forms' ), implode( ', ', $applied ) );
+				return new \WP_Error( $saved->get_error_code(), $message, [ 'applied' => $applied ] );
+			}
+
+			$applied[] = 'extensions.' . $slug;
+		}
+
 		try {
 			do_action( 'logical_forms_settings_imported', $settings );
 		} catch ( \Throwable $error ) {
@@ -124,6 +169,6 @@ final class Settings {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Do not expose configuration or credentials.
 			error_log( 'Logical Forms: an after-import callback failed; settings are already saved.' );
 		}
-		return [ 'applied' => [ 'email', 'captcha', 'messages' ] ];
+		return [ 'applied' => $applied ];
 	}
 }

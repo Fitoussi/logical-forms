@@ -163,7 +163,7 @@ foreach ( $qa_schemes as $qa_scheme ) {
 	];
 }
 
-$qa_fixture['url']        = \LogicalForms\Admin\Confirmations::url( $qa_form['id'] );
+$qa_fixture['url']        = \LogicalForms\Admin\Forms\Settings\Confirmations::url( $qa_form['id'] );
 $qa_fixture['public_url'] = get_permalink( $qa_fixture['pages'][0] );
 $qa_fixture['target_url'] = get_permalink( $qa_fixture['pages'][1] );
 $qa_save();

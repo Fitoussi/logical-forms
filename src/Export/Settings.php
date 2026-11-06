@@ -9,6 +9,7 @@ namespace LogicalForms\Export;
 
 use LogicalForms\Notifications\Delivery;
 use LogicalForms\Captcha\Settings as CaptchaSettings;
+use LogicalForms\Settings\SiteTabs;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -49,14 +50,23 @@ final class Settings extends \LogicalForms\Export {
 			return $messages;
 		}
 
-		$settings = apply_filters(
-			'logical_forms_settings_export',
-			[
-				'email'    => [ 'mode' => $delivery['mode'] ],
-				'captcha'  => CaptchaSettings::get(),
-				'messages' => $messages['values'],
-			]
-		);
+		$extensions = SiteTabs::export();
+
+		if ( is_wp_error( $extensions ) ) {
+			return $extensions;
+		}
+
+		$settings = [
+			'email'    => [ 'mode' => $delivery['mode'] ],
+			'captcha'  => CaptchaSettings::get(),
+			'messages' => $messages['values'],
+		];
+
+		if ( $extensions ) {
+			$settings['extensions'] = $extensions;
+		}
+
+		$settings = apply_filters( 'logical_forms_settings_export', $settings );
 		$settings = is_array( $settings ) ? \LogicalForms\Import\Settings::prepare( $settings ) : new \WP_Error( 'logical_forms_settings_export', __( 'An extension returned invalid settings export data.', 'logical-forms' ) );
 
 		if ( is_wp_error( $settings ) ) {

@@ -54,7 +54,12 @@ function check( condition, label ) {
 			await go( base + current + suffix );
 			check( await page.$$eval( '[data-form-header]', ( nodes ) => nodes.length === 1 ), section + ' uses one shared header' );
 			check( await page.$eval( '.lforms-form-header .lforms-general-save', ( node ) => { const css = getComputedStyle( node ); return Math.round( node.getBoundingClientRect().height ) === 38 && css.borderRadius === '4px' && css.color === 'rgb(255, 255, 255)'; } ), section + ' primary header action is 38px with 4px corners and white text' );
-			check( await page.evaluate( () => Math.round( document.querySelector( '.lforms-form-header .lforms-general-save' ).getBoundingClientRect().left - document.querySelector( '.lforms-form-header-preview' ).getBoundingClientRect().right ) === 10 ), section + ' preview and primary action have a 10px gap' );
+			check( await page.evaluate( () => {
+				const preview = document.querySelector( '.lforms-form-header-preview' ).getBoundingClientRect();
+				const embed = document.querySelector( '.lforms-form-header-embed' ).getBoundingClientRect();
+				const primary = document.querySelector( '.lforms-form-header .lforms-general-save' ).getBoundingClientRect();
+				return Math.round( embed.left - preview.right ) === 10 && Math.round( primary.left - embed.right ) === 10;
+			} ), section + ' preview, Embed and primary action have 10px gaps' );
 			check( await page.$eval( '.lforms-form-header-preview', ( node ) => { const css = getComputedStyle( node ); const box = node.getBoundingClientRect(); return box.width === 38 && box.height === 38 && css.borderTopStyle === 'solid' && node.target === '_blank' && node.rel.includes( 'noopener' ) && node.getAttribute( 'aria-label' ).includes( 'saved form' ) && node.title && node.textContent.trim() === '' && getComputedStyle( node.firstElementChild, '::before' ).maskImage !== 'none'; } ), section + ' has an outlined decorative eye with accessible saved-preview label' );
 			const target = new URL( await destination() );
 			check( await page.$$eval( '.lforms-form-switcher-menu a', ( nodes ) => nodes.every( ( node ) => getComputedStyle( node ).color === getComputedStyle( document.querySelector( '.lforms-form-header-brand' ) ).color && getComputedStyle( node ).textDecorationLine === 'none' ) ), section + ' switcher uses quiet charcoal links without underlines' );

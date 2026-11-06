@@ -5,9 +5,9 @@
  * @package LogicalForms\Admin
  */
 
-use LogicalForms\Admin\Confirmations;
-use LogicalForms\Admin\FormSettings;
-use LogicalForms\Admin\FormHeader;
+use LogicalForms\Admin\Forms\Settings\Confirmations;
+use LogicalForms\Admin\Forms\Settings\FormSettings;
+use LogicalForms\Admin\Forms\Header as FormHeader;
 use LogicalForms\Admin\MergeTags;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -92,7 +92,7 @@ $available = $available && ! is_wp_error( $fields );
 
 			if ( ! $data['editing'] ) {
 				echo '<p class="lforms-action-intro">' . esc_html__( 'The first matching enabled alternative is used. The default confirmation is the fallback.', 'logical-forms' ) . '</p>';
-				\LogicalForms\Admin\ActionList::render( $form, 'confirmations' );
+				\LogicalForms\Admin\Forms\Settings\ActionList::render( $form, 'confirmations' );
 			} elseif ( ! $available || is_wp_error( $fields ) ) {
 				$ui->notice( __( 'This confirmation uses a custom or unavailable provider. Its settings are retained; manage it through its provider or the Actions API.', 'logical-forms' ), 'warning' );
 			} else {

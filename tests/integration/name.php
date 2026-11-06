@@ -46,7 +46,7 @@ $assert( $field instanceof Name && 'object' === $field->definition()['value_type
 $assert( [ 'first', 'middle', 'last' ] === array_column( $inputs, 'key' ) && ! $inputs[1]['enabled'], 'First and Last are enabled; stable Middle identity is retained' );
 $assert( ! $field->get_setting( 'required' ) && $field->empty_value() === $field->default_value(), 'New Name inputs are optional with separate empty and display-default semantics' );
 ob_start();
-$field->render_builder_settings( new \LogicalForms\Admin\Settings\UI\Controls( [ 'prefix' => 'name-qa' ] ) );
+$field->render_builder_settings( new \LogicalForms\Admin\Dashboard\UI\Controls( [ 'prefix' => 'name-qa' ] ) );
 $editor = ob_get_clean();
 $assert( ! str_contains( $editor, 'data-setting-key="required"' ) && str_contains( $editor, 'data-name-inputs-editor' ), 'Builder has the shared custom editor and no duplicate parent Required setting' );
 $value = [

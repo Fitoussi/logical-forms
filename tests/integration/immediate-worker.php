@@ -10,7 +10,7 @@ use LogicalForms\Actions\BackgroundRequest;
 use LogicalForms\Actions\Registry;
 use LogicalForms\Actions\Runner;
 use LogicalForms\Actions\RunStorage;
-use LogicalForms\Admin\EmailDelivery;
+use LogicalForms\Admin\Settings\EmailTab;
 use LogicalForms\Notifications\Delivery;
 use LogicalForms\Http\ActionWorkerController;
 
@@ -63,7 +63,7 @@ try {
 	wp_set_current_user( 0 );
 	$qa_assert( is_wp_error( Delivery::update( 'synchronous', $qa_current['version'] ) ), 'Anonymous callers cannot alter site-wide sending mode' );
 	wp_set_current_user( $qa_user );
-	$qa_native          = new EmailDelivery();
+	$qa_native          = new EmailTab();
 	$qa_input           = [
 		'nonce'    => wp_create_nonce( 'lforms_email_delivery' ),
 		'command'  => 'delivery',

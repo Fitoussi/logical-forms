@@ -5,7 +5,7 @@
  * @package LogicalForms\Tests
  */
 
-use LogicalForms\Admin\Settings\UI\Controls;
+use LogicalForms\Admin\Dashboard\UI\Controls;
 use LogicalForms\Admin\SettingControls;
 use LogicalForms\Settings\Schema;
 use LogicalForms\Loader;

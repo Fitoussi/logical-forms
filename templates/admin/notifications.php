@@ -5,10 +5,10 @@
  * @package LogicalForms\Admin
  */
 
-use LogicalForms\Admin\Notifications;
-use LogicalForms\Admin\FormSettings;
-use LogicalForms\Admin\Confirmations;
-use LogicalForms\Admin\FormHeader;
+use LogicalForms\Admin\Forms\Settings\Notifications;
+use LogicalForms\Admin\Forms\Settings\FormSettings;
+use LogicalForms\Admin\Forms\Settings\Confirmations;
+use LogicalForms\Admin\Forms\Header as FormHeader;
 use LogicalForms\Admin\MergeTags;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -212,11 +212,11 @@ if ( $data['editing'] ) {
 		echo '<p>' . esc_html__( 'No notifications yet. Add one to email an administrator or send a receipt to the visitor.', 'logical-forms' ) . '</p>';
 	}
 
-	\LogicalForms\Admin\ActionList::render( $form, 'notifications' );
+	\LogicalForms\Admin\Forms\Settings\ActionList::render( $form, 'notifications' );
 }
 
 if ( ! $data['editing'] ) {
-	echo '<p class="lforms-action-footer"><a href="' . esc_url( \LogicalForms\Admin\EmailDelivery::url() ) . '">' . esc_html__( 'Manage site-wide email sending settings', 'logical-forms' ) . '</a></p>';
+	echo '<p class="lforms-action-footer"><a href="' . esc_url( \LogicalForms\Admin\Settings\EmailTab::url() ) . '">' . esc_html__( 'Manage site-wide email sending settings', 'logical-forms' ) . '</a></p>';
 }
 
 do_action( 'logical_forms_action_page_after', 'notifications', $form, $ui );

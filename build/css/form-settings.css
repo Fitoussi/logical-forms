@@ -454,12 +454,6 @@ body.lforms-form-settings-screen .lforms-app .lforms-content {
   max-width: none;
   padding: 0;
 }
-body.lforms-form-settings-screen .lforms-app > .lforms-header {
-  display: none;
-}
-body.lforms-form-settings-screen .lforms-page-heading {
-  display: none;
-}
 body.lforms-form-settings-screen #wpfooter {
   display: none;
 }

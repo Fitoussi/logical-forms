@@ -34,7 +34,7 @@ design trial uses a pale warm-gray canvas and one white working panel with a thi
 neutral border, 4px corners and no shadow. Section headings and thin dividers remain
 inside it; the separate sidebar has no desktop vertical border. This applies only
 to form General, Appearance, Confirmations and Notifications screens.
-The shared product-owned `Admin/FormHeader` template and
+The shared product-owned `Admin/Forms/Header` template and
 `assets/scss/form-header.scss` own the header also used by Build and contextual
 Entries. General content styles remain in `assets/scss/form-settings.scss`. They intentionally
 do not change the isolated Settings module, other admin screens or Logical Profiles.
@@ -117,7 +117,7 @@ are edited in the builder and remain available through the same PHP APIs:
 | button_class | Empty string | Same class contract, applied to the submit/preview button. |
 
 `Forms/Settings.php` owns defaults and validation; administration reuses
-`Admin/Settings/UI/Controls`. Defaults are applied to new form input and partial
+`Admin/Dashboard/UI/Controls`. Defaults are applied to new form input and partial
 settings commands before writing. Saved optional presentation settings use current
 defaults when read/rendered; adding a new option does not invalidate an existing
 definition or rewrite its stored row. Obsolete document formats still have no
@@ -180,8 +180,10 @@ Confirmations and Notifications have no duplicate Pagination page or menu item;
 the native pagination-specific POST handler is removed. General saves preserve
 the optional `pagination` block through the same partial-merge writer.
 
-`Admin/FormSettings.php` owns load, POST parsing, assets and rendering. The shell
-routes this subview without adding product business logic to reusable Settings/.
+`Admin/Forms/Settings/FormSettings.php` owns load, POST parsing, assets and rendering.
+`Admin/Forms/Workspace.php` selects the Forms list, builder or settings screen and
+uses the selected screen for both load and render. The Dashboard supplies the
+shared controls and presentation shell.
 The native page patches only `description`, `show_title`, `show_description`, `honeypot`, `submission_method` and
 `form_class`, plus root title/status. Button values are neither displayed nor
 resubmitted as hidden inputs. Unsupported page keys (including button settings)

@@ -213,7 +213,7 @@ $assert( is_wp_error( API::update_form_settings( $form['id'], [ 'settings' => [ 
 $html = $ok( LogicalForms\Loader::renderer()->render( $form['id'] ) );
 $assert( 3 === substr_count( $html, 'data-logical-page=' ) && str_contains( $html, 'logical_forms[fields][7]' ), 'Renderer includes every page and real Section child controls' );
 
-$form_settings = new LogicalForms\Admin\FormSettings();
+$form_settings = new LogicalForms\Admin\Forms\Settings\FormSettings();
 $native = [
 	'form_id'  => (string) $form['id'],
 	'version'  => (string) $form['version'],

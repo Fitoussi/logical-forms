@@ -166,7 +166,7 @@ the planning workspace and developers/form-settings.md.
 
 ## Consistent Settings Save feedback — November 4
 
-General, Appearance, Confirmation and Notification editors now share FormHeader's
+General, Appearance, Confirmation and Notification editors now share the Forms header’s
 PHP Save/status markup and the small _settings-feedback.js presentation helper.
 Clean status is quiet; edits/errors show Unsaved changes. Accepted native saves
 show a spinner/Saving label and busy/disabled state; verified success clears after
@@ -177,7 +177,7 @@ are unchanged. See developers/form-header.md and settings-save-feedback.cjs.
 
 ## Shared form header — November 4
 
-FormHeader now owns the 38px/4px primary actions and outlined saved-preview eye
+The Forms header now owns the 38px/4px primary actions and outlined saved-preview eye
 across Build, all form Settings sections and Entries. A PHP/native-details form
 switcher keeps equivalent sections, resets action/entry identities and leaves
 page-owned unsaved prompts intact. Build retains its editable name and a separate
@@ -230,7 +230,7 @@ entries-admin-2026-11-04 report.
 ## Native Forms list and styling — November 4
 
 Forms now uses Admin/Forms/ListTable extending WP_List_Table. The former custom
-table/row rendering helpers are removed. FormsScreen retains prepared queries and
+table/row rendering helpers are removed. `Admin/Forms/Screen` retains prepared queries and
 version-checked writes; the table owns columns, selection, native row actions and
 top/bottom navigation. Bulk Move to trash/Restore uses a separate protected POST,
 at most 20 selected rows, operation/version proofs and explicit per-form outcomes.
@@ -1312,10 +1312,10 @@ with no commits or remotes. No release, package, push or publication was request
 
 ## Implemented Settings milestone
 
-- src/Admin/Settings/ owns Framework, UI/Controls, internal Navigation/Assets/Screen,
+- src/Admin/Dashboard/ owns Framework, UI/Controls, internal Navigation/Assets/Screen,
   the page shell and UI component templates, JS/SCSS, symbol and the asset builder. Follow its
-  [README/API](../../src/Admin/Settings/README.md) for copying/updating.
-- src/Admin/PluginSettings.php extends Framework with identity, menu/pages,
+  [README/API](../../src/Admin/Dashboard/README.md) for copying/updating.
+- src/Admin/Dashboard.php extends Framework with identity, menu/pages,
   nested Emails tabs, translated strings and content/load/save callbacks.
 - src/Admin/DemoStore.php owns validation, the dedicated lforms_settings_demo
   option and optimistic concurrency. Shared UI code contains no product store.
@@ -1388,7 +1388,7 @@ compatibility scan. See the review report's follow-up evidence. Profiles is unch
 ## UI folder separation
 
 The owner authorized moving Controls and its 13 component templates to Settings/UI/.
-The public class is now LogicalForms\Admin\Settings\UI\Controls. Framework,
+The public class is now LogicalForms\Admin\Dashboard\UI\Controls. Framework,
 the host subclass and integration fixtures use that import. UI\Controls imports
 parent Settings\Assets for shared labels/enqueueing. Settings/templates/page.php
 still owns the complete page shell; the shared assets/builder stay under Settings/.
@@ -1427,7 +1427,7 @@ requires a separately authorized step.
 
 The [current Field API guide](../developers/fields.md) owns the implemented
 contract and examples. Fields/ contains Field, FieldOptions, Registry, Processor,
-Text and extendable Email. Admin/Builder owns the FieldOptionsRenderer
+Text and extendable Email. Admin/Forms/Builder owns the FieldOptionsRenderer
 adapter and a temporary FieldDemo/FieldDemoStore. The development panel appears
 as Field API preview, with Text, Email and two independently configured Reference
 instances. Only lforms_field_api_demo stores their options; test answers are never
@@ -1509,7 +1509,7 @@ short valid-placement labels and a muted/× fifth-field rejection without a long
 popup. These changes are implemented in the existing design.
 
 The current [Forms/builder guide](../developers/forms.md) owns API examples,
-storage/schema, authorization/version behavior and limits. FormsScreen creates a
+storage/schema, authorization/version behavior and limits. `Admin/Forms/Screen` creates a
 saved empty form through a native POST; its editor is the Forms route with form_id.
 Forms is the shared service behind API, FormsController and the editor. Installer
 adds only the owned lforms_forms table and non-autoloaded lforms_db_version option.
@@ -1796,7 +1796,7 @@ and a trusted header_actions callback slot. Logical Forms opts out of top naviga
 sidebar menus/local tabs remain. Fullscreen builder CSS hides the new shared
 heading wrapper. Logical Profiles has no source or settings changes. See the
 [Forms guide](../developers/forms.md#forms-administration-and-status-views),
-[module guide](../../src/Admin/Settings/README.md) and workspace forms-page report.
+[module guide](../../src/Admin/Dashboard/README.md) and workspace forms-page report.
 
 
 ## Form settings, confirmations and Actions review — October 27
@@ -1979,7 +1979,7 @@ workspace grid report follow-up and artifacts/general-submit-cleanup/.
 
 The owner authorized one minimal header across Build, General Settings and a
 form's Entries list/detail, with centered Build / Settings / Entries and the form
-name retained. `Admin/FormHeader` plus its template/SCSS own only presentation;
+name retained. `Admin/Forms/Header` plus its template/SCSS own only presentation;
 page-owned action callbacks retain existing save/dirty/entry management behavior.
 The browser-only drag prototype retains its independent shell.
 

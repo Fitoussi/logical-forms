@@ -7,8 +7,7 @@
 
 namespace LogicalForms\Admin\Forms;
 
-use LogicalForms\Admin\FormsScreen;
-use LogicalForms\Admin\FormSettings;
+use LogicalForms\Admin\Forms\Settings\FormSettings;
 use LogicalForms\Admin\Entries\Screen as EntriesScreen;
 use LogicalForms\Frontend\Controller;
 
@@ -17,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Render columns, selection and navigation; FormsScreen owns all mutations.
+ * Render columns, selection and navigation; Screen owns all mutations.
  */
 final class ListTable extends \WP_List_Table {
 
@@ -131,7 +130,7 @@ final class ListTable extends \WP_List_Table {
 	protected function column_title( $item ) {
 		$title               = 'trash' === $item['status']
 			? '<strong>' . esc_html( $item['title'] ) . '</strong>'
-			: '<a class="lforms-form-title" href="' . esc_url( FormsScreen::editor_url( $item['id'] ) ) . '">' . esc_html( $item['title'] ) . '</a>';
+			: '<a class="lforms-form-title" href="' . esc_url( Screen::editor_url( $item['id'] ) ) . '">' . esc_html( $item['title'] ) . '</a>';
 		$defaults            = 'trash' === $item['status'] ? [
 			'restore' => [
 				'label'   => __( 'Restore as inactive', 'logical-forms' ),
@@ -140,7 +139,7 @@ final class ListTable extends \WP_List_Table {
 		] : [
 			'edit'     => [
 				'label' => __( 'Edit', 'logical-forms' ),
-				'url'   => FormsScreen::editor_url( $item['id'] ),
+				'url'   => Screen::editor_url( $item['id'] ),
 			],
 			'settings' => [
 				'label' => __( 'Settings', 'logical-forms' ),
@@ -318,7 +317,7 @@ final class ListTable extends \WP_List_Table {
 			}
 
 			if ( $link[3] ) {
-				$url = FormsScreen::list_url( array_replace( $this->data['state'], [ 'lf_page' => $link[0] ] ) );
+				$url = Screen::list_url( array_replace( $this->data['state'], [ 'lf_page' => $link[0] ] ) );
 				echo '<a class="' . esc_attr( $key . '-page button lforms-button' ) . '" href="' . esc_url( $url ) . '" aria-label="' . esc_attr( $link[1] ) . '">' . esc_html( $link[2] ) . '</a>';
 			} else {
 				echo '<span class="button disabled" aria-disabled="true" aria-label="' . esc_attr( $link[1] ) . '">' . esc_html( $link[2] ) . '</span>';

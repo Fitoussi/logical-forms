@@ -193,7 +193,7 @@ $fixture = [
 	'token'      => $token,
 	'cookies'    => $cookies,
 	'public_url' => get_permalink( $qa_page ),
-	'url'        => \LogicalForms\Admin\Notifications::url( $form['id'] ),
+	'url'        => \LogicalForms\Admin\Forms\Settings\Notifications::url( $form['id'] ),
 ];
 file_put_contents( $ledger, wp_json_encode( $fixture ) );
 echo "Notification fixtures ready.\n";

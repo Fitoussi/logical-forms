@@ -119,7 +119,7 @@ if ( 'setup' === $qa_mode ) {
 		}
 	}
 
-	$qa_fixture['url']        = \LogicalForms\Admin\Notifications::url( $qa_form['id'] );
+	$qa_fixture['url']        = \LogicalForms\Admin\Forms\Settings\Notifications::url( $qa_form['id'] );
 	$qa_fixture['public_url'] = get_permalink( $qa_fixture['pages'][0] );
 	$qa_fixture['worker_url'] = \LogicalForms\Http\Routes::url( \LogicalForms\Http\ActionWorkerController::PATH );
 	file_put_contents( $qa_path, wp_json_encode( $qa_fixture ) );

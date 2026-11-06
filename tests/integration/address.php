@@ -115,7 +115,7 @@ $assert( substr_count( $html, 'class="logical-forms-address-row"' ) === 4 && ! s
 $assert( str_contains( $html, 'autocomplete="postal-code"' ) && str_contains( $html, '-line1-description' ), 'Autocomplete and descriptions remain associated with actual inputs' );
 $assert( str_contains( $html, 'data-choice-enhanced="true"' ) && ! str_contains( $html, '<option value="fr"' ), 'Country select uses the existing enhancement adapter and restricted options' );
 ob_start();
-$restricted->render_builder_settings( new \LogicalForms\Admin\Settings\UI\Controls( [ 'prefix' => 'address-qa' ] ) );
+$restricted->render_builder_settings( new \LogicalForms\Admin\Dashboard\UI\Controls( [ 'prefix' => 'address-qa' ] ) );
 $editor = ob_get_clean();
 $assert( str_contains( $editor, 'data-address-inputs-editor' ) && ! str_contains( $editor, 'data-setting-key="required"' ), 'Address editor has one inputs control and no competing parent Required setting' );
 

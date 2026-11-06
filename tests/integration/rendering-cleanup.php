@@ -8,7 +8,7 @@
 use LogicalForms\API;
 use LogicalForms\Loader;
 use LogicalForms\Forms\Settings;
-use LogicalForms\Admin\FormSettings;
+use LogicalForms\Admin\Forms\Settings\FormSettings;
 use LogicalForms\Submissions\Browser;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {

@@ -32,7 +32,7 @@ native POST adapters accept the existing 0/1 strings and missing=false behavior.
 Browser read/write, validation, version checks, permissions, Undo and hooks use
 their existing paths. No database conversion is required.
 
-The shared `Admin\Settings\UI\Controls` also offers `$ui->toggle( $args )` directly.
+The shared `Admin\Dashboard\UI\Controls` also offers `$ui->toggle( $args )` directly.
 It accepts the same `checked`, `unchecked_value`, `attributes`, description and
 error arguments as `checkbox()`. All standard controls support `tooltip`. Custom
 renderers receive it in `$args` and can call `$context['ui']->label( $args )` to
@@ -71,8 +71,9 @@ geolocation processing remain later work.
 Actions. Fields use inherited declaration helpers and configured-object lifecycle
 methods; see [the Field API](fields.md). `Admin\SettingControls` owns both native
 widgets and named custom render/input adapters, binding them to existing UI helpers.
-The Logical Forms copy of `Admin/Settings/` owns the reusable rendering/assets;
-the tooltips/switches revision does not modify other plugins' copies.
+The reusable dashboard lives in `src/Admin/Dashboard/`, with SettingsUI controls
+and templates under `UI/`. The product's `src/Settings/Schema.php` stays separate
+because it validates settings for fields and actions outside the admin renderer.
 
 Field group ordering and compact Date/Time component rows belong to the Field
 builder adapter, not this shared control framework. The adapter still calls

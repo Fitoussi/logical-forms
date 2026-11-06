@@ -267,7 +267,7 @@ transport (including checkbox strings) using the same declarations.
 `supports_builder_settings()` reports whether all required controls are available.
 The builder still owns selection, state, Undo, REST requests and persistence.
 `Admin/SettingControls` owns native/custom UI adapters and their attribute policy;
-the copied `Admin/Settings/` framework remains independent and unchanged.
+the copied `Admin/Dashboard/` framework remains independent and unchanged.
 
 `render_builder_input( $value, $attributes, $context )` defaults to
 `render_input()`. Override it on the field class when a builder needs distinct
@@ -343,7 +343,7 @@ an explicit render context for standalone or builder presentation.
 | Choices / Values | Pure choice lookup and native-value/list helpers |
 | Settings/Schema | Shared Field/Action declarations, native validation and registered rules |
 | Admin/SettingControls | Existing native widgets, custom adapter registration and attributes |
-| Admin/Builder/ChoicePresets | Builder-only insertion presets |
+| Admin/Forms/Builder/ChoicePresets | Builder-only insertion presets |
 
 Processor, FieldOptions, Formatting, FieldOptionsRenderer and Settings/Controls
 were consolidated into these owners and removed. No runtime compatibility aliases

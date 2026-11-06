@@ -8,7 +8,7 @@
 use LogicalForms\API;
 use LogicalForms\Forms\Grid;
 use LogicalForms\Forms\Definition;
-use LogicalForms\Admin\FormSettings;
+use LogicalForms\Admin\Forms\Settings\FormSettings;
 use LogicalForms\Database\Installer;
 use LogicalForms\Loader;
 

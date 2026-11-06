@@ -7,7 +7,7 @@
 
 use LogicalForms\Loader;
 use LogicalForms\Fields\Name;
-use LogicalForms\Admin\Settings\UI\Controls;
+use LogicalForms\Admin\Dashboard\UI\Controls;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 	exit;

@@ -6,7 +6,7 @@
  */
 
 use LogicalForms\API;
-use LogicalForms\Admin\FormHeader;
+use LogicalForms\Admin\Forms\Header as FormHeader;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;
@@ -57,7 +57,8 @@ $assert( ! str_contains( $html, '<script>alert' ) && str_contains( $html, '&lt;s
 $assert( 2 === substr_count( $html, 'aria-label="Switch form"' ) && str_contains( $html, '<details class="lforms-form-switcher">' ), 'Switcher is native PHP-rendered details with named navigation' );
 $assert( str_contains( $html, 'form_id=' . $fixture['forms'][1] ) && str_contains( $html, 'section=appearance' ), 'Other configured forms are linked without fetching their definitions' );
 $assert( str_contains( $html, 'logical-forms-icon-preview' ) && str_contains( $html, 'target="_blank" rel="noopener"' ), 'Preview uses the shared decorative icon and safe new-tab link' );
-$assert( ! str_contains( $html, '<form ' ) && ! str_contains( $html, 'name=' ), 'Header adds no nested form or successful control to page-owned saves' );
+$header = strstr( $html, '</header>', true );
+$assert( is_string( $header ) && ! str_contains( $header, '<form ' ) && ! str_contains( $header, 'name=' ), 'Header adds no nested form or successful control to page-owned saves' );
 
 ob_start();
 FormHeader::save_button( true );

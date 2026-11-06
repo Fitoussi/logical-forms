@@ -8,7 +8,7 @@
 use LogicalForms\API;
 use LogicalForms\Loader;
 use LogicalForms\Database\Installer;
-use LogicalForms\Admin\Builder\FormBuilder;
+use LogicalForms\Admin\Forms\Builder\FormBuilder;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;

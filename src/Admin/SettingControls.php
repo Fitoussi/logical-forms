@@ -8,7 +8,7 @@
 namespace LogicalForms\Admin;
 
 use LogicalForms\Settings\Schema;
-use LogicalForms\Admin\Settings\UI\Controls as UI;
+use LogicalForms\Admin\Dashboard\UI\Controls as UI;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

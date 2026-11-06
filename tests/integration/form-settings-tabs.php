@@ -5,9 +5,9 @@
  * @package LogicalForms\Tests
  */
 
-use LogicalForms\Admin\FormSettings;
-use LogicalForms\Admin\PluginSettings;
-use LogicalForms\Admin\Settings\UI\Controls;
+use LogicalForms\Admin\Forms\Settings\FormSettings;
+use LogicalForms\Admin\Forms\Workspace;
+use LogicalForms\Admin\Dashboard\UI\Controls;
 use LogicalForms\API;
 use LogicalForms\Database\Installer;
 use LogicalForms\Forms\SettingsTabs;
@@ -62,11 +62,12 @@ try {
 			'form_id' => (string) $id,
 		];
 		$_SERVER['REQUEST_METHOD'] = 'GET';
-		$view = $ok( ( new PluginSettings() )->load_forms( [] ) );
+		$workspace = new Workspace();
+		$view      = $ok( $workspace->load() );
 		$assert( 'inherit' === $view['data']['values']['provider'] && false === $view['data']['values']['enabled'], 'The routed editor shows native defaults.' );
 
 		ob_start();
-		( new FormSettings() )->render( $view, new Controls( [ 'prefix' => 'lforms' ] ) );
+		$workspace->render( $view, new Controls( [ 'prefix' => 'lforms' ] ) );
 		$html = ob_get_clean();
 		$assert( str_contains( $html, 'name="settings[provider]"' ) && str_contains( $html, 'name="settings[enabled]"' ), 'Native form controls render.' );
 		$assert( str_contains( $html, 'aria-current="page">Geolocation' ) && strpos( $html, '>Appearance</a>' ) < strpos( $html, '>Geolocation</a>' ) && strpos( $html, '>Geolocation</a>' ) < strpos( $html, '>Confirmations</a>' ), 'The requested sidebar position and current link are applied.' );

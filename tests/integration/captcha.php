@@ -94,7 +94,7 @@ $instances[4] = $ok( $registry->create( 4, [
 	'conditional_logic' => $logic,
 ] ) );
 $assert( is_wp_error( Captcha::validate_form( $instances, $layout ) ), 'Conditional Section cannot hide challenge' );
-$builder = new LogicalForms\Admin\Builder\Fields( Loader::forms(), $registry );
+$builder = new LogicalForms\Admin\Forms\Builder\Fields( Loader::forms(), $registry );
 $assert( is_wp_error( $builder->request( $form['id'], [
 	'version'    => $form['version'],
 	'field'      => [ 'type' => 'captcha' ],

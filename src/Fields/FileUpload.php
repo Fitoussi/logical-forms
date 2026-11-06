@@ -145,15 +145,15 @@ class FileUpload extends Field {
 	/**
 	 * Keep the dormant multi-file limit in PHP without displaying it in single mode.
 	 *
-	 * @param \LogicalForms\Admin\Settings\UI\Controls $ui Shared settings renderer.
-	 * @param string                                   $key Setting identity.
-	 * @param array                                    $option Declaration.
-	 * @param array                                    $schema Complete declarations.
-	 * @param array                                    $errors Current errors.
+	 * @param \LogicalForms\Admin\Dashboard\UI\Controls $ui Shared settings renderer.
+	 * @param string                                    $key Setting identity.
+	 * @param array                                     $option Declaration.
+	 * @param array                                     $schema Complete declarations.
+	 * @param array                                     $errors Current errors.
 	 *
 	 * @return void
 	 */
-	protected function render_builder_setting( \LogicalForms\Admin\Settings\UI\Controls $ui, string $key, array $option, array $schema, array $errors ): void {
+	protected function render_builder_setting( \LogicalForms\Admin\Dashboard\UI\Controls $ui, string $key, array $option, array $schema, array $errors ): void {
 		if ( 'max_files' === $key ) {
 			echo '<div data-upload-count-setting' . ( $this->get_setting( 'multiple' ) ? '' : ' hidden' ) . '>';
 		}

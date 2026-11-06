@@ -1,6 +1,6 @@
 # Selected-form header
 
-`Admin/FormHeader` owns the shared PHP identity, Build/Settings/Entries navigation,
+`Admin/Forms/Header` owns the shared PHP identity, Build/Settings/Entries navigation,
 form switcher and saved-preview link. Controllers still authorize/load their form
 before rendering and supply their existing action callback. Header rendering does
 not save, submit or manage forms, entries or Actions.

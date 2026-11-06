@@ -16,8 +16,12 @@ There are no
 empty placeholder tabs. Individual forms retain their General, Confirmations and
 Notifications editors; Notifications links to the single global Email editor.
 
-`Admin\PluginSettings` registers the real `settings` page with a default `captcha`
-tab through the existing Settings Framework. Its URL is
+`Admin\Dashboard` registers `Admin\Settings\Page` through the shared dashboard
+framework. The page assembles navigation and adapts registered extension tabs to
+the shared controls. Its built-in tab controllers live beside it as `CaptchaTab`,
+`EmailTab` and `MessagesTab`. Feature services own validation and persistence
+in `Captcha\Settings`, `Notifications\Delivery` and `Messages`. Extensions
+register through `Settings\SiteTabs`. The default tab is `captcha`, and its URL is
 `admin.php?page=logical-forms-settings&lforms_tab=captcha`; omitting the tab opens
 Captcha. Email uses `lforms_tab=email`; Messages uses `lforms_tab=messages`.
 The dashboard sidebar has one Settings destination.
@@ -29,10 +33,9 @@ exact section, merges it into the current complete map and uses the held global
 digest. Other categories are preserved and stale edits still fail visibly.
 The former standalone Spam protection submenu is removed.
 
-`prepare_plugin_settings()` scopes this page's product-owned stylesheet/body class.
-`load_plugin_settings()` delegates to `Admin\CaptchaSettings::load()`;
-`load_email_settings()` delegates to the existing `Admin\EmailDelivery` adapter.
-Messages uses Framework's existing load/render/save lifecycle with native PHP
+`Admin\Settings\Page::enqueue()` scopes the product-owned stylesheet and body class.
+Captcha and Email process their native forms through their tab controllers.
+Messages uses the dashboard's load/render/save lifecycle with native PHP
 controls, a route-bound nonce, manage_options, held digest and post-save redirect.
 All three use the Form Settings-style pale canvas and white bordered panel.
 Styling lives in `assets/scss/plugin-settings.scss`, compiled to
@@ -109,6 +112,32 @@ No form records, entry data, schema or credential migration is involved.
 The obsolete development gallery and all demo routes/stores were removed on
 November 4. No redirect, compatibility class or stored-data conversion remains.
 
-Future global categories can be registered as tabs in this host's page map, with
-their own load/render/save callbacks. Keep validation, storage and permissions in
-the owning product service; the shared Settings folder remains presentation only.
+## Site Settings tabs for extensions
+
+Use the `logical_forms_register_site_settings_tabs` action to call
+`LogicalForms\Settings\SiteTabs::register( $slug, $tab )`. Register from a named
+callback in the extension bootstrap. The action runs during initialization,
+before the dashboard registers its menu and before Tools reads the tab definitions.
+The [standalone Geolocation example](</Users/Fitoussi/Work/Development/Sites/Wordpress/gmw-dev/app/public/wp-content/plugins/logical-forms-geolocation-example/logical-forms-geolocation-example.php>)
+shows a complete registration.
+
+| Declaration | Contract |
+| --- | --- |
+| Slug | Unique, prefixed identifier of up to 40 characters. Start with a lowercase letter and use lowercase letters, digits, underscores or hyphens. Captcha, Email and Messages are reserved. |
+| `title`, `description` | Translated tab title and optional introduction. |
+| `position` | Integer, default 50. Captcha, Email and Messages use 10, 20 and 30. Equal positions follow registration order, with built-ins first. |
+| `capability` | An optional additional WordPress capability. Site Settings already requires `manage_options`. |
+| `fields` | Typed declarations with defaults. Supported controls are text, textarea, number, select, checkbox, toggle and password. A password is a string with an empty default. |
+| `portable` | List of declared keys eligible for site settings import and export. Defaults to an empty list. Password fields are excluded. |
+
+The dashboard provides the tab, PHP editor, native POST, route-bound nonce and
+held-version validation. `SiteTabs::values( $slug )` returns effective settings
+or a `WP_Error` to trusted PHP, including credentials. Keep credentials on the
+server. Password inputs always render empty. Leaving the input blank keeps the
+saved value, and selecting Remove clears it. Values are stored in a non-autoloaded
+per-site WordPress option for each tab. Removing an extension leaves its option
+available if the extension is installed again.
+
+Site settings transfer applies only the allowlisted values. The destination must
+register the tab and the importing user must have its capability. See the
+[configuration transfer contract](configuration-transfer.md#complete-site-settings-copy).

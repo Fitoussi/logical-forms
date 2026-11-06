@@ -218,7 +218,7 @@ final class Detail {
 		}
 
 		echo '</dl>';
-		\LogicalForms\Admin\ActionRuns::render( $entry, $form );
+		ActionRuns::render( $entry, $form );
 	}
 
 	/**

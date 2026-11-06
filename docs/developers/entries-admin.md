@@ -96,7 +96,7 @@ styling is unchanged.
 
 ## Selected-form workspace and shared header
 
-The product-owned `Admin/FormHeader` and `templates/admin/form-header.php` provide
+The product-owned `Admin/Forms/Header` and `templates/admin/form-header.php` provide
 one minimal identity/header for Build, Settings and selected-form Entries (list and
 detail). Build / Settings / Entries are centered independently of the left form
 identity and right page actions. Header CSS is in `assets/scss/form-header.scss`;
@@ -173,7 +173,7 @@ Profiles keep their existing styles. See the
 `ListTable extends WP_List_Table` presents a prepared bounded page;
 `Detail` registers normal/sidebar WordPress meta boxes; `Display` centralizes
 formatting, passive HTML and global/form-specific hook dispatch. The reusable
-`Admin/Settings/` folder is unchanged; only its product adapter registers the page.
+`Admin/Dashboard/` folder is unchanged; only its product adapter registers the page.
 
 All pages/API operations retain `manage_options`. There is no custom-role or
 frontend ownership policy in this milestone. A Pro entitlement grants no rights.
@@ -285,4 +285,6 @@ bodies, addresses/BCC or claim credentials. Retry uses retained payload; resend
 uses current settings/field values and held entry/form versions. Uncertain attempts
 require duplicate-risk acknowledgement. Native POST/no-JS, capability, owner,
 operation-bound nonce, versions and request-key deduplication remain authoritative.
+The entry admin controller, `Admin\Entries\ActionRuns`, renders the panel and
+handles its native POST requests through the action run API.
 See [Notifications](notifications.md) for all methods, statuses and hooks.

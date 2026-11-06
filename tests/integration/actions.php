@@ -356,7 +356,7 @@ $assert(
 	'Shared configuration validation filter can veto before commit'
 );
 remove_filter( 'logical_forms_action_settings_validation', $decline );
-$admin = new \LogicalForms\Admin\Confirmations();
+$admin = new \LogicalForms\Admin\Forms\Settings\Confirmations();
 $post  = [
 	'form_id'   => (string) $id,
 	'action_id' => '1',

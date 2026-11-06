@@ -6,10 +6,11 @@
  */
 
 use LogicalForms\Tests\SettingsStore;
-use LogicalForms\Admin\Settings\Assets;
-use LogicalForms\Admin\Settings\UI\Controls;
-use LogicalForms\Admin\Settings\Framework;
-use LogicalForms\Admin\Settings\Navigation;
+use LogicalForms\Admin\Dashboard\Assets;
+use LogicalForms\Admin\Dashboard\UI\Controls;
+use LogicalForms\Admin\Dashboard\Framework;
+use LogicalForms\Admin\Dashboard\Navigation;
+use LogicalForms\Admin\Dashboard\Page;
 
 if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;
@@ -539,7 +540,12 @@ try {
 	$check( 1 === $parse( $editable_html )->query( '//form[@data-settings-form]' )->length && ! str_contains( $editable_html, '<script>literal</script>' ), 'Editable content receives one escaped shared shell and form' );
 
 	$compact = new LogicalFormsSettingsFixture( $store );
-	$compact->definition['pages']['settings']['compact_header'] = true;
+	$compact->definition['pages']['settings']['header_style'] = 'compact';
+	$compact->definition['pages']['settings']['show_heading'] = false;
+	$compact->definition['pages']['settings']['navigation']   = [
+		'sections' => 'header',
+		'children' => 'sidebar',
+	];
 	$ok( $compact->register() );
 	$prepare->invoke( $compact, 'settings', [], [], 'GET' );
 	ob_start();
@@ -547,7 +553,7 @@ try {
 	$compact_html = $parse( ob_get_clean() );
 	$check( 1 === $compact_html->query( '//header/nav[contains(@class,"fixture-tabs")]' )->length, 'Compact pages put main tabs inside the header' );
 	$check( 0 === $compact_html->query( '//nav[contains(@class,"fixture-settings-sidebar")]' )->length, 'Compact pages do not invent an empty submenu' );
-	$check( 1 === $compact_html->query( '//div[@class="screen-reader-text"]/h1' )->length, 'Compact pages retain a visually hidden accessible page title' );
+	$check( 1 === $compact_html->query( '//h1[@class="screen-reader-text"]' )->length, 'Compact pages retain a visually hidden accessible page title' );
 	$prepare->invoke( $compact, 'settings', [ 'fixture_tab' => 'emails' ], [], 'GET' );
 	ob_start();
 	$render_method->invoke( $compact );
@@ -555,11 +561,121 @@ try {
 	$check( 1 === $compact_html->query( '//main//nav[contains(@class,"fixture-settings-sidebar")]/a[@aria-current="page"]' )->length, 'Registered child tabs become the selected left submenu' );
 	$check( 1 === $compact_html->query( '//div[contains(@class,"fixture-settings-content")]//form[@data-settings-form]' )->length, 'Nested compact content retains the existing guarded native form' );
 	$invalid_compact = $compact->definition;
-	$invalid_compact['pages']['settings']['compact_header'] = 'yes';
-	$check( is_wp_error( Navigation::create( $invalid_compact ) ), 'Compact header configuration requires a boolean' );
+	$invalid_compact['pages']['settings']['header_style'] = 'yes';
+	$check( is_wp_error( Navigation::create( $invalid_compact ) ), 'Reject unsupported header styles' );
 	remove_action( 'admin_menu', [ $compact, 'register_menus' ] );
 
-	$source   = LFORMS_PATH . 'src/Admin/Settings';
+	$headerless = new LogicalFormsSettingsFixture( $store );
+	$headerless->definition = $compact->definition;
+	$headerless->definition['pages']['settings']['header_style'] = 'none';
+	$ok( $headerless->register() );
+	$prepare->invoke( $headerless, 'settings', [ 'fixture_tab' => 'emails' ], [], 'GET' );
+	ob_start();
+	$render_method->invoke( $headerless );
+	$headerless_html = $parse( ob_get_clean() );
+	$check( 0 === $headerless_html->query( '//header' )->length, 'Headerless pages omit the framework header markup' );
+	$check( 1 === $headerless_html->query( '//main/nav[contains(@class,"fixture-tabs")]' )->length, 'Header tabs remain available in content without a header' );
+	$check( 1 === $headerless_html->query( '//main//nav[contains(@class,"fixture-settings-sidebar")]' )->length, 'Child navigation placement is independent of the header' );
+	remove_action( 'admin_menu', [ $headerless, 'register_menus' ] );
+
+	$runtime_presentation = [
+		'header_style'   => 'none',
+		'render_heading' => false,
+		'width'          => 'wide',
+	];
+	$runtime = new LogicalFormsSettingsFixture( $store );
+	$runtime->definition['pages']['overview']['load'] = static function () use ( &$runtime_presentation ): array {
+		return [ 'presentation' => $runtime_presentation ];
+	};
+	$ok( $runtime->register() );
+	$prepare->invoke( $runtime, 'overview', [], [], 'GET' );
+	ob_start();
+	$runtime->render_page();
+	$runtime_html = $parse( ob_get_clean() );
+	$check( 0 === $runtime_html->query( '//header | //h1' )->length, 'A loaded screen can own both the header and the heading' );
+	$check( 1 === $runtime_html->query( '//main[contains(@class,"fixture-content--wide")]' )->length, 'The resolved screen can set its content width' );
+	$runtime_presentation['render'] = 'untrusted_callback';
+	$prepare->invoke( $runtime, 'overview', [], [], 'GET' );
+	$runtime_view = $view_property->getValue( $runtime );
+	$check( ! $runtime_view['ready'] && $is_error( $runtime_view['error'], 'settings_load_failed' ), 'Loader presentation cannot replace route callbacks' );
+	ob_start();
+	$runtime->render_page();
+	$fallback_html = $parse( ob_get_clean() );
+	$check( 1 === $fallback_html->query( '//header' )->length && 1 === $fallback_html->query( '//h1' )->length, 'A load failure keeps the default shell' );
+	remove_action( 'admin_menu', [ $runtime, 'register_menus' ] );
+
+	$object_page = new class() extends Page {
+
+		/**
+		 * Count registration calls for this page.
+		 *
+		 * @var int
+		 */
+		public int $registrations = 0;
+
+		/**
+		 * Simulate a failure after a registration side effect.
+		 *
+		 * @var bool
+		 */
+		public bool $fail_registration = false;
+
+		/**
+		 * Return the title of the disposable page.
+		 *
+		 * @return string Test page title.
+		 */
+		public function title(): string {
+			return 'Object page';
+		}
+
+		/**
+		 * Record the lifecycle callback.
+		 *
+		 * @return void
+		 */
+		public function register(): void {
+			++$this->registrations;
+
+			if ( $this->fail_registration ) {
+				throw new RuntimeException( 'Controlled registration failure.' );
+			}
+		}
+
+		/**
+		 * Output an identifiable fixture.
+		 *
+		 * @param array $view Prepared settings view.
+		 *
+		 * @return void
+		 */
+		public function render( array $view ): void {
+			echo '<p id="settings-object-fixture">Object content</p>';
+		}
+	};
+	$host = new LogicalFormsSettingsFixture( $store );
+	$host->definition['registration']         = 'host';
+	$host->definition['pages']['object']       = $object_page;
+	$host->definition['pages']['object_alias'] = [ 'page' => $object_page ];
+	$ok( $host->register() );
+	$ok( $host->register() );
+	$check( 1 === $object_page->registrations && false === has_action( 'admin_menu', [ $host, 'register_menus' ] ), 'Host registration initializes a shared Page object once without taking over menus' );
+	$ok( $host->prepare_page( 'object' ) );
+	$ok( $host->prepare_page( 'object' ) );
+	$check( $is_error( $host->prepare_page( 'object_alias' ), 'settings_already_prepared' ), 'Host mounting allows one prepared route per controller' );
+	ob_start();
+	$host->render_page();
+	$check( 1 === $parse( ob_get_clean() )->query( '//p[@id="settings-object-fixture"]' )->length, 'The mounted route renders the registered Page object' );
+
+	$object_page->fail_registration = true;
+	$broken = new LogicalFormsSettingsFixture( $store );
+	$broken->definition['pages']['object'] = $object_page;
+	$registration_error = $broken->register();
+	$check( $is_error( $registration_error, 'settings_definition' ) && $registration_error === $broken->register(), 'Repeated registration returns the original callback failure' );
+	$check( 2 === $object_page->registrations && false === has_action( 'admin_menu', [ $broken, 'register_menus' ] ), 'Failed registration never repeats side effects or attaches the menu hook' );
+	$check( $is_error( $broken->url( 'object' ), 'settings_not_ready' ) && $is_error( $broken->prepare_page( 'object' ), 'settings_not_ready' ), 'A failed controller cannot serve routes from partial registration' );
+
+	$source   = LFORMS_PATH . 'src/Admin/Dashboard';
 	$iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $source, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST );
 	wp_mkdir_p( $copy );
 
@@ -571,12 +687,15 @@ try {
 			wp_mkdir_p( $target );
 		} else {
 			$data = file_get_contents( $file->getPathname() );
-			file_put_contents( $target, 'php' === $file->getExtension() ? str_replace( 'LogicalForms\\Admin\\Settings', 'LogicalFormsSettingsCopy', $data ) : $data );
+			file_put_contents( $target, 'php' === $file->getExtension() ? str_replace( 'LogicalForms\\Admin\\Dashboard', 'LogicalFormsSettingsCopy', $data ) : $data );
 		}
 	}
 
 	$class_2 = [
 		'Assets',
+		'Configuration',
+		'Page',
+		'UI/Visibility',
 		'UI/Controls',
 		'Navigation',
 		'Screen',

@@ -67,7 +67,7 @@ foreach ( $types as $type ) {
 	$assert( 'advanced' === $schema['min_length']['group'] && 'advanced' === $schema['max_length']['group'], 'Character limits belong to Advanced' );
 	$assert( 'general' === $schema['required']['group'], 'Required stays in General' );
 	ob_start();
-	$required->render_builder_settings( new \LogicalForms\Admin\Settings\UI\Controls( [
+	$required->render_builder_settings( new \LogicalForms\Admin\Dashboard\UI\Controls( [
 		'prefix'   => 'lforms',
 		'instance' => 'validation-test',
 	] ) );

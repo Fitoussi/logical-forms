@@ -132,10 +132,21 @@ settings screen still retains a blank secret unless Remove is selected. Import
 uses destination Email versioning; source versions cannot replace it. Official
 Turnstile test keys retain their development-only restriction.
 
-All values validate before writing. Email applies first, then CAPTCHA, then Messages. A later
+The optional `settings.extensions` map holds registered site tabs keyed by slug.
+Only fields explicitly declared portable are included, and password fields are
+always excluded from that map. The destination must register each included tab.
+Unknown tabs, undeclared values and missing permissions fail validation before
+any writes. Private values and extension tabs omitted from the file stay at
+their destination values. Existing files containing only the built-in settings
+remain supported.
+
+All values validate before writing. Email applies first, then CAPTCHA, Messages
+and any included extension tabs. A later
 write failure returns a safe `WP_Error` with `data.applied: [email]`; it does not
 claim rollback. A Messages failure reports `applied: [email, captcha]`.
-Success returns `applied: [email, captcha, messages]`. Import neither sends
+Success lists the three built-in categories followed by any `extensions.<slug>`
+categories. An extension write failure reports the categories already applied.
+Import neither sends
 mail/drains queues nor verifies a remote CAPTCHA. Result notices/receipts never
 contain keys. Configuration downloads should be handled as files containing
 credentials, as stated alongside Export settings.

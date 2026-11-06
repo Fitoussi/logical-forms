@@ -8,7 +8,7 @@
 namespace LogicalForms\Http;
 
 use LogicalForms\Forms;
-use LogicalForms\Admin\Builder\Fields;
+use LogicalForms\Admin\Forms\Builder\Fields;
 use LogicalForms\Forms\FieldIds;
 
 if ( ! defined( 'ABSPATH' ) ) {

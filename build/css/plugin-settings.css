@@ -303,45 +303,48 @@ body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app .lforms-pl
   font-size: 13px;
   line-height: 1.6;
 }
-body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-transfer) .lforms-plugin-section {
+body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-site-extension-settings, .lforms-transfer) .lforms-plugin-section {
   display: grid;
   grid-template-columns: var(--lforms-plugin-section-label) minmax(0, 1fr);
   gap: var(--lforms-plugin-section-gap);
   padding: 24px 0;
 }
-body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-transfer) .lforms-plugin-section:first-child {
+body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-site-extension-settings, .lforms-transfer) .lforms-plugin-section:first-child {
   padding-top: 0;
 }
-body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-transfer) .lforms-plugin-section:last-child {
+body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-site-extension-settings, .lforms-transfer) .lforms-plugin-section:last-child {
   padding-bottom: 0;
 }
-body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-transfer) .lforms-plugin-section + .lforms-plugin-section {
+body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-site-extension-settings, .lforms-transfer) .lforms-plugin-section + .lforms-plugin-section {
   border-top: 1px solid var(--lforms-admin-border);
 }
-body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-transfer) .lforms-plugin-section > :is(h2, h3) {
+body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-site-extension-settings, .lforms-transfer) .lforms-plugin-section > :is(h2, h3) {
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
   font-weight: 600;
 }
-body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-transfer) .lforms-plugin-section > div {
+body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-site-extension-settings, .lforms-transfer) .lforms-plugin-section > div {
   grid-column: 2;
   min-width: 0;
   width: 100%;
   max-width: 640px;
 }
-body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-transfer) .lforms-plugin-section > div > p:first-child {
+body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-site-extension-settings, .lforms-transfer) .lforms-plugin-section > div > p:first-child {
   margin-top: 0;
 }
-body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-transfer) .lforms-settings-field {
+body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-site-extension-settings, .lforms-transfer) .lforms-settings-field {
   width: 100%;
 }
-body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app form[data-settings-form]:has(> .lforms-messages-settings) > .lforms-save {
+body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app form[data-settings-form]:has(> :is(.lforms-messages-settings, .lforms-site-extension-settings)) > .lforms-save {
   margin-inline-start: calc(var(--lforms-plugin-section-label) + var(--lforms-plugin-section-gap));
   max-width: min(640px, 100% - var(--lforms-plugin-section-label) - var(--lforms-plugin-section-gap));
 }
-body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app form[data-settings-form]:has(> .lforms-messages-settings) > .lforms-save button {
+body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app form[data-settings-form]:has(> :is(.lforms-messages-settings, .lforms-site-extension-settings)) > .lforms-save button {
   order: -1;
+}
+body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app .lforms-site-extension-settings .lforms-plugin-title:has(+ .lforms-plugin-sections) {
+  margin-bottom: 22px;
 }
 body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app .lforms-captcha-settings form > .lforms-settings-field:first-of-type {
   margin-top: 0;
@@ -401,13 +404,13 @@ body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app .lforms-tr
   }
 }
 @media (max-width: 1000px) {
-  body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-transfer) .lforms-plugin-section {
+  body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-site-extension-settings, .lforms-transfer) .lforms-plugin-section {
     display: block;
   }
-  body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-transfer) .lforms-plugin-section > :is(h2, h3) {
+  body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app :is(.lforms-captcha-settings, .lforms-messages-settings, .lforms-email-settings, .lforms-site-extension-settings, .lforms-transfer) .lforms-plugin-section > :is(h2, h3) {
     margin-bottom: 16px;
   }
-  body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app form[data-settings-form]:has(> .lforms-messages-settings) > .lforms-save {
+  body.lforms-settings-screen.lforms-plugin-settings-screen .lforms-app form[data-settings-form]:has(> :is(.lforms-messages-settings, .lforms-site-extension-settings)) > .lforms-save {
     margin-inline-start: 0;
     max-width: 640px;
   }

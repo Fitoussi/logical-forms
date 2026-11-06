@@ -11,7 +11,7 @@ use LogicalForms\Tests\FieldOperations;
 use LogicalForms\Fields\Registry;
 use LogicalForms\Fields\Text;
 use LogicalForms\Tests\BuilderControls;
-use LogicalForms\Admin\Settings\UI\Controls;
+use LogicalForms\Admin\Dashboard\UI\Controls;
 
 if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;

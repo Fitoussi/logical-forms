@@ -8,7 +8,7 @@
 use LogicalForms\API;
 use LogicalForms\Loader;
 use LogicalForms\Fields\Choices;
-use LogicalForms\Admin\Builder\ChoicePresets;
+use LogicalForms\Admin\Forms\Builder\ChoicePresets;
 use LogicalForms\Tests\FieldOperations;
 use LogicalForms\Actions\Providers\Confirmation;
 use LogicalForms\Actions\Providers\Email;

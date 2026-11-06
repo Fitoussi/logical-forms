@@ -5,7 +5,7 @@
  * @package LogicalForms\Admin
  */
 
-use LogicalForms\Admin\FormsScreen;
+use LogicalForms\Admin\Forms\Screen as FormsScreen;
 use LogicalForms\Admin\Forms\NewForm;
 
 if ( ! defined( 'ABSPATH' ) ) {

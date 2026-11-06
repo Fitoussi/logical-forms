@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="lforms-condition-dialog-body">
 			<p class="lforms-condition-intro"><?php echo esc_html( $strings['intro'] ); ?></p>
 			<?php
-			$ui = new \LogicalForms\Admin\Settings\UI\Controls(
+			$ui = new \LogicalForms\Admin\Dashboard\UI\Controls(
 				[
 					'prefix'   => 'lforms',
 					'instance' => 'conditions-editor',

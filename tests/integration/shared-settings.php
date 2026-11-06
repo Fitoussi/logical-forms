@@ -8,7 +8,7 @@
 use LogicalForms\API;
 use LogicalForms\Loader;
 use LogicalForms\Fields\Text;
-use LogicalForms\Admin\Builder\Fields;
+use LogicalForms\Admin\Forms\Builder\Fields;
 use LogicalForms\Admin\Entries\Display;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {

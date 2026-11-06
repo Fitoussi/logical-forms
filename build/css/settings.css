@@ -45,6 +45,13 @@ body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app {
   margin: 0;
   min-height: calc(100vh - var(--wp-admin--admin-bar--height, 32px));
 }
+body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app:has(> .olsettingsprefix-workspace--sidebar) {
+  display: flex;
+  flex-direction: column;
+}
+body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app:has(> .olsettingsprefix-workspace--sidebar) > .olsettingsprefix-workspace--sidebar {
+  flex: 1;
+}
 
 .olsettingsprefix-app {
   --olsettingsprefix-content-width: 1200px;
@@ -54,6 +61,9 @@ body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app {
   color: var(--olsettingsprefix-admin-text);
   font-size: 14px;
   line-height: 1.6;
+}
+.olsettingsprefix-app [data-settings-visible-when][hidden] {
+  display: none !important;
 }
 .olsettingsprefix-app.olsettingsprefix-app--embedded {
   margin: 0;
@@ -202,6 +212,9 @@ body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app {
   border-radius: var(--olsettingsprefix-admin-panel-radius);
   background: var(--olsettingsprefix-admin-surface);
 }
+.olsettingsprefix-app .olsettingsprefix-panel > h2:has(+ .olsettingsprefix-panel-description) {
+  margin-bottom: 6px;
+}
 .olsettingsprefix-app .olsettingsprefix-panel > h2 {
   margin: 0 0 12px;
   color: var(--olsettingsprefix-admin-text);
@@ -214,6 +227,108 @@ body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app {
   padding-inline-start: 20px;
   list-style: disc;
 }
+.olsettingsprefix-app .olsettingsprefix-panel-description {
+  margin: 0 0 16px;
+  color: var(--olsettingsprefix-admin-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.olsettingsprefix-app .olsettingsprefix-panel-description > :first-child {
+  margin-block-start: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-panel-description > :last-child {
+  margin-block-end: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--olsettingsprefix-admin-gap);
+  align-items: start;
+}
+.olsettingsprefix-app .olsettingsprefix-field-grid > .olsettingsprefix-settings-field {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-field-grid > .olsettingsprefix-settings-field--half {
+  grid-column: span 1;
+}
+.olsettingsprefix-app .olsettingsprefix-field-grid > .olsettingsprefix-settings-field--full {
+  grid-column: 1/-1;
+}
+.olsettingsprefix-app .olsettingsprefix-field-grid--dependent {
+  box-sizing: border-box;
+  grid-column: 1/-1;
+  margin-block-start: 4px;
+  padding-inline-start: 16px;
+  border-inline-start: 2px solid var(--olsettingsprefix-admin-border);
+}
+.olsettingsprefix-app .olsettingsprefix-disclosure {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+.olsettingsprefix-app .olsettingsprefix-disclosure + .olsettingsprefix-disclosure {
+  border-block-start: 1px solid var(--olsettingsprefix-admin-border);
+}
+.olsettingsprefix-app .olsettingsprefix-disclosure > summary {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  list-style: none;
+  cursor: pointer;
+}
+.olsettingsprefix-app .olsettingsprefix-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.olsettingsprefix-app .olsettingsprefix-disclosure > summary:focus-visible {
+  outline: 2px solid var(--olsettingsprefix-admin-accent);
+  outline-offset: 3px;
+}
+.olsettingsprefix-app .olsettingsprefix-disclosure .olsettingsprefix-disclosure-title {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.olsettingsprefix-app .olsettingsprefix-disclosure .olsettingsprefix-disclosure-preview {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--olsettingsprefix-admin-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.olsettingsprefix-app .olsettingsprefix-disclosure .olsettingsprefix-disclosure-preview img {
+  width: 22px;
+  height: 26px;
+  object-fit: contain;
+}
+.olsettingsprefix-app .olsettingsprefix-disclosure .olsettingsprefix-disclosure-preview img[hidden] {
+  display: none;
+}
+.olsettingsprefix-app .olsettingsprefix-disclosure .olsettingsprefix-disclosure-action {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--olsettingsprefix-admin-link);
+  font-size: 12px;
+}
+.olsettingsprefix-app .olsettingsprefix-disclosure .olsettingsprefix-disclosure-action::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.olsettingsprefix-app .olsettingsprefix-disclosure[open] > summary .olsettingsprefix-disclosure-action::after {
+  transform: rotate(225deg);
+}
+.olsettingsprefix-app .olsettingsprefix-disclosure > :not(summary) {
+  margin-block: 4px 14px;
+}
 .olsettingsprefix-app .olsettingsprefix-settings-field {
   min-width: 0;
   margin-top: 20px;
@@ -221,7 +336,7 @@ body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app {
 .olsettingsprefix-app .olsettingsprefix-settings-field:first-child {
   margin-top: 0;
 }
-.olsettingsprefix-app .olsettingsprefix-settings-field > label:not(.olsettingsprefix-config-check) {
+.olsettingsprefix-app .olsettingsprefix-settings-field > label:not(.olsettingsprefix-config-check), .olsettingsprefix-app .olsettingsprefix-settings-field > .olsettingsprefix-field-label {
   display: block;
   margin: 0 0 8px;
   font-size: 13px;
@@ -290,7 +405,7 @@ body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app {
   gap: 6px;
   margin-bottom: 8px;
 }
-.olsettingsprefix-app .olsettingsprefix-settings-label-row > label {
+.olsettingsprefix-app .olsettingsprefix-settings-label-row > label, .olsettingsprefix-app .olsettingsprefix-settings-label-row > .olsettingsprefix-field-label {
   margin: 0;
   font-size: 13px;
   font-weight: 500;
@@ -729,5 +844,305 @@ body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app {
 @media (max-width: 600px) {
   .olsettingsprefix-app .olsettingsprefix-select, .olsettingsprefix-app .olsettingsprefix-select .ts-control > input {
     font-size: 16px;
+  }
+}
+
+.olsettingsprefix-app .olsettingsprefix-panel--compact {
+  --olsettingsprefix-admin-gap: 20px;
+  --olsettingsprefix-admin-panel-padding: 22px;
+  min-width: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact > h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact > .olsettingsprefix-panel-description {
+  margin: 0 0 20px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact > .olsettingsprefix-field-grid {
+  gap: var(--olsettingsprefix-admin-gap);
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-panel--row {
+  grid-column: 1/-1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-panel--row + .olsettingsprefix-panel--row {
+  padding-block-start: var(--olsettingsprefix-admin-gap);
+  border-block-start: 1px solid var(--olsettingsprefix-admin-border);
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-panel--row > h2 {
+  font-size: 14px;
+  font-weight: 500;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field {
+  min-width: 0;
+  margin: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--full + .olsettingsprefix-settings-field--full:not(.olsettingsprefix-field-grid--dependent) {
+  padding-block-start: var(--olsettingsprefix-admin-gap);
+  border-block-start: 1px solid var(--olsettingsprefix-admin-border);
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-field-grid--dependent > .olsettingsprefix-settings-field {
+  padding-block: 0;
+  border-block: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > label,
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > .olsettingsprefix-field-label,
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-label-row > label,
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-label-row > .olsettingsprefix-field-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > .olsettingsprefix-config-help {
+  margin-block-start: 7px;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > input:not([type=checkbox]):not([type=radio]):not([type=hidden]),
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > select,
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > textarea {
+  margin: 0;
+  min-height: 40px;
+  padding: 10px 11px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--olsettingsprefix-admin-text);
+  background-color: var(--olsettingsprefix-admin-input);
+  border: 1px solid var(--olsettingsprefix-admin-border);
+  border-radius: var(--olsettingsprefix-admin-control-radius);
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > select:not([multiple]) {
+  max-width: none;
+  appearance: none;
+  padding-inline-end: 32px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--olsettingsprefix-admin-text) 50%), linear-gradient(135deg, var(--olsettingsprefix-admin-text) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 14px) 50%;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > select[multiple] {
+  background-image: none;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > input[readonly], .olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > textarea[readonly] {
+  background-color: var(--olsettingsprefix-admin-subtle);
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > :is(input, select, textarea):disabled {
+  background-color: var(--olsettingsprefix-admin-stone);
+  color: var(--olsettingsprefix-admin-muted);
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--inline-toggle {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--inline-toggle > label, .olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--inline-toggle > .olsettingsprefix-settings-label-row {
+  margin: 0;
+  width: auto;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--inline-toggle > .olsettingsprefix-field-control {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--inline-toggle > .olsettingsprefix-config-help {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--toggle.olsettingsprefix-settings-field--inline-toggle {
+  display: block;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--toggle.olsettingsprefix-settings-field--inline-toggle .olsettingsprefix-config-check {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--toggle.olsettingsprefix-settings-field--inline-toggle > .olsettingsprefix-config-help {
+  margin-inline-start: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 18px;
+  align-items: center;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--action > label, .olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--action > .olsettingsprefix-field-label {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0 0 8px;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--action > .olsettingsprefix-settings-label-row {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--action > .olsettingsprefix-config-help {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--action > .olsettingsprefix-field-control {
+  grid-column: 2;
+  grid-row: 1/3;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--action .olsettingsprefix-field-control :is(button, input[type=button], .button) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 12px;
+  height: 38px;
+  min-height: 38px;
+  border: 1px solid var(--olsettingsprefix-admin-border);
+  border-radius: var(--olsettingsprefix-admin-control-radius);
+  background: var(--olsettingsprefix-admin-surface);
+  color: var(--olsettingsprefix-admin-text);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  vertical-align: middle;
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--action .olsettingsprefix-field-control :is(button, input[type=button], .button):hover {
+  color: var(--olsettingsprefix-admin-link);
+  border-color: var(--olsettingsprefix-admin-link);
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--action .olsettingsprefix-field-control :is(button, input[type=button], .button):disabled {
+  background: var(--olsettingsprefix-admin-stone);
+  color: var(--olsettingsprefix-admin-muted);
+}
+.olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-disclosure > summary {
+  min-height: 48px;
+}
+@media (max-width: 600px) {
+  .olsettingsprefix-app .olsettingsprefix-panel--compact {
+    padding: 18px;
+  }
+  .olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--inline-toggle {
+    grid-template-columns: minmax(0, max-content) auto;
+  }
+  .olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > input:not([type=checkbox]):not([type=radio]),
+  .olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > select,
+  .olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > textarea {
+    font-size: 16px;
+  }
+  .olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--action {
+    display: block;
+  }
+  .olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--action > .olsettingsprefix-field-control {
+    margin-block-start: 12px;
+  }
+  .olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field--action > .olsettingsprefix-config-help {
+    margin-block-start: 7px;
+  }
+}
+
+html[dir=rtl] .olsettingsprefix-app .olsettingsprefix-panel--compact .olsettingsprefix-settings-field > select:not([multiple]) {
+  background-position: 14px 50%, 18px 50%;
+}
+
+.olsettingsprefix-app .olsettingsprefix-product-logo {
+  max-width: 180px;
+  max-height: 44px;
+  width: auto;
+}
+.olsettingsprefix-app .olsettingsprefix-header--compact {
+  padding-block: 12px;
+}
+.olsettingsprefix-app .olsettingsprefix-header--compact .olsettingsprefix-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+.olsettingsprefix-app .olsettingsprefix-header--compact .olsettingsprefix-product-logo {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+.olsettingsprefix-app .olsettingsprefix-settings-layout--sidebar {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  align-items: start;
+}
+.olsettingsprefix-app .olsettingsprefix-settings-sidebar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.olsettingsprefix-app .olsettingsprefix-workspace--sidebar {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+}
+.olsettingsprefix-app .olsettingsprefix-workspace--sidebar > .olsettingsprefix-content {
+  width: 100%;
+  min-width: 0;
+  margin-inline: 0;
+}
+.olsettingsprefix-app .olsettingsprefix-sections {
+  padding: 22px 12px;
+  background: var(--olsettingsprefix-admin-surface);
+  border-inline-end: 1px solid var(--olsettingsprefix-admin-border);
+}
+.olsettingsprefix-app .olsettingsprefix-sections > a {
+  display: block;
+  padding: 12px 14px;
+  margin: 3px 0;
+  border-radius: var(--olsettingsprefix-admin-control-radius);
+  border-inline-start: 3px solid transparent;
+  color: var(--olsettingsprefix-admin-muted);
+  font-weight: 400;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.olsettingsprefix-app .olsettingsprefix-sections > a[aria-current=page] {
+  color: var(--olsettingsprefix-admin-link);
+  background: var(--olsettingsprefix-admin-soft);
+  border-inline-start-color: var(--olsettingsprefix-admin-accent);
+  font-weight: 500;
+}
+.olsettingsprefix-app .olsettingsprefix-sections > a:hover {
+  color: var(--olsettingsprefix-admin-link);
+}
+.olsettingsprefix-app .olsettingsprefix-sections > a:focus-visible {
+  outline: 2px solid var(--olsettingsprefix-admin-accent);
+  outline-offset: 1px;
+}
+@media (max-width: 782px) {
+  .olsettingsprefix-app .olsettingsprefix-header--compact {
+    flex-wrap: wrap;
+  }
+  .olsettingsprefix-app .olsettingsprefix-settings-layout--sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .olsettingsprefix-app .olsettingsprefix-settings-sidebar {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .olsettingsprefix-app .olsettingsprefix-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .olsettingsprefix-app .olsettingsprefix-field-grid > .olsettingsprefix-settings-field {
+    grid-column: 1/-1;
+  }
+  .olsettingsprefix-app .olsettingsprefix-workspace--sidebar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .olsettingsprefix-app .olsettingsprefix-sections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--olsettingsprefix-admin-border);
+    padding: 12px 20px;
   }
 }

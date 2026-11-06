@@ -11,7 +11,7 @@ const dom = new JSDOM( fs.readFileSync( '.cache/settings-help/controls.html', 'u
 const { window } = dom;
 const { document } = window;
 const bundle = buildSync( {
-	entryPoints: [ 'src/Admin/Settings/assets/js/_help.js' ],
+	entryPoints: [ 'src/Admin/Dashboard/assets/js/_help.js' ],
 	bundle: true,
 	write: false,
 	format: 'iife',

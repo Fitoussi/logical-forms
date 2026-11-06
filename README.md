@@ -179,11 +179,11 @@ Forms, Entries, Settings and Tools; Forms is the default destination.
   [Settings page guide](docs/developers/plugin-settings.md).
 - [REST bootstrap and controller map](docs/developers/rest.md): one namespace and
   lifecycle callback, with separate Forms and internal Action Worker controllers.
-- [Shared folder and API](src/Admin/Settings/README.md), with
-  [controls](src/Admin/Settings/UI/Controls.php) and component templates under Settings/UI/.
+- [Shared folder and API](src/Admin/Dashboard/README.md), with
+  [controls](src/Admin/Dashboard/UI/Controls.php) and component templates under Dashboard/UI/.
 - [Field API](docs/developers/fields.md) and the saved
   [builder](docs/developers/builder-javascript.md) provide real field settings and previews.
-- [Product host](src/Admin/PluginSettings.php) registers production screens only.
+- [Product host](src/Admin/Dashboard.php) registers production screens only.
 - [Tools](docs/developers/configuration-transfer.md): form and site-settings transfer,
   plus [entry CSV export](docs/developers/entry-export.md).
 - [Entries](http://gmwdev.local/wp-admin/admin.php?page=logical-forms-entries):

@@ -6,7 +6,7 @@
  */
 
 use LogicalForms\API;
-use LogicalForms\Admin\FormSettings;
+use LogicalForms\Admin\Forms\Settings\FormSettings;
 use LogicalForms\Database\Installer;
 use LogicalForms\Loader;
 

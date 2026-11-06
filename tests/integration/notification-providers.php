@@ -11,6 +11,7 @@ use LogicalForms\Actions\Runner;
 use LogicalForms\Actions\RunStorage;
 use LogicalForms\Actions\Runs;
 use LogicalForms\Actions\FormActions;
+use LogicalForms\Admin\Entries\ActionRuns;
 use LogicalForms\Database\Installer;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
@@ -328,7 +329,7 @@ try {
 	$runner->maintain();
 	$assert( is_wp_error( API::get_action_run( $run['id'] ) ), 'Terminal run metadata is deleted after the retention period' );
 
-	$editor = new \LogicalForms\Admin\Notifications();
+	$editor = new \LogicalForms\Admin\Forms\Settings\Notifications();
 	$form   = API::get_form( $qa_id );
 	$item   = $form['definition']['actions']['items'][2];
 	$input  = [
@@ -356,7 +357,7 @@ try {
 	);
 	$runner->run( $latest_run['id'] );
 	ob_start();
-	\LogicalForms\Admin\ActionRuns::render( API::get_entry( $entry_id ), API::get_form( $qa_id ) );
+	ActionRuns::render( API::get_entry( $entry_id ), API::get_form( $qa_id ) );
 	$panel = ob_get_clean();
 	$dom   = new DOMDocument();
 	$dom->loadHTML( '<?xml encoding="UTF-8">' . $panel, LIBXML_NOERROR | LIBXML_NOWARNING );
@@ -368,7 +369,7 @@ try {
 	}
 
 	$native['acknowledge_possible_duplicate'] = '1';
-	$controller                               = new \LogicalForms\Admin\ActionRuns();
+	$controller                               = new ActionRuns();
 	$native_saved                             = $ok( $controller->process( $native ) );
 	$correlated                               = API::get_action_run( $native_saved['run_id'] );
 	$assert( $latest_run['id'] === $correlated['parent_run_id'], 'Native current-data resend links the latest visible prior attempt' );

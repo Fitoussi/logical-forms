@@ -7,7 +7,9 @@
 
 namespace LogicalForms\Admin;
 
+use LogicalForms\Admin\Dashboard\UI\Controls;
 use LogicalForms\API;
+use LogicalForms\Admin\Forms\Screen as FormsScreen;
 use LogicalForms\Export;
 use LogicalForms\Loader;
 
@@ -388,7 +390,7 @@ final class Tools {
 		}
 
 		if ( 'settings' === $section ) {
-			echo '<h2 class="lforms-plugin-title" id="lforms-export-settings">' . esc_html__( 'Export settings', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Copy all Logical Forms settings to another site. The file includes saved CAPTCHA keys.', 'logical-forms' ) . '</p>';
+			echo '<h2 class="lforms-plugin-title" id="lforms-export-settings">' . esc_html__( 'Export settings', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Copy Logical Forms settings to another site. The file includes saved CAPTCHA keys and extension settings marked for transfer.', 'logical-forms' ) . '</p>';
 			echo '<section class="lforms-plugin-section" aria-labelledby="lforms-export-settings-title"><h3 id="lforms-export-settings-title">' . esc_html__( 'Site settings', 'logical-forms' ) . '</h3><div><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			self::hidden( 'export_settings' );
 			echo '<button class="button button-primary lforms-button" type="submit">' . esc_html__( 'Export settings', 'logical-forms' ) . '</button></form></div></section>';
@@ -527,7 +529,7 @@ final class Tools {
 			'per_page' => 1,
 		];
 		$matches    = is_array( $request ) ? API::query_entries( array_replace( $request['query'], $projection ) ) : null;
-		$ui         = new Settings\UI\Controls(
+		$ui         = new Controls(
 			[
 				'prefix'   => 'lforms',
 				'instance' => 'entry-export',

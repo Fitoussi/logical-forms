@@ -270,7 +270,7 @@ try {
 	$assert( str_contains( $ok( $field->render( 'ignored', [ 'initial' => true ] ) ), 'value="fallback"' ), 'Direct legacy initial rendering still uses static defaults' );
 	$assert( str_contains( $ok( $field->render( '' ) ), 'value=""' ), 'Recovered blank is not replaced by defaults' );
 	ob_start();
-	$field->render_builder_settings( new \LogicalForms\Admin\Settings\UI\Controls( [
+	$field->render_builder_settings( new \LogicalForms\Admin\Dashboard\UI\Controls( [
 		'prefix'   => 'lforms',
 		'instance' => 'prefill-test',
 	] ) );

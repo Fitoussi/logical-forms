@@ -7,7 +7,7 @@
 
 namespace LogicalForms\Fields;
 
-use LogicalForms\Admin\Settings\UI\Controls as UI;
+use LogicalForms\Admin\Dashboard\UI\Controls as UI;
 
 // phpcs:disable Generic.CodeAnalysis.UnusedFunctionParameter -- Base extension methods declare context for subclasses.
 
@@ -1922,7 +1922,7 @@ abstract class Field {
 		}
 
 		if ( 'choices' === $option['type'] ) {
-			\LogicalForms\Admin\Builder\ChoicesEditor::render( $field_key, is_string( $errors[ $key ] ?? null ) ? $errors[ $key ] : '', $option, $schema['defaults']['attributes'] ?? [], count( $values['choices'] ), $values['choices'] );
+			\LogicalForms\Admin\Forms\Builder\ChoicesEditor::render( $field_key, is_string( $errors[ $key ] ?? null ) ? $errors[ $key ] : '', $option, $schema['defaults']['attributes'] ?? [], count( $values['choices'] ), $values['choices'] );
 			return;
 		}
 

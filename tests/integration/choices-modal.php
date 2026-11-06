@@ -7,7 +7,7 @@
 
 use LogicalForms\API;
 use LogicalForms\Loader;
-use LogicalForms\Admin\Settings\UI\Controls;
+use LogicalForms\Admin\Dashboard\UI\Controls;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;

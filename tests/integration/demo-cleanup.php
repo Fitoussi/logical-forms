@@ -6,7 +6,7 @@
  */
 
 use LogicalForms\API;
-use LogicalForms\Admin\PluginSettings;
+use LogicalForms\Admin\Dashboard;
 use LogicalForms\Database\Installer;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
@@ -76,7 +76,7 @@ if ( 'setup' === $mode ) {
 	wp_mkdir_p( $directory );
 	$baseline = logical_forms_cleanup_snapshot();
 	file_put_contents( $directory . 'before.json', wp_json_encode( $baseline ) );
-	$settings = new PluginSettings();
+	$settings = new Dashboard();
 	$method = new ReflectionMethod( $settings, 'configuration' );
 	$config = $method->invoke( $settings );
 	$assert( [ 'forms', 'entries', 'settings', 'tools' ] === array_keys( $config['pages'] ), 'Only production pages are registered' );

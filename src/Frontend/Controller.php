@@ -7,7 +7,7 @@
 
 namespace LogicalForms\Frontend;
 
-use LogicalForms\Admin\FormsScreen;
+use LogicalForms\Admin\Forms\Screen as FormsScreen;
 use LogicalForms\Submissions;
 use LogicalForms\Submissions\Browser;
 

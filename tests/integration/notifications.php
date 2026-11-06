@@ -439,7 +439,7 @@ try {
 	wp_set_current_user( 0 );
 	$assert( is_wp_error( API::query_action_runs() ) && is_wp_error( API::get_action_run( $run['id'] ) ) && is_wp_error( API::process_pending_actions() ), 'Anonymous callers cannot query or execute protected action runs' );
 	wp_set_current_user( $user );
-	$assert( is_wp_error( ( new \LogicalForms\Admin\Notifications() )->process( [], $qa_id ) ), 'Native notification POST rejects missing nonce/target/version' );
+	$assert( is_wp_error( ( new \LogicalForms\Admin\Forms\Settings\Notifications() )->process( [], $qa_id ) ), 'Native notification POST rejects missing nonce/target/version' );
 } catch ( Throwable $error ) {
 	$failures = $error->getMessage();
 } finally {

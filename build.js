@@ -115,7 +115,7 @@ async function build() {
 			fs.writeFile( path.join( root, 'build/css/icons.min.css' ), result.code )
 		);
 
-	await require( './src/Admin/Settings/assets/build.cjs' ).build( {
+	await require( './src/Admin/Dashboard/assets/build.cjs' ).build( {
 		root,
 		output: path.join( root, 'build' ),
 	} );

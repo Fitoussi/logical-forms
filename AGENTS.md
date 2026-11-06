@@ -249,7 +249,7 @@ Leave Logical Profiles unchanged.
 
 Pagination has one editor: the fixed first-page builder header. There is no
 Settings → Pagination page/menu item or native pagination POST handler. Keep
-Admin/Pagination's PHP controls, form-owned storage/settings API and the builder's
+Admin/Forms/Builder/Pagination's PHP controls, form-owned storage/settings API and the builder's
 existing Save/Undo and validation. General saves must preserve pagination.
 
 AJAX and page-reload submission/navigation are implemented. General's
@@ -678,13 +678,13 @@ Preserve native documents, entry answers, validation, hooks, versions and output
 Keep custom settings rules/controls and existing resource bounds; removing rules
 or fixing unrelated duplicate-default/retry behavior is outside this preservation
 refactor. No compatibility facade or migration. Keep Logical Profiles and copied
-Admin/Settings unchanged. Update the dated refactor acceptance report with checks.
+Admin/Dashboard unchanged. Update the dated refactor acceptance report with checks.
 
 The owner authorized shared Field/Action settings extensibility: custom controls,
 JSON-safe extension metadata, native setting shapes, registered custom rules and
 provider normalization/validation. Use docs/developers/settings.md as the contract.
 Keep structured entry answers for the next milestone. Preserve owner data, versions,
-Logical Profiles and the copied Admin/Settings framework; no permanent development
+Logical Profiles and the copied Admin/Dashboard framework; no permanent development
 compatibility adapters or migrations are needed.
 
 # Logical Forms development guidance

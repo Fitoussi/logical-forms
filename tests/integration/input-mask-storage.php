@@ -110,7 +110,7 @@ if ( 'setup' === $mode ) {
 		'url'     => get_permalink( $page ),
 	] ) );
 	ob_start();
-	( new LogicalForms\Admin\Builder\FormBuilder( Loader::fields(), Loader::forms() ) )->render( [ 'data' => [ 'form' => $form ] ] );
+	( new LogicalForms\Admin\Forms\Builder\FormBuilder( Loader::fields(), Loader::forms() ) )->render( [ 'data' => [ 'form' => $form ] ] );
 	file_put_contents( LFORMS_PATH . '.cache/input-mask/builder.html', ob_get_clean() );
 	echo file_get_contents( $path );
 	return;

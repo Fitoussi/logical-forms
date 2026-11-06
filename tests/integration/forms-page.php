@@ -6,7 +6,7 @@
  */
 
 use LogicalForms\API;
-use LogicalForms\Admin\FormsScreen;
+use LogicalForms\Admin\Forms\Screen as FormsScreen;
 use LogicalForms\Admin\Forms\ListTable;
 use LogicalForms\Database\Installer;
 

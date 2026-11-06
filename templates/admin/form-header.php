@@ -5,8 +5,8 @@
  * @package LogicalForms\Admin
  */
 
-use LogicalForms\Admin\FormsScreen;
-use LogicalForms\Admin\FormHeader;
+use LogicalForms\Admin\Forms\Screen as FormsScreen;
+use LogicalForms\Admin\Forms\Header as FormHeader;
 use LogicalForms\Admin\Forms\Embed;
 use LogicalForms\UI\Icons;
 

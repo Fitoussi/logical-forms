@@ -5,9 +5,9 @@
  * @package LogicalForms\Admin
  */
 
-use LogicalForms\Admin\FormSettings;
-use LogicalForms\Admin\FormsScreen;
-use LogicalForms\Admin\FormHeader;
+use LogicalForms\Admin\Forms\Settings\FormSettings;
+use LogicalForms\Admin\Forms\Screen as FormsScreen;
+use LogicalForms\Admin\Forms\Header as FormHeader;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

@@ -10,7 +10,7 @@ namespace LogicalForms\Http;
 use LogicalForms\Forms;
 use LogicalForms\Fields\Registry;
 use LogicalForms\Actions\BackgroundRequest;
-use LogicalForms\Admin\Builder\Fields;
+use LogicalForms\Admin\Forms\Builder\Fields;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
