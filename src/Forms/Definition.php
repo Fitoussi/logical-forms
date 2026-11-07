@@ -87,10 +87,11 @@ final class Definition {
 	 * @param array      $input Candidate document with fields, layout, settings and actions.
 	 * @param array|null $previous Prior definition for retained provider configuration.
 	 * @param array      $form Candidate root metadata.
+	 * @param bool       $portable Whether to retain unavailable options on an imported or copied form.
 	 *
 	 * @return array|\WP_Error Canonical definition or associated errors.
 	 */
-	public function prepare( array $input, ?array $previous = null, array $form = [] ) {
+	public function prepare( array $input, ?array $previous = null, array $form = [], bool $portable = false ) {
 		$allowed_input_keys = [
 			'fields',
 			'layout',
@@ -118,8 +119,7 @@ final class Definition {
 				return $this->error( __( 'Invalid field identity or configuration.', 'logical-forms' ) );
 			}
 
-			$instance = $this->fields->create( $key, $field );
-			$prepared = is_wp_error( $instance ) ? $instance : $instance->to_array();
+			$prepared = $this->fields->prepare_configuration( $key, $field, $previous['fields'] ?? [], $portable );
 
 			if ( is_wp_error( $prepared ) ) {
 				$data           = $prepared->get_error_data();
@@ -128,8 +128,26 @@ final class Definition {
 					'settings' => is_array( $data ) && is_array( $data['fields'] ?? null ) ? $data['fields'] : [],
 				];
 			} else {
-				$fields[ $key ]    = $prepared;
-				$instances[ $key ] = $instance;
+				$fields[ $key ]    = $prepared['field'];
+				$instances[ $key ] = $prepared['instance'];
+			}
+		}
+
+		if ( ! $errors ) {
+			try {
+				/**
+				 * Validate settings that depend on other fields in the same form.
+				 *
+				 * @param array $errors Field-ID map of message and keyed settings errors.
+				 * @param array $fields Normalized field configurations keyed by field ID.
+				 */
+				$errors = apply_filters( 'logical_forms_form_field_settings_errors', $errors, $fields );
+			} catch ( \Throwable $failure ) {
+				return $this->error( __( 'An extension could not validate the field settings.', 'logical-forms' ) );
+			}
+
+			if ( ! is_array( $errors ) ) {
+				return $this->error( __( 'An extension returned invalid field settings errors.', 'logical-forms' ) );
 			}
 		}
 
@@ -179,15 +197,23 @@ final class Definition {
 			return $settings;
 		}
 
-		$extensions = SettingsTabs::prepare( $settings['extensions'] ?? [], null === $previous ? null : ( $previous['settings']['extensions'] ?? [] ) );
+		$core     = Settings::core_keys();
+		$document = [
+			'fields'   => $fields,
+			'layout'   => $layout,
+			'settings' => $settings,
+		];
+		$groups   = SettingsRegistry::prepare(
+			array_diff_key( $settings, $core ),
+			null === $previous ? null : array_diff_key( $previous['settings'], $core ),
+			array_replace( $form, [ 'definition' => $document ] )
+		);
 
-		if ( is_wp_error( $extensions ) ) {
-			return $extensions;
+		if ( is_wp_error( $groups ) ) {
+			return $groups;
 		}
 
-		if ( $extensions ) {
-			$settings['extensions'] = $extensions;
-		}
+		$document['settings'] = array_intersect_key( $settings, $core ) + $groups;
 
 		$pages = Pages::validate( $instances, $layout, $settings['pagination'] ?? [] );
 
@@ -198,12 +224,6 @@ final class Definition {
 		if ( is_wp_error( $pages ) ) {
 			return $pages;
 		}
-
-		$document = [
-			'fields'   => $fields,
-			'layout'   => $layout,
-			'settings' => $settings,
-		];
 
 		if ( $previous && ! array_key_exists( 'actions', $input ) ) {
 			return $this->error( __( 'The retained action collection is required when replacing a form definition.', 'logical-forms' ) );
@@ -249,13 +269,12 @@ final class Definition {
 		// Presentation settings have defaults; adding an option must not invalidate
 		// a saved document or require rewriting it during an ordinary read.
 		// Public projection separately omits unrelated private settings.
-		$settings = array_intersect_key( $document['settings'], Settings::defaults() );
+		$core     = Settings::core_keys();
+		$settings = array_intersect_key( $document['settings'], $core );
+		$groups   = array_filter( array_diff_key( $document['settings'], $core ), 'is_array' );
+		unset( $settings['pagination'] );
 
-		if ( array_key_exists( 'extensions', $document['settings'] ) ) {
-			$settings['extensions'] = $document['settings']['extensions'];
-		}
-
-		if ( ! \LogicalForms\Actions\Configuration::readable( $document['actions'] ?? null ) || is_wp_error( Settings::prepare( $settings ) ) ) {
+		if ( ! \LogicalForms\Actions\Configuration::readable( $document['actions'] ?? null ) || ! SettingsRegistry::readable( $groups ) || is_wp_error( Settings::prepare( $settings ) ) ) {
 			return false;
 		}
 

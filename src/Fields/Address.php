@@ -246,6 +246,10 @@ class Address extends Compound {
 				'tooltip' => __( 'Allow searching the Country dropdown. A native select remains available without JavaScript.', 'logical-forms' ),
 			]
 		);
+
+		$settings['admin_label']['priority'] = 50;
+		$settings['visibility']['priority']  = 60;
+
 		return $settings;
 	}
 

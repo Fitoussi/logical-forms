@@ -175,7 +175,7 @@ final class Forms {
 						$errors[] = __( 'An extension returned invalid import data.', 'logical-forms' );
 					} elseif ( ! $errors ) {
 						$validator = new Definition( $this->fields, $this->actions );
-						$prepared  = $validator->prepare( $candidate['definition'], null, $candidate + [ 'id' => 0 ] );
+						$prepared  = $validator->prepare( $candidate['definition'], null, $candidate + [ 'id' => 0 ], portable: true );
 
 						if ( is_wp_error( $prepared ) ) {
 							$errors[] = $prepared->get_error_message();
@@ -268,7 +268,7 @@ final class Forms {
 				continue;
 			}
 
-			$saved = $this->forms->create( $item['candidate'] );
+			$saved = $this->forms->create( $item['candidate'], portable: true );
 
 			if ( is_wp_error( $saved ) ) {
 				$failed[ $index ] = [ $saved->get_error_message() ];

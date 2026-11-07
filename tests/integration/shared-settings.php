@@ -165,7 +165,9 @@ $builder = new Fields( Loader::forms(), $registry );
 $markup = $ok( $builder->markup( $form['id'], 3, $field->to_array(), $form ) );
 $options = $markup['options'];
 $assert( str_contains( $options, 'data-setting-group="general" open' ) && str_contains( $options, 'data-setting-group="appearance"' ) && str_contains( $options, 'data-setting-group="advanced"' ), 'Builder exposes ordered disclosure groups with General initially open' );
-$assert( strpos( $options, 'data-setting-key="placeholder"' ) < strpos( $options, 'data-setting-key="required"' ), 'General puts Placeholder before Required' );
+$appearance = strpos( $options, 'data-setting-group="appearance"' );
+$assert( str_contains( substr( $options, 0, $appearance ), 'data-setting-key="required"' ), 'General contains Required' );
+$assert( str_contains( substr( $options, $appearance, strpos( $options, 'data-setting-group="advanced"' ) - $appearance ), 'data-setting-key="placeholder"' ), 'Appearance contains Placeholder' );
 $assert( str_contains( $options, '>Description<' ) && ! str_contains( $options, '>Help text<' ), 'Description wording is consistent' );
 $assert( str_contains( $options, 'data-conditions-editor' ), 'Conditional logic remains a separate existing section' );
 

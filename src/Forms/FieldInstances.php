@@ -53,7 +53,7 @@ final class FieldInstances {
 	 * @return array|\WP_Error Stored type/settings/conditional_logic or failure.
 	 */
 	public function get( int $form_id, int|string $key ) {
-		$form = $this->forms->get( $form_id );
+		$form = $this->forms->get_configuration( $form_id );
 		return is_wp_error( $form ) ? $form : $this->field( $form, $key );
 	}
 

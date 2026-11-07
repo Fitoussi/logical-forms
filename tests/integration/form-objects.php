@@ -34,7 +34,7 @@ $form_qa_ok = static function ( $result ) {
 };
 $form_qa_raw = $form_qa_ok( API::get_form( $form_qa_fixture['form_id'] ) );
 $form_qa_object = $form_qa_ok( API::get_form_object( $form_qa_raw['id'] ) );
-$form_qa_assert( $form_qa_object instanceof Form, 'Protected API returns a configured Form' );
+$form_qa_assert( $form_qa_object instanceof Form, 'PHP API returns a configured Form' );
 $form_qa_assert( $form_qa_object->to_array() === $form_qa_raw, 'Object export exactly preserves every loaded column and native definition' );
 $form_qa_assert( $form_qa_raw['id'] === $form_qa_object->get_id() && $form_qa_raw['title'] === $form_qa_object->get_title() && $form_qa_raw['version'] === $form_qa_object->get_version() && 'active' === $form_qa_object->get_status(), 'Identity title status and edit version come from the saved snapshot' );
 $form_qa_assert( $form_qa_raw['definition']['settings'] === $form_qa_object->get_settings() && $form_qa_raw['definition']['layout'] === $form_qa_object->get_layout(), 'Settings and explicit rows remain native arrays' );
@@ -74,13 +74,13 @@ $form_qa_html = $form_qa_ok( API::render_form( $form_qa_raw['id'] ) );
 $form_qa_repeat = $form_qa_ok( API::render_form( $form_qa_raw['id'] ) );
 $form_qa_assert( str_contains( $form_qa_html, 'id="' . $form_qa_expected . '"' ) && str_contains( $form_qa_html, 'for="' . $form_qa_expected . '"' ) && str_contains( $form_qa_repeat, 'id="' . $form_qa_expected . '"' ), 'Repeated rendering stays allowed with predictable field and label attributes' );
 $form_qa_preview = $form_qa_ok( Loader::renderer()->preview( $form_qa_raw['id'] ) );
-$form_qa_assert( str_contains( $form_qa_preview, 'id="' . $form_qa_expected . '"' ) && ! str_contains( $form_qa_preview, 'name="logical_forms[attempt]"' ) && ! str_contains( $form_qa_preview, '<form ' ), 'Saved Preview uses the same IDs without submission credentials' );
+$form_qa_assert( str_contains( $form_qa_preview, 'id="' . $form_qa_expected . '"' ) && str_contains( $form_qa_preview, 'name="logical_forms[token]"' ) && str_contains( $form_qa_preview, '<form ' ), 'Saved Preview uses the same IDs and ordinary submission credentials' );
 $form_qa_user = get_current_user_id();
 wp_set_current_user( 0 );
 
 try {
-	$form_qa_denied = API::get_form_object( $form_qa_raw['id'] );
-	$form_qa_assert( is_wp_error( $form_qa_denied ) && 403 === $form_qa_denied->get_error_data()['status'], 'Object API retains the administrative read capability' );
+	$form_qa_guest = $form_qa_ok( API::get_form_object( $form_qa_raw['id'] ) );
+	$form_qa_assert( $form_qa_guest->to_array() === $form_qa_raw, 'Anonymous PHP receives the same configured Form snapshot' );
 	$form_qa_assert( ! is_wp_error( Loader::forms()->get_public_object( $form_qa_raw['id'] ) ), 'Anonymous active-only rendering remains available' );
 } finally {
 	wp_set_current_user( $form_qa_user );

@@ -29,21 +29,12 @@ final class Settings {
 	 * @return array|\WP_Error Validated configuration or failure.
 	 */
 	public static function prepare( array $settings ) {
-		$allowed = [
-			'email',
-			'captcha',
-			'messages',
-			'extensions',
-		];
-
 		if (
-			array_diff( array_keys( $settings ), $allowed )
-			|| ! is_array( $settings['email'] ?? null )
+			! is_array( $settings['email'] ?? null )
 			|| count( $settings['email'] ) !== 1
 			|| ! Delivery::valid_mode( $settings['email']['mode'] ?? null )
 			|| ! is_array( $settings['captcha'] ?? null )
 			|| ! is_array( $settings['messages'] ?? null )
-			|| ( array_key_exists( 'extensions', $settings ) && ! is_array( $settings['extensions'] ) )
 		) {
 			return new \WP_Error( 'logical_forms_settings_import', __( 'Choose a complete supported Logical Forms settings file.', 'logical-forms' ) );
 		}
@@ -59,23 +50,14 @@ final class Settings {
 			return $messages;
 		}
 
-		$extensions = SiteTabs::prepare_transfer( $settings['extensions'] ?? [] );
-
-		if ( is_wp_error( $extensions ) ) {
-			return $extensions;
-		}
-
 		$prepared = [
 			'email'    => $settings['email'],
 			'captcha'  => $captcha,
 			'messages' => $messages,
 		];
+		$groups   = SiteTabs::prepare_transfer( array_diff_key( $settings, $prepared ) );
 
-		if ( $extensions ) {
-			$prepared['extensions'] = $extensions;
-		}
-
-		return $prepared;
+		return is_wp_error( $groups ) ? $groups : $prepared + $groups;
 	}
 
 	/**
@@ -111,7 +93,12 @@ final class Settings {
 			return $settings;
 		}
 
-		$plan = SiteTabs::import_plan( $settings['extensions'] ?? [] );
+		$core = [
+			'email'    => null,
+			'captcha'  => null,
+			'messages' => null,
+		];
+		$plan = SiteTabs::import_plan( array_diff_key( $settings, $core ) );
 
 		if ( is_wp_error( $plan ) ) {
 			return $plan;
@@ -159,7 +146,7 @@ final class Settings {
 				return new \WP_Error( $saved->get_error_code(), $message, [ 'applied' => $applied ] );
 			}
 
-			$applied[] = 'extensions.' . $slug;
+			$applied[] = $slug;
 		}
 
 		try {

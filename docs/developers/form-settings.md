@@ -228,41 +228,80 @@ Hiding the visual form title retains a visually hidden heading and `aria-labelle
 marks the form busy and prevents repeated clicks. It respects another listener's
 cancellation, leaves request verification/value validation on PHP and resets on
 back/forward restoration. It does not convert submission transport to AJAX. Server
-validation errors rerender a usable form; Preview is always non-submitting.
+validation errors rerender a usable form. Standalone Preview submits the saved
+active form using the configured method.
 
 ## Extension points
 
-### Register a per-form Settings tab
+### Register per-form Settings
 
-Attach a named callback to `logical_forms_register_form_settings_tabs` before
-WordPress `init`. Inside that callback, call
-`\LogicalForms\Forms\SettingsTabs::register( $slug, $tab )`. Use a prefixed slug
-with lowercase letters, digits and underscores, starting with a letter.
-Registration returns `true` or `WP_Error`. Core tab slugs and duplicate slugs
-are reserved.
+To register site and form settings together, use the [Add-On API](settings.md#register-an-add-on).
 
-The declaration accepts a translated `title`, optional `description`,
-`position`, `capability`, and a nonempty `fields` map. Core tabs use positions
-10, 20, 30 and 40. Extension tabs default to 50. The capability defaults to
-`manage_options`. A stricter capability also gates the tab route and changed
-values through the form writer. The existing Forms management capability still
-governs access to complete definitions and exports.
+Attach a named callback to `logical_forms_register_form_settings` before
+WordPress `init`. Inside the callback, call
+`\LogicalForms\Forms\SettingsRegistry::register( $owner, $tabs, $capability )`.
+Use a stable prefixed owner and unique, prefixed setting keys across the form
+settings registry. Keys use lowercase letters, digits and underscores, starting
+with a letter. Registration returns `true` or `WP_Error`.
 
-Use the shared Settings schema for `text`, `textarea`, `number`, `select`,
-`checkbox`, and `toggle` controls. Each field declares its native value type
-and a valid default. Core renders the shared form header and sidebar, accepts a
-native POST with a tab-specific nonce, and saves using the existing form
-version. The form-wide `logical_forms_form_settings_validation` filter can
-inspect the extension settings patch.
+To contribute controls through a filter, return tab declarations keyed by
+owner from `logical_forms_form_settings_declarations`. Core calls the filter
+once during `init` after direct registration. Its optional second argument
+contains the core and directly registered tabs for reference. An existing
+owner's contribution uses that owner's capability. A filter-only owner uses
+`manage_options`. Each owner's contribution is validated as a unit.
 
-The stored path is `definition.settings.extensions[slug]`.
-`SettingsTabs::values( $slug, $form )` reads effective values through the active
+```php
+function acme_form_settings( array $declarations ): array {
+	$declarations['acme_forms']['general']['sections']['display']['fields']['acme_show_reference'] = [
+		'label'      => __( 'Show reference', 'acme' ),
+		'type'       => 'toggle',
+		'value_type' => 'boolean',
+		'default'    => false,
+		'priority'   => 30,
+	];
+
+	return $declarations;
+}
+
+add_filter( 'logical_forms_form_settings_declarations', 'acme_form_settings' );
+```
+
+- A new tab declares a translated `title`, optional `description` and
+  `position`, and a keyed `sections` map. Core tabs use positions 10, 20,
+  30 and 40. Other tabs default to 50.
+- A new section declares a translated `title`, optional integer `priority`,
+  and a keyed `fields` map. General accepts new sections and fields in its
+  existing sections (`details`, `display`, `layout`, `access`, `spam`,
+  `submission` and `css`). For an existing tab supply only `sections`. For
+  an existing section supply only `fields`.
+- Fields use the [shared settings controls](settings.md#reusable-controls),
+  including registered custom controls. Declare the label, control type, native
+  value type, and a valid default. Section and field priorities default to 50.
+  Lower values appear first. Ties keep declaration order.
+
+The standalone Geolocation example adds a control and a section to General
+through the filter and registers its dedicated tab through `register()`.
+The shared tab template renders the fields with SettingsUI and
+saves through the versioned form writer with a tab-specific nonce. General uses
+the same renderer. Appearance, Confirmations and Notifications use dedicated
+editors. The owner capability defaults to `manage_options` and gates access to
+the owner's controls, newly registered tabs, and writes. The Forms management
+capability still governs access to complete definitions and exports.
+
+The stored path is `definition.settings[slug][key]`. Use a stable, prefixed
+group slug. Core form setting keys are reserved. Moving a control between
+sections or tabs preserves its value when the slug and key stay the same.
+`SettingsRegistry::values( $slug, $form )` reads effective values through the active
 schema and fills defaults for a form without saved values. It returns a
 `WP_Error` if the provider is unavailable or the stored data fails the current
 schema. To write from PHP, pass
-`[ 'settings' => [ 'extensions' => [ $slug => $values ] ] ]` to
+`[ 'settings' => [ $slug => $values ] ]` to
 `API::update_form_settings()` with the held version. Supply the complete
-values for the namespace you are editing. Other namespaces are retained.
+values for the group you are editing. Omitted groups survive both settings
+patches and full definition saves. A group without an active registration
+cannot be changed on an existing form. Reads, writes and form transfers
+require the flat settings structure.
 
 These settings are portable configuration. They travel with protected form
 exports and stay recoverable while the add-on is absent. Import validates
@@ -279,9 +318,9 @@ omits extension settings.
 - `logical_forms_form_settings_before($form, $ui)` and
   `logical_forms_form_settings_after($form, $ui)` are trusted page render actions.
 - `logical_forms_form_settings_section_before($section, $form, $ui)` and
-  `logical_forms_form_settings_section_after($section, $form, $ui)` wrap details,
-  display, spam protection (`spam`) and advanced. Output must be escaped by the extension. These
-  render slots do not register additional persisted settings keys.
+  `logical_forms_form_settings_section_after($section, $form, $ui)` wrap
+  rendered General sections. Escape output from these actions. Use the registry
+  to add persisted settings.
 
 Bubbling JS events originate on `[data-general-settings]`:
 
@@ -291,10 +330,49 @@ Bubbling JS events originate on `[data-general-settings]`:
 - `logicalforms:settings.saved`, only on the verified receipt response, with version
 - `logicalforms:settings.save.failed`, on a returned validation/conflict response
 
-All include `formId`, `section` (`general` or `appearance`) and the form `element`. Observe them on
+All include `formId`, `section` (the current tab slug) and the form `element`. Observe them on
 `document` before the page script executes to receive initial lifecycle events.
 Saved payloads contain no nonce, field values or provider credentials. A JS cancellation
 does not replace server authorization.
+
+### Dynamic select choices
+
+For an optional per-form `select`, declare a `choices_callback` in place of
+`options`. Use `value_type` of `integer` with a default of `0`, or `string`
+with a default of `''`. Logical Forms adds that neutral choice. The provider
+returns a map of values to string labels and may return an empty array. Keep
+the callback read-only. Logical Forms can call it during rendering, validation
+and reads of effective settings.
+
+Use the optional `empty_option_label` to give the neutral choice a custom
+nonempty text label, with or without available choices. When omitted, Logical
+Forms displays **None** if choices are available or **No choices available**
+if the list is empty.
+
+```php
+'geo_example_form_geocoder' => [
+	'type'               => 'select',
+	'value_type'         => 'integer',
+	'label'              => __( 'Connected geocoder', 'logical-forms-geolocation-example' ),
+	'default'            => 0,
+	'empty_option_label' => __( 'No geocoder', 'logical-forms-geolocation-example' ),
+	'choices_callback'   => [ self::class, 'geocoder_choices' ],
+],
+```
+
+The callback receives a form array. Use `$form['definition']['fields']`
+to decide which fields qualify. On a definition write, the callback receives
+the candidate's normalized fields and layout, including when importing a new
+form whose ID is still `0`. The Geolocation example returns Geocoder field IDs
+and their labels.
+
+Logical Forms verifies membership in PHP when the control is submitted and
+when new or changed values pass through the form writer. An empty list can
+be saved with the neutral value. If a field is removed, its stored ID is
+retained and the editor marks it unavailable.
+To save that control again, clear it or select an available value. Unrelated
+form edits preserve the stored ID. The validated `SettingsRegistry::values()`
+accessor returns a keyed `WP_Error` while the selection is unavailable.
 
 ## Acceptance
 
@@ -329,8 +407,8 @@ Alignment has an additive left default, preserving older forms. The builder owns
 its editing control. Button width defaults to automatic;
 the subsequent [grid milestone](grid.md) now adds edge resizing with button_span,
 without a separate width dropdown. Public
-forms and saved Preview apply the same closed alignment classes; Preview remains
-non-submitting. Processing text is shown during native frontend submission, not
+forms and saved Preview apply the same alignment classes. Processing text is
+shown during native frontend and active Preview submission, not
 while editing the builder. Custom button CSS classes apply to the frontend/Preview;
 the admin canvas keeps its product-owned preview styling.
 

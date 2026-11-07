@@ -76,6 +76,39 @@ final class Dashboard extends Framework {
 	}
 
 	/**
+	 * Expose the resolved Logical Forms admin screen after its assets are queued.
+	 *
+	 * @param array $route Resolved dashboard route.
+	 * @param array $data Data returned by the page loader.
+	 *
+	 * @return void
+	 */
+	protected function enqueue_page_assets( array $route, array $data ): void {
+		$screen  = $route['page'];
+		$form_id = $data['form']['id'] ?? 0;
+		$section = $data['section'] ?? '';
+
+		if ( 'forms' === $screen && $form_id ) {
+			$screen = '' === $section ? 'builder' : 'form_settings';
+		}
+
+		/**
+		 * Enqueue add-on assets for the current Logical Forms admin screen.
+		 *
+		 * @param array $context Screen, form ID, settings section and dashboard tabs.
+		 */
+		do_action(
+			'logical_forms_admin_enqueue_assets',
+			[
+				'screen'  => $screen,
+				'form_id' => $form_id,
+				'section' => $section,
+				'tabs'    => $route['tabs'],
+			]
+		);
+	}
+
+	/**
 	 * Define the dashboard and screen callback map.
 	 *
 	 * @return array Dashboard configuration.

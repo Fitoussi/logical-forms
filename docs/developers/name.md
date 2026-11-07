@@ -106,8 +106,8 @@ Frontend markup is one fieldset/legend and shared control wrapper, then enabled
 input containers with real labels. Names are `logical_forms[fields][5][first]`;
 IDs are `logical-forms-FORM_ID-5-first`. Autocomplete, required, maxlength and
 description/error associations are native. Inputs share width and stack on mobile;
-there are no inline layout styles. Preview remains non-submitting and repeated
-forms retain existing shared-ID/feedback limitations.
+there are no inline layout styles. Standalone Preview uses the same compound
+names and IDs. Repeated embeds retain the existing shared-ID and feedback limitations.
 
 ## Storage, updates and search
 

@@ -113,9 +113,10 @@ export function enhancePages( root ) {
 		// Move the existing Submit node; never clone it or alter its name/settings.
 		if ( finalActions ) {
 			finalActions.hidden = position !== eligible.length - 1;
-			current
-				.querySelector( '[data-page-navigation]' )
-				.append( finalActions );
+			const navigation = current.querySelector( '[data-page-navigation]' );
+			// A field change on blur can refresh conditions during a Submit click.
+			if ( finalActions.parentElement !== navigation )
+				navigation.append( finalActions );
 		}
 		if ( progress ) {
 			for ( const summary of root.querySelectorAll(

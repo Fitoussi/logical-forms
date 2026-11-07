@@ -20,6 +20,7 @@
   ],
   "intelephense.files.exclude": [
     "**/.git/**",
+    "**/.cache/**",
     "**/node_modules/**",
     "**/vendor/**/{Tests,tests}/**",
     "**/tools/vendor/**"

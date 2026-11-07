@@ -29,12 +29,12 @@ $clear      = $view['values']['_clear'] ?? [];
 						'name'        => 'settings[' . $key . ']',
 						'label'       => $field['label'],
 						'description' => $field['description'],
-						'value'       => is_scalar( $value ) ? $value : '',
+						'value'       => $value,
 						'error'       => $view['errors'][ $key ] ?? '',
 					];
 
 					if ( 'password' !== $field['type'] ) {
-						\LogicalForms\Admin\SettingControls::render( $ui, $args, $field );
+						\LogicalForms\Admin\SettingControls::render( $ui, $args, $field, [ 'surface' => 'site-settings' ] );
 						continue;
 					}
 

@@ -165,6 +165,10 @@ try {
 	$id       = $form['id'];
 	$assert( $failed( API::render_form( $id ), 404 ), 'Inactive saved forms are excluded from public rendering' );
 	$assert( ! is_wp_error( LogicalForms\Loader::renderer()->preview( $id ) ), 'Authorized preview renders a saved inactive form' );
+	$saved = API::get_form( $id );
+	wp_set_current_user( 0 );
+	$assert( 'inactive' === $saved['status'] && $saved === API::get_form( $id ) && $failed( API::render_form( $id ), 404 ), 'Anonymous PHP can read inactive form configuration while visitor rendering still excludes it' );
+	wp_set_current_user( $user );
 	$form = API::update_form(
 		$id,
 		[
@@ -173,10 +177,12 @@ try {
 		$form['version']
 	);
 	$assert( ! is_wp_error( $form ), 'The existing Forms API activates a saved form for embedding' );
+	$saved = API::get_form( $id );
 	wp_set_current_user( 0 );
 	$html = API::render_form( $id );
 	$assert( is_string( $html ) && str_contains( $html, 'data-logical-form="' . $id . '"' ), 'Anonymous visitors can render an active saved form' );
-	$assert( $failed( API::get_form( $id ), 403 ) && $failed( API::query_forms(), 403 ) && $failed( API::get_field( $id, 2 ), 403 ), 'Rendering does not loosen the administrative read APIs' );
+	$assert( $saved === API::get_form( $id ) && $saved['definition']['fields'][2] === API::get_field( $id, 2 ), 'Frontend PHP can read saved form and field configuration' );
+	$assert( $failed( API::query_forms(), 403 ), 'Administrative form queries remain protected' );
 	$assert( $failed( LogicalForms\Loader::renderer()->preview( $id ), 403 ), 'Preview service independently requires administrator capability' );
 	$assert( strpos( $html, 'Your name' ) < strpos( $html, 'Contact email' ) && strpos( $html, 'Contact email' ) < strpos( $html, 'Case reference' ) && strpos( $html, 'Case reference' ) < strpos( $html, 'Message' ), 'Rendered field order follows saved rows rather than field-map insertion order' );
 	$assert( str_contains( $html, 'logical-forms-fields' ) && substr_count( $html, 'logical-forms-span-6' ) === 2 && substr_count( $html, 'logical-forms-span-12' ) === 2 && ! str_contains( $html, 'logical-forms-cell' ), 'Saved widths belong to direct grid-item fields without cell wrappers' );
@@ -201,7 +207,7 @@ try {
 	$assert( $form == API::get_form( $id ), 'Rendering and shortcode reads never mutate the saved form or version' );
 	$preview   = LogicalForms\Loader::renderer()->preview( $id );
 	$normalize = static fn( $value ) => preg_replace( '/lforms-form-\d+/', 'same-instance', $value );
-	$assert( str_contains( $preview, 'type="button" disabled' ) && ! str_contains( $preview, '<form ' ) && str_contains( $preview, 'Your name' ) && str_contains( $preview, 'Your message' ), 'Preview shares field rendering but remains non-submitting' );
+	$assert( str_contains( $preview, 'type="submit"' ) && str_contains( $preview, '<form ' ) && str_contains( $preview, 'name="logical_forms[token]"' ) && str_contains( $preview, 'Your name' ) && str_contains( $preview, 'Your message' ), 'Active saved Preview shares the field markup and uses ordinary submission controls' );
 	$url       = LogicalForms\Frontend\Controller::preview_url( $id );
 	parse_str( wp_parse_url( $url, PHP_URL_QUERY ), $query );
 	$assert( (int) $query['lforms_preview'] === $id && false !== wp_verify_nonce( $query['_wpnonce'], 'lforms_preview_' . $id ), 'Builder preview URLs carry an identity-bound nonce' );

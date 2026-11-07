@@ -316,7 +316,8 @@ final class Screen {
 					'title'      => mb_substr( $form['title'], 0, 240 ) . __( ' (copy)', 'logical-forms' ),
 					'status'     => 'inactive',
 					'definition' => $form['definition'],
-				]
+				],
+				portable: true
 			);
 		} else {
 			$result = $this->forms->update(

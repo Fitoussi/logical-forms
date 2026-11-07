@@ -86,19 +86,24 @@ Multisite/network activation and the minimum runtime matrix remain unverified.
 ## PHP API
 
 Use [LogicalForms\API](../../src/API.php) after init field registration, normally
-at init priority 20 or later. All four methods currently require manage_options,
-including reads. Those methods remain the administrative form-configuration API.
-The separate render_form method provides active-only [public rendering](frontend.md#public-php-rendering-api).
+at init priority 20 or later. Server-side code can use `get_form()`,
+`get_form_object()` and `get_field()` on logged-out requests. They read the
+saved configuration, including custom settings, and can read inactive forms.
+Keep the complete configuration server-side and expose only the values the
+page needs. `render_form()` applies the separate
+[public rendering rules](frontend.md#public-php-rendering-api).
+
+Form queries, writes, and the admin editor API require `manage_options`.
+The REST routes also require WordPress REST authentication and that capability.
 Configuration methods return native arrays or WP_Error; render_form returns HTML
 or WP_Error. Create returns the complete saved record, not just its ID.
 Always check is_wp_error before reading a returned record.
 
 ## Configured Form objects
 
-`API::get_form_object( $id )` returns a configured `LogicalForms\Form` or WP_Error
-using exactly the capability/read guards of `get_form()`. Call after registration,
-normally init priority 20 or later. `get_form()` and the other management APIs,
-REST payloads and PHP hooks continue to use their existing native arrays.
+`API::get_form_object( $id )` returns a configured `LogicalForms\Form` or
+WP_Error using the same saved record as `get_form()`. `get_form()`,
+management APIs, REST payloads and PHP hooks use native arrays.
 
 ```php
 $form = \LogicalForms\API::get_form_object( 47 );
@@ -236,7 +241,7 @@ render empty. The obsolete nonempty reset_confirmations option requires a reload
 See [entry cleanup](entries.md#confirmed-deletion-when-saving-a-form).
 
 These are PHP convenience methods over the same Forms service, available after
-field registration and requiring manage_options just like the form methods. They
+field registration. Field mutations require `manage_options`. They
 share the existing forms table and allocator. Builder REST creation/rendering is
 separate from these immediately persisted PHP mutations.
 [FieldInstances](../../src/Forms/FieldInstances.php) owns the small configuration/
@@ -454,8 +459,9 @@ removal and Undo remain local. Common settings update immediately and schedule a
 local preview update. REST remains for field creation and explicit provider
 refresh; obsolete responses are discarded by field state and revision. Creation requests are serialized within the editor, and Save waits
 for pending work. Failures retain the draft and last successful markup. Server
-markup changes do not execute embedded script tags: enqueue extension assets on
-the builder page and initialize widgets through `field.rendered`/`options.rendered`.
+markup changes do not execute embedded script tags. Use the
+[asset hooks](settings.md#direct-asset-hooks) to enqueue extension assets on
+the builder page, then initialize widgets through `field.rendered`/`options.rendered`.
 The generic option schema supports standard controls and registered custom
 controls through the shared settings contract.
 

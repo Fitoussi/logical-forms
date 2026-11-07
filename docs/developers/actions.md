@@ -540,8 +540,8 @@ The native Confirmations page uses the shared minimal header, quiet sidebar and
 flat content. It verifies capability, URL/submitted form and action identity, a
 bound nonce, held version, complete native controls and completion sentinel.
 Successful saves use a 303 and short-lived user/form/action/version-bound receipt.
-Errors retain submitted input and its original held version. Preview is the last
-saved, non-submitting form; editing a confirmation does not execute it.
+Errors retain submitted input and its original held version. Submit the active
+form from its standalone saved Preview to exercise the saved confirmation.
 
 JavaScript synchronizes the Visual/Code editor, shows active-mode controls, inserts selected merge tags,
 tracks dirty state and guards navigation. Without JS all known controls remain

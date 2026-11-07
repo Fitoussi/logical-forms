@@ -116,6 +116,16 @@ final class Schema {
 		$string_controls = [
 			'textarea',
 			'editor',
+			'email',
+			'url',
+			'search',
+			'date',
+		];
+		$choice_controls = [
+			'select',
+			'radio',
+			'multiselect',
+			'checkboxes',
 		];
 
 		if ( count( $fields ) > 100 || ! self::json_value( $fields ) || strlen( (string) wp_json_encode( $fields ) ) > 1048576 ) {
@@ -137,12 +147,14 @@ final class Schema {
 				|| ! is_string( $option['description'] )
 				|| ! is_string( $option['tooltip'] )
 				|| ! self::valid_key( $option['group'] )
+				|| ( array_key_exists( 'priority', $option ) && ! is_int( $option['priority'] ) )
 				|| ! self::valid_attributes( $option['attributes'] )
 				|| ! is_array( $option['rules'] )
 				|| ( isset( $option['max_bytes'] ) && ( ! is_int( $option['max_bytes'] ) || $option['max_bytes'] < 1 || $option['max_bytes'] > 1048576 ) )
 				|| ( ( 'checkbox' === $option['type'] || 'toggle' === $option['type'] ) && 'boolean' !== $option['value_type'] )
 				|| ( ( 'text' === $option['type'] || 'number' === $option['type'] ) && ! in_array( $option['value_type'], $text_types, true ) )
-				|| ( 'select' === $option['type'] && ! in_array( $option['value_type'], $select_types, true ) )
+				|| ( ( 'select' === $option['type'] || 'radio' === $option['type'] ) && ! in_array( $option['value_type'], $select_types, true ) )
+				|| ( self::list_control( $option['type'] ) && 'string_list' !== $option['value_type'] )
 				|| ( in_array( $option['type'], $string_controls, true ) && 'string' !== $option['value_type'] )
 				|| ( 'choices' === $option['type'] && 'choices' !== $option['value_type'] )
 				|| ( 'choice_defaults' === $option['type'] && 'string_list' !== $option['value_type'] )
@@ -160,7 +172,7 @@ final class Schema {
 						return self::error( __( 'Choice labels must be strings.', 'logical-forms' ) );
 					}
 				}
-			} elseif ( 'select' === $option['type'] ) {
+			} elseif ( in_array( $option['type'], $choice_controls, true ) ) {
 				return self::error( __( 'Select options require available choices.', 'logical-forms' ) );
 			}
 
@@ -296,8 +308,28 @@ final class Schema {
 			return self::error( __( 'The setting has an invalid value type or exceeds its size limit.', 'logical-forms' ) );
 		}
 
-		if ( isset( $option['options'] ) && ( ( ! is_string( $value ) && ! is_int( $value ) ) || ! array_key_exists( $value, $option['options'] ) ) ) {
-			return self::error( __( 'Choose an available option.', 'logical-forms' ) );
+		if ( isset( $option['options'] ) ) {
+			$selected = self::list_control( $option['type'] ) ? $value : [ $value ];
+
+			foreach ( $selected as $choice ) {
+				if ( ( ! is_string( $choice ) && ! is_int( $choice ) ) || ! array_key_exists( $choice, $option['options'] ) ) {
+					return self::error( __( 'Choose an available option.', 'logical-forms' ) );
+				}
+			}
+		}
+
+		if ( '' !== $value ) {
+			if ( 'email' === $option['type'] && ! is_email( $value ) ) {
+				return self::error( __( 'Enter a valid email address.', 'logical-forms' ) );
+			}
+
+			if ( 'url' === $option['type'] && ( ! preg_match( '~^https?://~i', $value ) || false === filter_var( $value, FILTER_VALIDATE_URL ) ) ) {
+				return self::error( __( 'Enter a valid HTTP or HTTPS URL.', 'logical-forms' ) );
+			}
+
+			if ( 'date' === $option['type'] && ( ! preg_match( '/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $value, $date ) || ! checkdate( (int) $date[2], (int) $date[3], (int) $date[1] ) ) ) {
+				return self::error( __( 'Enter a valid date.', 'logical-forms' ) );
+			}
 		}
 
 		foreach ( $option['rules'] ?? [] as $name => $arguments ) {
@@ -440,8 +472,15 @@ final class Schema {
 			'text',
 			'number',
 			'textarea',
+			'email',
+			'url',
+			'search',
+			'date',
 			'editor',
 			'select',
+			'radio',
+			'multiselect',
+			'checkboxes',
 			'checkbox',
 			'toggle',
 			'choices',
@@ -449,6 +488,17 @@ final class Schema {
 		];
 
 		return in_array( $type, $types, true );
+	}
+
+	/**
+	 * Identify choice controls that store a list of selected values.
+	 *
+	 * @param string $type Control name.
+	 *
+	 * @return bool Whether the control stores a string list.
+	 */
+	public static function list_control( string $type ): bool {
+		return 'multiselect' === $type || 'checkboxes' === $type;
 	}
 
 	/**

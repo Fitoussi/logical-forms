@@ -1781,6 +1781,20 @@ abstract class Field {
 				$section = $placeholders + $remaining;
 			}
 
+			if ( array_column( $section, 'priority' ) ) {
+				$priorities = [];
+				$position   = 10;
+
+				foreach ( $section as $key => $option ) {
+					$priorities[ $key ] = $option['priority'] ?? $position;
+					$position          += 10;
+				}
+
+				asort( $priorities, SORT_NUMERIC );
+				// Keep the sorted keys and restore the option declarations.
+				$section = array_replace( $priorities, $section );
+			}
+
 			echo '<details class="lforms-builder-settings-group" data-setting-group="' . esc_attr( $group ) . '"' . ( 'general' === $group ? ' open' : '' ) . '><summary>' . esc_html( $label ) . '</summary><div class="lforms-builder-settings-group-content">';
 
 			$rendered_rows = [];

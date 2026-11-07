@@ -158,6 +158,10 @@ final class Notifications {
 	 * @return array|\WP_Error Shared page view.
 	 */
 	public function load() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return Storage::error( 'logical_forms_forbidden', __( 'You cannot manage forms.', 'logical-forms' ), 403 );
+		}
+
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only routing; process() independently verifies POST.
 		$query   = wp_unslash( $_GET );
 		$form_id = isset( $query['form_id'] ) && is_string( $query['form_id'] ) && ctype_digit( $query['form_id'] ) ? (int) $query['form_id'] : 0;

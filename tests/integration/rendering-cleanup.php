@@ -63,7 +63,8 @@ try {
 	$rc_assert( is_wp_error( Settings::prepare( [ 'honeypot' => 'false' ] ) ) && is_wp_error( Settings::prepare( [ 'honeypot' => 0 ] ) ), 'Honeypot requires a native boolean through the shared settings API' );
 	$rc_html = $rc_ok( API::render_form( $rc_id ) );
 	$rc_assert( str_contains( $rc_html, 'name="logical_forms[website]"' ), 'Enabled honeypot renders its empty control' );
-	$rc_assert( ! str_contains( $rc_ok( Loader::renderer()->preview( $rc_id ) ), 'name="logical_forms[website]"' ), 'Private Preview remains non-submitting without honeypot controls' );
+	$rc_assert( str_contains( $rc_ok( Loader::renderer()->preview( $rc_id ) ), 'name="logical_forms[website]"' ), 'Active saved Preview includes the public form’s honeypot controls' );
+	$rc_assert( ! str_contains( $rc_ok( Loader::renderer()->preview( $rc_id, true ) ), 'name="logical_forms[website]"' ), 'Appearance preview stays read-only without submission controls' );
 	$rc_snapshot = $rc_form;
 	$rc_seen = [];
 	$rc_hook( 'logical_forms_field_wrapper_attributes', static function ( $attributes, $field, $form, $context ) use ( &$rc_seen, $rc_id ) {

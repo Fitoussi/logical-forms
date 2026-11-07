@@ -224,7 +224,7 @@ class Captcha extends Field {
 		$html  = '<div class="logical-forms-label" data-preview-label><span data-preview-label-text>' . esc_html( $this->label ) . '</span></div>';
 		$html .= '<div class="logical-forms-field-description" data-preview-description>' . esc_html( $this->get_setting( 'help' ) ) . '</div>';
 
-		if ( 'builder_preview' === ( $context['surface'] ?? '' ) || ! empty( $context['preview'] ) ) {
+		if ( 'builder_preview' === ( $context['surface'] ?? '' ) || ! empty( $context['read_only'] ) ) {
 			return $html . '<div class="logical-forms-captcha-preview">' . esc_html__( 'Cloudflare Turnstile · verification runs on the public form', 'logical-forms' ) . '</div>';
 		}
 

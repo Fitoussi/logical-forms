@@ -72,7 +72,7 @@ const fieldName=id=>`logical_forms[fields][${id}]`;
   await builder.waitForFunction(()=>document.querySelector('[data-form-builder]')?.logicalFormsBuilder);
   assert(await builder.locator('[data-drag-key]').count()===8&&await builder.locator('[data-drag-key] textarea:disabled').count()===1,'Builder retains its independent editing wrappers and disabled field preview');
   const previewUrl=await builder.getByRole('link',{name:'Preview saved form',exact:true}).getAttribute('href');const preview=await admin.newPage();await preview.goto(previewUrl,{waitUntil:'networkidle'});
-  assert(await preview.locator('.logical-forms-fields > .logical-forms-field').count()===8&&await preview.locator('.logical-forms-actions button').isDisabled(),'Saved Preview shares flat markup and remains non-submitting');
+  assert(await preview.locator('.logical-forms-fields > .logical-forms-field').count()===8&&await preview.locator('.logical-forms-actions button').isEnabled(),'Active saved Preview shares the flat frontend form markup');
 
   assert(errors.length===0,'No frontend JavaScript errors');
   await admin.close();await native.close();await visitor.close();

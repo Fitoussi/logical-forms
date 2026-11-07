@@ -103,18 +103,19 @@ final class Fields {
 			$context['definition'] = $body['definition'];
 		}
 
-		$instance = $this->registry->create( $body['field_id'] ?? 0, $body['field'] );
-		$field    = is_wp_error( $instance ) ? $instance : $instance->to_array();
+		$prepared = $this->registry->prepare_configuration( $body['field_id'] ?? 0, $body['field'], $form['definition']['fields'] );
 
-		if ( is_wp_error( $field ) ) {
-			$field->add_data(
+		if ( is_wp_error( $prepared ) ) {
+			$prepared->add_data(
 				array_merge(
-					(array) $field->get_error_data(),
+					(array) $prepared->get_error_data(),
 					[ 'status' => 400 ]
 				)
 			);
-			return $field;
+			return $prepared;
 		}
+
+		$field = $prepared['field'];
 
 		if ( $create ) {
 			$limits = $this->registry->validate_instance_limits( array_merge( $context['definition']['fields'], [ $field ] ) );
@@ -159,7 +160,7 @@ final class Fields {
 			'definition' => $form['definition'],
 		];
 		$context['definition']['fields'][ $id ] = $field;
-		$instance                               = $this->registry->create( $id, $field );
+		$instance                               = $this->registry->create_from_saved( $id, $field );
 		$preview                                = is_wp_error( $instance ) ? $instance : $instance->render(
 			'',
 			[

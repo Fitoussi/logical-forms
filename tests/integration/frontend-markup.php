@@ -142,7 +142,7 @@ foreach ( $markup_invalid as $markup_attributes ) {
 $markup_builder = $markup_ok( $markup_processor->render( $markup_paragraph, $markup_field, '', [ 'surface' => 'builder_preview' ] ) );
 $markup_assert( str_contains( $markup_builder, 'data-preview-label' ) && str_contains( $markup_builder, 'disabled="disabled"' ), 'Builder keeps its existing disabled preview bindings' );
 $markup_preview = $markup_ok( Loader::renderer()->preview( $markup_form['id'] ) );
-$markup_assert( str_contains( $markup_preview, 'logical-forms-fields' ) && ! str_contains( $markup_preview, '<form ' ) && ! str_contains( $markup_preview, 'data-preview-' ), 'Private saved Preview shares the flat frontend layout without submission' );
+$markup_assert( str_contains( $markup_preview, 'logical-forms-fields' ) && str_contains( $markup_preview, '<form ' ) && ! str_contains( $markup_preview, 'data-preview-' ), 'Private saved Preview shares the flat frontend form layout' );
 $markup_assert( $markup_form === API::get_form( $markup_form['id'] ), 'Rendering does not change stored definitions or versions' );
 file_put_contents( LFORMS_PATH . 'artifacts/frontend-markup/integration.json', wp_json_encode( [
 	'passed' => count( $markup_checks ),

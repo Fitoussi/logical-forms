@@ -38,7 +38,7 @@ final class Controller {
 	}
 
 	/**
-	 * Register public rendering/submission and protected read-only preview.
+	 * Register public rendering/submission and protected saved-form Preview.
 	 *
 	 * @return void
 	 */
@@ -47,9 +47,9 @@ final class Controller {
 			'template_redirect',
 			[
 				$this,
-				'public_request',
+				'request',
 			],
-			1
+			0
 		);
 		add_shortcode(
 			'logical_forms',
@@ -57,14 +57,6 @@ final class Controller {
 				$this,
 				'shortcode',
 			]
-		);
-		add_action(
-			'template_redirect',
-			[
-				$this,
-				'preview',
-			],
-			0
 		);
 		add_action(
 			'wp_enqueue_scripts',
@@ -76,24 +68,43 @@ final class Controller {
 	}
 
 	/**
-	 * Prepare no-cache form pages, handle native POSTs, and display receipts.
+	 * Route private Preview and handle native form requests.
 	 *
 	 * @return void
 	 */
-	public function public_request(): void {
+	public function request(): void {
 		global $post;
 		// phpcs:disable WordPress.Security.NonceVerification -- Browser-bound signatures verified by the submission service.
+		$method = sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) );
+
 		if ( isset( $_GET['lforms_preview'] ) ) {
+			$requested = is_string( $_GET['lforms_preview'] ) ? sanitize_text_field( wp_unslash( $_GET['lforms_preview'] ) ) : '';
+			$this->preview( ctype_digit( $requested ) ? (int) $requested : 0, $method );
 			return;
 		}
 
-		$method  = sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) );
-		$posted  = isset( $_POST['logical_forms'] ) || ( 'POST' === $method && isset( $_GET['logical_forms_submit'] ) );
+		$posted = isset( $_POST['logical_forms'] ) || ( 'POST' === $method && isset( $_GET['logical_forms_submit'] ) );
+
+		if ( ! $posted && ! isset( $_GET['lforms_receipt'] ) && ! ( $post instanceof \WP_Post && has_shortcode( $post->post_content, 'logical_forms' ) ) ) {
+			return;
+		}
+
+		$this->browser_request( $method, $posted );
+		// phpcs:enable WordPress.Security.NonceVerification
+	}
+
+	/**
+	 * Process native requests and confirmations for the current surface.
+	 *
+	 * @param string $method Verified HTTP request method.
+	 * @param bool   $posted Whether to process a native form envelope.
+	 * @param int    $preview_id Authorized Preview target, or zero for public forms.
+	 *
+	 * @return void
+	 */
+	private function browser_request( string $method, bool $posted, int $preview_id = 0 ): void {
+		// phpcs:disable WordPress.Security.NonceVerification -- Browser-bound signatures verified by the submission service.
 		$receipt = isset( $_GET['lforms_receipt'] ) && is_string( $_GET['lforms_receipt'] ) ? sanitize_text_field( wp_unslash( $_GET['lforms_receipt'] ) ) : null;
-
-		if ( ! $posted && null === $receipt && ! ( $post instanceof \WP_Post && has_shortcode( $post->post_content, 'logical_forms' ) ) ) {
-			return;
-		}
 
 		Browser::start();
 
@@ -110,18 +121,17 @@ final class Controller {
 			return;
 		}
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Verify exact signed scalars in Browser, without changing their meaning.
-		$request = is_array( $_POST['logical_forms'] ?? null ) ? wp_unslash( $_POST['logical_forms'] ) : [];
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Shared Field API normalizes and validates native field values; do not sanitize twice.
 		$input         = isset( $_POST['logical_forms'] ) ? wp_unslash( $_POST['logical_forms'] ) : [];
+		$request       = is_array( $input ) ? $input : [];
 		$readable      = is_array( $input ) && ( ! array_key_exists( 'fields', $input ) || is_array( $input['fields'] ) ) && ( ! array_key_exists( 'confirmations', $input ) || is_array( $input['confirmations'] ) );
 		$field_values  = $readable ? ( $input['fields'] ?? [] ) : [];
 		$confirmations = $readable ? ( $input['confirmations'] ?? [] ) : [];
 		$id            = isset( $request['form_id'] ) && is_string( $request['form_id'] ) && ctype_digit( $request['form_id'] ) ? (int) $request['form_id'] : 0;
-		$method        = sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) );
 		$multipart     = str_starts_with( strtolower( sanitize_text_field( wp_unslash( $_SERVER['CONTENT_TYPE'] ?? '' ) ) ), 'multipart/form-data' );
 		$oversized     = ! $multipart && absint( wp_unslash( $_SERVER['CONTENT_LENGTH'] ?? '0' ) ) > 2097152;
-		$id            = $id ? $id : absint( $_GET['logical_forms_submit'] ?? 0 );
+		$fallback_id   = $preview_id > 0 ? $preview_id : absint( $_GET['logical_forms_submit'] ?? 0 );
+		$id            = $id ? $id : $fallback_id;
 
 		if ( $multipart && empty( $_POST ) && absint( wp_unslash( $_SERVER['CONTENT_LENGTH'] ?? '0' ) ) ) {
 			$result = new \WP_Error( 'logical_forms_upload_size', __( 'The uploaded files exceed this server’s request limit. Choose smaller files and try again.', 'logical-forms' ), [ 'status' => 413 ] );
@@ -134,6 +144,10 @@ final class Controller {
 				]
 			);
 		} else {
+			if ( $preview_id > 0 && $preview_id !== $id ) {
+				wp_die( esc_html__( 'Invalid submission target.', 'logical-forms' ), '', [ 'response' => 403 ] );
+			}
+
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Native PHP file records are verified by Uploads before reading or moving them.
 			$files    = is_array( $_FILES['logical_forms'] ?? null ) ? $_FILES['logical_forms'] : [];
 			$feedback = $this->submissions->request( $input, $files );
@@ -200,18 +214,22 @@ final class Controller {
 	/**
 	 * Build a private preview URL for the saved version, never the unsaved draft.
 	 *
-	 * @param int $id Saved form identity.
+	 * @param int  $id Saved form identity.
+	 * @param bool $appearance Whether to open the read-only Appearance iframe.
 	 *
 	 * @return string Nonced frontend URL.
 	 */
-	public static function preview_url( int $id ): string {
-		return add_query_arg(
-			[
-				'lforms_preview' => $id,
-				'_wpnonce'       => wp_create_nonce( 'lforms_preview_' . $id ),
-			],
-			home_url( '/' )
-		);
+	public static function preview_url( int $id, bool $appearance = false ): string {
+		$args = [
+			'lforms_preview' => $id,
+			'_wpnonce'       => wp_create_nonce( 'lforms_preview_' . $id ),
+		];
+
+		if ( $appearance ) {
+			$args['lforms_appearance_preview'] = '1';
+		}
+
+		return add_query_arg( $args, home_url( '/' ) );
 	}
 
 	/**
@@ -255,20 +273,19 @@ final class Controller {
 	/**
 	 * Serve a no-cache preview only after capability, method and nonce checks.
 	 *
+	 * @param int    $id Requested form identity.
+	 * @param string $method Current HTTP method.
+	 *
 	 * @return void
 	 */
-	public function preview(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce and capability verified below before any form read.
-		if ( ! isset( $_GET['lforms_preview'] ) ) {
-			return;
-		}
-
-		nocache_headers();
+	private function preview( int $id, string $method ): void {
+		Browser::no_cache();
 		header( 'X-Robots-Tag: noindex, nofollow', true );
 		header( 'Referrer-Policy: same-origin', true );
-		$method = sanitize_text_field( wp_unslash( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) ) );
+		$appearance = isset( $_GET['lforms_appearance_preview'] );
+		$methods    = $appearance ? [ 'GET' ] : [ 'GET', 'POST' ];
 
-		if ( ! current_user_can( 'manage_options' ) || 'GET' !== $method ) {
+		if ( ! current_user_can( 'manage_options' ) || ! in_array( $method, $methods, true ) ) {
 			wp_die(
 				esc_html__( 'You cannot preview this form.', 'logical-forms' ),
 				'',
@@ -276,9 +293,7 @@ final class Controller {
 			);
 		}
 
-		$requested = is_string( $_GET['lforms_preview'] ) ? sanitize_text_field( wp_unslash( $_GET['lforms_preview'] ) ) : '';
-		$id        = ctype_digit( $requested ) ? (int) $requested : 0;
-		$nonce     = isset( $_GET['_wpnonce'] ) && is_string( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+		$nonce = isset( $_GET['_wpnonce'] ) && is_string( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
 
 		if ( $id < 1 || ! wp_verify_nonce( $nonce, 'lforms_preview_' . $id ) ) {
 			wp_die(
@@ -288,7 +303,13 @@ final class Controller {
 			);
 		}
 
-		$html = $this->renderer->preview( $id );
+		status_header( 200 );
+
+		if ( ! $appearance ) {
+			$this->browser_request( $method, 'POST' === $method, $id );
+		}
+
+		$html = $this->renderer->preview( $id, $appearance );
 
 		if ( is_wp_error( $html ) ) {
 			wp_die(
@@ -298,9 +319,7 @@ final class Controller {
 			);
 		}
 
-		Renderer::enqueue();
 		show_admin_bar( false );
-		status_header( 200 );
 		?>
 		<!doctype html>
 		<html class="lforms-preview-document" <?php language_attributes(); ?>>

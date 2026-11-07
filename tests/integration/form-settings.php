@@ -163,7 +163,7 @@ foreach ( $invalids as $invalid ) {
 $html = $ok( Loader::renderer()->preview( $id ) );
 $assert( str_contains( $html, 'logical-forms-title--hidden' ) && str_contains( $html, 'aria-labelledby=' ), 'Hidden visual title retains the accessible form name' );
 $assert( str_contains( $html, 'Question &amp; value' ) && str_contains( $html, 'qa-form custom_form' ) && str_contains( $html, 'class="qa-submit"' ), 'Shared frontend rendering applies escaped description and CSS classes' );
-$assert( str_contains( $html, '>Send QA</button>' ) && ! str_contains( $html, 'type="submit"' ), 'Saved Preview applies labels and stays non-submitting' );
+$assert( str_contains( $html, '>Send QA</button>' ) && str_contains( $html, 'type="submit"' ), 'Saved Preview applies labels to the real submit control' );
 $form = $ok(
 	API::update_form_settings(
 		$id,

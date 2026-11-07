@@ -1,4 +1,114 @@
-# Field and Action settings extensibility
+# Settings extensibility
+
+## Register an add-on
+
+Extend `LogicalForms\AddOn` and register one instance. Define a stable,
+prefixed `slug()` and override the methods the add-on needs. Each optional
+method defaults to an empty array.
+
+- `site_settings()` returns a [site tab declaration](plugin-settings.md#site-settings-tabs-for-extensions).
+- `form_settings()` returns [per-form declarations](form-settings.md#register-per-form-settings)
+  keyed by tab slug. It can define a tab or add settings to General. Use a
+  `choices_callback` on a control when its options depend on the current form.
+- `scripts()` and `styles()` return asset declarations keyed by WordPress handle.
+
+Settings use the existing registries for permissions, validation and storage.
+The per-form registration uses the default `manage_options` capability. Use
+the direct registry for a custom per-form capability. Fields use their
+[field registration API](fields.md).
+
+Put the subclass in a file loaded once Logical Forms is available. This
+example declares site settings and a builder script.
+
+```php
+final class AcmeGeoAddOn extends \LogicalForms\AddOn {
+
+	protected function slug(): string {
+		return 'acme_geo';
+	}
+
+	protected function site_settings(): array {
+		return [
+			'title'  => __( 'Geolocation', 'acme-geo' ),
+			'fields' => [
+				'location_label' => [
+					'label'      => __( 'Location label', 'acme-geo' ),
+					'type'       => 'text',
+					'value_type' => 'string',
+					'default'    => '',
+				],
+			],
+		];
+	}
+
+	protected function scripts(): array {
+		return [
+			'acme-builder' => [
+				'src'     => plugins_url( 'builder.js', __FILE__ ),
+				'deps'    => [ 'lforms-form-builder' ],
+				'version' => '1.0.0',
+				'enqueue' => [ $this, 'uses_builder' ],
+			],
+		];
+	}
+
+	public function uses_builder( array $context ): bool {
+		return 'builder' === ( $context['screen'] ?? '' );
+	}
+}
+```
+
+From the plugin bootstrap, attach a named callback to
+`logical_forms_register_addons`. It runs after fields and settings controls are
+registered, before the per-form settings filter contributions are collected.
+
+```php
+function acme_register_addon(): void {
+	require_once __DIR__ . '/AcmeGeoAddOn.php';
+	\LogicalForms\AddOn::register( new AcmeGeoAddOn() );
+}
+
+add_action( 'logical_forms_register_addons', 'acme_register_addon' );
+```
+
+`register()` returns `true` or a `WP_Error`. The registries process their
+declarations independently, so one settings surface can register while the
+other reports an error. Asset callbacks attach after settings registration
+succeeds. An asset-only add-on can omit both settings methods.
+
+## Add-on assets
+
+Each asset takes a `src` URL and an `enqueue` callback that receives the
+current context and returns whether to enqueue that handle. Optional
+`deps` and `version` use the WordPress defaults. Scripts default to
+`in_footer => true` and styles to `media => 'all'`.
+
+- On a public form or saved Preview, the callback receives `form` (the
+  public form configuration), `form_id`, `surface` (`frontend` or
+  `preview`) and a boolean `preview`.
+- In admin, it receives `surface => 'admin'`, `screen` (`forms`,
+  `builder`, `form_settings`, `entries`, `new`, `settings` or
+  `tools`), `form_id` (zero for a site-wide screen), `section` (the
+  per-form settings section or an empty string), and `tabs` (the resolved
+  dashboard tab path).
+
+### Direct asset hooks
+
+Snippets can use the same hooks and call `wp_enqueue_script()` or
+`wp_enqueue_style()` directly.
+
+- `logical_forms_enqueue_form_assets( $form, $context )` runs after core
+  queues the rendered form's assets, once per form ID and surface per request.
+  Its context contains `surface` and `preview`. The saved Preview renders
+  before the document head. Public embeds can render after the head, in
+  which case WordPress prints late assets with the footer.
+- `logical_forms_admin_enqueue_assets( $context )` runs after the authorized
+  screen's load callback and the shared dashboard assets, before WordPress
+  prints the admin head. Controls that queue scripts while rendering can still
+  add those scripts later. The hook passes the admin context above.
+
+Use WordPress dependencies to order files. For builder initialization and
+markup updates, use the [builder events](builder-javascript.md).
 
 ## Tooltips and boolean switches
 
@@ -134,6 +244,32 @@ still apply. These are generic resource bounds, not provider business rules.
 another property. `attributes` retains the existing filtered presentation policy:
 adapters own IDs/names/values/bindings, and browser hints never replace server rules.
 
+## Reusable controls
+
+Field Options, Form Settings and site-wide Settings use the same declarations
+for these controls. Use `type` to select the editor and `value_type` to declare
+the native PHP and JSON value.
+
+| Control types | Value contract |
+| --- | --- |
+| `text`, `number` | String, integer or number according to the declaration. |
+| `textarea`, `editor`, `search` | String. The editor uses the WordPress Visual/Code editor. |
+| `email`, `url`, `date` | String. Nonempty values must be a valid email, an HTTP(S) URL or a calendar date in `YYYY-MM-DD`. |
+| `checkbox`, `toggle` | Boolean. |
+| `select`, `radio` | One declared option as a string or integer. |
+| `multiselect`, `checkboxes` | List of selected option values as strings. Clearing all selections saves `[]`. |
+
+Use an `options` map keyed by value for the four choice controls. PHP checks
+membership for every selection. Native settings forms and the builder handle
+empty lists through their respective submission paths. Registered custom
+controls can also be used on any of these screens. A custom renderer can
+inspect the `surface` context, which is `builder`, `form-settings` or
+`site-settings` for these three editors.
+
+The builder keeps its dedicated `choices` and `choice_defaults` controls.
+Site tabs have a dedicated `password` control for credentials, including
+blank-to-keep and explicit removal.
+
 ## Provider lifecycle
 
 Fields: declared defaults → `Field::normalize_settings( $settings )` → shared
@@ -164,7 +300,7 @@ overwriting saved data. Executable callbacks never enter persisted JSON.
 
 ## Custom controls
 
-Register before field/action providers with named WordPress callbacks:
+Register before field, action or settings declarations with named WordPress callbacks:
 
 ```php
 add_action( 'logical_forms_register_setting_controls', [ AcmeSettings::class, 'register' ] );
@@ -183,7 +319,8 @@ are rejected. Each registration supplies:
 - `render_location( array $args, array $declaration, array $context ): string`:
   escaped HTML. Arguments include owned ID/name/attributes, native value,
   label/description/error. Context includes scoped `ui` helpers and `surface`
-  (builder, confirmations or notifications). Preserve owned binding attributes.
+  (builder, form-settings, site-settings, confirmations or notifications).
+  Preserve owned binding attributes.
 - `submitted_location( $raw, array $declaration )`: convert unslashed HTTP input
   to a native value, or return WP_Error. A custom JSON textarea can decode its input
   here. PHP APIs and builder REST JSON already supply native values and do not use
@@ -191,11 +328,9 @@ are rejected. Each registration supplies:
 
 Custom renderers are trusted PHP and must escape their output and associate
 descriptions/errors accessibly. Core does not execute HTML/JS from metadata.
-The existing native controls remain; Visual/Code is supported on Action pages and
-the choices/defaults compound editor remains builder-owned. Integrations UI and
-a rich editor in dynamically cloned builder options are outside this milestone.
-A missing custom editor permits headless API validation but blocks native editor
-saves, rather than substituting an empty value.
+Visual/Code uses the shared editor, and the choices/defaults compound editor
+remains builder-owned. A missing custom editor permits headless field API
+validation while blocking native editor saves.
 
 ## Browser controls
 

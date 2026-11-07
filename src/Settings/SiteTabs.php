@@ -44,15 +44,6 @@ final class SiteTabs {
 			'email',
 			'messages',
 		];
-		$controls = [
-			'text',
-			'textarea',
-			'number',
-			'select',
-			'checkbox',
-			'toggle',
-			'password',
-		];
 		$tab      = array_replace( $defaults, $tab );
 
 		if (
@@ -79,7 +70,11 @@ final class SiteTabs {
 		}
 
 		foreach ( $schema as $field ) {
-			if ( ! in_array( $field['type'], $controls, true ) || ( 'password' === $field['type'] && ( 'string' !== $field['value_type'] || '' !== ( $field['default'] ?? null ) ) ) ) {
+			$valid = 'password' === $field['type']
+				? 'string' === $field['value_type'] && '' === ( $field['default'] ?? null )
+				: SettingControls::reusable( $field['type'] );
+
+			if ( ! $valid ) {
 				return Schema::error( __( 'Unsupported site settings control or default.', 'logical-forms' ) );
 			}
 		}

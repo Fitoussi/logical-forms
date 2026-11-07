@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Adapt Field and Action declarations to scoped Settings UI controls.
+ * Adapt settings declarations to scoped Settings UI controls.
  */
 final class SettingControls {
 
@@ -44,6 +44,20 @@ final class SettingControls {
 		$args['attributes']                         = self::attributes( $option['attributes'] ?? [], $args['attributes'] ?? [] );
 		$args['attributes']['data-setting-control'] = $option['type'];
 		$args['attributes']['data-value-type']      = $option['value_type'];
+		$input_types                                = [
+			'text',
+			'number',
+			'email',
+			'url',
+			'search',
+			'date',
+		];
+
+		if ( Schema::list_control( $option['type'] ) ) {
+			$args['empty_name'] = $args['name'];
+			$args['name']      .= '[]';
+			$args['value']      = is_array( $args['value'] ) ? $args['value'] : [];
+		}
 
 		if ( 'checkbox' === $option['type'] || 'toggle' === $option['type'] ) {
 			$args['checked'] = true === $args['value'] || '1' === $args['value'];
@@ -54,13 +68,19 @@ final class SettingControls {
 			} else {
 				$ui->checkbox( $args );
 			}
-		} elseif ( 'select' === $option['type'] ) {
-			$args['options'] = $option['options'];
+		} elseif ( 'select' === $option['type'] || 'multiselect' === $option['type'] ) {
+			$args['options']                = $option['options'];
+			$args['attributes']['multiple'] = 'multiselect' === $option['type'];
 			$ui->select( $args );
+		} elseif ( 'radio' === $option['type'] || 'checkboxes' === $option['type'] ) {
+			$args['type']    = $option['type'];
+			$args['options'] = $option['options'];
+			$ui->choice_group( $args );
 		} elseif ( 'textarea' === $option['type'] ) {
 			$ui->textarea( $args );
-		} elseif ( 'text' === $option['type'] || 'number' === $option['type'] ) {
+		} elseif ( in_array( $option['type'], $input_types, true ) ) {
 			$args['type'] = $option['type'];
+			unset( $args['attributes']['multiple'] );
 			$ui->input( $args );
 		} elseif ( 'editor' === $option['type'] ) {
 			echo '<div class="lforms-settings-field">';
@@ -70,9 +90,13 @@ final class SettingControls {
 			$editor_option['owned_attributes'] = $args['attributes'];
 
 			if ( 'builder' === ( $context['surface'] ?? '' ) ) {
-				$editor_settings['tinymce']       = [ 'wp_skip_init' => true ];
-				$editor_settings['textarea_rows'] = 10;
-				$editor_settings['media_buttons'] = current_user_can( 'upload_files' ) && 'false' !== ( $option['attributes']['data-editor-media'] ?? '' );
+				$editor_settings['tinymce']         = [ 'wp_skip_init' => true ];
+				$editor_settings['textarea_rows']   = 10;
+				$editor_settings['media_buttons']   = current_user_can( 'upload_files' ) && 'false' !== ( $option['attributes']['data-editor-media'] ?? '' );
+				$editor_option['owned_attributes'] += [
+					'data-builder-editor' => 'true',
+					'data-editor-code'    => __( 'Code', 'logical-forms' ),
+				];
 			}
 
 			SettingEditor::render( (string) $args['value'], $args['id'], $editor_settings, $editor_option );
@@ -83,6 +107,12 @@ final class SettingControls {
 			if ( is_wp_error( $html ) ) {
 				$ui->notice( $html->get_error_message(), 'warning' );
 			} else {
+				$surface = $context['surface'] ?? '';
+
+				if ( 'form-settings' === $surface || 'site-settings' === $surface ) {
+					self::enqueue();
+				}
+
 				echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Registered PHP adapters must escape their output.
 			}
 		}
@@ -139,7 +169,7 @@ final class SettingControls {
 	 * @return true|\WP_Error Registration result.
 	 */
 	public static function register( string $type, callable $render, callable $submitted ) {
-		if ( ! Schema::valid_key( $type ) || self::native( $type ) || isset( self::$controls[ $type ] ) ) {
+		if ( ! Schema::valid_key( $type ) || 'password' === $type || self::native( $type ) || isset( self::$controls[ $type ] ) ) {
 			return Schema::error( __( 'Invalid or duplicate settings control.', 'logical-forms' ) );
 		}
 
@@ -170,6 +200,17 @@ final class SettingControls {
 	 */
 	public static function supports( string $type ): bool {
 		return self::native( $type ) || isset( self::$controls[ $type ] );
+	}
+
+	/**
+	 * Check support for a stand-alone setting outside the field builder.
+	 *
+	 * @param string $type Control name.
+	 *
+	 * @return bool Whether the shared renderer and submission adapter can handle it.
+	 */
+	public static function reusable( string $type ): bool {
+		return 'choices' !== $type && 'choice_defaults' !== $type && self::supports( $type );
 	}
 
 	/**
@@ -216,6 +257,10 @@ final class SettingControls {
 				];
 
 				return null === $raw ? false : ( in_array( $raw, $allowed, true ) ? '1' === $raw : Schema::error( __( 'Invalid checkbox value.', 'logical-forms' ) ) );
+			}
+
+			if ( Schema::list_control( $option['type'] ) && '' === $raw ) {
+				return [];
 			}
 
 			if ( 'integer' === $option['value_type'] && is_string( $raw ) ) {

@@ -180,6 +180,11 @@ class Text extends Field {
 			);
 		}
 
+		if ( 'text' === $this->type ) {
+			$settings['default']['priority']      = 120;
+			$settings['autocomplete']['priority'] = 130;
+		}
+
 		return $settings;
 	}
 

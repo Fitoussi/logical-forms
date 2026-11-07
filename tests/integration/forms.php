@@ -162,7 +162,7 @@ try {
 	$bad['fields'][1]['settings']['required'] = '1';
 	$invalid_documents[]                      = $bad;
 	$bad                                      = $document;
-	$bad['fields'][1]['settings']['label']    = '';
+	$bad['fields'][1]['settings']['label']    = [ 'Invalid label type' ];
 	$invalid_documents[]                      = $bad;
 	$bad                                      = $document;
 	$bad['fields'][1]['type']                 = 'absent';
@@ -387,14 +387,48 @@ try {
 		]
 	);
 
+	$expected = API::get_form( $id );
 	wp_set_current_user( 0 );
-	$assert( $failed( API::get_form( $id ), 403 ) && $failed( API::query_forms(), 403 ) && $failed( API::create_form(), 403 ) && $failed( API::update_form( $id, [], 3 ), 403 ), 'All PHP entry points require form management capability' );
+	$assert( $expected === API::get_form( $id ), 'Anonymous PHP reads return the complete saved record' );
+	$assert( $expected === API::get_form_object( $id )->to_array(), 'Anonymous PHP reads return the same configured Form snapshot' );
+	$assert( $expected['definition']['fields'][1] === API::get_field( $id, 1 ), 'Anonymous PHP reads return the saved field configuration' );
+	$assert( $failed( API::get_form( PHP_INT_MAX ), 404 ) && $failed( API::get_field( $id, 999999 ), 404 ), 'Missing forms and fields retain their PHP read errors' );
+	$assert( $failed( API::query_forms(), 403 ) && $failed( API::create_form(), 403 ) && $failed( API::update_form( $id, [], 3 ), 403 ), 'Form administration still requires manage_options' );
+	$assert( $failed( API::get_form_settings( $id ), 403 ) && $failed( API::get_form_actions( $id ), 403 ), 'Administrative settings and actions endpoints remain protected' );
+	$assert( $failed( \LogicalForms\Loader::forms()->allocate_field_id( $id, 3 ), 403 ), 'Anonymous PHP cannot allocate field IDs' );
 	$server = rest_get_server();
-	$assert( 401 === $server->dispatch( new WP_REST_Request( 'GET', '/logical-forms/v1/forms/' . $id ) )->get_status(), 'REST access denies anonymous callers' );
+	$route = '/logical-forms/v1/forms/' . $id;
+	$read_request = new WP_REST_Request( 'GET', $route );
+	$request = new WP_REST_Request( 'PUT', $route );
+	$request->set_header( 'Content-Type', 'application/json' );
+	$request->set_body(
+		wp_json_encode(
+			[
+				'version' => 3,
+				'title'   => 'Unauthorized change',
+			]
+		)
+	);
+	$assert( 401 === $server->dispatch( $read_request )->get_status() && 401 === $server->dispatch( $request )->get_status(), 'REST denies anonymous reads and writes' );
 	wp_set_current_user( $user );
-	$get = $server->dispatch( new WP_REST_Request( 'GET', '/logical-forms/v1/forms/' . $id ) );
+
+	$deny_management = static function ( $caps ) {
+		$caps['manage_options'] = false;
+		return $caps;
+	};
+	add_filter( 'user_has_cap', $deny_management );
+
+	try {
+		$assert( $expected === API::get_form( $id ) && $failed( API::update_form( $id, [], 3 ), 403 ), 'A logged-in PHP caller without manage_options can read configuration but cannot save it' );
+		$assert( 403 === $server->dispatch( $read_request )->get_status() && 403 === $server->dispatch( $request )->get_status(), 'REST denies authenticated users without manage_options' );
+	} finally {
+		remove_filter( 'user_has_cap', $deny_management );
+	}
+
+	$assert( $expected === API::get_form( $id ), 'Unauthorized requests leave the saved form unchanged' );
+	$get = $server->dispatch( $read_request );
 	$assert( 200 === $get->get_status() && is_object( $get->get_data()['definition']['fields'] ), 'REST returns native records with object field maps' );
-	$request = new WP_REST_Request( 'PUT', '/logical-forms/v1/forms/' . $id );
+	$request = new WP_REST_Request( 'PUT', $route );
 	$request->set_header( 'Content-Type', 'application/json' );
 	$request->set_body(
 		wp_json_encode(

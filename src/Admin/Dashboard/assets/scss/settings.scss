@@ -155,6 +155,11 @@ body.olsettingsprefix-settings-screen {
 		&:not(.olsettingsprefix-settings-field--toggle) .olsettingsprefix-config-check > input:checked::before { filter: brightness(0) invert(1); }
 		> .olsettingsprefix-config-help { margin-inline-start: calc(var(--olsettingsprefix-checkbox-size) + 10px); }
 	}
+	:is(.olsettingsprefix-settings-field--radio, .olsettingsprefix-settings-field--checkboxes) {
+		> fieldset { display: grid; gap: 8px; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+		.olsettingsprefix-config-check { display: flex; align-items: center; gap: 10px; }
+		.olsettingsprefix-config-check > input { margin: 0; accent-color: var(--olsettingsprefix-admin-link); }
+	}
 	.olsettingsprefix-button.button {
 		border-color: var(--olsettingsprefix-admin-input-border); border-radius: var(--olsettingsprefix-admin-control-radius);
 		background: var(--olsettingsprefix-admin-surface); color: var(--olsettingsprefix-admin-text); box-shadow: none;

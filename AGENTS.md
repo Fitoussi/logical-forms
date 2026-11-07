@@ -1,3 +1,11 @@
+# Unreleased data changes
+
+Implement the current data shape directly in readers, writers and importers.
+Convert existing development records with a scoped, verified database operation
+performed outside the plugin. The
+[unreleased development policy](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/CODING-GUIDELINES.md#unreleased-development-and-temporary-data-conversions>)
+applies even when a compatibility reader would rewrite data on the next save.
+
 New form uses a dedicated PHP chooser at logical-forms-new, reached from Add form
 and the New form submenu immediately below Forms. Blank is initially selected;
 Fourteen starters use ordinary native definitions and tailored submit text,

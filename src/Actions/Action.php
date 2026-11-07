@@ -291,7 +291,7 @@ abstract class Action {
 				continue;
 			}
 
-			$field = $registry->create( $id, $configuration );
+			$field = $registry->create_from_saved( $id, $configuration );
 
 			if ( ! is_wp_error( $field ) ) {
 				$fields[ $id ] = $field;

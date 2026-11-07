@@ -149,7 +149,7 @@ foreach ( $alignments as $alignment ) {
 		)
 	);
 	$html = $ok( Loader::renderer()->preview( $form['id'] ) );
-	$assert( str_contains( $html, 'logical-forms-button-' . $alignment ) && ! str_contains( $html, 'type="submit"' ), 'Saved non-submitting Preview renders ' . $alignment );
+	$assert( str_contains( $html, 'logical-forms-button-' . $alignment ) && str_contains( $html, 'type="submit"' ), 'Active saved Preview uses the submit alignment ' . $alignment );
 }
 
 $invalids = [

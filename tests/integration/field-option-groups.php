@@ -8,6 +8,7 @@
 use LogicalForms\Loader;
 use LogicalForms\Fields\Text;
 use LogicalForms\Admin\Dashboard\UI\Controls;
+use LogicalForms\Settings\Schema;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 	exit;
@@ -19,7 +20,7 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 class LogicalFormsOptionGroupsProbe extends Text {
 
 	/**
-	 * Declare a setting in a custom group.
+	 * Declare a custom group and controls with matching display priorities.
 	 *
 	 * @return array Editable settings.
 	 */
@@ -29,6 +30,22 @@ class LogicalFormsOptionGroupsProbe extends Text {
 			'label' => 'Extension note',
 			'group' => 'geolocation',
 		] );
+		$settings['max_length']['priority'] = -10;
+		$settings['first_note']             = $this->text_setting(
+			[
+				'label'    => 'First note',
+				'group'    => 'advanced',
+				'priority' => 125,
+			]
+		);
+		$settings['second_note']            = $this->text_setting(
+			[
+				'label'    => 'Second note',
+				'group'    => 'advanced',
+				'priority' => 125,
+			]
+		);
+
 		return $settings;
 	}
 
@@ -115,4 +132,14 @@ try {
 
 $fallback_html = $render( new LogicalFormsOptionGroupsProbe() );
 $assert( str_contains( $fallback_html, '>Geolocation</summary>' ), 'Unknown groups retain readable fallback labels' );
+preg_match( '/data-setting-group="advanced"[^>]*>(.*?)(?=<details class="lforms-builder-settings-group"|$)/s', $fallback_html, $advanced );
+preg_match_all( '/data-setting-key="([^"]+)"/', $advanced[1], $ordered );
+$assert( [ 'min_length', 'max_length', 'input_mask' ] === array_slice( $ordered[1], 0, 3 ), 'A prioritized pair moves together and keeps its internal order' );
+$assert( [ 'default', 'first_note', 'second_note', 'autocomplete' ] === array_slice( $ordered[1], -4 ), 'Priority sorts within Advanced and ties retain declaration order' );
+$address        = $create( 'address' );
+$address_schema = Loader::fields()->definitions()['address']['settings'];
+$assert( 50 === $address_schema['admin_label']['priority'] && 60 === $address_schema['visibility']['priority'], 'Address priority anchors survive registry validation' );
+$assert( ! array_key_exists( 'priority', $address->get_settings() ), 'Priority metadata is absent from configured field values' );
+$address_schema['visibility']['priority'] = '60';
+$assert( is_wp_error( Schema::declarations( $address_schema ) ), 'The settings schema rejects non-integer priorities' );
 echo count( $checks ) . " field option group checks passed.\n";

@@ -24,7 +24,7 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   assert(await preview.locator('[data-logical-form]').getAttribute('data-logical-form')===String(fixtures.private),'Preview opens the saved inactive form in a separate tab for its administrator');
   assert(await preview.locator('textarea[name="logical_forms[fields][f_message]"]').getAttribute('placeholder')==='Your message','Paragraph settings reach the shared frontend preview');
   assert(!await preview.locator('textarea').isDisabled(),'Preview fields are usable visitor-style controls');
-  assert(await preview.locator('.logical-forms-actions button').isDisabled()&&await preview.locator('form').count()===0,'No enabled submission path exists in this rendering-only milestone');
+  assert(await preview.locator('.logical-forms-actions button').isDisabled()&&await preview.locator('form').count()===0,'Inactive saved Preview remains read-only');
   await preview.locator('input[name="logical_forms[fields][f_name]"]').fill('Preview only');
   await preview.locator('textarea').fill('First line\nSecond line');
   assert(await preview.locator('textarea').inputValue()==='First line\nSecond line','Paragraph accepts multiline input in the browser');
@@ -38,7 +38,7 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   assert((await context.request.get(invalidNonce.href)).status()===403,'A bad preview nonce is rejected');
   invalidNonce.searchParams.delete('_wpnonce');
   assert((await context.request.get(invalidNonce.href)).status()===403,'A preview request without its nonce is rejected');
-  assert((await context.request.post(previewLink,{form:{values:'not accepted'}})).status()===403,'Private preview accepts reads only, never POST processing');
+  assert((await context.request.post(previewLink,{form:{values:'not accepted'}})).status()===403,'Private Preview rejects POSTs without signed submission controls');
   const wrongIdentity=new URL(previewLink);wrongIdentity.searchParams.set('lforms_preview',String(fixtures.active));
   assert((await context.request.get(wrongIdentity.href)).status()===403,'Preview nonces cannot be replayed for another form');
   // Unsaved builder changes are not exposed to a saved-version preview.

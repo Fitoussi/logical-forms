@@ -100,7 +100,7 @@ const editor=`http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&fo
   await page.locator('[data-drag-undo]').click();await button().click();
   // Prevent arbitrary plugin CSS from leaking into the admin preview; it is applied on the frontend.
   const previewPromise=context.waitForEvent('page');await page.getByRole('link',{name:'Preview saved form',exact:true}).click();const preview=await previewPromise;await preview.waitForLoadState('networkidle');
-  assert(await preview.locator('.logical-forms-actions button').textContent()==='Send final QA'&&await preview.locator('.logical-forms-actions button').isDisabled()&&await preview.locator('.logical-forms-actions').evaluate(el=>getComputedStyle(el).textAlign)==='right','Saved Preview uses the same button settings and remains non-submitting');
+  assert(await preview.locator('.logical-forms-actions button').textContent()==='Send final QA'&&await preview.locator('.logical-forms-actions button').isEnabled()&&await preview.locator('.logical-forms-actions').evaluate(el=>getComputedStyle(el).textAlign)==='right','Active saved Preview uses the same submit button settings');
   await preview.close();
   await page.setViewportSize({width:390,height:950});
   assert(await option('submit_label').isVisible()&&await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Narrow builder exposes button controls without page overflow');

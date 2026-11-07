@@ -30,6 +30,13 @@ final class Renderer {
 	private array $responses = [];
 
 	/**
+	 * Forms whose asset hook has fired in each rendering context.
+	 *
+	 * @var array
+	 */
+	private array $enqueued_forms = [];
+
+	/**
 	 * Public condition configuration collected once per form during this request.
 	 *
 	 * @var array
@@ -128,15 +135,7 @@ final class Renderer {
 	 */
 	public function render( int $id, array $field_values = [] ) {
 		if ( isset( $this->responses[ $id ]['confirmation'] ) ) {
-			self::enqueue();
-			$response = \LogicalForms\Actions\Responses::validate( $this->responses[ $id ]['confirmation'] );
-			$response = is_wp_error( $response ) || 'message' !== $response['type'] ? \LogicalForms\Actions\Responses::fallback() : $response;
-			$html     = 'html' === ( $response['format'] ?? 'text' ) ? wp_kses(
-				$response['message'],
-				\LogicalForms\Actions\Responses::tags(),
-				wp_allowed_protocols()
-			) : '<p>' . nl2br( esc_html( $response['message'] ) ) . '</p>';
-			return '<div class="logical-forms logical-forms-confirmation" role="status">' . $html . '</div>';
+			return self::confirmation( $this->responses[ $id ]['confirmation'] );
 		}
 
 		$form = $this->forms->get_public_object( $id );
@@ -163,11 +162,12 @@ final class Renderer {
 	/**
 	 * Render saved active/inactive forms only for an authorized administrator.
 	 *
-	 * @param int $id Form identity.
+	 * @param int  $id Form identity.
+	 * @param bool $appearance Whether the iframe only displays appearance.
 	 *
 	 * @return string|\WP_Error Same frontend markup or protected read failure.
 	 */
-	public function preview( int $id ) {
+	public function preview( int $id, bool $appearance = false ) {
 		$form = $this->forms->get_object( $id );
 
 		if ( is_wp_error( $form ) ) {
@@ -182,7 +182,26 @@ final class Renderer {
 			);
 		}
 
-		return $this->markup( $form, true );
+		return $this->markup( $form, true, [], $appearance || 'active' !== $form->get_status() );
+	}
+
+	/**
+	 * Render a validated message confirmation on either surface.
+	 *
+	 * @param array $confirmation Confirmation from the submission pipeline.
+	 *
+	 * @return string Safe confirmation markup.
+	 */
+	private static function confirmation( array $confirmation ): string {
+		self::enqueue();
+		$response = \LogicalForms\Actions\Responses::validate( $confirmation );
+		$response = is_wp_error( $response ) || 'message' !== $response['type'] ? \LogicalForms\Actions\Responses::fallback() : $response;
+		$html     = 'html' === ( $response['format'] ?? 'text' ) ? wp_kses(
+			$response['message'],
+			\LogicalForms\Actions\Responses::tags(),
+			wp_allowed_protocols()
+		) : '<p>' . nl2br( esc_html( $response['message'] ) ) . '</p>';
+		return '<div class="logical-forms logical-forms-confirmation" role="status">' . $html . '</div>';
 	}
 
 	/**
@@ -261,12 +280,19 @@ final class Renderer {
 	 * Build the same visitor markup on both authorized rendering surfaces.
 	 *
 	 * @param Form  $model Loaded form snapshot.
-	 * @param bool  $preview Keep private Preview read-only.
+	 * @param bool  $preview Whether this is private Preview.
 	 * @param array $field_values Initial embed values keyed by configured parameter name.
+	 * @param bool  $read_only Whether to render without submission controls.
 	 *
 	 * @return string|\WP_Error Complete component or failure, never partial output.
 	 */
-	private function markup( Form $model, bool $preview = false, array $field_values = [] ) {
+	private function markup( Form $model, bool $preview = false, array $field_values = [], bool $read_only = false ) {
+		$response = $read_only ? [] : ( $this->responses[ $model->get_id() ] ?? [] );
+
+		if ( isset( $response['confirmation'] ) ) {
+			return self::confirmation( $response['confirmation'] );
+		}
+
 		$form     = $model->to_public_array();
 		$settings = Settings::prepare( $form['definition']['settings'] );
 
@@ -280,16 +306,15 @@ final class Renderer {
 
 		$label     = $settings['submit_label'];
 		$id_prefix = 'logical-forms-' . $model->get_id();
-		$response  = $preview ? [] : ( $this->responses[ $form['id'] ] ?? [] );
 		$error     = $response['error'] ?? null;
 		$data      = is_wp_error( $error ) && is_array( $error->get_error_data() ) ? $error->get_error_data() : [];
 		$errors    = is_array( $data ) ? ( $data['fields'] ?? [] ) : [];
 		$request   = null;
 
-		if ( ! $preview ) {
+		if ( ! $read_only ) {
 			$request = isset( $response['request'] ) ? Browser::controls( $response['request'] ) : null;
 
-			if ( ! is_array( $request ) || is_wp_error( Browser::verify( $request ) ) || (int) $request['version'] !== $form['version'] ) {
+			if ( ! is_array( $request ) || is_wp_error( Browser::verify( $request ) ) || (int) $request['form_id'] !== $form['id'] || (int) $request['version'] !== $form['version'] ) {
 				$request = Browser::issue( $form );
 			}
 
@@ -373,11 +398,11 @@ final class Renderer {
 			$condition_attributes = ' data-conditions';
 		}
 
-		$tag               = $preview ? 'div' : 'form';
+		$tag               = $read_only ? 'div' : 'form';
 		$upload_attributes = '';
 
 		foreach ( $fields as $upload_field ) {
-			if ( $upload_field instanceof \LogicalForms\Fields\FileUpload && 'internal' !== $upload_field->get_visibility() && ! $preview ) {
+			if ( $upload_field instanceof \LogicalForms\Fields\FileUpload && 'internal' !== $upload_field->get_visibility() && ! $read_only ) {
 				$upload_attributes = ' enctype="multipart/form-data" action="' . esc_url( add_query_arg( 'logical_forms_submit', $form['id'], remove_query_arg( 'lforms_receipt' ) ) ) . '"';
 
 				if ( ! self::$upload_assets ) {
@@ -403,7 +428,7 @@ final class Renderer {
 		}
 
 		$appearance_class = 'logical-forms logical-forms-form-' . $form['id'] . ' logical-forms-theme-' . $settings['appearance']['preset'];
-		$html             = '<' . $tag . ' id="' . esc_attr( $model->get_html_id() ) . '" class="' . esc_attr( trim( $appearance_class . ' ' . $settings['form_class'] ) ) . '" aria-labelledby="' . esc_attr( $id_prefix . '-title' ) . '"' . ( $description ? ' aria-describedby="' . esc_attr( $id_prefix . '-description' ) . '"' : '' ) . ' data-logical-form="' . esc_attr( (string) $form['id'] ) . '"' . ( $preview ? ' role="form"' : ' method="post" novalidate data-processing-label="' . esc_attr( $settings['processing_label'] ) . '"' ) . $condition_attributes . $page_attributes . '>';
+		$html             = '<' . $tag . ' id="' . esc_attr( $model->get_html_id() ) . '" class="' . esc_attr( trim( $appearance_class . ' ' . $settings['form_class'] ) ) . '" aria-labelledby="' . esc_attr( $id_prefix . '-title' ) . '"' . ( $description ? ' aria-describedby="' . esc_attr( $id_prefix . '-description' ) . '"' : '' ) . ' data-logical-form="' . esc_attr( (string) $form['id'] ) . '"' . ( $read_only ? ' role="form"' : ' method="post" novalidate data-processing-label="' . esc_attr( $settings['processing_label'] ) . '"' ) . $condition_attributes . $page_attributes . '>';
 
 		if ( $upload_attributes ) {
 			$html = str_replace( ' method="post"', ' method="post"' . $upload_attributes, $html );
@@ -411,13 +436,17 @@ final class Renderer {
 
 		$html .= '<h2 class="logical-forms-title' . ( $settings['show_title'] ? '' : ' logical-forms-title--hidden' ) . '" id="' . esc_attr( $id_prefix . '-title' ) . '">' . esc_html( $form['title'] ) . '</h2>';
 
+		if ( $preview && ! $read_only ) {
+			$html .= '<p class="logical-forms-availability">' . esc_html__( 'Submitting this preview creates a real entry and runs the form’s configured actions, including email notifications.', 'logical-forms' ) . '</p>';
+		}
+
 		if ( $description ) {
 			$html .= '<p class="logical-forms-description" id="' . esc_attr( $id_prefix . '-description' ) . '">' . esc_html( $settings['description'] ) . '</p>';
 		}
 
 		$html .= '<div data-submission-feedback>' . ( is_wp_error( $error ) ? $this->error_summary( $model, $error ) : '' ) . '</div>';
 
-		if ( ! $preview ) {
+		if ( ! $read_only ) {
 			$allowed_names = [
 				'complete',
 				'website',
@@ -443,6 +472,7 @@ final class Renderer {
 			'surface'   => 'frontend',
 			'initial'   => $initial,
 			'preview'   => $preview,
+			'read_only' => $read_only,
 			'form'      => $form,
 		];
 
@@ -499,7 +529,7 @@ final class Renderer {
 
 		$actions_class = 'logical-forms-actions logical-forms-button-' . $settings['button_alignment'] . ' logical-forms-button-span-' . $settings['button_span'];
 
-		if ( $preview ) {
+		if ( $read_only ) {
 			$html .= '<div class="' . esc_attr( $actions_class ) . '"><button class="' . esc_attr( $settings['button_class'] ) . '" type="button" disabled>' . esc_html( $label ) . '</button><p class="logical-forms-availability">' . esc_html__( 'Preview only. Submissions are disabled.', 'logical-forms' ) . '</p></div></div>';
 		} else {
 			// Last control detects PHP input truncation before any field values are saved.
@@ -591,6 +621,27 @@ final class Renderer {
 		if ( str_contains( $html, 'data-choice-enhanced="true"' ) ) {
 			$file = 'build/js/choice-select.min.js';
 			wp_enqueue_script( 'logical-forms-choice-select', LFORMS_URL . $file, [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
+		}
+
+		$surface = $preview ? 'preview' : 'frontend';
+
+		if ( ! isset( $this->enqueued_forms[ $surface ][ $form['id'] ] ) ) {
+			$this->enqueued_forms[ $surface ][ $form['id'] ] = true;
+
+			/**
+			 * Enqueue add-on assets after the rendered form's assets are queued.
+			 *
+			 * @param array $form Public form configuration.
+			 * @param array $context Rendering surface and saved-preview flag.
+			 */
+			do_action(
+				'logical_forms_enqueue_form_assets',
+				$form,
+				[
+					'surface' => $surface,
+					'preview' => $preview,
+				]
+			);
 		}
 
 		return $html;
@@ -773,7 +824,7 @@ final class Renderer {
 		}
 
 		$html              = '<div data-repeater-rows>';
-		$button_attributes = ! empty( $context['preview'] ) ? ' disabled' : ' hidden';
+		$button_attributes = ! empty( $context['read_only'] ) ? ' disabled' : ' hidden';
 		$rows[]            = [
 			'id'     => 'rowtemplate',
 			'fields' => [],

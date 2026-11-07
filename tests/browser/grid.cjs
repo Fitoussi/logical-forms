@@ -76,7 +76,7 @@ try{
  const popup=context.waitForEvent('page');await page.getByRole('link',{name:'Preview saved form',exact:true}).click();const preview=await popup;await preview.waitForLoadState('networkidle');
  assert(await preview.locator('.logical-forms-fields > .logical-forms-field').count()===4&&await preview.locator('.logical-forms-span-6').count()===1,'Saved Preview renders explicit field spans');
  const beforeMobile=await preview.locator('.logical-forms-fields').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
- assert(beforeMobile===12&&await preview.locator('.logical-forms-actions button').isDisabled(),'Preview uses twelve tracks and stays non-submitting');
+ assert(beforeMobile===12&&await preview.locator('.logical-forms-actions button').isEnabled(),'Active saved Preview uses twelve tracks and a working submit control');
  await preview.setViewportSize({width:390,height:950});
  assert(await preview.locator('.logical-forms-fields').first().evaluate(el=>{const cells=[...el.children].map(n=>n.getBoundingClientRect());return cells.every(c=>Math.abs(c.width-el.getBoundingClientRect().width)<2)&&cells[1].y>cells[0].y}),'Frontend fields stack at mobile width');
  assert(await preview.locator('.logical-forms-actions button').evaluate(el=>Math.abs(el.getBoundingClientRect().width-el.parentElement.getBoundingClientRect().width)<2),'Resized submit button fills available mobile width');await preview.close();

@@ -325,6 +325,10 @@ abstract class Framework {
 			exit;
 		}
 
+		if ( $this->view['ready'] ) {
+			$this->enqueue_page_assets( $this->view['route'], $this->view['data'] );
+		}
+
 		if ( is_wp_error( $this->view['error'] ) ) {
 			$code = $this->view['error']->get_error_code();
 
@@ -336,6 +340,17 @@ abstract class Framework {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Allow the host to enqueue page assets after the shared controls.
+	 *
+	 * @param array $route Resolved dashboard route.
+	 * @param array $data Data returned by the page loader.
+	 *
+	 * @return void
+	 */
+	protected function enqueue_page_assets( array $route, array $data ): void {
 	}
 
 	/**

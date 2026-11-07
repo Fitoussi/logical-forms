@@ -1,6 +1,6 @@
 <?php
 /**
- * Supported PHP entry points for form configuration.
+ * Supported PHP entry points for Logical Forms.
  *
  * @package LogicalForms
  */
@@ -83,6 +83,34 @@ final class API {
 	}
 
 	/**
+	 * Read one site's settings group for server-side use.
+	 *
+	 * The returned values may include credentials. Read registered groups after
+	 * the logical_forms_register_site_settings_tabs action.
+	 *
+	 * @param string $slug Core settings group or registered site tab slug.
+	 *
+	 * @return array|\WP_Error Setting values or a read failure.
+	 */
+	public static function get_site_settings( string $slug ) {
+		if ( 'captcha' === $slug ) {
+			return Captcha\Settings::get();
+		}
+
+		if ( 'email' === $slug ) {
+			$settings = Notifications\Delivery::settings();
+			return is_wp_error( $settings ) ? $settings : [ 'mode' => $settings['mode'] ];
+		}
+
+		if ( 'messages' === $slug ) {
+			$settings = Messages::settings();
+			return is_wp_error( $settings ) ? $settings : $settings['values'];
+		}
+
+		return Settings\SiteTabs::values( $slug );
+	}
+
+	/**
 	 * Export the complete product settings snapshot, including saved keys.
 	 *
 	 * @return array|\WP_Error Native bundle or authorization/validation failure.
@@ -118,7 +146,7 @@ final class API {
 	}
 
 	/**
-	 * Read an administrator-visible form with its complete definition.
+	 * Read the complete saved form configuration from server-side PHP.
 	 *
 	 * @param int $id Form identity.
 	 *
@@ -126,19 +154,19 @@ final class API {
 	 */
 	public static function get_form( int $id ) {
 		$forms = self::forms();
-		return is_wp_error( $forms ) ? $forms : $forms->get( $id );
+		return is_wp_error( $forms ) ? $forms : $forms->get_configuration( $id );
 	}
 
 	/**
-	 * Load one configured form with the same permissions as get_form.
+	 * Load a configured form from the same saved record as get_form.
 	 *
 	 * @param int $id Saved form identity.
 	 *
-	 * @return Form|\WP_Error Configured snapshot or protected read failure.
+	 * @return Form|\WP_Error Configured snapshot or read failure.
 	 */
 	public static function get_form_object( int $id ) {
-		$forms = self::forms();
-		return is_wp_error( $forms ) ? $forms : $forms->get_object( $id );
+		$form = self::get_form( $id );
+		return is_wp_error( $form ) ? $form : new Form( $form, Loader::fields(), Loader::action_types() );
 	}
 
 	/**
@@ -319,7 +347,7 @@ final class API {
 	}
 
 	/**
-	 * Read one stored field instance without invoking its provider.
+	 * Read one stored field from server-side PHP without invoking its provider.
 	 *
 	 * @param int        $form_id   Form identity.
 	 * @param int|string $field_id Stable field identity within the form.

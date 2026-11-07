@@ -297,7 +297,7 @@ if ( 'upload-edges' === $mode ) {
 	$_SERVER['REQUEST_METHOD'] = 'POST';
 	$_SERVER['CONTENT_TYPE'] = 'multipart/form-data; boundary=qa';
 	$_SERVER['CONTENT_LENGTH'] = '999999999';
-	$controller->public_request();
+	$controller->request();
 	$html = $renderer->render( $form['id'] );
 	$assert( str_contains( $html, 'server’s request limit' ), 'An oversized PHP multipart POST with empty superglobals produces an explicit request-size error' );
 	file_put_contents( $directory . 'upload-edge-php.json', wp_json_encode( $checks, JSON_PRETTY_PRINT ) );

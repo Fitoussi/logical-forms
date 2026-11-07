@@ -139,7 +139,7 @@ foreach ( $messages as $key => $message ) {
 			<section class="lforms-appearance-preview" aria-labelledby="lforms-appearance-preview-title">
 				<h2 id="lforms-appearance-preview-title"><?php esc_html_e( 'Form preview', 'logical-forms' ); ?></h2>
 				<p><?php esc_html_e( 'Preview updates as you edit. Save changes to apply.', 'logical-forms' ); ?></p>
-				<iframe src="<?php echo esc_url( Controller::preview_url( $form['id'] ) ); ?>" title="<?php esc_attr_e( 'Read-only form appearance preview', 'logical-forms' ); ?>" data-appearance-preview></iframe>
+				<iframe src="<?php echo esc_url( Controller::preview_url( $form['id'], true ) ); ?>" title="<?php esc_attr_e( 'Read-only form appearance preview', 'logical-forms' ); ?>" data-appearance-preview></iframe>
 			</section>
 			</div>
 		</div>

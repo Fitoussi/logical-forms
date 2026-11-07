@@ -586,7 +586,7 @@ try {
 	$assert( is_object( json_decode( $raw )->fields ), 'The final empty field map retains JSON object semantics' );
 	wp_set_current_user( 0 );
 	$assert(
-		$failed( API::get_field( $id, 1 ), 403 ) && $failed(
+		$failed(
 			API::add_field(
 				$id,
 				[
@@ -612,15 +612,16 @@ try {
 			),
 			403
 		),
-		'All four public methods require capability before revealing field existence'
+		'Field mutations still require form management capability'
 	);
+	$assert( $failed( API::get_field( $id, 1 ), 404 ), 'Anonymous PHP can check for a missing field' );
 	wp_set_current_user( $user );
 	$deny = static function ( $allcaps ) {
 		$allcaps['manage_options'] = false;
 		return $allcaps;
 	};
 	add_filter( 'user_has_cap', $deny );
-	$assert( $failed( API::get_field( $id, 1 ), 403 ) && $failed( API::delete_field( $id, 1, $form['version'] ), 403 ), 'An authenticated caller without manage_options is also denied' );
+	$assert( $failed( API::get_field( $id, 1 ), 404 ) && $failed( API::delete_field( $id, 1, $form['version'] ), 403 ), 'A logged-in nonmanager can read field configuration but cannot delete it' );
 	remove_filter( 'user_has_cap', $deny );
 	$assert( $other == API::get_form( $other['id'] ), 'Operations leave other saved forms intact' );
 } catch ( Throwable $error ) {

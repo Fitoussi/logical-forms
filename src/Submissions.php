@@ -67,7 +67,7 @@ final class Submissions {
 		try {
 			foreach ( $form['definition']['fields'] as $id => $configuration ) {
 				if ( 'internal' === ( $configuration['settings']['visibility'] ?? 'visible' ) ) {
-					$field = $this->fields->create( $id, $configuration );
+					$field = $this->fields->create_from_saved( $id, $configuration );
 
 					if ( is_wp_error( $field ) ) {
 						return $field;
@@ -210,7 +210,7 @@ final class Submissions {
 					continue;
 				}
 
-				$instance = $this->fields->create( $id, $field );
+				$instance = $this->fields->create_from_saved( $id, $field );
 
 				if ( is_wp_error( $instance ) ) {
 					return $instance;

@@ -74,7 +74,9 @@ final class SubmissionsController {
 			return $context;
 		}
 
-		return $context['form_id'] === (int) $request['form_id'] ? true : new \WP_Error( 'logical_forms_submission_target', __( 'Invalid submission target.', 'logical-forms' ), [ 'status' => 403 ] );
+		$route   = $request->get_url_params();
+		$form_id = (int) ( $route['form_id'] ?? 0 );
+		return $context['form_id'] === $form_id ? true : new \WP_Error( 'logical_forms_submission_target', __( 'Invalid submission target.', 'logical-forms' ), [ 'status' => 403 ] );
 	}
 
 	/**
@@ -91,6 +93,8 @@ final class SubmissionsController {
 			return $permission;
 		}
 
+		$route  = $request->get_url_params();
+		$id     = (int) $route['form_id'];
 		$result = $this->submissions->request( $this->input( $request ), $request->get_file_params()['logical_forms'] ?? [] );
 		$error  = $result['error'] ?? null;
 		$status = $result['status'] ?? ( is_wp_error( $error ) ? ( $error->get_error_data()['status'] ?? 422 ) : 200 );
@@ -103,7 +107,7 @@ final class SubmissionsController {
 			'error_html'     => '',
 			'message'        => is_wp_error( $error ) ? $error->get_error_message() : '',
 		];
-		$model  = $this->forms->get_public_object( (int) $request['form_id'] );
+		$model  = $this->forms->get_public_object( $id );
 
 		if ( is_wp_error( $error ) && ! is_wp_error( $model ) ) {
 			$body['error_html'] = $this->renderer->error_summary( $model, $error );
@@ -119,8 +123,8 @@ final class SubmissionsController {
 
 		if ( ! empty( $result['accepted'] ) ) {
 			$body['confirmation'] = $result['confirmation'];
-			$this->renderer->response( (int) $request['form_id'], $result );
-			$body['confirmation_html'] = $this->renderer->render( (int) $request['form_id'] );
+			$this->renderer->response( $id, $result );
+			$body['confirmation_html'] = $this->renderer->render( $id );
 		}
 
 		return new \WP_REST_Response( $body, (int) $status, [ 'Cache-Control' => 'no-store' ] );

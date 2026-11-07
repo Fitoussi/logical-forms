@@ -173,7 +173,7 @@ final class Uploads {
 		}
 
 		$config = $form['definition']['fields'][ $field_id ] ?? null;
-		$field  = $config ? Loader::fields()->create( $field_id, $config ) : null;
+		$field  = $config ? Loader::fields()->create_from_saved( $field_id, $config ) : null;
 
 		if ( ! $field instanceof Fields\FileUpload || ( $browser && 'internal' === $field->get_visibility() ) ) {
 			return self::error( __( 'This field cannot receive uploads.', 'logical-forms' ), 403 );
@@ -768,7 +768,7 @@ final class Uploads {
 		foreach ( $ids as $id ) {
 			clean_post_cache( $id );
 			$meta  = self::metadata( $id );
-			$field = Loader::fields()->create( $meta['field_id'], $form['definition']['fields'][ $meta['field_id'] ] );
+			$field = Loader::fields()->create_from_saved( $meta['field_id'], $form['definition']['fields'][ $meta['field_id'] ] );
 			self::notify( 'logical_forms_upload_attached', self::descriptor( $id ), $entry, $field, $form );
 		}
 	}

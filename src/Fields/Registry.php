@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Settings\Schema;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -73,6 +75,14 @@ final class Registry {
 				'object',
 			];
 			$allowed_value_kinds         = [ 'text', 'number' ];
+
+			/**
+			 * Filter the settings shared by the field builder and save validation.
+			 *
+			 * @param array  $settings Field option declarations.
+			 * @param string $type     Registered field type key.
+			 */
+			$definition['settings'] = apply_filters( 'logical_forms_field_settings_declarations', $definition['settings'] ?? [], $type );
 
 			if (
 				! \LogicalForms\Settings\Schema::valid_key( $type )
@@ -232,6 +242,33 @@ final class Registry {
 	 * @return Field|\WP_Error Independent configured field or error.
 	 */
 	public function create( int|string $id, array $field, array $form = [] ) {
+		return $this->create_instance( $id, $field, $form, false );
+	}
+
+	/**
+	 * Configure a field from saved data using only currently declared options.
+	 *
+	 * @param int|string $id Form-local field identity.
+	 * @param array      $field Saved or prepared field definition.
+	 * @param array      $form Optional owning snapshot for configured child collections.
+	 *
+	 * @return Field|\WP_Error Independent configured field or error.
+	 */
+	public function create_from_saved( int|string $id, array $field, array $form = [] ) {
+		return $this->create_instance( $id, $field, $form, true );
+	}
+
+	/**
+	 * Validate a configuration before publishing the field instance.
+	 *
+	 * @param int|string $id Form-local field identity.
+	 * @param array      $field Candidate field definition.
+	 * @param array      $form Optional owning snapshot for configured child collections.
+	 * @param bool       $saved Whether to accept bounded, unavailable options.
+	 *
+	 * @return Field|\WP_Error Independent configured field or error.
+	 */
+	private function create_instance( int|string $id, array $field, array $form, bool $saved ) {
 		$allowed = [ 'type', 'settings', 'conditional_logic' ];
 
 		if ( array_diff( array_keys( $field ), $allowed ) || ! is_string( $field['type'] ?? null ) || ( array_key_exists( 'settings', $field ) && ! is_array( $field['settings'] ) ) ) {
@@ -244,16 +281,34 @@ final class Registry {
 			return new \WP_Error( 'logical_forms_missing_provider', __( 'The required field provider is unavailable. Saved data has been retained.', 'logical-forms' ) );
 		}
 
+		$definition = $this->definitions[ $field['type'] ];
+
+		if ( $saved && isset( $field['settings'] ) ) {
+			$unavailable = array_diff_key( $field['settings'], $definition['settings'] );
+
+			if ( ! Schema::json_value( $unavailable ) ) {
+				return Schema::error( __( 'Invalid unavailable field settings.', 'logical-forms' ) );
+			}
+
+			foreach ( array_keys( $unavailable ) as $key ) {
+				if ( ! Schema::valid_key( $key ) ) {
+					return Schema::error( __( 'Invalid unavailable field settings.', 'logical-forms' ) );
+				}
+			}
+
+			$field['settings'] = array_diff_key( $field['settings'], $unavailable );
+		}
+
 		try {
 			$class    = get_class( $type );
 			$instance = new $class( $id, $field );
-			$result   = $instance->prepare( $this->definitions[ $field['type'] ] );
+			$result   = $instance->prepare( $definition );
 
 			if ( ! is_wp_error( $result ) && $instance instanceof Repeater && $form ) {
 				$children = [];
 
 				foreach ( \LogicalForms\Forms\Layout::ids( $form['definition']['layout'], (int) $id, false ) as $child_id ) {
-					$child = $this->create( $child_id, $form['definition']['fields'][ $child_id ] );
+					$child = $this->create_instance( $child_id, $form['definition']['fields'][ $child_id ], [], $saved );
 
 					if ( is_wp_error( $child ) ) {
 						return $child;
@@ -269,6 +324,105 @@ final class Registry {
 		} catch ( \Throwable $failure ) {
 			return new \WP_Error( 'logical_forms_settings_interrupted', __( 'The field could not prepare these settings.', 'logical-forms' ) );
 		}
+	}
+
+	/**
+	 * Prepare active options and keep unavailable options in the saved configuration.
+	 *
+	 * @param int|string $id Form-local identity.
+	 * @param array      $field Candidate field definition.
+	 * @param array      $stored_fields Saved fields from this form.
+	 * @param bool       $portable Whether this is an import or whole-form copy.
+	 *
+	 * @return array|\WP_Error Configured instance and the complete field definition.
+	 */
+	public function prepare_configuration( int|string $id, array $field, array $stored_fields = [], bool $portable = false ) {
+		$type        = $field['type'] ?? null;
+		$schema      = is_string( $type ) ? ( $this->definitions[ $type ]['settings'] ?? null ) : null;
+		$settings    = $field['settings'] ?? [];
+		$unavailable = [];
+
+		if ( null !== $schema && is_array( $settings ) ) {
+			$unavailable = array_diff_key( $settings, $schema );
+			$stored      = $stored_fields[ $id ] ?? null;
+
+			if ( ( $stored['type'] ?? null ) === $type ) {
+				$retained = array_diff_key( $stored['settings'], $schema );
+
+				foreach ( $unavailable as $key => $value ) {
+					if ( ! array_key_exists( $key, $retained ) || $retained[ $key ] !== $value ) {
+						return Schema::error( __( 'An unavailable field option cannot be changed.', 'logical-forms' ) );
+					}
+				}
+
+				$unavailable = $retained;
+			} elseif ( $unavailable && ! $portable ) {
+				// A builder duplicate may carry the same unavailable options as a saved field.
+				$copy    = false;
+				$sources = null === $stored ? $stored_fields : [];
+
+				foreach ( $sources as $source ) {
+					if ( $type !== $source['type'] ) {
+						continue;
+					}
+
+					$original = array_intersect_key( $source['settings'], $unavailable );
+					$merged   = array_replace( $original, $unavailable );
+
+					if ( $original === $merged ) {
+						$copy = true;
+						break;
+					}
+				}
+
+				if ( ! $copy ) {
+					return Schema::error( __( 'Unknown setting.', 'logical-forms' ) );
+				}
+			}
+
+			$field['settings'] = $settings + $unavailable;
+		}
+
+		$instance = $this->create_from_saved( $id, $field );
+
+		if ( is_wp_error( $instance ) ) {
+			return $instance;
+		}
+
+		$prepared              = $instance->to_array();
+		$prepared['settings'] += $unavailable;
+
+		return [
+			'instance' => $instance,
+			'field'    => $prepared,
+		];
+	}
+
+	/**
+	 * Build the field used to read a historical entry value.
+	 *
+	 * @param int   $id Field identity in the saved form.
+	 * @param array $field Saved field configuration.
+	 * @param array $form Optional owning snapshot for collection formatting.
+	 *
+	 * @return Field|null Field with active settings, or null if unavailable.
+	 */
+	public function for_saved_value( int $id, array $field, array $form = [] ): ?Field {
+		$type = $this->get( $field['type'] ?? '' );
+
+		if ( ! $type ) {
+			return null;
+		}
+
+		if ( $type instanceof Repeater ) {
+			$instance = $this->create_from_saved( $id, $field, $form );
+			return is_wp_error( $instance ) ? null : $instance;
+		}
+
+		// Historical formatting accepts previously valid values and skips current settings validation.
+		$class             = get_class( $type );
+		$field['settings'] = array_intersect_key( $field['settings'] ?? [], $this->definitions[ $field['type'] ]['settings'] );
+		return new $class( $id, $field );
 	}
 
 	/**
@@ -289,15 +443,9 @@ final class Registry {
 			return '';
 		}
 
-		if ( $type ) {
-			$class    = get_class( $type );
-			$instance = $type instanceof Repeater ? $this->create( $id, $field, $form ) : new $class( $id, $field );
+		$instance = $this->for_saved_value( $id, $field, $form );
 
-			if ( is_wp_error( $instance ) ) {
-				$text = Values::text( $value );
-				return 'html' === $context ? esc_html( $text ) : $text;
-			}
-
+		if ( $instance ) {
 			return $instance->format_value( $value, $context );
 		}
 

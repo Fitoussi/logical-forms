@@ -254,6 +254,87 @@ The parent provides `text_setting()`, `textarea_setting()`, `checkbox_setting()`
 adds `choices_setting()` and `choice_defaults_setting()`. These convenience
 methods collect arrays; they do not store a second copy of configured values.
 
+An option declaration can supply an integer `priority` to order its control
+within its builder `group`. Lower values appear first. The builder starts with
+its usual display order and gives options without an explicit priority implicit
+positions of 10, 20, 30 and so on within that group. Equal priorities keep that
+starting order. A compact collection appears at the position of its first
+member in the sorted group and keeps its own internal order.
+
+In the Advanced group, Text declares Default value at 120 and Autocomplete at
+130. Address declares Admin label at 50 and Visibility at 60. The declaration
+priority controls display and is separate from the configured setting value.
+
+### Add options to an existing field type
+
+Attach a callback to `logical_forms_field_settings_declarations` before field
+registration on `init`. The filter receives the declarations and the field
+type key. Return the updated map and choose an add-on-specific key to avoid
+collisions. Use the same declaration parameters as built-in options, including
+`group` and `priority`.
+
+To place several options in their own section, assign them the same `group` and
+use `logical_forms_field_settings_groups` to supply its label and position.
+The builder omits groups that have no options for the selected field.
+
+```php
+add_filter( 'logical_forms_field_settings_declarations', [ Geolocation::class, 'field_settings' ], 10, 2 );
+
+// In Geolocation:
+public static function field_settings( array $settings, string $type ): array {
+	if ( 'text' !== $type ) {
+		return $settings;
+	}
+
+	$settings['ext_geo_autocomplete'] = [
+		'type'       => 'toggle',
+		'value_type' => 'boolean',
+		'label'      => __( 'Enable address autocomplete', 'my-geolocation-addon' ),
+		'default'    => false,
+		'group'      => 'advanced',
+		'priority'   => 125,
+	];
+
+	return $settings;
+}
+```
+
+The standard builder renders and saves the option with the rest of the field.
+Read its value on a configured field using
+`$field->get_setting( 'ext_geo_autocomplete', false )`. Field settings are
+portable form configuration. Keep credentials in private site settings.
+
+When a declaration is unavailable, its saved value stays in the field's
+ordinary settings map. The configured field and builder controls use only
+active declarations, so the rest of the form can render, submit and be edited.
+Use `API::get_field()` to inspect the full stored field configuration.
+An ordinary edit can omit an unavailable option, and the versioned writer
+retains its value. Changing an unavailable option requires its declaration.
+Form copies and transfers can carry unavailable options with valid setting
+keys and bounded JSON values. Re-registering the declaration makes its saved
+value available again and applies the active schema's validation.
+
+### Connect fields in the same form
+
+Declare the target field ID as an ordinary integer setting. The standalone
+Geolocation example uses a custom select control and builder lifecycle events
+to list eligible Geocoders from the current draft, including newly added fields.
+It uses zero for an unconnected field.
+
+Use `logical_forms_form_field_settings_errors` to validate references after
+individual field settings pass validation. The filter receives the errors
+array and the normalized field map keyed by field ID. Add an error under the
+field that owns the setting, using `message` for the field-level message and
+`settings[setting_key]` for the message beside the control. Check the target ID
+against the same form's field map and confirm its type is eligible.
+
+Whole-form duplication and JSON import preserve field IDs within the copied
+form. The example keeps a deleted target visible as unavailable in the draft
+and asks the editor to clear or replace it before saving. Import review also
+checks the reference.
+
+### Validation and rendering
+
 The shared [settings contract](settings.md) owns native value shapes, custom rules,
 JSON-safe extension metadata, attributes and custom controls. The lifecycle is:
 declared defaults → `normalize_settings()` → shared native validation → nonempty

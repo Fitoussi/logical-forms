@@ -270,7 +270,7 @@ class Form {
 		}
 
 		if ( ! isset( $this->fields[ $id ] ) ) {
-			$field = $this->field_registry->create( $id, $this->data['definition']['fields'][ $id ], $this->data );
+			$field = $this->field_registry->create_from_saved( $id, $this->data['definition']['fields'][ $id ], $this->data );
 
 			if ( is_wp_error( $field ) ) {
 				return $field;

@@ -112,14 +112,29 @@ No form records, entry data, schema or credential migration is involved.
 The obsolete development gallery and all demo routes/stores were removed on
 November 4. No redirect, compatibility class or stored-data conversion remains.
 
+## Reading site settings from PHP
+
+Call `\LogicalForms\API::get_site_settings( $slug )` to read one settings group
+from server-side PHP, including on logged-out requests. Use `captcha` for the
+provider configuration, `email` for the saved sending mode, `messages` for the
+validation message preferences, or the slug of a registered site tab.
+
+For registered tabs, call the getter after
+`logical_forms_register_site_settings_tabs` has run. The getter returns setting
+values or a `WP_Error`, including for an unregistered slug. Keep the full
+configuration on the server because some groups contain credentials. Saving and
+settings transfer still require their existing permissions.
+
 ## Site Settings tabs for extensions
+
+To register site and form settings together, use the [Add-On API](settings.md#register-an-add-on).
 
 Use the `logical_forms_register_site_settings_tabs` action to call
 `LogicalForms\Settings\SiteTabs::register( $slug, $tab )`. Register from a named
 callback in the extension bootstrap. The action runs during initialization,
 before the dashboard registers its menu and before Tools reads the tab definitions.
 The [standalone Geolocation example](</Users/Fitoussi/Work/Development/Sites/Wordpress/gmw-dev/app/public/wp-content/plugins/logical-forms-geolocation-example/logical-forms-geolocation-example.php>)
-shows a complete registration.
+shows a complete site tab declaration using the Add-On API.
 
 | Declaration | Contract |
 | --- | --- |
@@ -127,7 +142,7 @@ shows a complete registration.
 | `title`, `description` | Translated tab title and optional introduction. |
 | `position` | Integer, default 50. Captcha, Email and Messages use 10, 20 and 30. Equal positions follow registration order, with built-ins first. |
 | `capability` | An optional additional WordPress capability. Site Settings already requires `manage_options`. |
-| `fields` | Typed declarations with defaults. Supported controls are text, textarea, number, select, checkbox, toggle and password. A password is a string with an empty default. |
+| `fields` | Typed declarations with defaults. Use the [shared settings controls](settings.md#reusable-controls), registered custom controls, or the site-specific password control. A password is a string with an empty default. |
 | `portable` | List of declared keys eligible for site settings import and export. Defaults to an empty list. Password fields are excluded. |
 
 The dashboard provides the tab, PHP editor, native POST, route-bound nonce and
@@ -138,6 +153,7 @@ saved value, and selecting Remove clears it. Values are stored in a non-autoload
 per-site WordPress option for each tab. Removing an extension leaves its option
 available if the extension is installed again.
 
-Site settings transfer applies only the allowlisted values. The destination must
-register the tab and the importing user must have its capability. See the
+Site settings transfer places allowlisted values under `settings[slug]`.
+The destination must register the tab and the importing user must have its
+capability. A tab omitted from a transfer keeps its saved option. See the
 [configuration transfer contract](configuration-transfer.md#complete-site-settings-copy).

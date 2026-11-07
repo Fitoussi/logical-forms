@@ -353,7 +353,7 @@ class FileUpload extends Field {
 		$instructions_id                 = $attributes['id'] . '-upload-instructions';
 		$limits_id                       = $attributes['id'] . '-upload-limits';
 		$attributes['aria-describedby']  = trim( ( $attributes['aria-describedby'] ?? '' ) . ' ' . $instructions_id . ' ' . $limits_id );
-		$preview_class                   = ! empty( $context['preview'] ) || 'builder_preview' === ( $context['surface'] ?? '' ) ? ' is-preview' : '';
+		$preview_class                   = ! empty( $context['read_only'] ) || 'builder_preview' === ( $context['surface'] ?? '' ) ? ' is-preview' : '';
 		$html                            = '<div class="logical-forms-upload' . esc_attr( $preview_class ) . '" data-upload-field data-limit="' . esc_attr( $this->file_limit() ) . '" data-max-bytes="' . esc_attr( $this->byte_limit() ) . '"><div class="logical-forms-upload-dropzone" data-upload-dropzone>';
 		$html                           .= '<svg class="logical-forms-upload-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="' . esc_url( LFORMS_URL . 'assets/icons.svg#upload' ) . '"></use></svg>';
 		$html                           .= '<div id="' . esc_attr( $instructions_id ) . '" data-upload-instructions>' . esc_html( $this->get_setting( 'instructions' ) ) . '</div>';

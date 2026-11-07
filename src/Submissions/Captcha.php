@@ -36,7 +36,7 @@ final class Captcha {
 
 		foreach ( $form['definition']['fields'] as $id => $configuration ) {
 			if ( 'captcha' === $configuration['type'] ) {
-				$captcha = $registry->create( $id, $configuration );
+				$captcha = $registry->create_from_saved( $id, $configuration );
 			}
 		}
 
@@ -49,7 +49,7 @@ final class Captcha {
 		}
 
 		foreach ( $form['definition']['fields'] as $id => $configuration ) {
-			$field = $registry->create( $id, $configuration );
+			$field = $registry->create_from_saved( $id, $configuration );
 
 			if ( is_wp_error( $field ) ) {
 				return $field;

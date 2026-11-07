@@ -200,6 +200,7 @@ All methods use immutable context; no static/global current prefix exists.
 | id(string $key): string | Deterministic {prefix}-{instance}-{key} ID |
 | input(array $args): void | text, email, URL, search, password, number or date |
 | select(array $args): void | Native single/multiple select, optgroups, optional searchable enhancement |
+| choice_group(array $args): void | Labelled radio or checkbox group with a value-to-label options map |
 | checkbox(array $args): void | Checked state and optional unchecked fallback |
 | textarea(array $args): void | Multiline text |
 | grid_start()/grid_end() | Responsive panel grid |

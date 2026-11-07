@@ -82,13 +82,24 @@ final class LogicalFormsInstanceBoundary {
 	public ?WP_Error $failure = null;
 
 	/**
-	 * Read the isolated record.
+	 * Read the isolated record through the editable Forms boundary.
 	 *
 	 * @param int $id Requested form identity.
 	 *
 	 * @return array|WP_Error Record or not found.
 	 */
 	public function get( int $id ) {
+		return $this->get_configuration( $id );
+	}
+
+	/**
+	 * Read the isolated record through the server-side configuration boundary.
+	 *
+	 * @param int $id Requested form identity.
+	 *
+	 * @return array|WP_Error Record or not found.
+	 */
+	public function get_configuration( int $id ) {
 		return $id === $this->record['id'] ? $this->record : new WP_Error(
 			'absent',
 			'Missing form.',

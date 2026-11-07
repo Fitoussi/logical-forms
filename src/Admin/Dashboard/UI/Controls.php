@@ -375,6 +375,18 @@ final class Controls {
 	}
 
 	/**
+	 * Render a labelled group of radio buttons or checkboxes.
+	 *
+	 * @param array $args Prepared control arguments with choices keyed by value.
+	 *
+	 * @return void
+	 */
+	public function choice_group( array $args ): void {
+		$type = 'radio' === ( $args['type'] ?? '' ) ? 'radio' : 'checkboxes';
+		$this->render( $type, $args );
+	}
+
+	/**
 	 * Render a checkbox and its optional unchecked submission value.
 	 *
 	 * @param array $args Prepared control arguments; checked is a boolean.
@@ -503,6 +515,7 @@ final class Controls {
 			'error'                    => '',
 			'checked'                  => false,
 			'unchecked_value'          => '0',
+			'empty_name'               => '',
 			'searchable'               => false,
 		];
 		$control        = array_replace( $control_values, $args );
@@ -530,7 +543,8 @@ final class Controls {
 			return;
 		}
 
-		$control['label_mode'] = 'callback' === $type && 'group' === $control['label_mode'] ? 'group' : 'control';
+		$choice_group          = 'radio' === $type || 'checkboxes' === $type;
+		$control['label_mode'] = $choice_group || ( 'callback' === $type && 'group' === $control['label_mode'] ) ? 'group' : 'control';
 		$widths                = [
 			'half',
 			'full',
@@ -559,7 +573,7 @@ final class Controls {
 			}
 		) : [];
 
-		if ( 'select' === $type && is_array( $control['value'] ) ) {
+		if ( ( 'select' === $type || 'checkboxes' === $type ) && is_array( $control['value'] ) ) {
 			$control['value'] = array_filter( $control['value'], 'is_scalar' );
 		} elseif ( 'callback' !== $type && ! is_scalar( $control['value'] ) ) {
 			$control['value'] = '';
@@ -592,7 +606,7 @@ final class Controls {
 			$attributes['aria-describedby'] = implode( ' ', array_unique( $described_by ) );
 		}
 
-		if ( 'select' !== $type && 'textarea' !== $type && 'callback' !== $type ) {
+		if ( ! $choice_group && 'select' !== $type && 'textarea' !== $type && 'callback' !== $type ) {
 			$attributes['value'] = $control['value'];
 		}
 
@@ -621,7 +635,14 @@ final class Controls {
 		}
 
 		// The selected type owns all markup; shared partials are optional.
-		$template_type = 'toggle' === $type ? 'checkbox' : $type;
+		$template_type = $type;
+
+		if ( $choice_group ) {
+			$template_type = 'choice-group';
+		} elseif ( 'toggle' === $type ) {
+			$template_type = 'checkbox';
+		}
+
 		require __DIR__ . '/templates/' . $template_type . '.php';
 	}
 

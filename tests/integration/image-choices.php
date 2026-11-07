@@ -186,7 +186,7 @@ if ( 'cleanup' === $mode ) {
 $registry = Loader::fields();
 $current_user = get_current_user_id();
 wp_set_current_user( 0 );
-$denied = API::get_form( $form['id'] );
+$denied = API::update_form( $form['id'], [], $form['version'] );
 wp_set_current_user( $current_user );
 $assert( is_wp_error( $denied ) && 'logical_forms_forbidden' === $denied->get_error_code(), 'Unauthenticated management remains forbidden' );
 $single = $ok( $registry->create( 1, $form['definition']['fields'][1] ) );

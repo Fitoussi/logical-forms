@@ -50,22 +50,17 @@ final class Settings extends \LogicalForms\Export {
 			return $messages;
 		}
 
-		$extensions = SiteTabs::export();
+		$groups = SiteTabs::export();
 
-		if ( is_wp_error( $extensions ) ) {
-			return $extensions;
+		if ( is_wp_error( $groups ) ) {
+			return $groups;
 		}
 
 		$settings = [
 			'email'    => [ 'mode' => $delivery['mode'] ],
 			'captcha'  => CaptchaSettings::get(),
 			'messages' => $messages['values'],
-		];
-
-		if ( $extensions ) {
-			$settings['extensions'] = $extensions;
-		}
-
+		] + $groups;
 		$settings = apply_filters( 'logical_forms_settings_export', $settings );
 		$settings = is_array( $settings ) ? \LogicalForms\Import\Settings::prepare( $settings ) : new \WP_Error( 'logical_forms_settings_export', __( 'An extension returned invalid settings export data.', 'logical-forms' ) );
 

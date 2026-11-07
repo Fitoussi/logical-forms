@@ -114,7 +114,7 @@ final class Entries extends \LogicalForms\Export {
 			}
 
 			foreach ( $ids as $field_id ) {
-				$field = $this->fields->create( $field_id, $form['definition']['fields'][ $field_id ], $form );
+				$field = $this->fields->create_from_saved( $field_id, $form['definition']['fields'][ $field_id ], $form );
 
 				if ( is_wp_error( $field ) ) {
 					/* translators: %d: field identity with an unavailable provider. */

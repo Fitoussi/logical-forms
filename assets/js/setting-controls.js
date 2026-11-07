@@ -70,15 +70,29 @@ TomSelect.define( 'remove_button', removeButton );
 				return control.checked;
 			}
 
+			if ( control.dataset.settingControl === 'checkboxes' ) {
+				return Array.from(
+					control.querySelectorAll( 'input[type="checkbox"]:checked' ),
+					( input ) => input.value
+				);
+			}
+
+			if ( control.dataset.settingControl === 'multiselect' ) {
+				return Array.from( control.selectedOptions, ( option ) => option.value );
+			}
+
 			const type = control.dataset.valueType;
+			const value = control.dataset.settingControl === 'radio'
+				? control.querySelector( 'input[type="radio"]:checked' )?.value ?? ''
+				: control.value;
 
 			if ( [ 'integer', 'number' ].includes( type ) ) {
-				const value = Number( control.value );
-				return control.value.trim() !== '' &&
-					Number.isFinite( value ) &&
-					( type !== 'integer' || Number.isSafeInteger( value ) )
-					? value
-					: control.value;
+				const number = Number( value );
+				return value.trim() !== '' &&
+					Number.isFinite( number ) &&
+					( type !== 'integer' || Number.isSafeInteger( number ) )
+					? number
+					: value;
 			}
 
 			if ( [ 'object', 'array', 'string_list', 'choices' ].includes( type ) ) {
@@ -89,7 +103,7 @@ TomSelect.define( 'remove_button', removeButton );
 				}
 			}
 
-			return control.value;
+			return value;
 		},
 
 		/**
@@ -104,6 +118,18 @@ TomSelect.define( 'remove_button', removeButton );
 
 			if ( control.type === 'checkbox' ) {
 				control.checked = value === true;
+			} else if ( control.dataset.settingControl === 'radio' ) {
+				for ( const input of control.querySelectorAll( 'input[type="radio"]' ) ) {
+					input.checked = input.value === String( value ?? '' );
+				}
+			} else if ( control.dataset.settingControl === 'checkboxes' ) {
+				for ( const input of control.querySelectorAll( 'input[type="checkbox"]' ) ) {
+					input.checked = Array.isArray( value ) && value.includes( input.value );
+				}
+			} else if ( control.dataset.settingControl === 'multiselect' ) {
+				for ( const option of control.options ) {
+					option.selected = Array.isArray( value ) && value.includes( option.value );
+				}
 			} else {
 				control.value =
 					value !== null && typeof value === 'object'

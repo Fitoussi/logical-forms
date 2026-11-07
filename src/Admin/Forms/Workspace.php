@@ -12,7 +12,7 @@ use LogicalForms\Admin\Forms\Builder\FormBuilder;
 use LogicalForms\Admin\Forms\Settings\Confirmations;
 use LogicalForms\Admin\Forms\Settings\FormSettings;
 use LogicalForms\Admin\Forms\Settings\Notifications;
-use LogicalForms\Forms\SettingsTabs;
+use LogicalForms\Forms\SettingsRegistry;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -72,6 +72,12 @@ final class Workspace {
 				'render_heading' => false,
 				'navigation'     => [ 'children' => 'horizontal' ],
 			];
+
+			if ( $this->screen instanceof Confirmations ) {
+				$loaded['data']['section'] = 'confirmations';
+			} elseif ( $this->screen instanceof Notifications ) {
+				$loaded['data']['section'] = 'notifications';
+			}
 		}
 
 		return $loaded;
@@ -109,7 +115,7 @@ final class Workspace {
 			return new Notifications();
 		}
 
-		if ( 'appearance' === $section || ( is_string( $section ) && SettingsTabs::get( $section ) ) ) {
+		if ( 'appearance' === $section || ( is_string( $section ) && SettingsRegistry::get( $section ) ) ) {
 			return new FormSettings( $section );
 		}
 

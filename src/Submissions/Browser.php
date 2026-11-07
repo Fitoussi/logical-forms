@@ -102,12 +102,13 @@ final class Browser {
 			return self::error();
 		}
 
-		$request          = [
+		$request = [
 			'form_id' => (string) $form['id'],
 			'version' => (string) $form['version'],
 			'attempt' => bin2hex( random_bytes( 16 ) ),
 			'expires' => (string) ( time() + 2 * HOUR_IN_SECONDS ),
 		];
+
 		$request['token'] = self::signature( $request );
 		return $request;
 	}
@@ -218,6 +219,7 @@ final class Browser {
 	private static function signature( array $request ): string {
 		// Use explicit order rather than relying on the submitted map's order.
 		$data = $request['form_id'] . '|' . $request['version'] . '|' . $request['attempt'] . '|' . $request['expires'];
+
 		return hash_hmac( 'sha256', get_current_blog_id() . '|' . $data . '|' . self::binding(), wp_salt( 'nonce' ) );
 	}
 

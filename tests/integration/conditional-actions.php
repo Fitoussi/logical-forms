@@ -330,8 +330,13 @@ try {
 	$assert( 'LF Conditional QA changed' === RunStorage::get( $resent['id'] )['payload']['subject'], 'Eligible Resend prepares current notification settings' );
 	$assert( is_wp_error( API::resend_entry_action( $entry['id'], 2, $entry['version'], $held, wp_generate_uuid4() ) ), 'Resend retains form-version conflict checks' );
 	$_COOKIE[ Browser::COOKIE ] = str_repeat( 'a', 64 );
-	$request = $ok( Browser::issue( $read() ) );
-	$request['complete'] = $request['token'];
+	$preview_markup    = $ok( Loader::renderer()->preview( $qa_id ) );
+	$appearance_markup = $ok( Loader::renderer()->preview( $qa_id, true ) );
+	preg_match_all( '/type="hidden" name="logical_forms\[([a-z_]+)\]" value="([^"]*)"/', $preview_markup, $controls );
+	$request = Browser::controls( array_combine( $controls[1], $controls[2] ) );
+	$assert( $qa_id === $ok( Browser::verify( $request ) )['form_id'] && ! in_array( 'preview', $controls[1], true ), 'Active Preview uses ordinary signed submission controls' );
+	$assert( ! str_contains( $appearance_markup, 'name="logical_forms[attempt]"' ) && ! str_contains( $appearance_markup, '<form ' ), 'Appearance Preview renders no native form or signed attempt' );
+
 	$request['website'] = '';
 	$run_count = API::query_action_runs( [ 'form_id' => $qa_id ] )['total'];
 	$assert( is_wp_error( Loader::submissions()->submit( $request, [] ) ) && $run_count === API::query_action_runs( [ 'form_id' => $qa_id ] )['total'], 'Rejected full-form validation creates no action runs' );

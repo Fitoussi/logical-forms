@@ -111,6 +111,20 @@ final class Forms {
 	}
 
 	/**
+	 * Read the stored configuration for trusted PHP callers.
+	 *
+	 * @internal Use API::get_form() from integrations.
+	 *
+	 * @param int $id Form identity.
+	 *
+	 * @return array|\WP_Error Saved record or read failure.
+	 */
+	public function get_configuration( int $id ) {
+		$ready = $this->storage_ready();
+		return is_wp_error( $ready ) ? $ready : $this->read( $id );
+	}
+
+	/**
 	 * Load a protected configured object through the same authorized read path.
 	 *
 	 * @param int $id Saved form identity.
@@ -462,10 +476,11 @@ final class Forms {
 	 * Create a form only on an explicit authorized operation.
 	 *
 	 * @param array $args Optional title, status and definition.
+	 * @param bool  $portable Retain unavailable options when importing or copying a definition.
 	 *
 	 * @return array|\WP_Error Saved record at version one.
 	 */
-	public function create( array $args = [] ) {
+	public function create( array $args = [], bool $portable = false ) {
 		$ready = $this->ready();
 
 		if ( is_wp_error( $ready ) ) {
@@ -483,7 +498,7 @@ final class Forms {
 			],
 		];
 		$candidate     = array_replace( $form_defaults, $args );
-		$prepared      = $this->prepare( $candidate, null );
+		$prepared      = $this->prepare( $candidate, null, $portable );
 
 		if ( is_wp_error( $prepared ) ) {
 			return $prepared;
@@ -768,10 +783,11 @@ final class Forms {
 	 *
 	 * @param array      $candidate Title, status and definition.
 	 * @param array|null $previous  Previous record, or null during creation.
+	 * @param bool       $portable Retain unavailable options when importing or copying a definition.
 	 *
 	 * @return array|\WP_Error Canonical candidate.
 	 */
-	private function prepare( array $candidate, ?array $previous ) {
+	private function prepare( array $candidate, ?array $previous, bool $portable = false ) {
 		try {
 			$candidate = apply_filters( 'logical_forms_form_before_save', $candidate, $previous );
 		} catch ( \Throwable $error ) {
@@ -832,7 +848,8 @@ final class Forms {
 			array_replace(
 				$candidate,
 				[ 'id' => $previous['id'] ?? 0 ]
-			)
+			),
+			$portable
 		);
 		return is_wp_error( $definition ) ? $definition : [
 			'title'      => $title,

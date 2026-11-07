@@ -355,7 +355,13 @@ final class Plugin {
 		do_action( 'logical_forms_register_fields', $this->fields );
 		do_action( 'logical_forms_register_merge_tags', $this->merge_tags );
 		do_action( 'logical_forms_register_actions', $this->action_registry );
-		do_action( 'logical_forms_register_form_settings_tabs' );
+
+		/**
+		 * Register add-on settings after field providers and settings controls are available.
+		 */
+		do_action( 'logical_forms_register_addons' );
+		do_action( 'logical_forms_register_form_settings' );
+		\LogicalForms\Forms\SettingsRegistry::register_contributions();
 		do_action( 'logical_forms_register_site_settings_tabs' );
 	}
 }

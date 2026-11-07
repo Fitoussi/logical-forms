@@ -17,6 +17,9 @@ $disabled_values = array_map( 'strval', $control['disabled_options'] );
 ?>
 <div class="<?php echo esc_attr( $this->field_classes( $control, 'select' ) ); ?>"<?php $this->visibility_attributes( $control['visible_when'] ); ?>>
 	<?php require $shared_templates . '/label.php'; ?>
+	<?php if ( is_string( $control['empty_name'] ) && '' !== $control['empty_name'] ) : ?>
+		<input type="hidden" name="<?php echo esc_attr( $control['empty_name'] ); ?>" value="" <?php disabled( true === ( $control['attributes']['disabled'] ?? false ) ); ?>>
+	<?php endif; ?>
 	<select<?php $this->attributes( $control['attributes'] ); ?>>
 		<?php
 		foreach ( $control['options'] as $value => $label ) {

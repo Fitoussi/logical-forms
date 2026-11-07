@@ -237,9 +237,8 @@ final class Display {
 
 		if ( $provider ) {
 			try {
-				$class    = get_class( $provider );
-				$instance = 'repeater' === $provider->get_type() ? $this->fields->create( $id, $field, $form ) : new $class( $id, $field );
-				return ! is_wp_error( $instance ) && $instance->is_empty( $value );
+				$instance = $this->fields->for_saved_value( $id, $field, $form );
+				return $instance && $instance->is_empty( $value );
 			} catch ( \Throwable $error ) {
 				return '' === $value;
 			}

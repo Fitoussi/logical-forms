@@ -74,7 +74,7 @@ final class FieldValues {
 
 		if ( $submission ) {
 			foreach ( $form['definition']['fields'] as $id => $field ) {
-				$instances[ $id ] = $registry->create( $id, $field, $form );
+				$instances[ $id ] = $registry->create_from_saved( $id, $field, $form );
 
 				if ( is_wp_error( $instances[ $id ] ) ) {
 					return $instances[ $id ];
@@ -116,7 +116,7 @@ final class FieldValues {
 				continue;
 			}
 
-			$instance = $instances[ $id ] ?? $registry->create( $id, $field, $form );
+			$instance = $instances[ $id ] ?? $registry->create_from_saved( $id, $field, $form );
 			$context  = [
 				'field_id'  => $id,
 				'operation' => $partial ? 'entry_update' : 'entry_create',

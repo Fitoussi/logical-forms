@@ -127,10 +127,11 @@ that cache's normal workflow. No cache integration is claimed here.
 
 The builder's Preview link opens the **last saved version** in a separate tab.
 Its accessible label and title identify that behavior; the preview header says
-Saved version. Save changes before previewing them. Preview supports active and
-inactive forms, requires manage_options and a form-bound nonce, rejects POST,
-and sends no-cache/noindex headers. It excludes trash. A copied URL is not public
-access: authentication/capability remain required even with a valid nonce.
+Saved version. Save changes before previewing them. The standalone Preview
+requires `manage_options` and a form-bound nonce, sends no-cache/noindex
+headers and excludes trash. Active forms can submit through their saved
+submission method. Inactive forms and the Appearance iframe are read-only.
+A copied URL still requires an authorized WordPress session.
 
 ## Public PHP rendering API
 
@@ -184,8 +185,8 @@ Unreadable/future saved formats are retained, never replaced with defaults.
 
 Frontend IDs derive from saved form and field IDs, as documented below.
 Labels and descriptions keep the shared Field API associations, and ordinary
-controls remain usable by keyboard. Preview and shortcode
-share field markup; public forms submit while Preview stays disabled. Their surrounding
+controls remain usable by keyboard. Standalone Preview and the shortcode
+share field markup and submission behavior for active forms. Their surrounding
 page/theme typography can differ. These checks are not a formal accessibility audit.
 
 Frontend styles live in assets/scss/frontend.scss and build/css/frontend.min.css,
@@ -197,6 +198,10 @@ wrappers. The stylesheet is enqueued once per request; ordinary shortcode posts
 are detected early, while dynamic/PHP render calls also enqueue it. Hosts must run
 the normal WordPress head/footer style lifecycle. Arbitrary late insertion after
 those hooks and cached/theme-specific render systems are not separately accepted.
+
+The [form asset hook](settings.md#direct-asset-hooks) runs after the renderer
+queues assets for the public form or saved Preview. Use it to load scripts and
+styles based on which fields the form uses.
 
 Dropdown and Multi-select may enable the provider-owned Enhanced control setting.
 It uses locally bundled Tom Select search and retains the native select for POST
@@ -225,8 +230,10 @@ They do not filter confirmation messages; Actions owns those response descriptor
 `$field` is the existing native field array, not a configured object; its numeric
 ID is in `$context['field_id']` when rendered by Renderer (the configured object ID
 is also represented by the wrapper's `data-field-id`). Renderer context
-includes `field_id`, `id_prefix`, `surface: frontend`, `initial`, `preview`, `error`, public
-`form` and `wrapper_attributes`. The form-level context is `[ 'preview' => bool ]`.
+includes `field_id`, `id_prefix`, `surface: frontend`, `initial`, `preview`, `read_only`,
+`error`, public `form` and `wrapper_attributes`. `preview` identifies the private
+rendering surface. Use `read_only` to suppress features that need a working form.
+The form-level context is `[ 'preview' => bool ]`.
 `$form` is the public projection: ID/version/title, fields/layout and native form
 settings, without private Actions/Email configuration or administrative metadata.
 Standalone Field renders may have an empty form/context.
@@ -292,8 +299,9 @@ future complex fields remains outside this first string-field contract.
 
 Public forms now have a signed native POST path, accessible server validation,
 atomic entry/index storage and retry handling. Saved [Actions/Confirmations](actions.md)
-now supply plain/basic-HTML messages and published-page/static-URL redirects. Preview
-remains a non-submitting region. The [submission guide](submissions.md) owns the
+now supply plain/basic-HTML messages and published-page/static-URL redirects.
+Standalone Preview creates ordinary entries and runs the saved workflow for active
+forms. The [submission guide](submissions.md) owns the
 implemented request, hook, retry, browser-cookie and no-cache contracts.
 [Notifications](notifications.md), entry administration and REST/AJAX submission
 are implemented. General settings offer AJAX, Page reload and JS navigation.
@@ -380,7 +388,7 @@ For saved form 47 and field 5:
 
 Choice inputs retain their existing per-option suffixes. Labels, error-summary
 links and ARIA references use these predictable IDs. Saved Preview uses the same
-convention and remains non-submitting. Builder editing IDs and standalone Field
+convention. Builder editing IDs and standalone Field
 rendering contexts remain independent of this saved-form contract.
 
 Different saved forms have distinct IDs even when they contain the same field IDs.

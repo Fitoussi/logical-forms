@@ -20,7 +20,7 @@ contract and does not implicitly apply frontend visibility.
 
 Implemented October 27, 2026 on gmwdev.local. An active form embedded through
 `[logical_forms id="13"]` now accepts native HTML POSTs. JavaScript is not needed.
-Preview remains a protected, non-submitting display of the saved definition.
+Standalone Preview submits the last saved active form through the same pipeline.
 The [Actions/Confirmations milestone](actions.md) adds saved plain/basic-HTML
 messages and published-page/static-URL redirects. Entries administration is also
 implemented. [Notifications](notifications.md) now plans durable task
@@ -29,6 +29,20 @@ An integration editor remains deferred. The shared AJAX/reload adapter serves
 navigation and final Submit. Optional JS navigation changes pages locally and uses
 the native adapter only at final Submit; PHP-only validation is deferred until then.
 See [multi-page transport](multi-page.md#browser-request-envelope).
+
+## Saved Preview submissions
+
+The administrator-only Preview page checks the WordPress session and a nonce
+for the saved form. Native POSTs to that page must target the same form. Active
+Preview uses the ordinary signed form controls, AJAX and upload endpoints,
+and confirmation receipts. The normal credentials and receipts already bind
+to the browser and WordPress session.
+
+A successful Preview submission creates an ordinary entry. Saved action rules,
+notifications and confirmation messages or redirects apply as they do on the
+public form. The Preview explains these effects before Submit. The saved
+submission method controls navigation, and native submission works without
+JavaScript. Inactive forms and the Appearance iframe remain read-only.
 
 ## Request and save flow
 

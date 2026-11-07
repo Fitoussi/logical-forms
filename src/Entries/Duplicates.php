@@ -41,7 +41,7 @@ final class Duplicates {
 				continue;
 			}
 
-			$field = $registry->create( $id, $configuration );
+			$field = $registry->create_from_saved( $id, $configuration );
 
 			if ( is_wp_error( $field ) ) {
 				return $field;

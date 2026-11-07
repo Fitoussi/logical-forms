@@ -562,6 +562,23 @@ body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app:has(> .olsettin
 .olsettingsprefix-app .olsettingsprefix-settings-field--checkbox > .olsettingsprefix-config-help {
   margin-inline-start: calc(var(--olsettingsprefix-checkbox-size) + 10px);
 }
+.olsettingsprefix-app :is(.olsettingsprefix-settings-field--radio, .olsettingsprefix-settings-field--checkboxes) > fieldset {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.olsettingsprefix-app :is(.olsettingsprefix-settings-field--radio, .olsettingsprefix-settings-field--checkboxes) .olsettingsprefix-config-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.olsettingsprefix-app :is(.olsettingsprefix-settings-field--radio, .olsettingsprefix-settings-field--checkboxes) .olsettingsprefix-config-check > input {
+  margin: 0;
+  accent-color: var(--olsettingsprefix-admin-link);
+}
 .olsettingsprefix-app .olsettingsprefix-button.button {
   border-color: var(--olsettingsprefix-admin-input-border);
   border-radius: var(--olsettingsprefix-admin-control-radius);
