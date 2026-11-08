@@ -11,6 +11,7 @@ use LogicalForms\Conditions;
 use LogicalForms\Form;
 use LogicalForms\Forms;
 use LogicalForms\Submissions;
+use LogicalForms\Uploads;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -185,7 +186,7 @@ final class Navigation {
 
 		$feedback['page']           = $number;
 		$feedback['eligible_pages'] = $state['eligible'];
-		$uploaded                   = \LogicalForms\Uploads::receive( $feedback['request'], $feedback['values'], $files, $input['uploads'] ?? [], $input['remove_uploads'] ?? [] );
+		$uploaded                   = Uploads::receive( $model, $feedback['request'], $feedback['values'], $files, $input['uploads'] ?? [], $input['remove_uploads'] ?? [], 'submit' === $intent );
 
 		if ( is_wp_error( $uploaded ) ) {
 			return $uploaded;

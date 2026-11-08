@@ -11,6 +11,7 @@ use LogicalForms\Actions\TaskAction;
 use LogicalForms\Actions\Responses;
 use LogicalForms\Entries\Storage;
 use LogicalForms\Forms\FieldIds;
+use LogicalForms\MergeTags\Resolver;
 use LogicalForms\Notifications\Mailer;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -21,6 +22,16 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Keep common notification settings discoverable in one provider.
  */
 final class Email extends TaskAction {
+
+	/**
+	 * Byte budget for the resolved subject.
+	 */
+	private const MAX_SUBJECT_BYTES = 255;
+
+	/**
+	 * Maximum encoded payload accepted by the action queue.
+	 */
+	private const MAX_PAYLOAD_BYTES = 262144;
 
 	/**
 	 * Registered type identity.
@@ -234,7 +245,7 @@ final class Email extends TaskAction {
 			|| preg_match( '/[<>"\\\\]/', $settings['from_name'] )
 			|| strlen( $settings['from_name'] ) > 255
 			|| '' === trim( $settings['subject'] )
-			|| strlen( $settings['subject'] ) > 255
+			|| strlen( $settings['subject'] ) > self::MAX_SUBJECT_BYTES
 			|| '' === trim( $settings['message'] )
 			|| strlen( $settings['message'] ) > 65536
 		) {
@@ -304,11 +315,78 @@ final class Email extends TaskAction {
 			'reply_to'   => $resolve( 'reply' ),
 			'cc'         => $settings['cc'] ? self::addresses( $settings['cc'] ) : [],
 			'bcc'        => $settings['bcc'] ? self::addresses( $settings['bcc'] ) : [],
-			'subject'    => \LogicalForms\MergeTags\Resolver::replace( $settings['subject'], $entry, $form, 'email_subject', false ),
-			'message'    => wp_kses_post( \LogicalForms\MergeTags\Resolver::replace( $settings['message'], $entry, $form, 'email_body', true ) ),
+			'subject'    => self::subject( $settings['subject'], $entry, $form ),
+			'message'    => self::body( $settings['message'], $entry, $form ),
 		];
-		$valid      = is_array( $message ) ? $this->validate_payload( $message ) : self::invalid();
+		$body       = $message['message'];
+		$encoded    = wp_json_encode( $message );
+
+		if ( null === $body || ( false !== $encoded && strlen( $encoded ) > self::MAX_PAYLOAD_BYTES ) ) {
+			/* translators: %d: Entry ID. */
+			$message['message'] = esc_html( sprintf( __( 'The submission was received, but its content exceeds the email size limit. See entry #%d for the complete submission.', 'logical-forms' ), $entry['id'] ) );
+		} elseif ( '' === trim( $body ) ) {
+			/* translators: %d: Entry ID. */
+			$message['message'] = esc_html( sprintf( __( 'A new submission was received. See entry #%d for details.', 'logical-forms' ), $entry['id'] ) );
+		}
+
+		$valid = $this->validate_payload( $message );
 		return true === $valid ? $message : $valid;
+	}
+
+	/**
+	 * Fold control characters and keep complete UTF-8 characters in the subject.
+	 *
+	 * @param string $template Saved subject template.
+	 * @param array  $entry Accepted entry.
+	 * @param array  $form Accepted form.
+	 *
+	 * @return string Safe subject within the byte limit.
+	 */
+	private static function subject( string $template, array $entry, array $form ): string {
+		$subject = '';
+
+		foreach ( Resolver::chunks( $template, $entry, $form, 'email_subject', false ) as $chunk ) {
+			$chunk     = preg_replace( '/[\p{Cc}\p{Zl}\p{Zp}]+/u', ' ', $chunk ) ?? '';
+			$remaining = self::MAX_SUBJECT_BYTES - strlen( $subject );
+
+			if ( strlen( $chunk ) > $remaining ) {
+				$chunk = substr( $chunk, 0, $remaining );
+
+				while ( 1 !== preg_match( '//u', $chunk ) ) {
+					$chunk = substr( $chunk, 0, -1 );
+				}
+
+				$subject .= $chunk;
+				break;
+			}
+
+			$subject .= $chunk;
+		}
+
+		return '' === trim( $subject ) ? __( 'New submission', 'logical-forms' ) : $subject;
+	}
+
+	/**
+	 * Stop expansion when the body alone cannot fit the action payload.
+	 *
+	 * @param string $template Saved message template.
+	 * @param array  $entry Accepted entry.
+	 * @param array  $form Accepted form.
+	 *
+	 * @return string|null Sanitized body or null when over budget.
+	 */
+	private static function body( string $template, array $entry, array $form ): ?string {
+		$body = '';
+
+		foreach ( Resolver::chunks( $template, $entry, $form, 'email_body', true ) as $chunk ) {
+			if ( strlen( $body ) + strlen( $chunk ) > self::MAX_PAYLOAD_BYTES ) {
+				return null;
+			}
+
+			$body .= $chunk;
+		}
+
+		return wp_kses_post( $body );
 	}
 
 	/**
@@ -377,7 +455,7 @@ final class Email extends TaskAction {
 			}
 		}
 
-		return ! preg_match( '/[<>"\\\\]/', $payload['from_name'] ) && strlen( $payload['from_name'] ) <= 255 && '' !== trim( $payload['subject'] ) && strlen( $payload['subject'] ) <= 255 && '' !== trim( $payload['message'] ) && wp_kses_post( $payload['message'] ) === $payload['message'] && count( array_unique( array_merge( $payload['to'], $payload['cc'], $payload['bcc'] ) ) ) <= 25 && strlen( wp_json_encode( $payload ) ) <= 262144 ? true : self::invalid();
+		return ! preg_match( '/[<>"\\\\]/', $payload['from_name'] ) && strlen( $payload['from_name'] ) <= 255 && '' !== trim( $payload['subject'] ) && strlen( $payload['subject'] ) <= self::MAX_SUBJECT_BYTES && '' !== trim( $payload['message'] ) && wp_kses_post( $payload['message'] ) === $payload['message'] && count( array_unique( array_merge( $payload['to'], $payload['cc'], $payload['bcc'] ) ) ) <= 25 && strlen( wp_json_encode( $payload ) ) <= self::MAX_PAYLOAD_BYTES ? true : self::invalid();
 	}
 
 	/**

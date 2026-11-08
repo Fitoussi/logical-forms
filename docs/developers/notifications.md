@@ -100,6 +100,16 @@ bytes; header values cannot contain line breaks. WordPress mail plugins can stil
 apply their normal transport filters. Any temporary From-name filter is removed
 in `finally`.
 
+Expanded email subjects fold line breaks and control characters into spaces and
+stop at 255 bytes on a complete UTF-8 character. An empty expansion uses
+`New submission`. Email body expansion stops when the content alone cannot fit
+the payload budget. If the expanded message exceeds the serialized envelope
+limit, the email body becomes a short notice with the entry ID. The complete
+submission remains in the saved entry. An empty expanded body also gets a short
+entry notice. These rules apply before planning filters. Filter output and
+queued messages still have to pass the existing address, header, HTML and
+size checks.
+
 ## Acceptance and background execution
 
 A newly accepted **frontend** submission saves its entry, search index rows and all

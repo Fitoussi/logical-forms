@@ -7,6 +7,7 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Messages;
 use LogicalForms\Uploads;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -17,6 +18,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Describe and validate files; Uploads owns filesystem and attachment writes.
  */
 class FileUpload extends Field {
+
+	/**
+	 * Maximum references supported by a single File Upload field.
+	 */
+	private const MAX_FILES = 50;
 
 	/**
 	 * Stable field type.
@@ -134,7 +140,7 @@ class FileUpload extends Field {
 			|| (float) $settings['max_size'] <= 0
 			|| (float) $settings['max_size'] > 1024
 			|| $settings['max_files'] < 1
-			|| $settings['max_files'] > 50
+			|| $settings['max_files'] > self::MAX_FILES
 		) {
 			return new \WP_Error( 'logical_forms_upload_settings', __( 'Choose allowed file types, a positive size limit and a file count between 1 and 50.', 'logical-forms' ) );
 		}
@@ -173,13 +179,13 @@ class FileUpload extends Field {
 	 * @return array|\WP_Error ID strings or shape error.
 	 */
 	public function normalize_value( $raw ) {
-		if ( ! is_array( $raw ) || ! array_is_list( $raw ) ) {
-			return new \WP_Error( 'logical_forms_upload_invalid', \LogicalForms\Messages::get( 'upload_invalid', __( 'Choose a valid file.', 'logical-forms' ) ) );
+		if ( ! is_array( $raw ) || count( $raw ) > self::MAX_FILES || ! array_is_list( $raw ) ) {
+			return new \WP_Error( 'logical_forms_upload_invalid', Messages::get( 'upload_invalid', __( 'Choose a valid file.', 'logical-forms' ) ) );
 		}
 
 		foreach ( $raw as $id ) {
 			if ( ! is_string( $id ) || ! preg_match( '/^[1-9][0-9]{0,15}$/D', $id ) ) {
-				return new \WP_Error( 'logical_forms_upload_invalid', \LogicalForms\Messages::get( 'upload_invalid', __( 'Choose a valid file.', 'logical-forms' ) ) );
+				return new \WP_Error( 'logical_forms_upload_invalid', Messages::get( 'upload_invalid', __( 'Choose a valid file.', 'logical-forms' ) ) );
 			}
 		}
 
@@ -285,7 +291,7 @@ class FileUpload extends Field {
 			'{size}'  => size_format( $this->byte_limit() ),
 			'{types}' => implode( ', ', $this->get_setting( 'allowed_types' ) ),
 		];
-		return $this->get_validation_message( 'invalid', \LogicalForms\Messages::get( $key, $fallback, $tokens ) );
+		return $this->get_validation_message( 'invalid', Messages::get( $key, $fallback, $tokens ) );
 	}
 
 	/**
@@ -320,14 +326,14 @@ class FileUpload extends Field {
 	 */
 	public function validate( $value, array $form ) {
 		if ( count( $value ) > $this->file_limit() ) {
-			return new \WP_Error( 'logical_forms_upload_invalid', \LogicalForms\Messages::get( 'upload_count', __( 'Too many files selected.', 'logical-forms' ), [ '{max}' => (string) $this->file_limit() ] ) );
+			return new \WP_Error( 'logical_forms_upload_invalid', Messages::get( 'upload_count', __( 'Too many files selected.', 'logical-forms' ), [ '{max}' => (string) $this->file_limit() ] ) );
 		}
 
 		foreach ( $value as $id ) {
 			$file = Uploads::descriptor( (int) $id );
 
 			if ( ! $file || ! is_file( get_attached_file( (int) $id ) ) || ! in_array( $file['extension'], $this->get_setting( 'allowed_types' ), true ) || $file['size'] > $this->byte_limit() ) {
-				return new \WP_Error( 'logical_forms_upload_invalid', \LogicalForms\Messages::get( 'upload_invalid', __( 'A selected file is missing or does not meet this field’s file limits.', 'logical-forms' ) ) );
+				return new \WP_Error( 'logical_forms_upload_invalid', Messages::get( 'upload_invalid', __( 'A selected file is missing or does not meet this field’s file limits.', 'logical-forms' ) ) );
 			}
 		}
 
@@ -344,11 +350,12 @@ class FileUpload extends Field {
 	 * @return string Escaped field markup.
 	 */
 	public function render_input( $value, array $attributes, array $context = [] ): string {
+		$files                           = Uploads::browser_files( $this, $value, $context['form']['id'] ?? 0, $context['upload_owner'] ?? '' );
 		$attributes['type']              = 'file';
 		$attributes['name']             .= '[]';
 		$attributes['multiple']          = $this->get_setting( 'multiple' );
 		$attributes['accept']            = '.' . implode( ',.', $this->get_setting( 'allowed_types' ) );
-		$attributes['required']          = $this->get_setting( 'required' ) && ! $value;
+		$attributes['required']          = $this->get_setting( 'required' ) && ! $files;
 		$attributes['data-upload-input'] = '';
 		$instructions_id                 = $attributes['id'] . '-upload-instructions';
 		$limits_id                       = $attributes['id'] . '-upload-limits';
@@ -360,12 +367,8 @@ class FileUpload extends Field {
 		$html                           .= '<span class="logical-forms-upload-select" data-upload-select data-single-label="' . esc_attr__( 'Select file', 'logical-forms' ) . '" data-multiple-label="' . esc_attr__( 'Select files', 'logical-forms' ) . '">' . ( $this->get_setting( 'multiple' ) ? esc_html__( 'Select files', 'logical-forms' ) : esc_html__( 'Select file', 'logical-forms' ) ) . '</span>';
 		$html                           .= '<div class="logical-forms-upload-limits" id="' . esc_attr( $limits_id ) . '">' . esc_html( implode( ', ', $this->get_setting( 'allowed_types' ) ) . ' · ' . size_format( $this->byte_limit() ) ) . '</div><input' . $this->attributes( $attributes ) . '></div><div data-upload-feedback role="status" aria-live="polite"></div><ul class="logical-forms-upload-list" data-upload-list>';
 
-		foreach ( $value as $id ) {
-			$file = Uploads::descriptor( (int) $id );
-
-			if ( $file ) {
-				$html .= '<li class="logical-forms-upload-file" data-upload-id="' . esc_attr( $id ) . '"><div class="logical-forms-upload-details"><span class="logical-forms-upload-name">' . esc_html( $file['name'] ) . '</span><span class="logical-forms-upload-size">' . esc_html( size_format( $file['size'] ) ) . '</span></div><input type="hidden" name="logical_forms[uploads][' . esc_attr( $this->id ) . '][]" value="' . esc_attr( $id ) . '"><label data-upload-remove-native><input type="checkbox" name="logical_forms[remove_uploads][' . esc_attr( $this->id ) . '][]" value="' . esc_attr( $id ) . '">' . esc_html__( 'Remove file', 'logical-forms' ) . '</label><progress max="100" value="100" aria-label="' . esc_attr( $file['name'] ) . '"></progress></li>';
-			}
+		foreach ( $files as $id => $file ) {
+			$html .= '<li class="logical-forms-upload-file" data-upload-id="' . esc_attr( (string) $id ) . '"><div class="logical-forms-upload-details"><span class="logical-forms-upload-name">' . esc_html( $file['name'] ) . '</span><span class="logical-forms-upload-size">' . esc_html( size_format( $file['size'] ) ) . '</span></div><input type="hidden" name="logical_forms[uploads][' . esc_attr( $this->id ) . '][]" value="' . esc_attr( (string) $id ) . '"><label data-upload-remove-native><input type="checkbox" name="logical_forms[remove_uploads][' . esc_attr( $this->id ) . '][]" value="' . esc_attr( (string) $id ) . '">' . esc_html__( 'Remove file', 'logical-forms' ) . '</label><progress max="100" value="100" aria-label="' . esc_attr( $file['name'] ) . '"></progress></li>';
 		}
 
 		return $html . '</ul></div>';

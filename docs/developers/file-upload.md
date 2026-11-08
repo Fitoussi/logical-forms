@@ -24,6 +24,36 @@ retained when another field fails PHP validation. Pending/failed JS uploads bloc
 submission and page navigation. Each widget reads signed credentials from its own
 actual form root; repeated forms do not share staged references.
 
+Page navigation checks selection and removal counts against each field’s file
+limit before querying upload metadata. Pending references must belong to the
+current form, field and signed browser attempt. A native response also checks
+ownership independently before showing a retained file’s name and size, including
+on early request errors. An identical final-submit retry can reuse its own
+claimed references to find the original receipt.
+
+Every staging request shares a site-wide budget of **1,000 files and 512 MiB**.
+The budget applies to REST uploads, native multipart submissions and the
+authenticated PHP API. Rotating a browser session, submission attempt, field or
+form does not reset it. File count and actual bytes are checked under a
+site-scoped database lock before WordPress moves the incoming file. Staging
+requires the WordPress posts and postmeta tables to use InnoDB.
+
+Successful claim or deletion releases the temporary allocation. Expired files
+continue to count until cleanup deletes them. An identical retry of an existing
+upload still works at capacity because it reuses the original attachment.
+New uploads at capacity receive a retryable `logical_forms_upload_quota` error
+(HTTP 429 for REST). The native form shows the error beside its File Upload field.
+
+Hosts can override the defaults with positive integers in `wp-config.php`.
+
+```php
+define( 'LFORMS_UPLOAD_STAGING_MAX_FILES', 1000 );
+define( 'LFORMS_UPLOAD_STAGING_MAX_BYTES', 512 * 1024 * 1024 );
+```
+
+These limits govern temporary staging. Request rate and disk usage for committed
+entries are separate.
+
 The transparent drop area uses the shared upload SVG and a Select file(s) chooser.
 The real native input remains keyboard focusable under the enhanced chooser;
 without JS its native selection feedback stays visible. File rows are siblings

@@ -191,6 +191,27 @@ final class Resolver {
 	 * @return string Expanded content.
 	 */
 	public static function replace( string $template, array $entry, array $form, string $surface, bool $html ): string {
+		$output = '';
+
+		foreach ( self::chunks( $template, $entry, $form, $surface, $html ) as $chunk ) {
+			$output .= $chunk;
+		}
+
+		return $output;
+	}
+
+	/**
+	 * Expand one part at a time so a destination can stop at its byte limit.
+	 *
+	 * @param string $template Saved template.
+	 * @param array  $entry Accepted entry.
+	 * @param array  $form Accepted form.
+	 * @param string $surface Template destination.
+	 * @param bool   $html Whether the destination accepts HTML.
+	 *
+	 * @return \Generator<int, string> Literal content and resolved merge tags in order.
+	 */
+	public static function chunks( string $template, array $entry, array $form, string $surface, bool $html ): \Generator {
 		$summary = self::supports_summary( $surface ) && str_contains( $template, '{all_fields}' );
 		$context = [ 'surface' => $surface ];
 
@@ -198,22 +219,25 @@ final class Resolver {
 		$parts = $html && $summary ? wp_html_split( $template ) : [ $template ];
 
 		foreach ( $parts as $index => $part ) {
-			$allow_summary   = $summary && 0 === $index % 2;
-			$parts[ $index ] = preg_replace_callback(
-				'/\{([^{}]+)\}/',
-				static function ( array $token ) use ( $entry, $form, $context, $html, $allow_summary ): string {
-					if ( 'all_fields' === $token[1] && $allow_summary ) {
-						return self::summary( $entry, $form, $context['surface'], $html );
-					}
+			$allow_summary = $summary && 0 === $index % 2;
+			$offset        = 0;
 
-					$value = self::value( $token[1], $entry, $form, $context );
-					return $html ? esc_html( $value ) : $value;
-				},
-				$part
-			);
+			while ( preg_match( '/\{([^{}]+)\}/', $part, $token, PREG_OFFSET_CAPTURE, $offset ) ) {
+				yield substr( $part, $offset, $token[0][1] - $offset );
+
+				$tag    = $token[1][0];
+				$offset = $token[0][1] + strlen( $token[0][0] );
+
+				if ( 'all_fields' === $tag && $allow_summary ) {
+					yield self::summary( $entry, $form, $surface, $html );
+				} else {
+					$value = self::value( $tag, $entry, $form, $context );
+					yield $html ? esc_html( $value ) : $value;
+				}
+			}
+
+			yield substr( $part, $offset );
 		}
-
-		return implode( '', $parts );
 	}
 
 	/**

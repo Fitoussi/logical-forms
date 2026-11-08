@@ -304,18 +304,21 @@ final class Renderer {
 			);
 		}
 
-		$label     = $settings['submit_label'];
-		$id_prefix = 'logical-forms-' . $model->get_id();
-		$error     = $response['error'] ?? null;
-		$data      = is_wp_error( $error ) && is_array( $error->get_error_data() ) ? $error->get_error_data() : [];
-		$errors    = is_array( $data ) ? ( $data['fields'] ?? [] ) : [];
-		$request   = null;
+		$label        = $settings['submit_label'];
+		$id_prefix    = 'logical-forms-' . $model->get_id();
+		$error        = $response['error'] ?? null;
+		$data         = is_wp_error( $error ) && is_array( $error->get_error_data() ) ? $error->get_error_data() : [];
+		$errors       = is_array( $data ) ? ( $data['fields'] ?? [] ) : [];
+		$request      = null;
+		$upload_owner = '';
 
 		if ( ! $read_only ) {
 			$request = isset( $response['request'] ) ? Browser::controls( $response['request'] ) : null;
 
 			if ( ! is_array( $request ) || is_wp_error( Browser::verify( $request ) ) || (int) $request['form_id'] !== $form['id'] || (int) $request['version'] !== $form['version'] ) {
 				$request = Browser::issue( $form );
+			} else {
+				$upload_owner = Browser::key( $request['attempt'] );
 			}
 
 			if ( is_wp_error( $request ) ) {
@@ -468,12 +471,13 @@ final class Renderer {
 		}
 
 		$context = [
-			'id_prefix' => $id_prefix,
-			'surface'   => 'frontend',
-			'initial'   => $initial,
-			'preview'   => $preview,
-			'read_only' => $read_only,
-			'form'      => $form,
+			'id_prefix'    => $id_prefix,
+			'surface'      => 'frontend',
+			'initial'      => $initial,
+			'preview'      => $preview,
+			'read_only'    => $read_only,
+			'form'         => $form,
+			'upload_owner' => $upload_owner,
 		];
 
 		if ( $paged ) {

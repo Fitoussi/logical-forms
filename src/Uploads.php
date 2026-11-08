@@ -132,6 +132,74 @@ final class Uploads {
 	}
 
 	/**
+	 * Read display details only for the current browser's pending selections.
+	 *
+	 * @param Fields\FileUpload $field Configured upload field.
+	 * @param mixed             $value References retained by the form response.
+	 * @param int               $form_id Owning form.
+	 * @param string            $owner Verified browser attempt owner.
+	 *
+	 * @return array Display details keyed by attachment ID in selection order.
+	 */
+	public static function browser_files( Fields\FileUpload $field, $value, int $form_id, string $owner ): array {
+		if ( '' === $owner || ! is_array( $value ) || count( $value ) > $field->file_limit() ) {
+			return [];
+		}
+
+		$ids = $field->normalize_value( $value );
+		return is_wp_error( $ids ) ? [] : self::browser_references( $ids, $form_id, $field->get_id(), $owner );
+	}
+
+	/**
+	 * Read a bounded batch of browser references directly from current metadata.
+	 *
+	 * @param array  $ids Normalized IDs checked against the configured count.
+	 * @param int    $form_id Expected form.
+	 * @param int    $field_id Expected field.
+	 * @param string $owner Verified attempt owner.
+	 * @param bool   $submit Whether final receipt replay may use already claimed IDs.
+	 *
+	 * @return array Authorized display details and claim state keyed by ID.
+	 */
+	private static function browser_references( array $ids, int $form_id, int $field_id, string $owner, bool $submit = false ): array {
+		if ( ! $ids ) {
+			return [];
+		}
+
+		global $wpdb;
+		$slots      = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$files      = array_fill_keys( $ids, null );
+		$now        = time();
+		$parameters = [ $wpdb->postmeta, $wpdb->posts, 'attachment', self::META, ...$ids ];
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Each generated %d placeholder has one ID in the parameter array.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT m.post_id, m.meta_value FROM %i AS m JOIN %i AS p ON p.ID=m.post_id AND p.post_type=%s WHERE m.meta_key=%s AND m.post_id IN ($slots)", $parameters ), ARRAY_A );
+
+		foreach ( $rows as $row ) {
+			$meta = self::decode_metadata( $row['meta_value'] );
+
+			if (
+				! $meta
+				|| $form_id !== $meta['form_id']
+				|| $field_id !== $meta['field_id']
+				|| ! is_string( $meta['owner'] )
+				|| ! hash_equals( $meta['owner'], $owner )
+				|| ! empty( $meta['deleting'] )
+				|| ( $meta['entry_id'] ? ! $submit : $meta['expires'] < $now )
+			) {
+				continue;
+			}
+
+			$files[ $row['post_id'] ] = [
+				'entry_id' => $meta['entry_id'],
+				'name'     => $meta['name'],
+				'size'     => $meta['size'],
+			];
+		}
+
+		return array_filter( $files );
+	}
+
+	/**
 	 * Decode plugin-authored metadata, optionally using a fresh locked read.
 	 *
 	 * @param int  $id Attachment ID.
@@ -143,6 +211,17 @@ final class Uploads {
 	private static function metadata( int $id, bool $locked = false, bool $fresh = false ): ?array {
 		global $wpdb;
 		$json = $locked || $fresh ? $wpdb->get_var( $wpdb->prepare( 'SELECT meta_value FROM %i WHERE post_id=%d AND meta_key=%s', $wpdb->postmeta, $id, self::META ) . ( $locked ? ' FOR UPDATE' : '' ) ) : get_post_meta( $id, self::META, true );
+		return self::decode_metadata( $json );
+	}
+
+	/**
+	 * Decode one plugin-authored attachment record.
+	 *
+	 * @param mixed $json Stored metadata.
+	 *
+	 * @return array|null Ownership record.
+	 */
+	private static function decode_metadata( $json ): ?array {
 		$meta = is_string( $json ) ? json_decode( $json, true ) : null;
 		return is_array( $meta ) && isset( $meta['form_id'], $meta['field_id'], $meta['owner'], $meta['entry_id'], $meta['expires'], $meta['name'], $meta['mime'], $meta['extension'], $meta['size'] ) ? $meta : null;
 	}
@@ -204,7 +283,6 @@ final class Uploads {
 			}
 		}
 
-		self::cleanup();
 		$field      = $target['field'];
 		$form       = $target['form'];
 		$context    = [
@@ -268,17 +346,25 @@ final class Uploads {
 			return $root;
 		}
 
+		global $wpdb;
+		$transactional = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (%s,%s) AND ENGINE=%s', $wpdb->posts, $wpdb->postmeta, 'InnoDB' ) );
+
+		if ( 2 !== (int) $transactional ) {
+			return self::error( __( 'Upload storage is temporarily unavailable. Please try again.', 'logical-forms' ), 503 );
+		}
+
+		self::cleanup();
 		$started = Transaction::begin();
 
 		if ( is_wp_error( $started ) ) {
 			return $started;
 		}
 
-		global $wpdb;
-		$committed = false;
-		$id        = 0;
-		$path      = '';
-		$digest    = hash_file( 'sha256', $file['tmp_name'] );
+		$committed  = false;
+		$quota_lock = '';
+		$id         = 0;
+		$path       = '';
+		$digest     = hash_file( 'sha256', $file['tmp_name'] );
 		try {
 			$version = $wpdb->get_var( $wpdb->prepare( 'SELECT version FROM %i WHERE id=%d AND status<>%s FOR UPDATE', Installer::table(), $form['id'], $browser ? 'inactive' : 'trash' ) );
 
@@ -309,6 +395,19 @@ final class Uploads {
 
 			if ( $pending >= $field->file_limit() ) {
 				return self::error( __( 'Remove a selected file before uploading another.', 'logical-forms' ) );
+			}
+
+			$lock = 'logical_forms_upload_' . substr( hash( 'sha256', $wpdb->dbname . '|' . $wpdb->prefix ), 0, 40 );
+
+			if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s,2)', $lock ) ) ) {
+				return self::error( __( 'Upload storage is busy. Please try again.', 'logical-forms' ), 503 );
+			}
+
+			$quota_lock = $lock;
+			$available  = self::check_staging_quota( $bytes );
+
+			if ( is_wp_error( $available ) ) {
+				return $available;
 			}
 
 			require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -392,15 +491,21 @@ final class Uploads {
 		} catch ( \Throwable $failure ) {
 			return self::error( __( 'The file could not be stored. Please try again.', 'logical-forms' ), 503 );
 		} finally {
-			if ( ! $committed ) {
-				Transaction::rollback();
+			try {
+				if ( ! $committed ) {
+					Transaction::rollback();
 
-				if ( $id ) {
-					clean_post_cache( $id );
+					if ( $id ) {
+						clean_post_cache( $id );
+					}
+
+					if ( $path && is_file( $path ) && self::within( (string) realpath( $path ), $root ) ) {
+						wp_delete_file( $path );
+					}
 				}
-
-				if ( $path && is_file( $path ) && self::within( (string) realpath( $path ), $root ) ) {
-					wp_delete_file( $path );
+			} finally {
+				if ( '' !== $quota_lock ) {
+					$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $quota_lock ) );
 				}
 			}
 		}
@@ -416,6 +521,66 @@ final class Uploads {
 		$descriptor = self::descriptor( $id );
 		self::notify( 'logical_forms_upload_staged', $descriptor, $field, $form, $context );
 		return $descriptor;
+	}
+
+	/**
+	 * Check the shared staging budget while holding the site upload lock.
+	 *
+	 * The expiry marker is written with a staged file and removed on claim or
+	 * deletion. Expired files still use storage until cleanup removes them.
+	 *
+	 * @param int $bytes Actual incoming file size.
+	 *
+	 * @return true|\WP_Error Available capacity or a retryable failure.
+	 */
+	private static function check_staging_quota( int $bytes ) {
+		global $wpdb;
+		$max_files = defined( 'LFORMS_UPLOAD_STAGING_MAX_FILES' ) ? max( 1, (int) LFORMS_UPLOAD_STAGING_MAX_FILES ) : 1000;
+		$remaining = defined( 'LFORMS_UPLOAD_STAGING_MAX_BYTES' ) ? max( 1, (int) LFORMS_UPLOAD_STAGING_MAX_BYTES ) : 512 * MB_IN_BYTES;
+		$pending   = $wpdb->get_col(
+			$wpdb->prepare(
+				'SELECT m.meta_value FROM %i AS expiry INNER JOIN %i AS m ON m.post_id=expiry.post_id AND m.meta_key=%s WHERE expiry.meta_key=%s LIMIT %d',
+				$wpdb->postmeta,
+				$wpdb->postmeta,
+				self::META,
+				'_logical_forms_upload_expiry',
+				$max_files
+			)
+		);
+
+		if ( $wpdb->last_error ) {
+			return self::error( __( 'Upload storage is temporarily unavailable. Please try again.', 'logical-forms' ), 503 );
+		}
+
+		if ( count( $pending ) >= $max_files ) {
+			return self::quota_full();
+		}
+
+		foreach ( $pending as $json ) {
+			$meta = self::decode_metadata( $json );
+			$size = $meta['size'] ?? null;
+
+			if ( ! is_int( $size ) || $size < 1 ) {
+				return self::error( __( 'Upload storage is temporarily unavailable. Please try again.', 'logical-forms' ), 503 );
+			}
+
+			if ( $size > $remaining ) {
+				return self::quota_full();
+			}
+
+			$remaining -= $size;
+		}
+
+		return $bytes <= $remaining ? true : self::quota_full();
+	}
+
+	/**
+	 * Return a retryable capacity error without exposing site usage.
+	 *
+	 * @return \WP_Error Staging quota rejection.
+	 */
+	private static function quota_full(): \WP_Error {
+		return new \WP_Error( 'logical_forms_upload_quota', __( 'Temporary upload storage is full. Please try again later.', 'logical-forms' ), [ 'status' => 429 ] );
 	}
 
 	/**
@@ -944,48 +1109,106 @@ final class Uploads {
 	/**
 	 * Read and stage native multipart input after verifying the browser context.
 	 *
+	 * @param Form  $model Current public form.
 	 * @param array $request Signed browser controls.
-	 * @param array $values Field map, updated with successfully staged references.
+	 * @param array $values Field map, updated with authorized references.
 	 * @param array $files PHP logical_forms file tree.
 	 * @param array $references Completed upload references.
 	 * @param array $removed Native removal references.
+	 * @param bool  $submit Whether to allow final receipt replay.
 	 *
 	 * @return true|\WP_Error Field errors or successful adaptation.
 	 */
-	public static function receive( array $request, array &$values, array $files, array $references, array $removed ) {
+	public static function receive( Form $model, array $request, array &$values, array $files, array $references, array $removed, bool $submit ) {
 		$verified = Browser::verify( $request );
 
 		if ( is_wp_error( $verified ) ) {
 			return $verified;
 		}
 
-		$owner = Browser::key( $request['attempt'] );
-		$names = $files['name']['fields'] ?? [];
+		$owner     = Browser::key( $request['attempt'] );
+		$names     = $files['name']['fields'] ?? [];
+		$form      = $model->to_public_array();
+		$providers = $model->get_fields();
+		$batches   = [];
+		$errors    = [];
 
-		if ( ! is_array( $names ) ) {
+		if ( ! is_array( $names ) || $verified['form_id'] !== $form['id'] || $verified['form_version'] !== $form['version'] ) {
 			return self::error( __( 'Invalid upload input.', 'logical-forms' ) );
 		}
 
+		if ( is_wp_error( $providers ) ) {
+			return $providers;
+		}
+
+		foreach ( $providers as $field_id => $field ) {
+			if ( $field instanceof Fields\FileUpload && array_key_exists( $field_id, $values ) ) {
+				$references += [ $field_id => $values[ $field_id ] ];
+				unset( $values[ $field_id ] );
+			}
+		}
+
 		$fields = array_unique( array_merge( array_keys( $references ), array_keys( $removed ), array_keys( $names ) ) );
-		$errors = [];
 
 		foreach ( $fields as $field_id ) {
 			if ( ! Forms\FieldIds::valid( $field_id ) ) {
 				return self::error( __( 'Invalid upload input.', 'logical-forms' ) );
 			}
 
-			$target = self::target( $verified['form_id'], $field_id, $verified['form_version'], true );
+			$field = $providers[ $field_id ] ?? null;
 
-			if ( is_wp_error( $target ) ) {
-				return $target;
+			if ( ! $field instanceof Fields\FileUpload || 'internal' === $field->get_visibility() ) {
+				return self::error( __( 'Invalid upload target.', 'logical-forms' ), 403 );
 			}
 
-			$ids       = $references[ $field_id ] ?? [];
-			$deletions = $removed[ $field_id ] ?? [];
+			$ids         = $references[ $field_id ] ?? [];
+			$deletions   = $removed[ $field_id ] ?? [];
+			$field_names = $names[ $field_id ] ?? [];
+			$limit       = $field->file_limit();
 
-			if ( ! is_array( $ids ) || ! is_array( $deletions ) || is_wp_error( $target['field']->normalize_value( $ids ) ) || is_wp_error( $target['field']->normalize_value( $deletions ) ) ) {
+			if ( ! is_array( $ids ) || ! is_array( $deletions ) || ! is_array( $field_names ) ) {
 				return self::error( __( 'Invalid upload input.', 'logical-forms' ) );
 			}
+
+			if ( count( $ids ) > $limit || count( $deletions ) > $limit || count( $field_names ) > $limit ) {
+				return self::error( $field->upload_message( 'upload_count', __( 'Too many files selected.', 'logical-forms' ) ) );
+			}
+
+			$ids       = $field->normalize_value( $ids );
+			$deletions = $field->normalize_value( $deletions );
+
+			if ( is_wp_error( $ids ) || is_wp_error( $deletions ) ) {
+				return self::error( __( 'Invalid upload input.', 'logical-forms' ) );
+			}
+
+			$batches[ $field_id ] = [
+				'ids'       => $ids,
+				'deletions' => $deletions,
+				'names'     => $field_names,
+			];
+		}
+
+		foreach ( $batches as $field_id => $batch ) {
+			$ids   = array_values( array_unique( array_merge( $batch['ids'], $batch['deletions'] ) ) );
+			$owned = self::browser_references( $ids, $form['id'], $field_id, $owner, $submit );
+
+			if ( count( $owned ) !== count( $ids ) ) {
+				return self::error( __( 'A selected upload is unavailable or belongs to another submission.', 'logical-forms' ), 403 );
+			}
+
+			foreach ( $batch['deletions'] as $id ) {
+				if ( $owned[ $id ]['entry_id'] ) {
+					return self::error( __( 'You cannot remove this file.', 'logical-forms' ), 403 );
+				}
+			}
+		}
+
+		foreach ( $batches as $field_id => $batch ) {
+			$deletions = $batch['deletions'];
+			$target    = [
+				'form'  => $form,
+				'field' => $providers[ $field_id ],
+			];
 
 			foreach ( $deletions as $id ) {
 				$result = self::remove( (int) $id, $owner );
@@ -995,15 +1218,9 @@ final class Uploads {
 				}
 			}
 
-			$values[ $field_id ] = array_values( array_diff( $ids, $deletions ) );
+			$values[ $field_id ] = array_values( array_diff( $batch['ids'], $deletions ) );
 
-			$field_names = $names[ $field_id ] ?? [];
-
-			if ( ! is_array( $field_names ) ) {
-				return self::error( __( 'Invalid upload input.', 'logical-forms' ) );
-			}
-
-			foreach ( $field_names as $index => $name ) {
+			foreach ( $batch['names'] as $index => $name ) {
 				$error = $files['error']['fields'][ $field_id ][ $index ] ?? UPLOAD_ERR_NO_FILE;
 
 				if ( UPLOAD_ERR_NO_FILE === $error ) {
