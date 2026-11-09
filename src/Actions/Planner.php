@@ -8,6 +8,7 @@
 namespace LogicalForms\Actions;
 
 use LogicalForms\Entries\Storage;
+use LogicalForms\Notifications\RecipientThrottle;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -90,7 +91,15 @@ final class Planner {
 							$status = 'failed';
 							$code   = 'preparation_failed';
 						} else {
-							$payload = $prepared;
+							if ( 'submission' === $trigger['reason'] && $provider instanceof Providers\Email && 'field' === $provider->get_settings()['to_source'] ) {
+								$code = RecipientThrottle::reserve( $form['id'], $prepared['to'] );
+							}
+
+							if ( '' === $code ) {
+								$payload = $prepared;
+							} else {
+								$status = 'skipped';
+							}
 						}
 					}
 				}

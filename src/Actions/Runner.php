@@ -7,10 +7,12 @@
 
 namespace LogicalForms\Actions;
 
+use LogicalForms\Captcha\AttemptBudget;
 use LogicalForms\Database\Installer;
 use LogicalForms\Database\Transaction;
 use LogicalForms\Entries\Storage;
 use LogicalForms\Forms\Definition;
+use LogicalForms\Notifications\RecipientThrottle;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -391,6 +393,8 @@ final class Runner {
 	 */
 	public function maintain(): void {
 		BackgroundRequest::cleanup();
+		RecipientThrottle::cleanup();
+		AttemptBudget::cleanup();
 		global $wpdb;
 		$now = gmdate( 'Y-m-d H:i:s' );
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i WHERE status='running' AND lease_expires_at<%s ORDER BY id LIMIT 50", RunStorage::table(), $now ) );

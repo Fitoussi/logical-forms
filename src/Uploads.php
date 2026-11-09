@@ -87,6 +87,37 @@ final class Uploads {
 	}
 
 	/**
+	 * Identify an upload source independently of form and browser credentials.
+	 *
+	 * Use the server's client address for anonymous uploads. Normalize mapped
+	 * IPv4 addresses and group IPv6 addresses by their first 64 bits.
+	 *
+	 * @return string|null Site-scoped source hash or unavailable address.
+	 */
+	private static function staging_source(): ?string {
+		$user_id  = get_current_user_id();
+		$identity = 'account:' . $user_id;
+
+		if ( 0 === $user_id ) {
+			$address = filter_var( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ), FILTER_VALIDATE_IP );
+			$network = false === $address ? false : inet_pton( $address );
+
+			if ( false === $network ) {
+				return null;
+			}
+
+			if ( 16 === strlen( $network ) ) {
+				$mapped  = str_repeat( "\0", 10 ) . "\xff\xff";
+				$network = str_starts_with( $network, $mapped ) ? substr( $network, 12 ) : substr( $network, 0, 8 );
+			}
+
+			$identity = 'network:' . $network;
+		}
+
+		return hash_hmac( 'sha256', 'upload-source:' . get_current_blog_id() . ':' . $identity, wp_salt( 'nonce' ) );
+	}
+
+	/**
 	 * Restrict temporary removal to its declared form and field as well as owner.
 	 *
 	 * @param int    $id Attachment identity.
@@ -397,6 +428,12 @@ final class Uploads {
 				return self::error( __( 'Remove a selected file before uploading another.', 'logical-forms' ) );
 			}
 
+			$source = self::staging_source();
+
+			if ( null === $source ) {
+				return self::error( __( 'The upload source could not be verified. Please try again later.', 'logical-forms' ), 503 );
+			}
+
 			$lock = 'logical_forms_upload_' . substr( hash( 'sha256', $wpdb->dbname . '|' . $wpdb->prefix ), 0, 40 );
 
 			if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s,2)', $lock ) ) ) {
@@ -404,7 +441,13 @@ final class Uploads {
 			}
 
 			$quota_lock = $lock;
-			$available  = self::check_staging_quota( $bytes );
+			$available  = self::check_staging_quota( $bytes, $source );
+
+			if ( is_wp_error( $available ) ) {
+				return $available;
+			}
+
+			$available = self::check_storage_quota( $bytes );
 
 			if ( is_wp_error( $available ) ) {
 				return $available;
@@ -463,20 +506,21 @@ final class Uploads {
 			$lifetime = (int) apply_filters( 'logical_forms_upload_temporary_lifetime', DAY_IN_SECONDS, $field, $form );
 			$expires  = time() + max( 60, min( WEEK_IN_SECONDS, $lifetime ) );
 			$meta     = [
-				'form_id'   => $form['id'],
-				'field_id'  => $field->get_id(),
-				'owner'     => $owner,
-				'entry_id'  => 0,
-				'expires'   => $expires,
-				'name'      => $name,
-				'mime'      => $uploaded['type'],
-				'extension' => $extension,
-				'size'      => (int) $bytes,
-				'digest'    => $digest,
-				'storage'   => 'private',
-				'root'      => $root,
-				'file'      => basename( $path ),
-				'token'     => bin2hex( random_bytes( 32 ) ),
+				'form_id'        => $form['id'],
+				'field_id'       => $field->get_id(),
+				'owner'          => $owner,
+				'entry_id'       => 0,
+				'expires'        => $expires,
+				'name'           => $name,
+				'mime'           => $uploaded['type'],
+				'extension'      => $extension,
+				'size'           => (int) $bytes,
+				'digest'         => $digest,
+				'storage'        => 'private',
+				'root'           => $root,
+				'file'           => basename( $path ),
+				'token'          => bin2hex( random_bytes( 32 ) ),
+				'staging_source' => $source,
 			];
 
 			if (
@@ -524,20 +568,23 @@ final class Uploads {
 	}
 
 	/**
-	 * Check the shared staging budget while holding the site upload lock.
+	 * Check the site and source staging budgets while holding the site upload lock.
 	 *
 	 * The expiry marker is written with a staged file and removed on claim or
 	 * deletion. Expired files still use storage until cleanup removes them.
 	 *
-	 * @param int $bytes Actual incoming file size.
+	 * @param int    $bytes Actual incoming file size.
+	 * @param string $source Site-scoped source hash.
 	 *
 	 * @return true|\WP_Error Available capacity or a retryable failure.
 	 */
-	private static function check_staging_quota( int $bytes ) {
+	private static function check_staging_quota( int $bytes, string $source ) {
 		global $wpdb;
-		$max_files = defined( 'LFORMS_UPLOAD_STAGING_MAX_FILES' ) ? max( 1, (int) LFORMS_UPLOAD_STAGING_MAX_FILES ) : 1000;
-		$remaining = defined( 'LFORMS_UPLOAD_STAGING_MAX_BYTES' ) ? max( 1, (int) LFORMS_UPLOAD_STAGING_MAX_BYTES ) : 512 * MB_IN_BYTES;
-		$pending   = $wpdb->get_col(
+		$max_files        = defined( 'LFORMS_UPLOAD_STAGING_MAX_FILES' ) ? max( 1, (int) LFORMS_UPLOAD_STAGING_MAX_FILES ) : 1000;
+		$remaining        = defined( 'LFORMS_UPLOAD_STAGING_MAX_BYTES' ) ? max( 1, (int) LFORMS_UPLOAD_STAGING_MAX_BYTES ) : 512 * MB_IN_BYTES;
+		$source_files     = defined( 'LFORMS_UPLOAD_SOURCE_MAX_FILES' ) ? max( 1, (int) LFORMS_UPLOAD_SOURCE_MAX_FILES ) : 25;
+		$source_remaining = defined( 'LFORMS_UPLOAD_SOURCE_MAX_BYTES' ) ? max( 1, (int) LFORMS_UPLOAD_SOURCE_MAX_BYTES ) : 64 * MB_IN_BYTES;
+		$pending          = $wpdb->get_col(
 			$wpdb->prepare(
 				'SELECT m.meta_value FROM %i AS expiry INNER JOIN %i AS m ON m.post_id=expiry.post_id AND m.meta_key=%s WHERE expiry.meta_key=%s LIMIT %d',
 				$wpdb->postmeta,
@@ -557,8 +604,9 @@ final class Uploads {
 		}
 
 		foreach ( $pending as $json ) {
-			$meta = self::decode_metadata( $json );
-			$size = $meta['size'] ?? null;
+			$meta      = self::decode_metadata( $json );
+			$size      = $meta['size'] ?? null;
+			$staged_by = $meta['staging_source'] ?? null;
 
 			if ( ! is_int( $size ) || $size < 1 ) {
 				return self::error( __( 'Upload storage is temporarily unavailable. Please try again.', 'logical-forms' ), 503 );
@@ -569,18 +617,87 @@ final class Uploads {
 			}
 
 			$remaining -= $size;
+
+			if ( $staged_by === $source ) {
+				--$source_files;
+				$source_remaining -= $size;
+			}
 		}
 
-		return $bytes <= $remaining ? true : self::quota_full();
+		if ( $bytes > $remaining ) {
+			return self::quota_full();
+		}
+
+		if ( $source_files < 1 || $bytes > $source_remaining ) {
+			return new \WP_Error( 'logical_forms_upload_quota', __( 'This upload exceeds your temporary upload allowance. Remove a file or try again later.', 'logical-forms' ), [ 'status' => 429 ] );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Check the total recorded upload bytes while holding the site upload lock.
+	 *
+	 * Ownership metadata stays in place on claim and until successful removal.
+	 * Read it in batches to bound memory regardless of the attachment count.
+	 *
+	 * @param int $bytes Actual incoming file size.
+	 *
+	 * @return true|\WP_Error Available capacity or a storage failure.
+	 */
+	private static function check_storage_quota( int $bytes ) {
+		global $wpdb;
+		$limit     = defined( 'LFORMS_UPLOAD_STORAGE_MAX_BYTES' ) ? max( 1, (int) LFORMS_UPLOAD_STORAGE_MAX_BYTES ) : 2 * GB_IN_BYTES;
+		$remaining = $limit - $bytes;
+		$last_id   = 0;
+		$page_size = 250;
+
+		if ( $remaining < 0 ) {
+			return self::quota_full( staging: false );
+		}
+
+		do {
+			$uploads = $wpdb->get_results(
+				$wpdb->prepare( 'SELECT meta_id, meta_value FROM %i WHERE meta_key=%s AND meta_id>%d ORDER BY meta_id LIMIT %d', $wpdb->postmeta, self::META, $last_id, $page_size ),
+				ARRAY_A
+			);
+
+			if ( $wpdb->last_error ) {
+				return self::error( __( 'Upload storage is temporarily unavailable. Please try again.', 'logical-forms' ), 503 );
+			}
+
+			foreach ( $uploads as $upload ) {
+				$meta = self::decode_metadata( $upload['meta_value'] );
+				$size = $meta['size'] ?? null;
+
+				if ( ! is_int( $size ) || $size < 1 ) {
+					return self::error( __( 'Upload storage is temporarily unavailable. Please try again.', 'logical-forms' ), 503 );
+				}
+
+				if ( $size > $remaining ) {
+					return self::quota_full( staging: false );
+				}
+
+				$remaining -= $size;
+				$last_id    = (int) $upload['meta_id'];
+			}
+
+			$count = count( $uploads );
+		} while ( $count === $page_size );
+
+		return true;
 	}
 
 	/**
 	 * Return a retryable capacity error without exposing site usage.
 	 *
-	 * @return \WP_Error Staging quota rejection.
+	 * @param bool $staging Whether the temporary quota is full.
+	 *
+	 * @return \WP_Error Upload quota rejection.
 	 */
-	private static function quota_full(): \WP_Error {
-		return new \WP_Error( 'logical_forms_upload_quota', __( 'Temporary upload storage is full. Please try again later.', 'logical-forms' ), [ 'status' => 429 ] );
+	private static function quota_full( bool $staging = true ): \WP_Error {
+		$message = $staging ? __( 'Temporary upload storage is full. Please try again later.', 'logical-forms' ) : __( 'Upload storage is full. Please contact the site administrator.', 'logical-forms' );
+		return new \WP_Error( 'logical_forms_upload_quota', $message, [ 'status' => 429 ] );
 	}
 
 	/**
@@ -897,6 +1014,7 @@ final class Uploads {
 					continue;
 				}
 
+				unset( $meta['staging_source'] );
 				$meta['entry_id'] = $entry['id'];
 				$meta['expires']  = 0;
 				$ownership_row    = [

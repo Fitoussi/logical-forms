@@ -31,28 +31,47 @@ ownership independently before showing a retained file’s name and size, includ
 on early request errors. An identical final-submit retry can reuse its own
 claimed references to find the original receipt.
 
-Every staging request shares a site-wide budget of **1,000 files and 512 MiB**.
-The budget applies to REST uploads, native multipart submissions and the
-authenticated PHP API. Rotating a browser session, submission attempt, field or
-form does not reset it. File count and actual bytes are checked under a
-site-scoped database lock before WordPress moves the incoming file. Staging
-requires the WordPress posts and postmeta tables to use InnoDB.
+Each WordPress site has a staging budget of **1,000 files and 512 MiB** and a
+total budget of **2 GiB** for staged files and files attached to saved entries.
+Each upload source can hold **25 staged files and 64 MiB** within the site's
+staging budget. The limits apply across forms, fields and browser attempts to
+REST uploads, native multipart submissions and the authenticated PHP API. A
+site-scoped database lock covers the checks and the write, so competing
+requests share the same remaining capacity. Staging requires the WordPress
+posts and postmeta tables to use InnoDB.
 
-Successful claim or deletion releases the temporary allocation. Expired files
-continue to count until cleanup deletes them. An identical retry of an existing
-upload still works at capacity because it reuses the original attachment.
-New uploads at capacity receive a retryable `logical_forms_upload_quota` error
-(HTTP 429 for REST). The native form shows the error beside its File Upload field.
+A source is the authenticated WordPress account when available. For anonymous
+requests, it is the client IPv4 address or IPv6 /64 prefix from the server's
+`REMOTE_ADDR`. Visitors sharing that address or prefix share an allowance.
+Behind a proxy, configure the server to set `REMOTE_ADDR` from trusted proxy
+information. Logical Forms ignores client forwarding headers. The pending
+record stores a site-specific keyed hash of the source. Claiming the upload
+clears that hash.
+
+Claiming a staged file releases its temporary allocation and leaves its bytes
+counted in the total. Successful removal releases those bytes. Expired files and
+files awaiting a deletion retry continue to count until cleanup removes them.
+An identical upload retry at capacity reuses the original attachment. New uploads
+that exceed a budget receive `logical_forms_upload_quota` (HTTP 429 for
+REST). Native forms show the error beside the File Upload field.
 
 Hosts can override the defaults with positive integers in `wp-config.php`.
 
 ```php
 define( 'LFORMS_UPLOAD_STAGING_MAX_FILES', 1000 );
 define( 'LFORMS_UPLOAD_STAGING_MAX_BYTES', 512 * 1024 * 1024 );
+define( 'LFORMS_UPLOAD_SOURCE_MAX_FILES', 25 );
+define( 'LFORMS_UPLOAD_SOURCE_MAX_BYTES', 64 * 1024 * 1024 );
+define( 'LFORMS_UPLOAD_STORAGE_MAX_BYTES', 2 * 1024 * 1024 * 1024 );
 ```
 
-These limits govern temporary staging. Request rate and disk usage for committed
-entries are separate.
+The total covers bytes recorded in Logical Forms upload metadata, including
+existing uploads. Lowering the limit below current usage blocks new files until
+capacity is available. Existing files remain accessible under the normal
+download rules. Keep the source allowances below the corresponding site staging
+limits to leave capacity for other sources. A single file must fit the source
+byte allowance as well as the configured field and server limits. Request
+frequency is a separate control.
 
 The transparent drop area uses the shared upload SVG and a Select file(s) chooser.
 The real native input remains keyboard focusable under the enhanced chooser;

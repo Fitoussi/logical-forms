@@ -141,6 +141,33 @@ on `logical_forms_register_actions` through the supplied Registry; it is never
 automatically loaded by core. Integration providers can use the same task contract;
 there is no generic Integrations editor in this milestone.
 
+### Limits for visitor-addressed notifications
+
+Automatic notifications with an Email field as the **To** source share a limit
+of **3 messages per destination address across the site** and **60 messages per
+form** in each UTC clock hour. The planner counts the validated To addresses
+after preparation filters and treats letter-case variants as the same address.
+The limits apply when a new notification is admitted, in both synchronous and
+background modes. A queued message can be delivered in a later window.
+
+When a limit is reached, the entry and confirmation proceed and the visitor
+notification appears as **Skipped** with a reason and no queued email payload.
+Separate admin and static notifications still follow their configured rules.
+An administrator can explicitly resend a skipped notification from the entry.
+
+Hosts can set positive integer limits in `wp-config.php`.
+
+```php
+define( 'LFORMS_NOTIFICATION_ADDRESS_HOURLY_LIMIT', 3 );
+define( 'LFORMS_NOTIFICATION_FORM_HOURLY_LIMIT', 60 );
+```
+
+Reservations commit with the entry and its action runs. Concurrent submissions
+share the same allowances. Counters use non-autoloaded options in the site's
+InnoDB options table, with keyed hashes for recipient addresses. The worker
+removes expired counters in bounded batches. If the allowance cannot be checked,
+the visitor run is skipped and the entry can still be saved.
+
 ### Sending mode and immediate background execution
 
 **Logical Forms → Settings → Email** is the single **site-wide** sending editor;
@@ -247,7 +274,7 @@ resumes eligible work.
 | `failed` | Preparation failed, known handoff failure or recovery limit. Review settings; retry only with a usable frozen payload. |
 | `blocked` | Provider/payload version unavailable; restore the compatible provider before retry. |
 | `unknown` | Exception, stale execution or lost outcome after execution began. Mail may have been sent. Deliberate acknowledged Resend only. |
-| `skipped`, `canceled`, `expired` | Veto, cancellation or retention expiry. No automatic revival. |
+| `skipped`, `canceled`, `expired` | Conditions, a sending limit, an extension veto, cancellation or retention expiry. No automatic revival. |
 
 There is **no automatic retry after provider execution begins**, including a false
 `wp_mail` result: multi-recipient transports can partially send. Stale claims that

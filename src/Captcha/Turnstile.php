@@ -70,7 +70,7 @@ final class Turnstile implements Provider {
 	 * Redeem through the fixed HTTPS endpoint, with stable retry identity.
 	 *
 	 * @param string $token Unstored browser token.
-	 * @param array  $context Expected action and stable request identity.
+	 * @param array  $context Expected action, retry identity and signed attempt details for public forms.
 	 *
 	 * @return true|\WP_Error Verification result.
 	 */
@@ -84,6 +84,14 @@ final class Turnstile implements Provider {
 
 		if ( '' === $token || strlen( $token ) > 2048 ) {
 			return $this->error( 'missing' );
+		}
+
+		if ( isset( $context['attempt_key'], $context['attempt_expires'] ) ) {
+			$reserved = AttemptBudget::reserve( $context['attempt_key'], $context['attempt_expires'] );
+
+			if ( true !== $reserved ) {
+				return $this->error( null === $reserved ? 'service' : 'attempt_limit' );
+			}
 		}
 
 		$hash     = hash_hmac( 'sha256', $context['identity'] . '|' . $token, wp_salt( 'nonce' ) );
@@ -152,6 +160,8 @@ final class Turnstile implements Provider {
 
 		if ( 'configuration' === $reason ) {
 			$message = __( 'Verification is unavailable. Please contact the site administrator.', 'logical-forms' );
+		} elseif ( 'attempt_limit' === $reason ) {
+			$message = __( 'Verification cannot continue for this form attempt. Reopen the form page to try again.', 'logical-forms' );
 		}
 
 		return new \WP_Error( 'logical_forms_captcha_' . $reason, $message );

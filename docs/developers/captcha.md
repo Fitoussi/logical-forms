@@ -62,8 +62,8 @@ presentation only; native save controls, nonces, values and provider options rem
 ```text
 signed browser/actor/version checks → accepted-attempt replay lookup
 → current public form/access → field validation + submission hooks + honeypot
-→ preliminary No duplicates check → CAPTCHA verification over HTTPS
-→ existing locked transaction/version/duplicate recheck → entry + action runs
+→ CAPTCHA verification over HTTPS
+→ existing locked transaction/version/duplicate check → entry + action runs
 → accepted hooks and confirmation
 ```
 
@@ -81,6 +81,11 @@ or Previous, and tokens do not enter retained feedback, value fingerprints,
 receipts, entry values, indexes, notifications or action settings/runs.
 Protected entry creation/update APIs remain independent of visitor challenges.
 
+On a form with CAPTCHA, Next still runs ordinary field validation. The first
+No duplicates lookup happens during the locked save after verification succeeds.
+A verified duplicate returns the usual field error and takes the visitor back
+to the page containing that field.
+
 `Submissions\Captcha` resolves the configured field and delegates to the selected
 `Captcha\Provider`. Turnstile uses the fixed HTTPS Siteverify endpoint, an
 8-second timeout, no redirects, and a stable provider idempotency UUID for the
@@ -88,6 +93,19 @@ same attempt/value fingerprint/token. It requires success plus the expected
 hostname and `logical_forms_FORMID` action. HTTP happens outside database locks.
 Provider outage/configuration failures produce safe field feedback with HTTP 503;
 invalid/missing/spent verification produces HTTP 422. No failure creates an entry.
+
+Turnstile allows up to **five outbound verification calls per signed browser
+attempt**. The allowance follows the attempt through its two-hour lifetime
+across submission transports. Changing a field value or submitting a new
+Turnstile token uses the same allowance. Missing or oversized tokens and errors
+rejected before the provider call spend no slot. A call that reaches the
+provider request step spends a slot even if the transport times out.
+
+Exhaustion returns field feedback and HTTP 429 through REST. Reopening the form
+page issues a fresh attempt. The protected configuration test uses its separate
+admin path. The counter stores only a hash of the attempt, its expiration and
+the number of calls. New attempts and worker maintenance clean up expired
+counters in bounded batches after a short grace period.
 
 Already accepted attempts recover through the existing receipt before another
 provider call. The browser retains readiness after an uncertain transport and
@@ -109,7 +127,9 @@ protect the upload endpoint against abuse or make uploaded URLs private.
 
 - `Captcha\Provider::public_options(array $options): array`: browser-safe options.
 - `Captcha\Provider::verify(string $token, array $context)`: true or WP_Error.
-  Context contains expected action and server-owned operation identity.
+  Context contains the expected action and server-owned operation identity.
+  Public submission context also supplies the verified attempt hash and expiry
+  as `attempt_key` and `attempt_expires`.
 - `logical_forms_captcha_providers`: server-side provider map, initially Turnstile.
   Additional providers also need their own reviewed widget/settings integration;
   this milestone does not claim a universal client-side provider framework.
@@ -145,5 +165,5 @@ Live acceptance used official dummy credentials, not a customer production
 widget or an automated attempt to solve an interactive challenge.
 
 Tests and commands are in [the test guide](../../tests/README.md). No new database
-table, schema bump, migration, OAuth flow, Google/hCaptcha support, rate limiter,
+table, schema bump, migration, OAuth flow, Google/hCaptcha support,
 Akismet integration or Logical Profiles change is included.

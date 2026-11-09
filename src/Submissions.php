@@ -9,9 +9,11 @@ namespace LogicalForms;
 
 use LogicalForms\Entries\FieldValues;
 use LogicalForms\Entries\Creation;
+use LogicalForms\Entries\Duplicates;
 use LogicalForms\Entries\Storage;
 use LogicalForms\Fields\Registry;
 use LogicalForms\Submissions\Browser;
+use LogicalForms\Submissions\Captcha as SubmissionCaptcha;
 use LogicalForms\Database\Installer;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -89,10 +91,12 @@ final class Submissions {
 				return $prepared;
 			}
 
-			$duplicate = \LogicalForms\Entries\Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'], false, lock: false );
+			if ( ! SubmissionCaptcha::is_required( $form ) ) {
+				$duplicate = Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'], false, lock: false );
 
-			if ( is_wp_error( $duplicate ) ) {
-				return $duplicate;
+				if ( is_wp_error( $duplicate ) ) {
+					return $duplicate;
+				}
 			}
 
 			$result = $this->filter( 'logical_forms_page_validation', true, $form['id'], $prepared['field_values'], $form, $context );
@@ -263,17 +267,17 @@ final class Submissions {
 			return Storage::error( 'logical_forms_submission_interrupted', __( 'The submission could not be processed. Please try again.', 'logical-forms' ), 503 );
 		}
 
-		$task_form = $form;
-		// Avoid spending a challenge on an already known duplicate. The transaction
-		// repeats this check under its existing lock to handle concurrent visitors.
-		$duplicate = \LogicalForms\Entries\Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'], false, lock: false );
+		// Protected forms check uniqueness only in the locked save after verification.
+		if ( ! SubmissionCaptcha::is_required( $form ) ) {
+			$duplicate = Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'], false, lock: false );
 
-		if ( is_wp_error( $duplicate ) ) {
-			return $duplicate;
+			if ( is_wp_error( $duplicate ) ) {
+				return $duplicate;
+			}
 		}
 
 		try {
-			$verified = \LogicalForms\Submissions\Captcha::verify( $this->fields, $form, $verification, $key . '|' . $fingerprint );
+			$verified = SubmissionCaptcha::verify( $this->fields, $form, $verification, $key . '|' . $fingerprint, $key, (int) $request['expires'] );
 		} catch ( \Throwable $failure ) {
 			$verified = Storage::error( 'logical_forms_captcha_interrupted', __( 'Verification could not be completed. Please try again.', 'logical-forms' ), 503 );
 		}
@@ -284,6 +288,7 @@ final class Submissions {
 			return null !== $replay && ! is_wp_error( $replay ) ? $this->success() : $verified;
 		}
 
+		$task_form                          = $form;
 		$task_form['definition']['actions'] = $configuration['actions'];
 		$planner                            = $this->planner ?? new \LogicalForms\Actions\Planner( \LogicalForms\Actions\Registry::core() );
 		$saved                              = Creation::save(

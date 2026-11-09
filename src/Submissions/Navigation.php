@@ -271,7 +271,7 @@ final class Navigation {
 
 		if ( $errors['fields'] || $errors['messages'] ) {
 			set_transient( $cache_key, array_replace( $errors, [ 'form_id' => $form['id'] ] ), max( 1, (int) $input['expires'] - time() ) );
-			$feedback['error'] = new \WP_Error( 'logical_forms_navigation_validation', __( 'Please review the highlighted fields.', 'logical-forms' ), array_replace( $errors, [ 'status' => 422 ] ) );
+			$feedback['error'] = new \WP_Error( 'logical_forms_navigation_validation', __( 'Please review the highlighted fields.', 'logical-forms' ), array_replace( $errors, [ 'status' => $details['status'] ?? 422 ] ) );
 		} else {
 			delete_transient( $cache_key );
 		}

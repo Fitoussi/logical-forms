@@ -65,6 +65,11 @@ Hidden/Internal failures use a general submission summary because visitors canno
 repair a field that is not displayed. Existing permissions, signed browser
 credentials and form/entry optimistic versions remain required.
 
+Public forms with CAPTCHA defer duplicate lookups and feedback until final
+Submit passes verification. Their first lookup runs under the existing save
+lock. Next still validates the current page's ordinary fields. Forms without
+CAPTCHA keep the early duplicate checks on server-validated Next and Submit.
+
 ## Field and extension ownership
 
 `Field::supports_unique_values()` defaults to false. A scalar extension can opt in,
@@ -83,7 +88,9 @@ comparison semantics; `Entries\Duplicates` owns database lookup. The configured
 objects prepared by `Entries\FieldValues` remain request-local and are never
 serialized into forms, entries or action payloads.
 
-The filter runs once per checked nonblank value, inside the transaction:
+The filter runs once per checked nonblank value on each lookup. It runs
+inside the transaction for the authoritative check and also runs during
+the early public checks on forms without CAPTCHA:
 
 ```php
 apply_filters(
@@ -98,7 +105,8 @@ apply_filters(
 ```
 
 Return a boolean. `$entry_id` is zero for creation or the excluded edited/restored
-entry. Avoid slow external work or nested writes in this filter: the form lock is
-held, and returning false deliberately permits a value the normal policy rejected.
+entry. Avoid slow external work or nested writes because the authoritative check
+holds the form lock. Returning false deliberately permits a value the normal
+policy rejected.
 Existing Field validation and entry lifecycle hooks retain their roles; accepted
 submission/action hooks do not run after a duplicate rejection.
