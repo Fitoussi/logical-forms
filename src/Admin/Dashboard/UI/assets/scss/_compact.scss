@@ -5,23 +5,23 @@ $gap: 20px;
 $panel-padding: 22px;
 $mobile-panel-padding: 18px;
 
-@mixin text-control {
+@mixin text-control($prefix: olsettingsprefix) {
 	margin: 0;
 	min-height: 40px;
 	padding: 10px 11px;
 	font-size: 14px;
 	line-height: 1.4;
-	color: tokens.value(text);
-	background-color: tokens.value(input);
-	border: 1px solid tokens.value(border);
-	border-radius: tokens.value(control-radius);
+	color: tokens.value(text, $prefix);
+	background-color: tokens.value(input, $prefix);
+	border: 1px solid tokens.value(border, $prefix);
+	border-radius: tokens.value(control-radius, $prefix);
 }
 
-@mixin select-arrow {
+@mixin select-arrow($prefix: olsettingsprefix) {
 	max-width: none;
 	appearance: none;
 	padding-inline-end: 32px;
-	background-image: linear-gradient(45deg, transparent 50%, tokens.value(text) 50%), linear-gradient(135deg, tokens.value(text) 50%, transparent 50%);
+	background-image: linear-gradient(45deg, transparent 50%, tokens.value(text, $prefix) 50%), linear-gradient(135deg, tokens.value(text, $prefix) 50%, transparent 50%);
 	background-position: calc(100% - 18px) 50%, calc(100% - 14px) 50%;
 	background-size: 4px 4px, 4px 4px;
 	background-repeat: no-repeat;
@@ -38,21 +38,21 @@ $mobile-panel-padding: 18px;
 	box-shadow: none;
 }
 
-@mixin divider {
-	padding-block-start: tokens.value(gap);
-	border-block-start: 1px solid tokens.value(border);
+@mixin divider($prefix: olsettingsprefix) {
+	padding-block-start: tokens.value(gap, $prefix);
+	border-block-start: 1px solid tokens.value(border, $prefix);
 }
 
-@mixin secondary-action {
+@mixin secondary-action($prefix: olsettingsprefix) {
 	box-sizing: border-box;
 	margin: 0;
 	padding: 8px 12px;
 	height: 38px;
 	min-height: 38px;
-	border: 1px solid tokens.value(border);
-	border-radius: tokens.value(control-radius);
-	background: tokens.value(surface);
-	color: tokens.value(text);
+	border: 1px solid tokens.value(border, $prefix);
+	border-radius: tokens.value(control-radius, $prefix);
+	background: tokens.value(surface, $prefix);
+	color: tokens.value(text, $prefix);
 	box-shadow: none;
 	font-size: 13px;
 	font-weight: 500;

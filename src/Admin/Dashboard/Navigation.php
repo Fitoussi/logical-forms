@@ -235,6 +235,7 @@ final class Navigation {
 			'show_heading',
 			'header_style',
 			'header_actions',
+			'section_actions',
 			'navigation',
 			'routing',
 			'tabs',
@@ -309,6 +310,10 @@ final class Navigation {
 
 			if ( ( array_key_exists( 'show_navigation', $node ) && ! is_bool( $node['show_navigation'] ) ) || ( isset( $node['header_actions'] ) && ! is_callable( $node['header_actions'] ) ) ) {
 				return self::error( 'Use a boolean navigation flag and callable heading actions.' );
+			}
+
+			if ( array_key_exists( 'section_actions', $node ) && ! is_callable( $node['section_actions'] ) ) {
+				return self::error( 'Section actions require a callable renderer.' );
 			}
 
 			if ( array_key_exists( 'show_heading', $node ) && ! is_bool( $node['show_heading'] ) ) {

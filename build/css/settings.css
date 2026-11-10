@@ -177,6 +177,19 @@ body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app:has(> .olsettin
 .olsettingsprefix-app .olsettingsprefix-tabs {
   margin: 16px 0 24px;
 }
+.olsettingsprefix-app .olsettingsprefix-section-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 16px;
+  margin: 16px 0 24px;
+  border-block-end: 1px solid var(--olsettingsprefix-admin-border);
+}
+.olsettingsprefix-app .olsettingsprefix-section-bar > .olsettingsprefix-tabs {
+  margin: 0;
+  border-block-end: 0;
+}
 .olsettingsprefix-app .olsettingsprefix-tabs--children {
   margin-top: -12px;
   gap: 20px;

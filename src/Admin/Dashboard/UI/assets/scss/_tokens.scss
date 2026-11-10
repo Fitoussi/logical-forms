@@ -29,6 +29,6 @@ $defaults: (
 	gap: 24px,
 );
 
-@function value($role) {
-	@return var(--olsettingsprefix-admin-#{$role}, #{map.get($defaults, $role)});
+@function value($role, $prefix: olsettingsprefix) {
+	@return var(--#{$prefix}-admin-#{$role}, #{map.get($defaults, $role)});
 }

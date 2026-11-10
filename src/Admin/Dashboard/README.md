@@ -1,6 +1,6 @@
 # Dashboard framework
 
-Revision **0.4.0-dev.19**. Logical Forms holds the reconciled source baseline.
+Revision **0.4.0-dev.20**. Logical Forms holds the reconciled source baseline.
 Appearance follows the canonical
 [admin design reference](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/ODDLY-LOGICAL-ADMIN-DESIGN-REFERENCE.md>).
 
@@ -46,7 +46,6 @@ checkbox checked state with switch semantics. It is an explicit presentation
 choice for on/off features, not automatic saving. `Controls::label( $args )`
 lets custom renderers reuse the same label/help partial. See the product
 [settings contract](../../../docs/developers/settings.md) for Field/Action usage.
-Only this plugin's copy changed; Logical Profiles is not part of this revision.
 
 Revision 0.2.0 moves the public class to Dashboard\UI\Controls. Direct consumers
 must update their imports. Framework::ui() still provides the same control methods
@@ -61,7 +60,8 @@ The host reports errors. No work runs merely from including a class.
 
 | Configuration | Meaning |
 | --- | --- |
-| prefix, instance | Immutable CSS/request identity and DOM instance; instance defaults to main |
+| prefix, instance | Immutable request identity and DOM instance; instance defaults to main |
+| ui_prefix | Optional CSS and asset prefix; defaults to prefix |
 | slug, title, description | WordPress route base, product title and optional supporting text |
 | capability | Required root gate; page/tab gates can add restrictions |
 | default_page | Known page ID; otherwise first permitted page |
@@ -78,17 +78,19 @@ uniquely. A PHP namespace remains a separate requirement.
 
 Pages accept title, menu_title, description, capability, width (standard or wide),
 optional slug (an explicit WordPress menu key),
-optional boolean show_navigation override, optional header_actions callback,
+optional boolean show_navigation override, optional header_actions and section_actions callbacks,
 and either content callbacks or tabs. menu_title opts a page into the WordPress
 submenu. Without an override the default page uses the root slug; others use
 {slug}-{id}. An explicit default-page slug also becomes the WordPress root-menu
 destination, keeping the landing-page choice independent of product URLs. Header page
 navigation includes accessible pages in configuration order when enabled. Hiding
 it does not remove or reroute WordPress menu entries. Local/nested tabs still render.
-header_actions receives the prepared view and prints destination-escaped controls
-next to the shared page h1. It runs after a successful load, inside an output/error
-boundary, outside any automatic settings form; independent writes still need their
-own guarded handlers.
+
+`header_actions` renders controls in the compact header or beside the page heading.
+`section_actions` renders controls beside horizontal section tabs below the header.
+Both callbacks receive the prepared view after a successful load and discard partial
+output if the callback throws. Callbacks print destination-escaped controls outside
+the automatic settings form. Independent writes still need their own guarded handlers.
 
 Tabs accept title, description, capability and either content callbacks or
 children. Pages can declare default_tab; parents can declare default_child.
@@ -273,6 +275,10 @@ the full canvas. Standalone/embedded Controls do not add that class or alter the
 host canvas. Repeated instances of one prefix share its theme; distinct prefixes
 can override local custom properties independently. Inline CSS is a deliberate first-version tradeoff and
 duplicates styles for independent prefixes.
+
+Host Sass can pass its UI prefix to the compact `text-control`, `select-arrow`,
+`divider`, and `secondary-action` mixins to emit host-prefixed custom properties
+directly. The shared build uses the reserved token by default.
 
 The external bundled script uses {prefix}-{instance}-settings handles. Its script
 tag carries the owner; roots carry identity and translated JSON labels. It mounts

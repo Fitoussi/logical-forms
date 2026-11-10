@@ -601,20 +601,21 @@ abstract class Framework {
 	}
 
 	/**
-	 * Render optional page-level heading actions within the normal output boundary.
+	 * Render optional page actions within the normal output boundary.
 	 *
-	 * @param array $page Registered page definition.
+	 * @param array  $page Registered page definition.
+	 * @param string $name Action renderer key.
 	 *
 	 * @return void
 	 */
-	private function header_actions( array $page ): void {
-		if ( ! $this->view['ready'] || ! isset( $page['header_actions'] ) ) {
+	private function page_actions( array $page, string $name ): void {
+		if ( ! $this->view['ready'] || ! isset( $page[ $name ] ) ) {
 			return;
 		}
 
 		ob_start();
 		try {
-			call_user_func( $page['header_actions'], $this->view );
+			call_user_func( $page[ $name ], $this->view );
 			$html = ob_get_clean();
 			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Registered host callback owns destination escaping.
 		} catch ( \Throwable $error ) {

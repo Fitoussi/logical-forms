@@ -45,7 +45,7 @@ $ui->scope_start();
 		</nav>
 	<?php endif; ?>
 	<?php if ( $compact_header ) { ?>
-		<div class="<?php echo esc_attr( $prefix . '-header-actions' ); ?>"><?php $this->header_actions( $page_definition ); ?></div>
+		<div class="<?php echo esc_attr( $prefix . '-header-actions' ); ?>"><?php $this->page_actions( $page_definition, 'header_actions' ); ?></div>
 	<?php } elseif ( $config['branding']['show_maker'] ) { ?>
 		<div class="<?php echo esc_attr( $prefix . '-maker' ); ?>">
 			<img src="<?php echo esc_url( trailingslashit( $config['assets']['url'] ) . 'images/settings-symbol.svg' ); ?>" width="34" height="34" alt="">
@@ -74,7 +74,7 @@ $ui->scope_start();
 			<?php endif; ?>
 			<?php
 			if ( $heading_actions ) {
-				$this->header_actions( $page_definition );
+				$this->page_actions( $page_definition, 'header_actions' );
 			}
 			?>
 		</div>
@@ -87,11 +87,21 @@ $ui->scope_start();
 	}
 
 	if ( $sections && ! $header_tabs && ! $sidebar_tabs ) {
+		$section_actions = $view['ready'] && isset( $page_definition['section_actions'] );
+
+		if ( $section_actions ) {
+			echo '<div class="' . esc_attr( $prefix . '-section-bar' ) . '">';
+		}
 		?>
 		<nav class="<?php echo esc_attr( $prefix . '-tabs' ); ?>" aria-label="<?php echo esc_attr( $page_definition['title'] ); ?>">
 			<?php $this->links( $sections ); ?>
 		</nav>
 		<?php
+
+		if ( $section_actions ) {
+			$this->page_actions( $page_definition, 'section_actions' );
+			echo '</div>';
+		}
 	}
 
 	if ( $child_layout ) {
