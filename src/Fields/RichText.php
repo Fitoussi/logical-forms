@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Messages;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -159,7 +161,7 @@ class RichText extends Paragraph {
 	 */
 	public function normalize_value( $raw ) {
 		if ( ! is_string( $raw ) || strlen( $raw ) > self::MAX_BYTES ) {
-			return new \WP_Error( 'logical_forms_rich_text_invalid', \LogicalForms\Messages::get( 'rich_text_invalid', __( 'Enter a text value within the supported editor size.', 'logical-forms' ) ) );
+			return new \WP_Error( 'logical_forms_rich_text_invalid', Messages::get( 'rich_text_invalid', __( 'Enter a text value within the supported editor size.', 'logical-forms' ) ) );
 		}
 
 		$raw  = preg_replace( '#<(script|style|iframe|object|embed|form|textarea|button|select)\b[^>]*>.*?</\1\s*>#is', '', $raw );

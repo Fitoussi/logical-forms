@@ -139,7 +139,7 @@ export function mountCompoundInputs( control, kind, reorder ) {
 	hydrateRows();
 	const sortable = reorder
 		? new Sortable( $rows[ 0 ], {
-				ghostClass: 'lforms-compound-drop-placeholder',
+				ghostClass: 'logical-forms-compound-drop-placeholder',
 				handle: '[data-name-input-handle]',
 				draggable: '[data-name-input-row]',
 				forceFallback: true,

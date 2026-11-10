@@ -51,7 +51,7 @@ function check( valid, message ) {
 		await page.click( '[data-drag-key="4"]' );
 		check( await page.$eval( '[data-setting-key="sub_label_position"]', ( input ) => input.value ) === 'below', 'Time retains its provider default' );
 		await page.select( '[data-setting-key="input_style"]', 'picker' );
-		check( await page.$eval( '[data-setting-key="sub_label_position"]', ( input ) => input.closest( '.lforms-settings-field' ).hidden ), 'Time picker hides inapplicable sub-label placement' );
+		check( await page.$eval( '[data-setting-key="sub_label_position"]', ( input ) => input.closest( '.logical-forms-settings-field' ).hidden ), 'Time picker hides inapplicable sub-label placement' );
 		await page.goto( fixture.urls.above, { waitUntil: 'networkidle0' } );
 		check( await page.$eval( '[data-field-id="1"]', ( field ) => field.classList.contains( 'logical-forms-description-below' ) ), 'Frontend inherits saved form default' );
 		check( await page.$eval( '[data-field-id="2"]', ( field ) => field.classList.contains( 'logical-forms-description-above' ) && field.classList.contains( 'logical-forms-sub-label-below' ) ), 'Frontend uses saved per-field overrides' );

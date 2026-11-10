@@ -102,8 +102,8 @@ final class NewForm {
 		}
 
 		add_filter( 'admin_body_class', [ $this, 'body_class' ] );
-		wp_enqueue_style( 'lforms-forms', LFORMS_URL . 'build/css/forms.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/forms.min.css' ) );
-		wp_enqueue_script( 'lforms-new-form', LFORMS_URL . 'build/js/new-form.min.js', [ 'jquery' ], (string) filemtime( LFORMS_PATH . 'build/js/new-form.min.js' ), true );
+		wp_enqueue_style( 'logical-forms-forms', LFORMS_URL . 'build/css/forms.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/forms.min.css' ) );
+		wp_enqueue_script( 'logical-forms-new-form', LFORMS_URL . 'build/js/new-form.min.js', [ 'jquery' ], (string) filemtime( LFORMS_PATH . 'build/js/new-form.min.js' ), true );
 		return [ 'data' => $data ];
 	}
 
@@ -115,7 +115,7 @@ final class NewForm {
 	 * @return string Scoped classes.
 	 */
 	public function body_class( string $classes ): string {
-		return $classes . ' lforms-management-screen lforms-new-form-screen';
+		return $classes . ' logical-forms-management-screen logical-forms-new-form-screen';
 	}
 
 	/**

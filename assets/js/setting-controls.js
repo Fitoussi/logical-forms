@@ -222,7 +222,7 @@ TomSelect.define( 'remove_button', removeButton );
 	function updateDuplicateMessage( control ) {
 		const panel =
 			control.closest( '[data-settings-panel]' ) ||
-			control.closest( '.lforms-builder-options' ) ||
+			control.closest( '.logical-forms-builder-options' ) ||
 			control.closest( 'form' );
 		const message = panel?.querySelector( '[data-duplicate-message]' );
 		if ( message ) message.hidden = ! control.checked;
@@ -403,7 +403,7 @@ TomSelect.define( 'remove_button', removeButton );
 				},
 				onItemAdd: labelRemoval,
 			} );
-			select.wrapper.classList.add( 'lforms-select' );
+			select.wrapper.classList.add( 'logical-forms-select' );
 			select.control.querySelectorAll( '.item' ).forEach( ( item ) => {
 				labelRemoval.call( select, item.dataset.value, item );
 			} );

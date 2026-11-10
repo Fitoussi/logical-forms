@@ -7,6 +7,9 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Admin\Dashboard\UI\Controls as UI;
+use LogicalForms\Conditions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -96,7 +99,7 @@ class PageBreak extends Field {
 				'type'       => 'next_button_logic',
 				'value_type' => 'object',
 				'label'      => __( 'Next button conditional logic', 'logical-forms' ),
-				'default'    => \LogicalForms\Conditions::defaults(),
+				'default'    => Conditions::defaults(),
 			],
 		];
 	}
@@ -109,7 +112,7 @@ class PageBreak extends Field {
 	 * @return true|\WP_Error Native group outcome.
 	 */
 	public function validate_settings( array $settings ) {
-		$group = \LogicalForms\Conditions::prepare( $settings['next_button_logic'] );
+		$group = Conditions::prepare( $settings['next_button_logic'] );
 		return is_wp_error( $group ) ? $group : true;
 	}
 
@@ -127,11 +130,11 @@ class PageBreak extends Field {
 	/**
 	 * Render the shared Next-button editor after the page-visibility trigger.
 	 *
-	 * @param \LogicalForms\Admin\Dashboard\UI\Controls $ui Builder controls.
+	 * @param UI $ui Builder controls.
 	 *
 	 * @return void
 	 */
-	public function render_next_button_settings( \LogicalForms\Admin\Dashboard\UI\Controls $ui ): void {
+	public function render_next_button_settings( UI $ui ): void {
 		$schema = $this->settings_fields ? $this->settings_fields : $this->get_settings_fields();
 		$this->render_builder_setting( $ui, 'next_button_logic', $schema['next_button_logic'], $schema, [] );
 	}

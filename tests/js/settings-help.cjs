@@ -11,7 +11,7 @@ const dom = new JSDOM( fs.readFileSync( '.cache/settings-help/controls.html', 'u
 const { window } = dom;
 const { document } = window;
 const bundle = buildSync( {
-	entryPoints: [ 'src/Admin/Dashboard/assets/js/_help.js' ],
+	entryPoints: [ 'src/Admin/Dashboard/UI/assets/js/_help.js' ],
 	bundle: true,
 	write: false,
 	format: 'iife',
@@ -86,7 +86,7 @@ function mouse( target, type, relatedTarget = null ) {
 	check( new window.FormData( document.createElement( 'form' ) ).has( 'settings[feature]' ), false, 'Unrelated forms remain isolated' );
 	const form = document.createElement( 'form' );
 	root.append( form );
-	form.append( control.closest( '.lforms-settings-field' ) );
+	form.append( control.closest( '.logical-forms-settings-field' ) );
 	check( new window.FormData( form ).getAll( 'settings[feature]' ).join( ',' ), '0,1', 'Checked native POST retains hidden/checked ordering' );
 	control.checked = false;
 	check( new window.FormData( form ).getAll( 'settings[feature]' ).join( ',' ), '0', 'Unchecked native POST retains false transport' );

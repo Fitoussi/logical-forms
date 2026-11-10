@@ -176,13 +176,13 @@ function assert( valid, label ) {
 		};
 		await command( 'setConditionalLogic', 3, longGroup );
 		await trigger.click();
-		await dialog.locator( '.lforms-condition-dialog-body' ).evaluate( ( element ) => {
+		await dialog.locator( '.logical-forms-condition-dialog-body' ).evaluate( ( element ) => {
 			element.scrollTop = element.scrollHeight;
 		} );
 		assert(
 			await dialog.evaluate( ( element ) => {
 				const box = element.getBoundingClientRect();
-				const body = element.querySelector( '.lforms-condition-dialog-body' );
+				const body = element.querySelector( '.logical-forms-condition-dialog-body' );
 				return (
 					body.scrollTop > 0 &&
 					element.querySelector( 'header' ).getBoundingClientRect().top >= box.top &&

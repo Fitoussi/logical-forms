@@ -7,12 +7,16 @@
 
 namespace LogicalForms;
 
+use LogicalForms\Actions\Configuration as ActionConfiguration;
+use LogicalForms\Actions\Registry as ActionRegistry;
+use LogicalForms\Actions\RunStorage;
+use LogicalForms\Calculations\Fields as Calculations;
 use LogicalForms\Database\Installer;
+use LogicalForms\Database\Transaction;
+use LogicalForms\Entries\Storage;
 use LogicalForms\Forms\Definition;
 use LogicalForms\Forms\FieldIds;
 use LogicalForms\Forms\Settings;
-use LogicalForms\Database\Transaction;
-use LogicalForms\Entries\Storage;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -35,32 +39,32 @@ final class Forms {
 	/**
 	 * Shared field catalog for configured form objects.
 	 *
-	 * @var \LogicalForms\Fields\Registry
+	 * @var Fields\Registry
 	 */
-	private \LogicalForms\Fields\Registry $fields;
+	private Fields\Registry $fields;
 
 	/**
 	 * Shared action catalog for configured form objects.
 	 *
-	 * @var \LogicalForms\Actions\Registry
+	 * @var ActionRegistry
 	 */
-	private \LogicalForms\Actions\Registry $actions;
+	private ActionRegistry $actions;
 
 	/**
 	 * Receive the form validator without querying or installing storage.
 	 *
-	 * @param Definition                     $definition Canonical document contract.
-	 * @param \LogicalForms\Fields\Registry  $fields     Existing field providers.
-	 * @param \LogicalForms\Actions\Registry $actions    Existing action providers.
+	 * @param Definition      $definition Canonical document contract.
+	 * @param Fields\Registry $fields     Existing field providers.
+	 * @param ActionRegistry  $actions    Existing action providers.
 	 */
-	public function __construct( Definition $definition, \LogicalForms\Fields\Registry $fields, \LogicalForms\Actions\Registry $actions ) {
+	public function __construct( Definition $definition, Fields\Registry $fields, ActionRegistry $actions ) {
 		$this->definition = $definition;
 		$this->fields     = $fields;
 		$this->actions    = $actions;
 	}
 
 	/**
-	 * Require capability and an installed storage version on every entry point.
+	 * Require capability and an installed storage version for management operations.
 	 *
 	 * @return true|\WP_Error Access/storage result.
 	 */
@@ -69,9 +73,7 @@ final class Forms {
 			return new \WP_Error(
 				'logical_forms_forbidden',
 				__( 'You cannot manage forms.', 'logical-forms' ),
-				[
-					'status' => 403,
-				]
+				[ 'status' => 403 ]
 			);
 		}
 
@@ -87,9 +89,7 @@ final class Forms {
 		return Installer::VERSION === get_option( 'lforms_db_version' ) ? true : new \WP_Error(
 			'logical_forms_storage',
 			__( 'Form storage is not ready. Open the Forms administration screen to install it.', 'logical-forms' ),
-			[
-				'status' => 503,
-			]
+			[ 'status' => 503 ]
 		);
 	}
 
@@ -113,7 +113,7 @@ final class Forms {
 	/**
 	 * Read the stored configuration for trusted PHP callers.
 	 *
-	 * @internal Use API::get_form() from integrations.
+	 * @internal Use API::get_form() or API::get_form_settings() from integrations.
 	 *
 	 * @param int $id Form identity.
 	 *
@@ -149,14 +149,14 @@ final class Forms {
 	}
 
 	/**
-	 * Read General Settings with additive defaults and a held edit version.
+	 * Read form settings with additive defaults and a held edit version for trusted PHP callers.
 	 *
 	 * @param int $id Form identity.
 	 *
-	 * @return array|\WP_Error Settings projection or protected read failure.
+	 * @return array|\WP_Error Settings projection or read failure.
 	 */
 	public function get_settings( int $id ) {
-		$form = $this->get( $id );
+		$form = $this->get_configuration( $id );
 
 		if ( is_wp_error( $form ) ) {
 			return $form;
@@ -324,9 +324,7 @@ final class Forms {
 			return new \WP_Error(
 				'logical_forms_not_found',
 				__( 'Form not found.', 'logical-forms' ),
-				[
-					'status' => 404,
-				]
+				[ 'status' => 404 ]
 			);
 		}
 
@@ -346,9 +344,7 @@ final class Forms {
 			return new \WP_Error(
 				'logical_forms_not_found',
 				__( 'Form not found.', 'logical-forms' ),
-				[
-					'status' => 404,
-				]
+				[ 'status' => 404 ]
 			);
 		}
 
@@ -358,9 +354,7 @@ final class Forms {
 			return new \WP_Error(
 				'logical_forms_storage_format',
 				__( 'This saved form uses an unsupported or unreadable definition. Its data has been retained.', 'logical-forms' ),
-				[
-					'status' => 422,
-				]
+				[ 'status' => 422 ]
 			);
 		}
 
@@ -427,9 +421,7 @@ final class Forms {
 			return new \WP_Error(
 				'logical_forms_query',
 				__( 'Invalid form query.', 'logical-forms' ),
-				[
-					'status' => 400,
-				]
+				[ 'status' => 400 ]
 			);
 		}
 
@@ -545,11 +537,7 @@ final class Forms {
 		}
 
 		$confirmed            = $options['confirm_delete_fields'] ?? [];
-		$resets               = $options['reset_confirmations'] ?? [];
-		$allowed_options_keys = [
-			'confirm_delete_fields',
-			'reset_confirmations',
-		];
+		$allowed_options_keys = [ 'confirm_delete_fields' ];
 
 		if (
 			array_diff( array_keys( $options ), $allowed_options_keys )
@@ -562,18 +550,8 @@ final class Forms {
 			return Storage::error( 'logical_forms_entry_arguments', __( 'Confirm field deletion using the exact removed numeric field IDs.', 'logical-forms' ), 400 );
 		}
 
-		if ( [] !== $resets ) {
-			return Storage::error( 'logical_forms_definition_reload', __( 'Reload this editor. Field deletion no longer resets confirmation messages.', 'logical-forms' ), 409 );
-		}
-
 		if ( $expected_version !== $current['version'] ) {
-			return new \WP_Error(
-				'logical_forms_conflict',
-				__( 'This form changed in another session. Your edits are still here. Reload the saved form before trying again.', 'logical-forms' ),
-				[
-					'status' => 409,
-				]
-			);
+			return self::version_conflict();
 		}
 
 		if ( isset( $changes['definition'] ) && is_array( $changes['definition'] ) && ! array_key_exists( 'actions', $changes['definition'] ) ) {
@@ -587,9 +565,7 @@ final class Forms {
 			return new \WP_Error(
 				'logical_forms_field_id',
 				__( 'Invalid field allocation proof.', 'logical-forms' ),
-				[
-					'status' => 400,
-				]
+				[ 'status' => 400 ]
 			);
 		}
 
@@ -610,9 +586,7 @@ final class Forms {
 				return new \WP_Error(
 					'logical_forms_field_id',
 					__( 'Create new field IDs through the Field API or builder before saving.', 'logical-forms' ),
-					[
-						'status' => 400,
-					]
+					[ 'status' => 400 ]
 				);
 			}
 		}
@@ -662,7 +636,7 @@ final class Forms {
 			}
 
 			if ( 'trash' === $prepared['status'] || $disabled ) {
-				$canceled = \LogicalForms\Actions\RunStorage::cancel_owned( 'form_id', $id, false, 'trash' === $prepared['status'] ? [] : $disabled );
+				$canceled = RunStorage::cancel_owned( 'form_id', $id, false, 'trash' === $prepared['status'] ? [] : $disabled );
 
 				if ( is_wp_error( $canceled ) ) {
 					return $canceled;
@@ -696,6 +670,112 @@ final class Forms {
 		$saved        = array_replace( $current, $prepared, $saved_values );
 		$this->notify( 'logical_forms_form_updated', $saved, $current );
 		return $saved;
+	}
+
+	/**
+	 * Count every entry owned by a form for permanent deletion.
+	 *
+	 * @param int $id Form identity.
+	 *
+	 * @return int|\WP_Error Entry count or storage failure.
+	 *
+	 * @internal
+	 */
+	public function deletion_entry_count( int $id ) {
+		$ready = $this->ready();
+
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+
+		global $wpdb;
+		$count = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE form_id=%d', Installer::entries_table(), $id ) );
+
+		return null === $count ? $this->storage_error() : (int) $count;
+	}
+
+	/**
+	 * Permanently delete a confirmed trash form and its owned data.
+	 *
+	 * @param int $id Form identity.
+	 * @param int $version Confirmed version.
+	 * @param int $entry_count Confirmed entry count.
+	 *
+	 * @return array|\WP_Error Cleanup result or failure.
+	 *
+	 * @internal
+	 */
+	public function delete_trashed( int $id, int $version, int $entry_count ) {
+		$ready = $this->ready();
+
+		if ( is_wp_error( $ready ) ) {
+			return $ready;
+		}
+
+		$started = Transaction::begin();
+
+		if ( is_wp_error( $started ) ) {
+			return $started;
+		}
+
+		global $wpdb;
+		$committed = false;
+
+		try {
+			$form = $wpdb->get_row( $wpdb->prepare( 'SELECT status,version FROM %i WHERE id=%d FOR UPDATE', Installer::table(), $id ), ARRAY_A );
+
+			if ( $wpdb->last_error ) {
+				return $this->storage_error();
+			}
+
+			if ( ! $form || 'trash' !== $form['status'] || (int) $form['version'] !== $version ) {
+				return Storage::error( 'logical_forms_conflict', __( 'This form is no longer in Trash at the confirmed version. Reload before trying again.', 'logical-forms' ), 409 );
+			}
+
+			$count = $this->deletion_entry_count( $id );
+
+			if ( is_wp_error( $count ) ) {
+				return $count;
+			}
+
+			if ( $count !== $entry_count ) {
+				return Storage::error( 'logical_forms_conflict', __( 'The entry count changed. Review the form in Trash before trying again.', 'logical-forms' ), 409 );
+			}
+
+			$uploads = Uploads::queue_form_deletion( $id );
+
+			if ( is_wp_error( $uploads ) ) {
+				return $uploads;
+			}
+
+			$runs = RunStorage::cancel_owned( 'form_id', $id, true );
+
+			if ( is_wp_error( $runs ) ) {
+				return $runs;
+			}
+
+			if (
+				false === $wpdb->delete( Installer::index_table(), [ 'form_id' => $id ] )
+				|| false === $wpdb->delete( Installer::entries_table(), [ 'form_id' => $id ] )
+				|| 1 !== $wpdb->delete( Installer::table(), [ 'id' => $id ] )
+			) {
+				return $this->storage_error();
+			}
+
+			$committed = Transaction::commit();
+
+			if ( ! $committed ) {
+				return $this->storage_error();
+			}
+		} catch ( \Throwable $failure ) {
+			return $this->storage_error();
+		} finally {
+			if ( ! $committed ) {
+				Transaction::rollback();
+			}
+		}
+
+		return [ 'uploads_pending' => Uploads::finish_form_deletion( $uploads ) ];
 	}
 
 	/**
@@ -743,9 +823,7 @@ final class Forms {
 			return new \WP_Error(
 				'logical_forms_conflict',
 				__( 'Reload the saved form before adding fields.', 'logical-forms' ),
-				[
-					'status' => 409,
-				]
+				[ 'status' => 409 ]
 			);
 		}
 
@@ -760,9 +838,7 @@ final class Forms {
 			return new \WP_Error(
 				'logical_forms_conflict',
 				__( 'The form changed or its ID space is exhausted. Reload before trying again.', 'logical-forms' ),
-				[
-					'status' => 409,
-				]
+				[ 'status' => 409 ]
 			);
 		}
 
@@ -794,9 +870,7 @@ final class Forms {
 			return new \WP_Error(
 				'logical_forms_save_interrupted',
 				__( 'An extension could not prepare the form. Nothing was saved.', 'logical-forms' ),
-				[
-					'status' => 400,
-				]
+				[ 'status' => 400 ]
 			);
 		}
 
@@ -824,9 +898,7 @@ final class Forms {
 			return new \WP_Error(
 				'logical_forms_form_invalid',
 				__( 'Invalid form metadata.', 'logical-forms' ),
-				[
-					'status' => 400,
-				]
+				[ 'status' => 400 ]
 			);
 		}
 
@@ -836,9 +908,7 @@ final class Forms {
 			return new \WP_Error(
 				'logical_forms_title_invalid',
 				__( 'Enter a form name of at most 255 characters.', 'logical-forms' ),
-				[
-					'status' => 400,
-				]
+				[ 'status' => 400 ]
 			);
 		}
 
@@ -859,6 +929,58 @@ final class Forms {
 	}
 
 	/**
+	 * Check a calculated Number in the current builder draft without saving.
+	 *
+	 * @internal
+	 *
+	 * @param int   $id Form identity.
+	 * @param int   $expected_version Version held by the builder.
+	 * @param int   $field_id Selected Number field.
+	 * @param array $definition Unsaved form definition.
+	 *
+	 * @return true|\WP_Error Validation result.
+	 */
+	public function validate_calculation( int $id, int $expected_version, int $field_id, array $definition ) {
+		$current = $this->get( $id );
+
+		if ( is_wp_error( $current ) ) {
+			return $current;
+		}
+
+		if ( $expected_version !== $current['version'] ) {
+			return self::version_conflict();
+		}
+
+		$fields = $definition['fields'] ?? null;
+		$layout = $definition['layout'] ?? null;
+
+		if ( ! is_array( $fields ) || ! is_array( $layout ) ) {
+			return Storage::error( 'logical_forms_form_invalid', __( 'Invalid form definition.', 'logical-forms' ), 400 );
+		}
+
+		$field = $fields[ $field_id ] ?? null;
+
+		if ( ! is_array( $field ) || ! Calculations::enabled( $field ) ) {
+			return Storage::error( 'logical_forms_calculation_disabled', __( 'Enable calculation on this Number field first.', 'logical-forms' ), 400 );
+		}
+
+		return Calculations::validate_formula( $field_id, $fields, $layout );
+	}
+
+	/**
+	 * Report that a builder is working from an older version of the form.
+	 *
+	 * @return \WP_Error Version conflict.
+	 */
+	private static function version_conflict(): \WP_Error {
+		return Storage::error(
+			'logical_forms_conflict',
+			__( 'This form changed in another session. Your edits are still here. Reload the saved form before trying again.', 'logical-forms' ),
+			409
+		);
+	}
+
+	/**
 	 * Notify extensions after a successful write without misreporting that write.
 	 *
 	 * @param string     $hook     Created or updated hook.
@@ -868,8 +990,8 @@ final class Forms {
 	 * @return void
 	 */
 	private function notify( string $hook, array $form, ?array $previous ): void {
-		\LogicalForms\Actions\RunStorage::flush();
-		\LogicalForms\Actions\Configuration::notify( $form, $previous );
+		RunStorage::flush();
+		ActionConfiguration::notify( $form, $previous );
 
 		try {
 			do_action( $hook, $form, $previous );
@@ -888,9 +1010,7 @@ final class Forms {
 		return new \WP_Error(
 			'logical_forms_storage',
 			__( 'The form could not be read or saved. Your current edits have been retained.', 'logical-forms' ),
-			[
-				'status' => 503,
-			]
+			[ 'status' => 503 ]
 		);
 	}
 }

@@ -4,13 +4,14 @@ Forms → **+ Add form** and the **New form** WordPress submenu open the same
 `admin.php?page=logical-forms-new` screen. It uses the compact Forms header,
 1110px outer width, warm canvas, white panel and 38px/4px controls.
 
-Blank form is initially selected. Fourteen bundled starters provide editable native
+Blank form is initially selected. Fifteen bundled starters provide editable native
 fields, each on its own row:
 
 | Starter | Fields |
 | --- | --- |
 | Contact | Required Name, Email and Message |
 | Request a quote | Required Name, Email and Project details; optional Phone and Service dropdown |
+| Instant estimate | Required Name, Email and positive whole Quantity (default 1); calculated Estimated total |
 | Feedback | Required Rating; optional Comments and Email |
 | Event registration | Required Name, Email and Number of attendees (minimum/default 1); optional Notes |
 | Newsletter signup | Required Email and subscription consent; optional Name |
@@ -30,6 +31,10 @@ collects entries for export; automatic mailing-list subscription requires an
 integration. Appointment request does not check availability or confirm a booking.
 Uploads retain normal provider limits and storage; the resume restricts types to
 PDF/DOC/DOCX. Site owners can edit every choice, requirement and message.
+
+Instant estimate multiplies Quantity by a sample rate of 25 and repeats the
+estimated total in its confirmation. Change the rate in **Estimated total →
+Calculation** before using the starter for your own pricing.
 
 Local search and categories (All, Contact & business, Applications, Events,
 Feedback) filter the PHP-rendered cards without network requests. Blank always

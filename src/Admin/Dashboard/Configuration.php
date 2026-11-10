@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Admin\Dashboard;
 
+use LogicalForms\Admin\Dashboard\UI\Assets;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -15,42 +17,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Normalize optional declarations without accepting arbitrary CSS or routes.
  */
 final class Configuration {
-
-	/**
-	 * Validate the deliberately small color override map.
-	 *
-	 * @param mixed $theme Trusted candidate declaration.
-	 *
-	 * @return bool Whether every role and color is supported.
-	 */
-	public static function theme( $theme ): bool {
-		$roles = [
-			'canvas',
-			'surface',
-			'input',
-			'text',
-			'muted',
-			'border',
-			'input_border',
-			'accent',
-			'accent_hover',
-			'on_accent',
-			'link',
-			'soft',
-		];
-
-		if ( ! is_array( $theme ) || array_diff( array_keys( $theme ), $roles ) ) {
-			return false;
-		}
-
-		foreach ( $theme as $color ) {
-			if ( ! is_string( $color ) || ! preg_match( '/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/iD', $color ) ) {
-				return false;
-			}
-		}
-
-		return true;
-	}
 
 	/**
 	 * Validate section and child-tab placement independently.
@@ -173,7 +139,7 @@ final class Configuration {
 			'subtab_key',
 		];
 
-		if ( ! self::theme( $config['theme'] ) || ! self::navigation( $config['navigation'] ) || ! in_array( $config['registration'], $registrations, true ) ) {
+		if ( ! Assets::valid_theme( $config['theme'] ) || ! self::navigation( $config['navigation'] ) || ! in_array( $config['registration'], $registrations, true ) ) {
 			return self::error();
 		}
 

@@ -8,6 +8,22 @@ The owner confirmed PHP 8.3 remains the minimum supported runtime. Keep the plug
 header, Composer platform/requirement and compatibility checks aligned with 8.3.
 The readability changes below do not authorize lowering PHP support to 7.4.
 
+Use PHP imports for cross-namespace plugin classes in signatures, PHPDoc and
+method calls. Prefer individual class imports. Import a namespace such as
+`Fields` when several related types read more clearly together. Use descriptive
+aliases such as `ActionRegistry` when short names are ambiguous. Use relative
+names for classes in the current namespace and its child namespaces, and keep
+global types such as `\WP_Error` and `\Throwable` explicit. Match PHPDoc to the
+code and apply the convention as each file is reviewed.
+
+Use `logical-forms-*` for product-owned HTML classes and IDs, CSS custom
+properties, and WordPress script and style handles across public forms, Preview
+and admin. Use `logical_forms_*` for WordPress extension actions and filters.
+Browser events use `logicalforms:*`, and JavaScript APIs use `logicalForms*`.
+Keep existing request and storage keys intact. The Dashboard uses
+`ui_prefix` for rendered names and asset handles, and `prefix` for internal
+routing, save metadata and nonce actions.
+
 Use value terminology for submitted content: $value/$field_value for one field and
 $field_values for the numeric field-ID map. An entry exposes field_values;
 configured fields remain in definition.fields, and settings describe configuration.

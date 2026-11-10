@@ -43,7 +43,7 @@
     "showElapsed": true,
     "commands": [
       {
-        "match": ".*/logical-forms/(assets/(js/.*\\.js|scss/.*\\.scss)|src/Admin/Dashboard/assets/.*\\.(js|cjs|scss|svg))$",
+        "match": ".*/logical-forms/(assets/(js/.*\\.js|scss/.*\\.scss)|src/Admin/Dashboard/(UI/)?assets/.*\\.(js|cjs|scss|svg))$",
         "cmd": "npm --prefix \"${workspaceFolder}\" run build",
         "isAsync": false,
         "autoShowOutputPanel": "always"

@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Admin\Dashboard\UI\Controls as UI;
+use LogicalForms\Admin\SettingControls;
 use LogicalForms\Messages;
 use LogicalForms\Uploads;
 
@@ -88,7 +90,7 @@ class FileUpload extends Field {
 				'multiple'              => true,
 				'data-setting-enhanced' => 'true',
 			],
-			'tooltip'    => __( 'Choose the file types this field accepts. Files use ordinary WordPress URLs and are accessible to anyone with their link.', 'logical-forms' ),
+			'tooltip'    => __( 'Choose the file types this field accepts. New uploads are stored outside the public web directory. Once a file is attached to an entry, anyone with its download link can access it.', 'logical-forms' ),
 		];
 		$settings['max_size']      = $this->text_setting(
 			[
@@ -151,15 +153,15 @@ class FileUpload extends Field {
 	/**
 	 * Keep the dormant multi-file limit in PHP without displaying it in single mode.
 	 *
-	 * @param \LogicalForms\Admin\Dashboard\UI\Controls $ui Shared settings renderer.
-	 * @param string                                    $key Setting identity.
-	 * @param array                                     $option Declaration.
-	 * @param array                                     $schema Complete declarations.
-	 * @param array                                     $errors Current errors.
+	 * @param UI     $ui Shared settings renderer.
+	 * @param string $key Setting identity.
+	 * @param array  $option Declaration.
+	 * @param array  $schema Complete declarations.
+	 * @param array  $errors Current errors.
 	 *
 	 * @return void
 	 */
-	protected function render_builder_setting( \LogicalForms\Admin\Dashboard\UI\Controls $ui, string $key, array $option, array $schema, array $errors ): void {
+	protected function render_builder_setting( UI $ui, string $key, array $option, array $schema, array $errors ): void {
 		if ( 'max_files' === $key ) {
 			echo '<div data-upload-count-setting' . ( $this->get_setting( 'multiple' ) ? '' : ' hidden' ) . '>';
 		}
@@ -218,7 +220,7 @@ class FileUpload extends Field {
 	 * @return void
 	 */
 	public static function register_control(): void {
-		\LogicalForms\Admin\SettingControls::register( 'upload_types', [ self::class, 'render_types' ], [ self::class, 'submitted_types' ] );
+		SettingControls::register( 'upload_types', [ self::class, 'render_types' ], [ self::class, 'submitted_types' ] );
 	}
 
 	/**
@@ -258,7 +260,7 @@ class FileUpload extends Field {
 		$attributes       = array_replace( $args['attributes'], $owned_attributes );
 		ob_start();
 		$context['ui']->label( $args );
-		$html = '<div class="lforms-settings-field">' . ob_get_clean() . '<select' . $field->attributes( $attributes ) . '>';
+		$html = '<div class="logical-forms-settings-field">' . ob_get_clean() . '<select' . $field->attributes( $attributes ) . '>';
 
 		foreach ( Uploads::mimes() as $value => $mime ) {
 			$label = $value;

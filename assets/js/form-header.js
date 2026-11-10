@@ -14,7 +14,7 @@
 			return;
 		}
 
-		$( '.lforms-form-switcher[open]' ).each( function () {
+		$( '.logical-forms-form-switcher[open]' ).each( function () {
 			if ( event.type === 'keydown' ) {
 				this.open = false;
 				this.querySelector( 'summary' ).focus();

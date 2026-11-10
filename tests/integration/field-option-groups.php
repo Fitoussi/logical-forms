@@ -82,7 +82,7 @@ $create = static function ( $type, $settings = [] ) {
 	return $field;
 };
 $ui = new Controls( [
-	'prefix'   => 'lforms',
+	'prefix'   => LFORMS_SLUG,
 	'instance' => 'groups-test',
 ] );
 $render = static function ( $field, $errors = [] ) use ( $ui ) {
@@ -108,7 +108,7 @@ $date = $create( 'date', [
 	'format'      => 'd/m/Y',
 ] );
 $date_html = $render( $date, [ 'day_placeholder' => 'Test feedback' ] );
-$assert( str_contains( $date_html, '<legend class="lforms-config-label">Placeholders</legend>' ), 'Date has one shared placeholder heading' );
+$assert( str_contains( $date_html, '<legend class="logical-forms-config-label">Placeholders</legend>' ), 'Date has one shared placeholder heading' );
 $assert( strpos( $date_html, 'data-component-setting-row="day_placeholder"' ) < strpos( $date_html, 'data-component-setting-row="month_placeholder"' ), 'Date row order follows the chosen format' );
 $assert( str_contains( $date_html, 'name="settings[4][day_placeholder]"' ) && str_contains( $date_html, 'data-setting-key="day_placeholder"' ), 'Compact controls retain native names and local bindings' );
 $assert( str_contains( $date_html, 'aria-invalid="true"' ) && str_contains( $date_html, 'Test feedback' ), 'Compact controls retain associated Settings UI feedback' );
@@ -132,7 +132,7 @@ try {
 
 $fallback_html = $render( new LogicalFormsOptionGroupsProbe() );
 $assert( str_contains( $fallback_html, '>Geolocation</summary>' ), 'Unknown groups retain readable fallback labels' );
-preg_match( '/data-setting-group="advanced"[^>]*>(.*?)(?=<details class="lforms-builder-settings-group"|$)/s', $fallback_html, $advanced );
+preg_match( '/data-setting-group="advanced"[^>]*>(.*?)(?=<details class="logical-forms-builder-settings-group"|$)/s', $fallback_html, $advanced );
 preg_match_all( '/data-setting-key="([^"]+)"/', $advanced[1], $ordered );
 $assert( [ 'min_length', 'max_length', 'input_mask' ] === array_slice( $ordered[1], 0, 3 ), 'A prioritized pair moves together and keeps its internal order' );
 $assert( [ 'default', 'first_note', 'second_note', 'autocomplete' ] === array_slice( $ordered[1], -4 ), 'Priority sorts within Advanced and ties retain declaration order' );

@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Admin\Dashboard;
 
+use LogicalForms\Admin\Dashboard\UI\Assets;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -42,6 +44,7 @@ final class Navigation {
 	public static function create( array $input ) {
 		$defaults = [
 			'prefix'           => '',
+			'ui_prefix'        => null,
 			'instance'         => 'main',
 			'slug'             => '',
 			'title'            => '',
@@ -68,7 +71,8 @@ final class Navigation {
 			return self::error( 'Unknown root configuration option.' );
 		}
 
-		$config = array_replace( $defaults, $input );
+		$config                = array_replace( $defaults, $input );
+		$config['ui_prefix'] ??= $config['prefix'];
 
 		if ( ! is_bool( $config['show_navigation'] ) ) {
 			return self::error( 'show_navigation must be a boolean.' );
@@ -84,6 +88,7 @@ final class Navigation {
 
 		$keys = [
 			'prefix',
+			'ui_prefix',
 			'instance',
 			'slug',
 			'title',
@@ -100,6 +105,7 @@ final class Navigation {
 
 		$keys_2 = [
 			'prefix',
+			'ui_prefix',
 			'instance',
 			'slug',
 		];
@@ -179,7 +185,17 @@ final class Navigation {
 			}
 		}
 
-		$config['strings'] = Assets::strings( $config['strings'] );
+		$page_strings      = [
+			'save'          => 'Save changes',
+			'saved'         => 'Settings saved.',
+			'unsaved'       => 'Unsaved changes',
+			'invalid_nonce' => 'Your settings session expired. Reload the page before trying again.',
+			'failed'        => 'Settings could not be saved. Your values are still shown below.',
+			'unavailable'   => 'This settings page is unavailable.',
+			'maker_label'   => 'A product by',
+		];
+		$page_overrides    = array_intersect_key( array_filter( $config['strings'], 'is_string' ), $page_strings );
+		$config['strings'] = $page_overrides + $page_strings + Assets::strings( $config['strings'] );
 		$pages             = self::nodes( $config['pages'], 0 );
 
 		if ( is_wp_error( $pages ) ) {

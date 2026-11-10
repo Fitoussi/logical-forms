@@ -149,6 +149,17 @@ try {
 		]
 	);
 	$assert( false === $email['settings']['required'] && 'Email' === $email['settings']['label'] && \LogicalForms\Conditions::defaults() === $email['conditional_logic'], 'Preparation resolves native defaults' );
+	$assert( '' === $email['settings']['default'] && 'email' === $email['settings']['autocomplete'], 'Email allows a blank default and opts into browser email autocomplete' );
+	$email_default = $registry->create( 1, [
+		'type'     => 'email',
+		'settings' => [ 'default' => '  visitor@example.com  ' ],
+	] );
+	$assert( ! is_wp_error( $email_default ) && 'visitor@example.com' === $email_default->default_value(), 'Email accepts and normalizes a valid configured default' );
+	$email_default_error = $registry->create( 1, [
+		'type'     => 'email',
+		'settings' => [ 'default' => 'invalid email' ],
+	] );
+	$assert( $error( $email_default_error, 'logical_forms_settings_invalid' ) && isset( $email_default_error->get_error_data()['fields']['default'] ), 'Email associates an invalid default with the Default value setting' );
 	$assert(
 		$error(
 			$processor->prepare(

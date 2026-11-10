@@ -119,7 +119,7 @@ function assert( valid, message ) {
 		await page.locator( '[data-builder-save]' ).click();
 		assert( ! ( await rejected ).ok(), 'Save rejects an invalid configured Website default' );
 		await page.waitForFunction(
-			() => ! document.querySelector( '.lforms-drag-workspace' ).inert
+			() => ! document.querySelector( '.logical-forms-drag-workspace' ).inert
 		);
 		assert(
 			( await page

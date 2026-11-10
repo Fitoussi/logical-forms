@@ -130,7 +130,7 @@ try {
 		$assert( 'inherit' === $ok( SettingsRegistry::values( $slug, $form ) )['provider'], 'The registry supplies native defaults.' );
 
 		ob_start();
-		$workspace->render( $view, new Controls( [ 'prefix' => 'lforms' ] ) );
+		$workspace->render( $view, new Controls( [ 'prefix' => LFORMS_SLUG ] ) );
 		$html = ob_get_clean();
 		$assert( str_contains( $html, 'name="settings[lforms_geo_example][provider]"' ) && ! str_contains( $html, 'name="settings[lforms_geo_example][enabled]"' ), 'The dedicated tab renders only its declared controls.' );
 		$assert( str_contains( $html, 'data-setting-control="radio"' ) && str_contains( $html, 'name="settings[lforms_geo_example][geo_example_map_layers][]"' ) && str_contains( $html, ' multiple' ), 'The dedicated tab renders the shared radio and multi-select controls.' );
@@ -140,7 +140,7 @@ try {
 		$render_default = static function ( array $view ) use ( $workspace, $geocoder_setting ): string {
 			unset( $view['data']['sections']['map']['fields'][ $geocoder_setting ]['empty_option_label'] );
 			ob_start();
-			$workspace->render( $view, new Controls( [ 'prefix' => 'lforms' ] ) );
+			$workspace->render( $view, new Controls( [ 'prefix' => LFORMS_SLUG ] ) );
 			return ob_get_clean();
 		};
 		$assert( str_contains( $render_default( $view ), '>No choices available</option>' ), 'An empty list still uses the translated fallback when no label is supplied.' );
@@ -181,7 +181,7 @@ try {
 		$_GET['section'] = 'general';
 		$view = $ok( $workspace->load() );
 		ob_start();
-		$workspace->render( $view, new Controls( [ 'prefix' => 'lforms' ] ) );
+		$workspace->render( $view, new Controls( [ 'prefix' => LFORMS_SLUG ] ) );
 		$html = ob_get_clean();
 		$assert( strpos( $html, '>Display</h2>' ) < strpos( $html, '>Enable geolocation</' ) && strpos( $html, '>Enable geolocation</' ) < strpos( $html, '>Layout</h2>' ), 'The toggle renders inside Display in declaration order.' );
 		$assert( strpos( $html, '>Submission</h2>' ) < strpos( $html, '>Geolocation</h2>' ) && strpos( $html, '>Geolocation</h2>' ) < strpos( $html, '>CSS classes</h2>' ), 'The contributed section uses its declared priority.' );
@@ -256,7 +256,7 @@ try {
 		$_GET['section'] = $slug;
 		$view = $ok( $workspace->load() );
 		ob_start();
-		$workspace->render( $view, new Controls( [ 'prefix' => 'lforms' ] ) );
+		$workspace->render( $view, new Controls( [ 'prefix' => LFORMS_SLUG ] ) );
 		$html = ob_get_clean();
 		$assert( str_contains( $html, '>Pickup Geocoder</option>' ) && ! str_contains( $html, '>Other field</option>' ), 'The select uses current form fields and lists only eligible Geocoders.' );
 		$assert( str_contains( $html, '>No geocoder</option>' ), 'The custom label also appears when a Geocoder is available.' );
@@ -315,7 +315,7 @@ try {
 
 		$view = $ok( $workspace->load() );
 		ob_start();
-		$workspace->render( $view, new Controls( [ 'prefix' => 'lforms' ] ) );
+		$workspace->render( $view, new Controls( [ 'prefix' => LFORMS_SLUG ] ) );
 		$html = ob_get_clean();
 		$assert( str_contains( $html, '>Unavailable selection (' . $geocoder . ')</option>' ) && str_contains( $html, '>No geocoder</option>' ), 'The editor preserves the unavailable selection and offers the custom clear option.' );
 

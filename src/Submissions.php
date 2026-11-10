@@ -7,14 +7,21 @@
 
 namespace LogicalForms;
 
-use LogicalForms\Entries\FieldValues;
+use LogicalForms\Actions\Dispatcher;
+use LogicalForms\Actions\Planner;
+use LogicalForms\Actions\Registry as ActionRegistry;
+use LogicalForms\Actions\Responses;
+use LogicalForms\Database\Installer;
 use LogicalForms\Entries\Creation;
 use LogicalForms\Entries\Duplicates;
+use LogicalForms\Entries\FieldValues;
 use LogicalForms\Entries\Storage;
 use LogicalForms\Fields\Registry;
+use LogicalForms\Fields\Values;
+use LogicalForms\Forms\FieldIds;
 use LogicalForms\Submissions\Browser;
 use LogicalForms\Submissions\Captcha as SubmissionCaptcha;
-use LogicalForms\Database\Installer;
+use LogicalForms\Submissions\Navigation;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -28,12 +35,12 @@ final class Submissions {
 	/**
 	 * Receive existing domain services without impersonating a privileged user.
 	 *
-	 * @param Forms                                 $forms Active form reads.
-	 * @param Registry                              $fields Registered field lifecycle.
-	 * @param \LogicalForms\Actions\Dispatcher|null $dispatcher Shared response dispatcher.
-	 * @param \LogicalForms\Actions\Planner|null    $planner Shared task planner.
+	 * @param Forms           $forms Active form reads.
+	 * @param Registry        $fields Registered field lifecycle.
+	 * @param Dispatcher|null $dispatcher Shared response dispatcher.
+	 * @param Planner|null    $planner Shared task planner.
 	 */
-	public function __construct( private Forms $forms, private Registry $fields, private ?\LogicalForms\Actions\Dispatcher $dispatcher = null, private ?\LogicalForms\Actions\Planner $planner = null ) {
+	public function __construct( private Forms $forms, private Registry $fields, private ?Dispatcher $dispatcher = null, private ?Planner $planner = null ) {
 	}
 
 	/**
@@ -45,7 +52,7 @@ final class Submissions {
 	 * @return array Navigation feedback or final acceptance.
 	 */
 	public function request( array $input, array $files = [] ): array {
-		return ( new \LogicalForms\Submissions\Navigation( $this->forms, $this ) )->process( $input, $files );
+		return ( new Navigation( $this->forms, $this ) )->process( $input, $files );
 	}
 
 	/**
@@ -67,16 +74,10 @@ final class Submissions {
 		}
 
 		try {
-			foreach ( $form['definition']['fields'] as $id => $configuration ) {
-				if ( 'internal' === ( $configuration['settings']['visibility'] ?? 'visible' ) ) {
-					$field = $this->fields->create_from_saved( $id, $configuration );
+			$values = $this->with_internal_defaults( $values, $form );
 
-					if ( is_wp_error( $field ) ) {
-						return $field;
-					}
-
-					$values[ $id ] = $field->default_value();
-				}
+			if ( is_wp_error( $values ) ) {
+				return $values;
 			}
 
 			$values = $this->filter( 'logical_forms_page_values', $values, $form['id'], $form, $context );
@@ -128,13 +129,13 @@ final class Submissions {
 		}
 
 		foreach ( $field_values as $id => $value ) {
-			if ( ! \LogicalForms\Forms\FieldIds::valid( $id ) || ! \LogicalForms\Fields\Values::valid( $value ) ) {
+			if ( ! FieldIds::valid( $id ) || ! Values::valid( $value ) ) {
 				return $this->arguments();
 			}
 		}
 
 		foreach ( $confirmations as $id => $value ) {
-			if ( ! \LogicalForms\Forms\FieldIds::valid( $id ) || ! is_string( $value ) || 1 !== preg_match( '//u', $value ) ) {
+			if ( ! FieldIds::valid( $id ) || ! is_string( $value ) || 1 !== preg_match( '//u', $value ) ) {
 				return $this->arguments();
 			}
 		}
@@ -148,7 +149,7 @@ final class Submissions {
 		$identity_values = [];
 
 		foreach ( $field_values as $id => $value ) {
-			$identity_values[ $id ] = \LogicalForms\Fields\Values::fingerprint( $value );
+			$identity_values[ $id ] = Values::fingerprint( $value );
 		}
 
 		ksort( $identity_values, SORT_NUMERIC );
@@ -206,21 +207,10 @@ final class Submissions {
 		$honeypot_spam = $honeypot && '' !== $request['website'];
 
 		try {
-			$values = $field_values;
+			$values = $this->with_internal_defaults( $field_values, $form );
 
-			// Internal values come from saved defaults or trusted server hooks.
-			foreach ( $form['definition']['fields'] as $id => $field ) {
-				if ( 'internal' !== ( $field['settings']['visibility'] ?? 'visible' ) ) {
-					continue;
-				}
-
-				$instance = $this->fields->create_from_saved( $id, $field );
-
-				if ( is_wp_error( $instance ) ) {
-					return $instance;
-				}
-
-				$values[ $id ] = $instance->default_value();
+			if ( is_wp_error( $values ) ) {
+				return $values;
 			}
 
 			$values = $this->filter( 'logical_forms_submission_values', $values, $form['id'], $form, $context );
@@ -290,7 +280,7 @@ final class Submissions {
 
 		$task_form                          = $form;
 		$task_form['definition']['actions'] = $configuration['actions'];
-		$planner                            = $this->planner ?? new \LogicalForms\Actions\Planner( \LogicalForms\Actions\Registry::core() );
+		$planner                            = $this->planner ?? new Planner( ActionRegistry::core() );
 		$saved                              = Creation::save(
 			$form,
 			$prepared,
@@ -349,12 +339,38 @@ final class Submissions {
 			}
 		}
 
-		\LogicalForms\Actions\Planner::committed( $saved['runs'] ?? [] );
+		Planner::committed( $saved['runs'] ?? [] );
 		$success                 = $this->success();
-		$dispatcher              = $this->dispatcher ?? new \LogicalForms\Actions\Dispatcher( \LogicalForms\Actions\Registry::core() );
+		$dispatcher              = $this->dispatcher ?? new Dispatcher( ActionRegistry::core() );
 		$success['confirmation'] = $dispatcher->after_submission( $entry, $form, $context, $configuration['actions'] );
 
 		return $success;
+	}
+
+	/**
+	 * Use saved defaults for internal fields before trusted value filters run.
+	 *
+	 * @param array $values Incoming field values.
+	 * @param array $form Current public form.
+	 *
+	 * @return array|\WP_Error Field values with server defaults or a provider error.
+	 */
+	private function with_internal_defaults( array $values, array $form ) {
+		foreach ( $form['definition']['fields'] as $id => $configuration ) {
+			if ( 'internal' !== ( $configuration['settings']['visibility'] ?? 'visible' ) ) {
+				continue;
+			}
+
+			$field = $this->fields->create_from_saved( $id, $configuration );
+
+			if ( is_wp_error( $field ) ) {
+				return $field;
+			}
+
+			$values[ $id ] = $field->default_value();
+		}
+
+		return $values;
 	}
 
 	/**
@@ -424,10 +440,7 @@ final class Submissions {
 	private function success(): array {
 		return [
 			'accepted'     => true,
-			'confirmation' => [
-				'type'    => 'message',
-				'message' => __( 'Thank you. Your submission has been received.', 'logical-forms' ),
-			],
+			'confirmation' => Responses::fallback(),
 		];
 	}
 

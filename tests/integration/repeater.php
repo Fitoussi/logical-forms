@@ -118,12 +118,12 @@ try {
 		'surface'  => 'detail',
 	];
 	$cards = $formatter->value( $entry['field_values'][ $parent ], $form['definition']['fields'][ $parent ], $entry, $form, $detail_context );
-	$assert( str_contains( $cards, '<ol class="lforms-entry-repeater">' ), 'Passive display sanitizing retains the row-card styling hook' );
-	$assert( substr_count( $cards, 'class="lforms-entry-repeater-values"' ) === 2, 'Entry details render one mini card per saved repetition' );
+	$assert( str_contains( $cards, '<ol class="logical-forms-entry-repeater">' ), 'Passive display sanitizing retains the row-card styling hook' );
+	$assert( substr_count( $cards, 'class="logical-forms-entry-repeater-values"' ) === 2, 'Entry details render one mini card per saved repetition' );
 	$assert( str_contains( $cards, '<dt>Text</dt><dd>Alpha</dd>' ) && strpos( $cards, 'Alpha' ) < strpos( $cards, 'Beta' ), 'Each child label and value are separate and preserve row order' );
-	$assert( str_contains( $cards, 'lforms-entry-input-values' ) && str_contains( $cards, 'Ada' ), 'Repeated compound children retain their ordinary detail formatter' );
+	$assert( str_contains( $cards, 'logical-forms-entry-input-values' ) && str_contains( $cards, 'Ada' ), 'Repeated compound children retain their ordinary detail formatter' );
 	$summary = $formatter->value( $entry['field_values'][ $parent ], $form['definition']['fields'][ $parent ], $entry, $form, array_replace( $detail_context, [ 'surface' => 'list' ] ) );
-	$assert( ! str_contains( $summary, 'lforms-entry-repeater' ) && str_contains( $summary, 'Text: Alpha' ), 'List summaries keep their existing compact formatting' );
+	$assert( ! str_contains( $summary, 'logical-forms-entry-repeater' ) && str_contains( $summary, 'Text: Alpha' ), 'List summaries keep their existing compact formatting' );
 	$unsafe = [
 		'rows' => [
 			[

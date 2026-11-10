@@ -463,7 +463,7 @@ class Repeater extends Group {
 	 */
 	public function render_input( $value, array $attributes, array $context = [] ): string {
 		if ( 'builder_preview' === ( $context['surface'] ?? '' ) ) {
-			return '<div class="logical-forms-fields logical-forms-section-fields" data-group-fields>' . ( $context['children_html'] ?? '' ) . '</div><div class="lforms-builder-repeater-actions" data-repeater-preview-actions><button type="button" disabled data-repeater-preview-add>' . esc_html( $this->get_setting( 'add_label' ) ) . '</button><button type="button" disabled data-repeater-preview-remove>' . esc_html( $this->get_setting( 'remove_label' ) ) . '</button></div>';
+			return '<div class="logical-forms-fields logical-forms-section-fields" data-group-fields>' . ( $context['children_html'] ?? '' ) . '</div><div class="logical-forms-builder-repeater-actions" data-repeater-preview-actions><button type="button" disabled data-repeater-preview-add>' . esc_html( $this->get_setting( 'add_label' ) ) . '</button><button type="button" disabled data-repeater-preview-remove>' . esc_html( $this->get_setting( 'remove_label' ) ) . '</button></div>';
 		}
 
 		return '<div class="logical-forms-repeater" data-repeater data-repeater-id="' . esc_attr( (string) $this->id ) . '" data-min-rows="' . esc_attr( $this->get_setting( 'min_rows' ) ) . '" data-max-rows="' . esc_attr( $this->get_setting( 'max_rows' ) ) . '">' . ( $context['children_html'] ?? '' ) . '</div>';

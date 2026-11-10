@@ -96,7 +96,7 @@ function prepare( window ) {
 	mode.dispatchEvent( new browser.Event( 'input', { bubbles: true } ) );
 	check( options.querySelector( '[data-choice-default]' ).type, 'checkbox', 'Switching modes updates default controls locally' );
 	check( root.querySelector( '[data-drag-key="1"] .logical-forms-image-choice input' ).type, 'checkbox', 'Preview switches to multiple selection locally' );
-	check( options.querySelector( '[data-setting-key=min_selections]' ).closest( '.lforms-settings-field' ).hidden, false, 'Multiple mode reveals the existing selection limits' );
+	check( options.querySelector( '[data-setting-key=min_selections]' ).closest( '.logical-forms-settings-field' ).hidden, false, 'Multiple mode reveals the existing selection limits' );
 	check( api.setChoices( 1, choices, [ '0', 'orange' ] ), true, 'Public builder choice API accepts multiple defaults' );
 	const singleMode = options.querySelector( '[data-setting-key=selection_mode]' );
 	singleMode.value = 'single';

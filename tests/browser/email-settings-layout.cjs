@@ -42,14 +42,14 @@ function check( condition, label ) {
 		await page.setViewport( { width: 1800, height: 1050 } );
 		await page.goto( 'https://gmwdev.local/wp-admin/admin.php?page=logical-forms-settings&lforms_tab=email', { waitUntil: 'networkidle0' } );
 		check( await page.$eval( '[data-email-delivery]', ( form ) => form.method === 'post' && form.action.includes( 'lforms_tab=email' ) && form.querySelectorAll( 'select[name=mode]' ).length === 1 && !! form.querySelector( '[name=nonce]' ) && !! form.querySelector( '[name=version]' ) && form.querySelectorAll( 'button[type=submit]' ).length === 1 ), 'Email retains one protected native form without JS' );
-		check( await page.$eval( '.lforms-email-settings .lforms-plugin-section', ( section ) => section.getAttribute( 'aria-labelledby' ) === section.querySelector( 'h3' ).id && section.querySelector( 'h3' ).textContent === 'Delivery' ), 'Email has a single associated Delivery heading' );
+		check( await page.$eval( '.logical-forms-email-settings .logical-forms-plugin-section', ( section ) => section.getAttribute( 'aria-labelledby' ) === section.querySelector( 'h3' ).id && section.querySelector( 'h3' ).textContent === 'Delivery' ), 'Email has a single associated Delivery heading' );
 		for ( const width of [ 1800, 1200, 1024, 1000, 768, 390 ] ) {
 			await page.setViewport( { width, height: 1050 } );
-			const geometry = await page.$eval( '.lforms-email-settings .lforms-plugin-section', ( section ) => {
+			const geometry = await page.$eval( '.logical-forms-email-settings .logical-forms-plugin-section', ( section ) => {
 				const column = section.querySelector( ':scope > div' ).getBoundingClientRect();
-				const field = section.querySelector( '.lforms-settings-field' ).getBoundingClientRect();
+				const field = section.querySelector( '.logical-forms-settings-field' ).getBoundingClientRect();
 				const select = section.querySelector( 'select' ).getBoundingClientRect();
-				const save = section.querySelector( '.lforms-save button' ).getBoundingClientRect();
+				const save = section.querySelector( '.logical-forms-save button' ).getBoundingClientRect();
 				return {
 					aligned: column.width <= 640 && Math.abs( field.left - column.left ) < 1 && Math.abs( select.width - column.width ) < 1 && Math.abs( save.left - column.left ) < 1,
 					top: Math.abs( section.querySelector( 'h3' ).getBoundingClientRect().top - field.top ) < 1,

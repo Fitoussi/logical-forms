@@ -54,7 +54,7 @@ FormHeader::render(
 );
 $html = ob_get_clean();
 $assert( ! str_contains( $html, '<script>alert' ) && str_contains( $html, '&lt;script&gt;' ), 'Identity and current switcher title are escaped' );
-$assert( 2 === substr_count( $html, 'aria-label="Switch form"' ) && str_contains( $html, '<details class="lforms-form-switcher">' ), 'Switcher is native PHP-rendered details with named navigation' );
+$assert( 2 === substr_count( $html, 'aria-label="Switch form"' ) && str_contains( $html, '<details class="logical-forms-form-switcher">' ), 'Switcher is native PHP-rendered details with named navigation' );
 $assert( str_contains( $html, 'form_id=' . $fixture['forms'][1] ) && str_contains( $html, 'section=appearance' ), 'Other configured forms are linked without fetching their definitions' );
 $assert( str_contains( $html, 'logical-forms-icon-preview' ) && str_contains( $html, 'target="_blank" rel="noopener"' ), 'Preview uses the shared decorative icon and safe new-tab link' );
 $header = strstr( $html, '</header>', true );
@@ -85,13 +85,13 @@ ob_start();
 require LFORMS_PATH . 'templates/admin/form-settings-heading.php';
 $html = ob_get_clean();
 $assert( str_contains( $html, '&lt;script&gt;' ) && str_contains( $html, '&lt;b&gt;' ) && ! str_contains( $html, '<script>' ), 'Content heading escapes both plain text inputs' );
-$assert( ! str_contains( $html, 'lforms-settings-heading-actions' ) && ! str_contains( $html, '<form' ), 'Ordinary heading has no action slot or nested form' );
+$assert( ! str_contains( $html, 'logical-forms-settings-heading-actions' ) && ! str_contains( $html, '<form' ), 'Ordinary heading has no action slot or nested form' );
 $heading['actions'] = static function (): void {
 	echo '<span data-heading-fixture>Trusted title action</span>';
 };
 ob_start();
 require LFORMS_PATH . 'templates/admin/form-settings-heading.php';
 $html = ob_get_clean();
-$assert( 1 === substr_count( $html, 'data-heading-fixture' ) && str_contains( $html, 'lforms-settings-heading-actions' ), 'Optional title action renders exactly once' );
+$assert( 1 === substr_count( $html, 'data-heading-fixture' ) && str_contains( $html, 'logical-forms-settings-heading-actions' ), 'Optional title action renders exactly once' );
 
 echo $checks . " header and heading checks passed without writes.\n";

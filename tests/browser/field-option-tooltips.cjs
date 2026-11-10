@@ -32,11 +32,11 @@ function check( valid, message ) {
 		await page.click( `[data-drag-key="${ fixture.field_id }"]` );
 		const appearance = '[data-setting-group="appearance"]';
 		await page.waitForSelector( appearance );
-		check( await page.$$eval( '.lforms-builder-options p.lforms-config-help', ( nodes ) => nodes.length === 0 ), 'Built-in descriptions are absent beneath the controls' );
+		check( await page.$$eval( '.logical-forms-builder-options p.logical-forms-config-help', ( nodes ) => nodes.length === 0 ), 'Built-in descriptions are absent beneath the controls' );
 		await page.click( `${ appearance } > summary` );
 		const input = '[data-setting-key="css_class"]';
-		check( await page.$eval( input, ( control ) => getComputedStyle( control.closest( '.lforms-settings-field' ) ).marginBottom === '18px' ), 'Field options use an 18px bottom margin' );
-		const help = await page.$eval( input, ( control ) => '#' + control.closest( '.lforms-settings-field' ).querySelector( '[data-settings-tooltip]' ).querySelector( 'div' ).id );
+		check( await page.$eval( input, ( control ) => getComputedStyle( control.closest( '.logical-forms-settings-field' ) ).marginBottom === '18px' ), 'Field options use an 18px bottom margin' );
+		const help = await page.$eval( input, ( control ) => '#' + control.closest( '.logical-forms-settings-field' ).querySelector( '[data-settings-tooltip]' ).querySelector( 'div' ).id );
 		const trigger = `[aria-controls="${ help.slice( 1 ) }"]`;
 		check( await page.$eval( help, ( node ) => node.textContent.includes( 'Separate class names with spaces.' ) && node.textContent.includes( 'outer field wrapper' ) ), 'The help icon retains both CSS-class instructions' );
 		const before = requests.length;

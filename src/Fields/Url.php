@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Messages;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -58,6 +60,20 @@ class Url extends Text {
 	 */
 	public function get_title(): string {
 		return __( 'Website / URL', 'logical-forms' );
+	}
+
+	/**
+	 * Preserve URL path and query case when comparing duplicate values.
+	 *
+	 * @param string $value Canonical URL.
+	 *
+	 * @return array Indexed equality description.
+	 */
+	public function get_duplicate_comparison( string $value ): array {
+		$comparison         = parent::get_duplicate_comparison( $value );
+		$comparison['kind'] = 'exact';
+
+		return $comparison;
 	}
 
 	/**
@@ -188,7 +204,7 @@ class Url extends Text {
 	 * @return \WP_Error Invalid URL outcome.
 	 */
 	protected function invalid_url(): \WP_Error {
-		return new \WP_Error( 'logical_forms_url_invalid', \LogicalForms\Messages::get( 'url_invalid', __( 'Enter a valid website URL, such as https://example.com.', 'logical-forms' ) ) );
+		return new \WP_Error( 'logical_forms_url_invalid', Messages::get( 'url_invalid', __( 'Enter a valid website URL, such as https://example.com.', 'logical-forms' ) ) );
 	}
 
 	/**

@@ -6,7 +6,6 @@
  */
 
 use LogicalForms\Tests\SettingsStore;
-use LogicalForms\Admin\Dashboard\Assets;
 use LogicalForms\Admin\Dashboard\UI\Controls;
 use LogicalForms\Admin\Dashboard\Framework;
 use LogicalForms\Admin\Dashboard\Navigation;
@@ -525,8 +524,9 @@ try {
 	$xpath = $parse( ob_get_clean() );
 	$check( '' === $xpath->query( '//input' )->item( 0 )->getAttribute( 'value' ), 'Malformed display arrays cannot become scalar attributes' );
 	$ui->enqueue( $fixture->definition['assets'] );
-	$styles = wp_styles()->registered['fixture-controls-settings']->extra['after'][0];
+	$styles = wp_styles()->registered['fixture-settings-ui']->extra['after'][0];
 	$check( str_contains( $styles, '.fixture-settings-field' ) && ! str_contains( $styles, 'olsettingsprefix' ) && ! str_contains( $styles, 'lprofiles' ), 'Asset styles bind only this host prefix' );
+	$check( ! str_contains( $styles, '#wpcontent' ) && empty( wp_styles()->registered['fixture-controls-settings']->extra['after'] ), 'Standalone Controls loads only the control stylesheet' );
 
 	$run( 'overview' );
 	ob_start();
@@ -655,6 +655,7 @@ try {
 	};
 	$host = new LogicalFormsSettingsFixture( $store );
 	$host->definition['registration']         = 'host';
+	$host->definition['theme']                = [ 'input_border' => '#125599' ];
 	$host->definition['pages']['object']       = $object_page;
 	$host->definition['pages']['object_alias'] = [ 'page' => $object_page ];
 	$ok( $host->register() );
@@ -662,6 +663,11 @@ try {
 	$check( 1 === $object_page->registrations && false === has_action( 'admin_menu', [ $host, 'register_menus' ] ), 'Host registration initializes a shared Page object once without taking over menus' );
 	$ok( $host->prepare_page( 'object' ) );
 	$ok( $host->prepare_page( 'object' ) );
+	$dashboard_styles = wp_styles()->registered['fixture-main-settings-shell'];
+	$control_styles   = wp_styles()->registered['fixture-main-settings'];
+	$check( [ 'fixture-main-settings' ] === $dashboard_styles->deps && [ 'fixture-settings-ui' ] === $control_styles->deps && str_contains( $dashboard_styles->extra['after'][0], '#wpcontent' ), 'Dashboard styles load separately after the controls' );
+	$check( str_contains( $control_styles->extra['after'][0], '.fixture-app[data-settings-owner="fixture-main"]{--fixture-admin-input-border:#125599;}' ), 'Control theme overrides are scoped to the control owner' );
+	$check( str_contains( $dashboard_styles->extra['after'][0], 'body.fixture-main-settings-screen{--fixture-admin-input-border:#125599;}' ), 'Dashboard theme overrides are scoped to the screen body' );
 	$check( $is_error( $host->prepare_page( 'object_alias' ), 'settings_already_prepared' ), 'Host mounting allows one prepared route per controller' );
 	ob_start();
 	$host->render_page();
@@ -692,9 +698,9 @@ try {
 	}
 
 	$class_2 = [
-		'Assets',
 		'Configuration',
 		'Page',
+		'UI/Assets',
 		'UI/Visibility',
 		'UI/Controls',
 		'Navigation',

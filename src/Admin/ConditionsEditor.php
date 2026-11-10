@@ -114,7 +114,7 @@ final class ConditionsEditor {
 				'strings'   => self::strings(),
 			]
 		);
-		echo '<div class="lforms-action-conditions" data-action-conditions><input type="hidden" name="conditional_logic" value="' . esc_attr( wp_json_encode( $group ) ) . '">';
+		echo '<div class="logical-forms-action-conditions" data-action-conditions><input type="hidden" name="conditional_logic" value="' . esc_attr( wp_json_encode( $group ) ) . '">';
 		self::render( $item['id'], $group, false, false, 'notifications' === $item['area'] ? 'notification' : 'confirmation' );
 		echo '<noscript><p>' . esc_html__( 'Existing conditions are retained. Enable JavaScript to edit rules.', 'logical-forms' ) . '</p></noscript></div>';
 	}

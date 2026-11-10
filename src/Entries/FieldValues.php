@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Entries;
 
+use LogicalForms\Calculations\Fields as Calculations;
+use LogicalForms\Conditions;
 use LogicalForms\Fields\Registry;
 use LogicalForms\Forms\FieldIds;
 
@@ -32,13 +34,22 @@ final class FieldValues {
 	 * @param array      $confirmations Browser-only repeated values; never indexed or stored.
 	 * @param array|null $scope Field IDs to validate on a page, or null for the whole form.
 	 * @param array      $validation_context Page context supplied by the verified navigation service.
+	 * @param array      $existing Stored values available to a partial entry edit.
 	 *
 	 * @return array|\WP_Error Frozen candidate or field errors.
 	 */
-	public static function prepare( Registry $registry, array $field_values, array $form, bool $partial = false, bool $submission = false, array $confirmations = [], ?array $scope = null, array $validation_context = [] ) {
+	public static function prepare( Registry $registry, array $field_values, array $form, bool $partial = false, bool $submission = false, array $confirmations = [], ?array $scope = null, array $validation_context = [], array $existing = [] ) {
 		if ( array_diff_key( $field_values, $form['definition']['fields'] ) ) {
 			return self::arguments();
 		}
+
+		$plan = Calculations::plan( $form['definition']['fields'] );
+
+		if ( is_wp_error( $plan ) ) {
+			return $plan;
+		}
+
+		$field_values = array_diff_key( $field_values, $plan );
 
 		foreach ( $field_values as $id => $value ) {
 			$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], (int) $id );
@@ -69,10 +80,15 @@ final class FieldValues {
 			return self::arguments();
 		}
 
+		if ( $partial ) {
+			$plan = Calculations::affected( $plan, $field_values, $existing );
+		}
+
 		$instances = [];
 		$resolved  = null;
+		$derived   = [];
 
-		if ( $submission ) {
+		if ( $submission || $plan ) {
 			foreach ( $form['definition']['fields'] as $id => $field ) {
 				$instances[ $id ] = $registry->create_from_saved( $id, $field, $form );
 
@@ -81,14 +97,19 @@ final class FieldValues {
 				}
 			}
 
-			$resolved = \LogicalForms\Conditions::resolve( $instances, $field_values, $form );
+			$resolved = Conditions::resolve( $instances, array_replace( $existing, $field_values ), $form );
 
 			if ( is_wp_error( $resolved ) ) {
 				return $resolved;
 			}
 		}
 
-		$fields = $partial ? array_intersect_key( $form['definition']['fields'], $field_values ) : $form['definition']['fields'];
+		if ( $plan ) {
+			$derived = Calculations::evaluate( $plan, $resolved, $instances, $form );
+		}
+
+		$provided = $field_values + $derived;
+		$fields   = $partial ? array_intersect_key( $form['definition']['fields'], $provided ) : $form['definition']['fields'];
 
 		if ( null !== $scope ) {
 			$fields = array_intersect_key( $fields, array_flip( $scope ) );
@@ -130,11 +151,11 @@ final class FieldValues {
 
 			if ( is_wp_error( $instance ) ) {
 				$result = $instance;
-			} elseif ( $submission ) {
-				$value  = $resolved['field_values'][ $id ];
+			} elseif ( $submission || array_key_exists( $id, $derived ) ) {
+				$value  = $derived[ $id ] ?? $resolved['field_values'][ $id ];
 				$result = is_wp_error( $value ) ? $instance->validation_error( $value ) : $instance->process_normalized( $value, $form, $context );
 
-				if ( ! is_wp_error( $result ) && 'visible' === $instance->get_visibility() ) {
+				if ( $submission && ! is_wp_error( $result ) && 'visible' === $instance->get_visibility() ) {
 					$confirmed = $instance->validate_confirmation( $result['value'], $confirmations[ $id ] ?? null );
 
 					if ( true !== $confirmed ) {
@@ -165,7 +186,7 @@ final class FieldValues {
 			}
 
 			// An unchecked Consent still records which wording was presented.
-			if ( ! array_key_exists( $id, $field_values ) && [] !== $result['value'] && ! ( $instance instanceof \LogicalForms\Fields\Consent ) ) {
+			if ( ! array_key_exists( $id, $provided ) && [] !== $result['value'] && ! ( $instance instanceof \LogicalForms\Fields\Consent ) ) {
 				continue;
 			}
 

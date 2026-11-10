@@ -212,12 +212,12 @@ $assert( is_wp_error( $stale ), 'Stale form versions remain rejected' );
 $assert( is_wp_error( API::update_field( $form['id'], 1, [ 'settings' => [ 'max_selections' => '1' ] ], $form['version'] - 1 ) ), 'Stale field patches remain rejected' );
 $assert( ! isset( $ok( Loader::fields()->create( 1, [ 'type' => 'radio' ] ) )->get_settings_fields()['min_selections'] ), 'Single choice fields do not gain selection limits' );
 
-wp_register_script( 'lforms-form-builder', '', [], false, true );
+wp_register_script( 'logical-forms-form-builder', '', [], false, true );
 $builder = new FormBuilder( Loader::fields(), Loader::forms() );
 ob_start();
 $builder->render( [ 'data' => [ 'form' => $form ] ] );
 $html = ob_get_clean();
-$script = implode( "\n", wp_scripts()->get_data( 'lforms-form-builder', 'before' ) );
+$script = implode( "\n", wp_scripts()->get_data( 'logical-forms-form-builder', 'before' ) );
 file_put_contents( $directory . 'builder.html', $html );
 file_put_contents( $directory . 'config.js', $script );
 file_put_contents( $directory . 'vectors.json', wp_json_encode( $vectors ) );
@@ -235,11 +235,11 @@ if ( file_exists( $before_path ) ) {
 	$before = file_get_contents( $before_path );
 	preg_match( '/data-drag-config="([^"]+)"/', $before, $match );
 	$old_config = json_decode( html_entity_decode( $match[1], ENT_QUOTES, 'UTF-8' ), true );
-	wp_scripts()->add_data( 'lforms-form-builder', 'before', [] );
+	wp_scripts()->add_data( 'logical-forms-form-builder', 'before', [] );
 	ob_start();
 	$builder->render( [ 'data' => [ 'form' => $old_config['form'] ] ] );
 	$after = ob_get_clean();
-	$after_script = implode( "\n", wp_scripts()->get_data( 'lforms-form-builder', 'before' ) );
+	$after_script = implode( "\n", wp_scripts()->get_data( 'logical-forms-form-builder', 'before' ) );
 	file_put_contents( $directory . 'size-results.json', wp_json_encode( [
 		'before_html_bytes'      => strlen( $before ),
 		'before_attribute_bytes' => strlen( $match[1] ),
@@ -252,11 +252,11 @@ if ( file_exists( $before_path ) ) {
 
 $unsafe_form = $form;
 $unsafe_form['title'] = '</script><script>alert("unsafe")</script>';
-wp_scripts()->add_data( 'lforms-form-builder', 'before', [] );
+wp_scripts()->add_data( 'logical-forms-form-builder', 'before', [] );
 ob_start();
 $builder->render( [ 'data' => [ 'form' => $unsafe_form ] ] );
 ob_end_clean();
-$unsafe_script = implode( "\n", wp_scripts()->get_data( 'lforms-form-builder', 'before' ) );
+$unsafe_script = implode( "\n", wp_scripts()->get_data( 'logical-forms-form-builder', 'before' ) );
 $assert( ! str_contains( $unsafe_script, '</script>' ) && str_contains( $unsafe_script, '\\u003C' ), 'Inline configuration escapes HTML/script boundaries' );
 file_put_contents( $directory . 'php-results.json', wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
 echo count( $checks ) . " editor/selection PHP checks passed.\n";

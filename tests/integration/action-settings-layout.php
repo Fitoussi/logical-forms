@@ -59,7 +59,7 @@ $data    = [
 ];
 $ui      = new Controls(
 	[
-		'prefix'   => 'lforms',
+		'prefix'   => LFORMS_SLUG,
 		'instance' => 'action-layout-test',
 	]
 );
@@ -103,7 +103,7 @@ foreach ( array_keys( ( new \LogicalForms\Actions\Providers\Email() )->defaults(
 }
 
 $assert( 1 === $names['complete'] && 1 === $names['nonce'] && 1 === $names['conditional_logic'], 'Complete, nonce and conditions remain single native controls' );
-$assert( ! str_contains( $html, '<details class="lforms-general-advanced"' ), 'No inferred Advanced wrapper surrounds filtered controls' );
+$assert( ! str_contains( $html, '<details class="logical-forms-general-advanced"' ), 'No inferred Advanced wrapper surrounds filtered controls' );
 $assert( ! has_filter( 'logical_forms_action_settings_fields', $extend ), 'Temporary extension filter is removed' );
 
 // Test hostile display text and inactive state on a local copy, without saving it.

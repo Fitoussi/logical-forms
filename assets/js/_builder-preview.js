@@ -495,15 +495,19 @@ export function updateFieldPreview( preview, field, baseline = {}, strings = {} 
 			}
 
 			if ( field.type === 'number' ) {
+				if ( settingChanged( 'calculation_enabled' ) ) {
+					$input.prop( 'readOnly', settings.calculation_enabled === true );
+					$input.prop( 'value', settings.calculation_enabled ? '' : settings.default );
+				}
 				for ( const key of [ 'min', 'max', 'step' ] ) {
-					if ( ! settingChanged( key ) ) {
+					if ( ! settingChanged( key ) && ! settingChanged( 'calculation_enabled' ) ) {
 						continue;
 					}
 
 					if ( settings[ key ] === '' ) {
 						$input.removeAttr( key );
 					} else {
-						$input.attr( key, settings[ key ] );
+						$input.attr( key, key === 'step' && settings.calculation_enabled ? 'any' : settings[ key ] );
 					}
 				}
 

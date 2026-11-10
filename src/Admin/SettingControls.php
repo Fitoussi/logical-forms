@@ -83,7 +83,7 @@ final class SettingControls {
 			unset( $args['attributes']['multiple'] );
 			$ui->input( $args );
 		} elseif ( 'editor' === $option['type'] ) {
-			echo '<div class="lforms-settings-field">';
+			echo '<div class="logical-forms-settings-field">';
 			$ui->label( $args );
 			$editor_settings                   = [ 'textarea_name' => $args['name'] ];
 			$editor_option                     = $option;

@@ -165,7 +165,7 @@ export function mountChoices(
 	 * @return {HTMLButtonElement} Bound button.
 	 */
 	function createButton( label, action ) {
-		const element = createElement( 'button', 'lforms-choice-button', label );
+		const element = createElement( 'button', 'logical-forms-choice-button', label );
 		element.type = 'button';
 		$( element ).on( 'click', action );
 
@@ -173,12 +173,12 @@ export function mountChoices(
 	}
 
 	// PHP owns the fixed interface. Keep its filtered markup and bind behavior only.
-	const panel = $host.find( '.lforms-choice-panel' )[ 0 ];
+	const panel = $host.find( '.logical-forms-choice-panel' )[ 0 ];
 	$( panel ).toggleClass( 'has-images', images );
 	const showValues = $host.find( '[data-choice-show-values]' )[ 0 ];
 	const rows = $host.find( '[data-choice-rows]' )[ 0 ];
 	const message = $host.find( '[data-choice-feedback]' )[ 0 ];
-	const help = $host.find( '.lforms-choice-value-help' )[ 0 ];
+	const help = $host.find( '.logical-forms-choice-value-help' )[ 0 ];
 	const clearDefaults = $host.find( '[data-choice-clear-defaults]' )[ 0 ];
 	const editorDialog = $host.find( '[data-choice-dialog]' )[ 0 ];
 	const manageButton = $host.find( '[data-choice-manage]' )[ 0 ];
@@ -351,13 +351,13 @@ export function mountChoices(
 	 * @return {HTMLElement} Inserted row.
 	 */
 	function addRow( choice, index, defaults, auto = false, before = null ) {
-		const row = createElement( 'div', 'lforms-choice-row' );
-		const primary = createElement( 'div', 'lforms-choice-primary' );
+		const row = createElement( 'div', 'logical-forms-choice-row' );
+		const primary = createElement( 'div', 'logical-forms-choice-primary' );
 		const handle = createButton( '⠿', function () {} );
 		const selected = createElement( 'input' );
 		const label = createElement( 'input' );
-		const value = createElement( 'input', 'lforms-choice-value' );
-		const rowActions = createElement( 'span', 'lforms-choice-row-actions' );
+		const value = createElement( 'input', 'logical-forms-choice-value' );
+		const rowActions = createElement( 'span', 'logical-forms-choice-row-actions' );
 		const booleanAttributes = [ 'disabled', 'readonly', 'required', 'multiple' ];
 
 		row.dataset.choiceRow = '';
@@ -415,7 +415,7 @@ export function mountChoices(
 		$( primary ).append( handle, selected, label, value, rowActions );
 		if ( images ) {
 			row.dataset.choiceImageId = String( choice.image_id || 0 );
-			const imageControls = createElement( 'div', 'lforms-choice-image-controls' );
+			const imageControls = createElement( 'div', 'logical-forms-choice-image-controls' );
 			const thumbnail = createElement( 'img' );
 			thumbnail.alt = '';
 			thumbnail.hidden = true;
@@ -525,7 +525,7 @@ export function mountChoices(
 	}
 
 	const addChoice = $host.find( '[data-choice-add]' )[ 0 ];
-	const bulk = $host.find( '.lforms-choice-bulk' )[ 0 ];
+	const bulk = $host.find( '.logical-forms-choice-bulk' )[ 0 ];
 	const bulkInput = $host.find( '[data-choice-bulk]' )[ 0 ];
 
 	$( addChoice ).on( 'click.lformsChoices', function () {
@@ -550,7 +550,7 @@ export function mountChoices(
 	const presetDialog = $host.find( '[data-choice-preset-dialog]' )[ 0 ];
 	const category = $host.find( '[data-choice-preset]' )[ 0 ];
 	const search = $host.find( '[data-choice-preset-search]' )[ 0 ];
-	const presetList = $host.find( '.lforms-choice-preset-list' )[ 0 ];
+	const presetList = $host.find( '.logical-forms-choice-preset-list' )[ 0 ];
 	const count = $host.find( '[data-choice-preset-count]' )[ 0 ];
 	const presetFeedback = $host.find( '[data-choice-preset-feedback]' )[ 0 ];
 	const empty = $host.find( '[data-choice-preset-empty]' )[ 0 ];
@@ -636,7 +636,7 @@ export function mountChoices(
 		);
 
 		for ( const choice of currentCatalogue() ) {
-			const row = createElement( 'label', 'lforms-choice-preset-row' );
+			const row = createElement( 'label', 'logical-forms-choice-preset-row' );
 			const input = createElement( 'input' );
 
 			row.dataset.search = ( choice.label + ' ' + choice.value ).toLocaleLowerCase();
@@ -786,7 +786,7 @@ export function mountChoices(
 	const sortable = new Sortable( rows, {
 		handle: '[data-choice-handle]',
 		draggable: '[data-choice-row]',
-		ghostClass: 'lforms-choice-drop-placeholder',
+		ghostClass: 'logical-forms-choice-drop-placeholder',
 		forceFallback: true,
 		supportPointer: false,
 		fallbackTolerance: 5,

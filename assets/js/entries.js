@@ -2,7 +2,7 @@
 ( () => {
 	const $ = window.jQuery;
 	document.querySelectorAll( '[data-entries-root]' ).forEach( ( root ) => {
-		const $picker = $( root ).find( '.lforms-entry-form-picker' );
+		const $picker = $( root ).find( '.logical-forms-entry-form-picker' );
 
 		/**
 		 * Load the selected form through its native GET, clearing prior list filters.
@@ -15,7 +15,7 @@
 
 		$picker.find( 'select' ).on( 'change', chooseForm );
 
-		const $filters = $( root ).find( '#lforms-entry-filter-form' );
+		const $filters = $( root ).find( '#logical-forms-entry-filter-form' );
 
 		if ( $filters.length ) {
 			const $field = $filters.find( '#entry-field' );
@@ -100,7 +100,7 @@
 				return;
 			}
 
-			$( root ).find( '.lforms-entry-tool[open]' ).each( function () {
+			$( root ).find( '.logical-forms-entry-tool[open]' ).each( function () {
 				if ( escape || ! this.contains( event.target ) ) {
 					this.open = false;
 
@@ -137,6 +137,15 @@
 					( primary && primary !== '-1'
 						? primary
 						: form.querySelector( '[name=command2]' )?.value );
+				const confirmation = form.elements.confirm_delete;
+
+				if ( operation === 'delete' && confirmation && ! confirmation.checked ) {
+					event.preventDefault();
+					window.alert( root.dataset.confirmDeleteMessage );
+					confirmation.focus();
+					return;
+				}
+
 				const ids = single
 					? [ Number( event.submitter.value.split( ':' )[ 1 ] ) ]
 					: Array.from( form.querySelectorAll( '[name="selected[]"]:checked' ), ( el ) =>

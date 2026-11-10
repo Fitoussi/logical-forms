@@ -82,7 +82,18 @@ if ( 'cleanup' === $mode ) {
 	global $wpdb;
 
 	foreach ( $fixture['forms'] as $id ) {
-		$form = $ok( API::get_form( $id ) );
+		$form = API::get_form( $id );
+
+		if ( in_array( $id, $fixture['deleted'] ?? [], true ) ) {
+			$assert( is_wp_error( $form ) && 'logical_forms_not_found' === $form->get_error_code(), 'Permanently deleted fixture is absent #' . $id );
+			continue;
+		}
+
+		if ( in_array( $id, $fixture['deletion_attempts'] ?? [], true ) && is_wp_error( $form ) && 'logical_forms_not_found' === $form->get_error_code() ) {
+			continue;
+		}
+
+		$form = $ok( $form );
 		$assert( str_starts_with( $form['title'], $fixture['prefix'] ), 'Cleanup owns form #' . $id );
 		$wpdb->delete( Installer::index_table(), [ 'form_id' => $id ] );
 		$wpdb->delete( Installer::entries_table(), [ 'form_id' => $id ] );
@@ -149,7 +160,7 @@ $bulk = static function ( $command, $forms, $position = 'top' ) use ( $state ) {
 
 	foreach ( $forms as $form ) {
 		$input['selected'][] = $form['id'] . ':' . $form['version'];
-		$input['proof'][ $form['id'] ] = wp_create_nonce( 'lforms_form_' . $command . '_' . $form['id'] . '_' . $form['version'] );
+		$input['proof'][ $form['id'] ][ $command ] = wp_create_nonce( 'lforms_form_' . $command . '_' . $form['id'] . '_' . $form['version'] );
 	}
 
 	return $input;
@@ -171,6 +182,26 @@ $assert( 2 === count( $result['succeeded'] ), 'Bottom Apply uses the bottom sele
 $first = $ok( API::get_form( $first['id'] ) );
 $second = $ok( API::get_form( $second['id'] ) );
 $assert( 'inactive' === $first['status'] && 'inactive' === $second['status'], 'Bulk restore returns forms as inactive' );
+$row = $state + [
+	'command'  => 'activate',
+	'form_id'  => $first['id'],
+	'version'  => $first['version'],
+	'_wpnonce' => wp_create_nonce( 'lforms_form_activate_' . $first['id'] . '_' . $first['version'] ),
+];
+$ok( $screen->process( $row ) );
+$first = $ok( API::get_form( $first['id'] ) );
+$assert( 'active' === $first['status'], 'Row status command activates its form' );
+$assert( 'logical_forms_conflict' === $screen->process( $row )->get_error_code(), 'Replayed row command fails the version check' );
+$result = $ok( $screen->process_bulk( $bulk( 'activate', [ $first, $second ] ) ) );
+$assert( [ $second['id'] ] === $result['succeeded'] && [ $first['id'] ] === $result['skipped'], 'Bulk Activate applies only to inactive selections' );
+$assert( $first === API::get_form( $first['id'] ), 'Already-active form keeps its version' );
+$second = $ok( API::get_form( $second['id'] ) );
+$result = $ok( $screen->process_bulk( $bulk( 'deactivate', [ $first, $second ], 'bottom' ) ) );
+$assert( [ $first['id'], $second['id'] ] === $result['succeeded'], 'Bottom bulk Deactivate changes both active forms' );
+$first = $ok( API::get_form( $first['id'] ) );
+$second = $ok( API::get_form( $second['id'] ) );
+$assert( 'inactive' === $first['status'] && 'inactive' === $second['status'], 'Both forms are inactive after bulk Deactivate' );
+$assert( API::get_entry( $entry['id'] ) === $entry_before, 'Status commands preserve saved entries' );
 $stale = $first;
 $first = $ok( API::update_form( $first['id'], [ 'status' => 'active' ], $first['version'] ) );
 $result = $ok( $screen->process_bulk( $bulk( 'trash', [ $stale, $second ] ) ) );

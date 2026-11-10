@@ -23,7 +23,7 @@ const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);con
   await page.route('**/builder/render*',route=>route.abort());
   await page.evaluate(()=>{window.localPreviewEvents=[];const b=document.querySelector('[data-form-builder]').logicalFormsBuilder;for(const event of ['field.updated','field.rendered','choices.changed'])b.on(event,data=>window.localPreviewEvents.push({event,id:data.fieldId,attached:data.element?document.contains(data.element):null}));});
   await command('updateField',3,{label:'Local text',help:'Local description',placeholder:'Type here',required:false});
-  assert((await card(3).locator('.lforms-drag-card-heading strong').textContent())==='Local text'&&await card(3).locator('.lforms-builder-field-help').textContent()==='Local description','Common label, description and Required marker update locally');
+  assert((await card(3).locator('.logical-forms-drag-card-heading strong').textContent())==='Local text'&&await card(3).locator('.logical-forms-builder-field-help').textContent()==='Local description','Common label, description and Required marker update locally');
   assert(await card(3).locator('input').getAttribute('placeholder')==='Type here'&&!(await card(3).locator('input').evaluate(el=>el.required)),'Text placeholder and native required state update without a request');
   await command('updateField',ids.paragraph,{placeholder:'Your message',required:true,help:'Message description'});
   assert(await card(ids.paragraph).locator('textarea').getAttribute('placeholder')==='Your message'&&await card(ids.paragraph).locator('textarea').evaluate(el=>el.required),'Paragraph settings update its native preview locally');

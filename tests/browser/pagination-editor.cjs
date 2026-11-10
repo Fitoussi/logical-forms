@@ -142,7 +142,7 @@ function check( value, label ) {
 			);
 			check(
 				( await page.$$eval(
-					'.lforms-general-sidebar a',
+					'.logical-forms-general-sidebar a',
 					( links ) =>
 						links.length === 3 &&
 						links.every(
@@ -157,7 +157,7 @@ function check( value, label ) {
 		}
 		check(
 			await page.$eval(
-				'.lforms-general-main h1',
+				'.logical-forms-general-main h1',
 				( title ) => title.textContent === 'General settings'
 			),
 			'The removed section query no longer opens a Pagination page'
@@ -168,7 +168,7 @@ function check( value, label ) {
 		} );
 		await Promise.all( [
 			page.waitForNavigation( { waitUntil: 'networkidle0' } ),
-			page.click( '.lforms-general-save' ),
+			page.click( '.logical-forms-general-save' ),
 		] );
 		check(
 			await page.$eval(

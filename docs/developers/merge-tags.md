@@ -60,8 +60,7 @@ invalid definitions are rejected.
 Unknown and unsupported tokens remain literal. Templates keep their saved text
 when an extension is inactive. Field defaults use the separate prefill API.
 
-The existing filters still work. `logical_forms_merge_tags` can customize picker
-groups and receives the exact setting in `$context['destination']`, alongside
-the original picker `surface` values. `logical_forms_merge_tag_value` can adjust
-an ordinary resolved value and receives the exact destination in
-`$context['surface']`. It runs after normal resolution.
+`logical_forms_merge_tags` customizes picker groups.
+`logical_forms_merge_tag_value` adjusts an ordinary value after resolution.
+Both filters receive the exact destination in `$context['surface']` using the
+same values as the registry.

@@ -438,8 +438,8 @@ final class Screen {
 			add_filter( 'admin_body_class', [ $this, 'detail_body_class' ] );
 		}
 
-		wp_enqueue_style( 'lforms-entries', LFORMS_URL . 'build/css/entries.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/entries.min.css' ) );
-		wp_enqueue_script( 'lforms-entries', LFORMS_URL . 'build/js/entries.min.js', [ 'jquery' ], (string) filemtime( LFORMS_PATH . 'build/js/entries.min.js' ), true );
+		wp_enqueue_style( 'logical-forms-entries', LFORMS_URL . 'build/css/entries.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/entries.min.css' ) );
+		wp_enqueue_script( 'logical-forms-entries', LFORMS_URL . 'build/js/entries.min.js', [ 'jquery' ], (string) filemtime( LFORMS_PATH . 'build/js/entries.min.js' ), true );
 
 		if ( $form ) {
 			FormHeader::enqueue();
@@ -460,7 +460,7 @@ final class Screen {
 	 * @return string Classes including the management scope.
 	 */
 	public function body_class( $classes ): string {
-		return $classes . ' lforms-management-screen';
+		return $classes . ' logical-forms-management-screen';
 	}
 
 	/**
@@ -471,7 +471,7 @@ final class Screen {
 	 * @return string Classes including the entry list scope.
 	 */
 	public function list_body_class( $classes ): string {
-		return $classes . ' lforms-entries-list-screen';
+		return $classes . ' logical-forms-entries-list-screen';
 	}
 
 	/**
@@ -482,7 +482,7 @@ final class Screen {
 	 * @return string Classes including the entry detail scope.
 	 */
 	public function detail_body_class( $classes ): string {
-		return $classes . ' lforms-entries-detail-screen';
+		return $classes . ' logical-forms-entries-detail-screen';
 	}
 
 	/**
@@ -493,7 +493,7 @@ final class Screen {
 	 * @return string Classes including the form-specific Entries scope.
 	 */
 	public function form_body_class( $classes ): string {
-		return $classes . ' lforms-form-entries-screen';
+		return $classes . ' logical-forms-form-entries-screen';
 	}
 
 	/**
@@ -505,7 +505,7 @@ final class Screen {
 	 */
 	public function render( array $view ): void {
 		$data = $view['data'];
-		echo '<div class="lforms-entries" data-entries-root data-entry-id="' . esc_attr( (string) ( $data['entry']['id'] ?? 0 ) ) . '">';
+		echo '<div class="logical-forms-entries" data-entries-root data-entry-id="' . esc_attr( (string) ( $data['entry']['id'] ?? 0 ) ) . '" data-confirm-delete-message="' . esc_attr__( 'Check the confirmation box before deleting entries permanently.', 'logical-forms' ) . '">';
 
 		if ( $data['form'] ) {
 			FormHeader::render(
@@ -523,10 +523,10 @@ final class Screen {
 			}
 		}
 
-		echo '<div class="lforms-entry-content">';
+		echo '<div class="logical-forms-entry-content">';
 
 		if ( $data['feedback'] ) {
-			echo '<div class="lforms-entries-feedback" role="status" data-entry-result="' . esc_attr( wp_json_encode( $data['feedback'] ) ) . '"><p>' . esc_html( $data['feedback']['message'] ) . '</p>';
+			echo '<div class="logical-forms-entries-feedback" role="status" data-entry-result="' . esc_attr( wp_json_encode( $data['feedback'] ) ) . '"><p>' . esc_html( $data['feedback']['message'] ) . '</p>';
 
 			foreach ( $data['feedback']['failures'] ?? [] as $failure ) {
 				echo '<p>' . esc_html( '#' . $failure['id'] . ': ' . $failure['message'] ) . '</p>';

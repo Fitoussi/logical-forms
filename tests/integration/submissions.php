@@ -6,6 +6,7 @@
  */
 
 use LogicalForms\API;
+use LogicalForms\Actions\Responses;
 use LogicalForms\Loader;
 use LogicalForms\Submissions\Browser;
 use LogicalForms\Database\Installer;
@@ -200,6 +201,7 @@ try {
 	);
 	$accepted = $ok( $workflow->submit( $request, $valid ) );
 	$assert( true === $accepted['accepted'] && ! isset( $accepted['entry'], $accepted['field_values'] ), 'Valid corrected submission returns a safe acceptance descriptor' );
+	$assert( Responses::fallback() === $accepted['confirmation'], 'The default confirmation declares plain text' );
 	$assert(
 		$events === [
 			'created',
@@ -212,7 +214,8 @@ try {
 	$assert( 'submission' === $row['origin'] && '0' === $row['created_by'] && '0' === $row['user_id'], 'Guest attribution and origin are server-owned' );
 	$assert( $valid === json_decode( $row['field_values'], true ), 'Canonical text, Email, Paragraph and external values persist correctly' );
 	$assert( 4 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE entry_id=%d', Installer::index_table(), $row['id'] ) ), 'Entry and searchable field values are saved together' );
-	$assert( $ok( $workflow->submit( $request, $valid ) )['accepted'] && 1 === $count( $id ) && 3 === count( $events ), 'Identical accepted retry creates no duplicate or acceptance events' );
+	$retried = $ok( $workflow->submit( $request, $valid ) );
+	$assert( $retried['accepted'] && Responses::fallback() === $retried['confirmation'] && 1 === $count( $id ) && 3 === count( $events ), 'Identical retry returns formatted generic success without another entry or acceptance event' );
 	$hook(
 		'logical_forms_submission_values',
 		static function () {
@@ -314,11 +317,12 @@ try {
 		'logical_forms_confirmation',
 		static fn() => [
 			'type'    => 'message',
+			'format'  => 'text',
 			'message' => '<script>bad()</script>Custom success',
 		]
 	);
 	$custom = $ok( $workflow->submit( $issue( $form ), $valid ) );
-	$assert( ! str_contains( $custom['confirmation']['message'], '<script>' ) && str_contains( $custom['confirmation']['message'], 'Custom success' ), 'Confirmation is a bounded plain-text message descriptor' );
+	$assert( 'text' === $custom['confirmation']['format'] && ! str_contains( $custom['confirmation']['message'], '<script>' ) && str_contains( $custom['confirmation']['message'], 'Custom success' ), 'Confirmation is a bounded plain-text message descriptor' );
 	$unhook();
 
 	$descriptors = [
@@ -328,7 +332,12 @@ try {
 		],
 		[
 			'type'    => 'message',
+			'format'  => 'text',
 			'message' => '<b></b>',
+		],
+		[
+			'type'    => 'message',
+			'message' => 'Missing format',
 		],
 		null,
 	];
@@ -336,7 +345,7 @@ try {
 	foreach ( $descriptors as $descriptor ) {
 		$hook( 'logical_forms_confirmation', static fn() => $descriptor );
 		$fallback = $ok( $workflow->submit( $issue( $form ), $valid ) );
-		$assert( 'Thank you. Your submission has been received.' === $fallback['confirmation']['message'], 'Unsupported or empty confirmation safely falls back to success' );
+		$assert( Responses::fallback() === $fallback['confirmation'], 'Invalid confirmation safely falls back to the explicit plain-text success response' );
 		$unhook();
 	}
 

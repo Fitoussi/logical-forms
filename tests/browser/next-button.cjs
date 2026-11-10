@@ -158,7 +158,7 @@ function check( valid, label ) {
 		await page.click( `[data-drag-key="${ fixture.breaks[ 0 ] }"]` );
 		check(
 			await page.$$eval(
-				'.lforms-builder-options [data-condition-manage]',
+				'.logical-forms-builder-options [data-condition-manage]',
 				( nodes ) => nodes.length === 2
 			),
 			'Page Break shows separate page and Next-button triggers'
@@ -166,7 +166,7 @@ function check( valid, label ) {
 		await page.click( `${ nextEditor } [data-condition-manage]` );
 		check(
 			await page.$$eval(
-				`${ nextEditor } .lforms-condition-source option`,
+				`${ nextEditor } .logical-forms-condition-source option`,
 				( nodes ) =>
 					nodes.every(
 						( node ) =>

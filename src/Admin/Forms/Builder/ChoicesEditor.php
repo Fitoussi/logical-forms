@@ -29,7 +29,7 @@ final class ChoicesEditor {
 	 * @return void
 	 */
 	public static function render( string $field_id, string $error = '', array $option = [], array $defaults_attributes = [], int $count = 0, array $choices = [] ): void {
-		$markup = '<div class="lforms-choices-editor" data-choices-editor data-choice-field="' . esc_attr( $field_id ) . '"><noscript>' . esc_html__( 'Use the form builder with JavaScript to edit choices.', 'logical-forms' ) . '</noscript></div>';
+		$markup = '<div class="logical-forms-choices-editor" data-choices-editor data-choice-field="' . esc_attr( $field_id ) . '"><noscript>' . esc_html__( 'Use the form builder with JavaScript to edit choices.', 'logical-forms' ) . '</noscript></div>';
 		$tag    = new \WP_HTML_Tag_Processor( $markup );
 		$tag->next_tag( 'DIV' );
 		$attributes           = \LogicalForms\Admin\SettingControls::attributes( $option['attributes'] ?? [] );
@@ -42,7 +42,7 @@ final class ChoicesEditor {
 			$value = is_bool( $value ) ? ( $value ? 'true' : 'false' ) : $value;
 
 			if ( 'class' === $name ) {
-				$tag->set_attribute( 'class', 'lforms-choices-editor ' . (string) $value );
+				$tag->set_attribute( 'class', 'logical-forms-choices-editor ' . (string) $value );
 			} elseif ( in_array( $name, $container_attributes, true ) || preg_match( '/^(?:data|aria)-/', $name ) ) {
 				$tag->set_attribute( $name, $value );
 			}
@@ -89,11 +89,11 @@ final class ChoicesEditor {
 		echo apply_filters( 'logical_forms_choices_editor_html', $html, $field_id, $option );
 
 		if ( '' !== ( $option['description'] ?? '' ) ) {
-			echo '<p class="lforms-choice-description">' . esc_html( $option['description'] ) . '</p>';
+			echo '<p class="logical-forms-choice-description">' . esc_html( $option['description'] ) . '</p>';
 		}
 
 		if ( '' !== $error ) {
-			echo '<p class="lforms-builder-option-error" role="alert">' . esc_html( $error ) . '</p>';
+			echo '<p class="logical-forms-builder-option-error" role="alert">' . esc_html( $error ) . '</p>';
 		}
 
 		echo '</div>';

@@ -36,6 +36,7 @@ $expected = [
 	'blank'        => 0,
 	'contact'      => 3,
 	'quote'        => 5,
+	'estimate'     => 4,
 	'feedback'     => 3,
 	'event'        => 4,
 	'newsletter'   => 3,
@@ -70,7 +71,7 @@ foreach ( $expected as $slug => $count ) {
 	$object = API::get_form_object( $form['id'] );
 	$assert( ! is_wp_error( $object ), $slug . ': saved form loads through the configured Form API' );
 	// Read-only preview avoids issuing browser cookies after CLI progress output.
-	$html = Loader::renderer()->preview( $form['id'] );
+	$html = Loader::renderer()->preview( $form['id'], true );
 
 	if ( is_wp_error( $html ) ) {
 		throw new RuntimeException( $slug . ': ' . $html->get_error_code() . ': ' . $html->get_error_message() );
@@ -87,6 +88,16 @@ foreach ( $expected as $slug => $count ) {
 
 	if ( 'quote' === $slug ) {
 		$assert( 3 === count( $saved['definition']['fields'][4]['settings']['choices'] ), 'Quote retains its native Service choices' );
+	}
+
+	if ( 'estimate' === $slug ) {
+		$result = $object->get_field( 4 );
+		$assert( $result->is_calculated() && '{field:3} * 25' === $result->get_setting( 'formula' ) && str_contains( $html, 'data-calculation=' ), 'Instant estimate includes a live calculated Number with the editable sample rate' );
+		$quantity = $object->get_field( 3 );
+		$assert( '1' === $quantity->default_value() && is_wp_error( $quantity->process( '0' ) ) && is_wp_error( $quantity->process( '1.5' ) ), 'Instant estimate starts at one and requires a positive whole quantity' );
+		$definition = $saved['definition'];
+		$definition['actions']['items'][2]['enabled'] = false;
+		$assert( ! is_wp_error( API::update_form( $saved['id'], [ 'definition' => $definition ], $saved['version'] ) ), 'Disable notification sending on the disposable estimate before Preview submission' );
 	}
 
 	if ( 'event' === $slug ) {
@@ -165,7 +176,7 @@ if ( is_wp_error( $form ) ) {
 $fixture['forms'][] = $form['id'];
 file_put_contents( $path, wp_json_encode( $fixture ) );
 $assert( 'Custom name' === $form['title'] && 3 === count( $form['definition']['fields'] ), 'Filtered starter uses sanitized custom name and ignores client definitions' );
-$assert( 15 === count( Templates::all() ), 'Removing extension restores the catalog without changing created forms' );
+$assert( 16 === count( Templates::all() ), 'Removing extension restores the catalog without changing created forms' );
 $data = [
 	'templates' => $templates,
 	'title'     => '<script>draft</script>',

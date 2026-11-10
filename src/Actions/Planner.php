@@ -87,7 +87,12 @@ final class Planner {
 
 						$prepared = is_array( $prepared ) ? Hooks::filter( 'logical_forms_action_payload', $prepared, $form['id'], $action, $entry, $form, $context ) : $prepared;
 
-						if ( ! is_array( $prepared ) || true !== $provider->validate_payload( $prepared ) || false === wp_json_encode( $prepared ) || strlen( wp_json_encode( $prepared ) ) > 262144 ) {
+						if (
+							! is_array( $prepared )
+							|| true !== $provider->validate_payload( $prepared )
+							|| false === wp_json_encode( $prepared )
+							|| strlen( wp_json_encode( $prepared ) ) > RunStorage::MAX_PAYLOAD_BYTES
+						) {
 							$status = 'failed';
 							$code   = 'preparation_failed';
 						} else {

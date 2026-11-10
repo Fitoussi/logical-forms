@@ -37,12 +37,12 @@ export function updateImageChoiceSettings( options, field ) {
 	for ( const key of [ 'min_selections', 'max_selections' ] ) {
 		const control = options.querySelector( '[data-setting-key="' + key + '"]' );
 		if ( control ) {
-			control.closest( '.lforms-settings-field' ).hidden = field.settings.selection_mode === 'single';
+			control.closest( '.logical-forms-settings-field' ).hidden = field.settings.selection_mode === 'single';
 		}
 	}
 	const clearSetting = options.querySelector( '[data-setting-key="show_clear_selection"]' );
 	if ( clearSetting ) {
-		clearSetting.closest( '.lforms-settings-field' ).hidden = field.settings.selection_mode !== 'single';
+		clearSetting.closest( '.logical-forms-settings-field' ).hidden = field.settings.selection_mode !== 'single';
 	}
 	for ( const control of options.querySelectorAll( '[data-choice-default]' ) ) {
 		control.type = field.settings.selection_mode === 'single' ? 'radio' : 'checkbox';

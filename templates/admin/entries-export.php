@@ -12,11 +12,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<section id="lforms-export-entries">
-	<h2 class="lforms-plugin-title"><?php esc_html_e( 'Export entries', 'logical-forms' ); ?></h2>
+<section id="logical-forms-export-entries">
+	<h2 class="logical-forms-plugin-title"><?php esc_html_e( 'Export entries', 'logical-forms' ); ?></h2>
 	<p><?php esc_html_e( 'Download one CSV row per entry. Repeater rows stay together in one cell. All matching entries are included, regardless of table pagination.', 'logical-forms' ); ?></p>
-	<section class="lforms-plugin-section" aria-labelledby="lforms-csv-form-title">
-		<h3 id="lforms-csv-form-title"><?php esc_html_e( 'Form', 'logical-forms' ); ?></h3>
+	<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-csv-form-title">
+		<h3 id="logical-forms-csv-form-title"><?php esc_html_e( 'Form', 'logical-forms' ); ?></h3>
 		<div>
 	<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
 		<input type="hidden" name="page" value="logical-forms-tools"><input type="hidden" name="lforms_tab" value="export"><input type="hidden" name="lforms_subtab" value="entries">
@@ -46,7 +46,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		$ui->select(
 			[
-				'id'      => 'lforms-export-form',
+				'id'      => 'logical-forms-export-form',
 				'name'    => 'form_id',
 				'label'   => __( 'Form', 'logical-forms' ),
 				'value'   => is_array( $request ) ? $request['state']['form_id'] : '0',
@@ -54,7 +54,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			]
 		);
 		?>
-		<div class="lforms-save"><button type="submit" class="button lforms-button"><?php esc_html_e( 'Choose form', 'logical-forms' ); ?></button></div>
+		<div class="logical-forms-save"><button type="submit" class="button logical-forms-button"><?php esc_html_e( 'Choose form', 'logical-forms' ); ?></button></div>
 	</form>
 		</div>
 	</section>
@@ -65,20 +65,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	} elseif ( is_array( $request ) ) {
 		$state = $request['state'];
 		?>
-	<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" id="lforms-csv-options">
+	<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" id="logical-forms-csv-options">
 		<input type="hidden" name="page" value="logical-forms-tools"><input type="hidden" name="lforms_tab" value="export"><input type="hidden" name="lforms_subtab" value="entries"><input type="hidden" name="form_id" value="<?php echo esc_attr( (string) $state['form_id'] ); ?>">
 		<?php
 		foreach ( $request['search_fields'] as $search_id ) {
 			echo '<input type="hidden" name="search_fields[]" value="' . esc_attr( (string) $search_id ) . '">';
 		}
 
-		echo '<section class="lforms-plugin-section" aria-labelledby="lforms-csv-filters-title"><h3 id="lforms-csv-filters-title">' . esc_html__( 'Filters', 'logical-forms' ) . '</h3><div>';
+		echo '<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-csv-filters-title"><h3 id="logical-forms-csv-filters-title">' . esc_html__( 'Filters', 'logical-forms' ) . '</h3><div>';
 		/* translators: %d: matching entry count. */
 		echo '<p>' . esc_html( sprintf( _n( '%d matching entry', '%d matching entries', $matches['total'], 'logical-forms' ), $matches['total'] ) ) . '</p>';
-		echo '<div class="lforms-csv-filters">';
+		echo '<div class="logical-forms-csv-filters">';
 		$ui->select(
 			[
-				'id'      => 'lforms-csv-view',
+				'id'      => 'logical-forms-csv-view',
 				'name'    => 'view',
 				'label'   => __( 'Status', 'logical-forms' ),
 				'value'   => $state['view'],
@@ -92,7 +92,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		);
 		$ui->input(
 			[
-				'id'    => 'lforms-csv-after',
+				'id'    => 'logical-forms-csv-after',
 				'name'  => 'after',
 				'type'  => 'date',
 				'label' => __( 'From', 'logical-forms' ),
@@ -101,7 +101,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		);
 		$ui->input(
 			[
-				'id'    => 'lforms-csv-before',
+				'id'    => 'logical-forms-csv-before',
 				'name'  => 'before',
 				'type'  => 'date',
 				'label' => __( 'Through', 'logical-forms' ),
@@ -110,7 +110,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		);
 		$ui->input(
 			[
-				'id'    => 'lforms-csv-search',
+				'id'    => 'logical-forms-csv-search',
 				'name'  => 'search',
 				'type'  => 'search',
 				'label' => __( 'Search field values', 'logical-forms' ),
@@ -127,7 +127,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		$ui->select(
 			[
-				'id'      => 'lforms-csv-field',
+				'id'      => 'logical-forms-csv-field',
 				'name'    => 'field',
 				'label'   => __( 'Search field', 'logical-forms' ),
 				'value'   => $state['field'],
@@ -136,7 +136,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		);
 		$ui->select(
 			[
-				'id'      => 'lforms-csv-compare',
+				'id'      => 'logical-forms-csv-compare',
 				'name'    => 'compare',
 				'label'   => __( 'Match', 'logical-forms' ),
 				'value'   => $state['compare'],
@@ -150,7 +150,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		echo '</div>';
 		$ui->checkbox(
 			[
-				'id'              => 'lforms-csv-test',
+				'id'              => 'logical-forms-csv-test',
 				'name'            => 'is_test',
 				'label'           => __( 'Test entries instead of live entries', 'logical-forms' ),
 				'value'           => '1',
@@ -159,12 +159,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 			]
 		);
 		?>
-		<div class="lforms-save"><button class="button lforms-button" type="submit"><?php esc_html_e( 'Update filters', 'logical-forms' ); ?></button></div>
+		<div class="logical-forms-save"><button class="button logical-forms-button" type="submit"><?php esc_html_e( 'Update filters', 'logical-forms' ); ?></button></div>
 		</div></section>
-		<section class="lforms-plugin-section" aria-labelledby="lforms-csv-columns-title"><h3 id="lforms-csv-columns-title"><?php esc_html_e( 'Columns', 'logical-forms' ); ?></h3><div>
-		<fieldset class="lforms-csv-column-selection"><legend class="screen-reader-text"><?php esc_html_e( 'Columns', 'logical-forms' ); ?></legend>
+		<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-csv-columns-title"><h3 id="logical-forms-csv-columns-title"><?php esc_html_e( 'Columns', 'logical-forms' ); ?></h3><div>
+		<fieldset class="logical-forms-csv-column-selection"><legend class="screen-reader-text"><?php esc_html_e( 'Columns', 'logical-forms' ); ?></legend>
 			<button class="button-link" name="selection" value="all" type="submit"><?php esc_html_e( 'Select all', 'logical-forms' ); ?></button> · <button class="button-link" name="selection" value="none" type="submit"><?php esc_html_e( 'Deselect all', 'logical-forms' ); ?></button>
-			<div class="lforms-csv-columns">
+			<div class="logical-forms-csv-columns">
 			<?php
 			foreach ( $columns as $key => $column ) {
 				$checked = isset( $input['columns_loaded'] ) ? in_array( $key, is_array( $input['columns'] ?? null ) ? $input['columns'] : [], true ) : ! empty( $column['default'] );
@@ -175,7 +175,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 				$ui->checkbox(
 					[
-						'id'              => 'lforms-column-' . sanitize_html_class( $key ),
+						'id'              => 'logical-forms-column-' . sanitize_html_class( $key ),
 						'name'            => 'columns[]',
 						'label'           => $column['label'],
 						'value'           => $key,
@@ -188,7 +188,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</div>
 		</fieldset><input type="hidden" name="columns_loaded" value="1">
 		<?php Tools::hidden( 'export_entries' ); ?>
-		<div class="lforms-save"><button type="submit" formmethod="post" formaction="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="button button-primary lforms-button"><?php esc_html_e( 'Download CSV', 'logical-forms' ); ?></button></div>
+		<div class="logical-forms-save"><button type="submit" formmethod="post" formaction="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="button button-primary logical-forms-button"><?php esc_html_e( 'Download CSV', 'logical-forms' ); ?></button></div>
 		</div></section>
 	</form>
 	<?php } ?>

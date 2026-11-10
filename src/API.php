@@ -209,7 +209,7 @@ final class API {
 	}
 
 	/**
-	 * Read form identity, held version and resolved General Settings.
+	 * Read form identity, held version and resolved settings from server-side PHP.
 	 *
 	 * @param int $id Form identity.
 	 *

@@ -297,7 +297,7 @@ final class Tools {
 	public static function render( array $view ): void {
 		$data = $view['data'] ?? [];
 		$tab  = $view['route']['tabs'][0] ?? 'import';
-		echo '<section class="lforms-plugin-settings lforms-transfer">';
+		echo '<section class="logical-forms-plugin-settings logical-forms-transfer">';
 
 		if ( isset( $data['error'] ) ) {
 			echo '<div class="notice notice-error"><p>' . esc_html( $data['error'] ) . '</p></div>';
@@ -321,11 +321,11 @@ final class Tools {
 		} elseif ( 'export' === $tab ) {
 			self::export_controls( $view['route']['tabs'][1] );
 		} else {
-			echo '<h2 class="lforms-plugin-title">' . esc_html__( 'Import configuration', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Form files import as new forms. Settings files replace all Logical Forms settings, including saved keys.', 'logical-forms' ) . '</p>';
-			echo '<section class="lforms-plugin-section" aria-labelledby="lforms-import-file-title"><h3 id="lforms-import-file-title">' . esc_html__( 'Configuration file', 'logical-forms' ) . '</h3><div>';
+			echo '<h2 class="logical-forms-plugin-title">' . esc_html__( 'Import configuration', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Form files import as new forms. Settings files replace all Logical Forms settings, including saved keys.', 'logical-forms' ) . '</p>';
+			echo '<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-import-file-title"><h3 id="logical-forms-import-file-title">' . esc_html__( 'Configuration file', 'logical-forms' ) . '</h3><div>';
 			echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( self::url() ) . '">';
 			self::hidden( 'upload' );
-			echo '<div class="lforms-settings-field"><label for="lforms-configuration">' . esc_html__( 'Configuration file (.json, up to 1 MB)', 'logical-forms' ) . '</label><input id="lforms-configuration" type="file" name="configuration" accept=".json,application/json" required></div><div class="lforms-save"><button type="submit" class="button button-primary lforms-button">' . esc_html__( 'Import', 'logical-forms' ) . '</button></div></form>';
+			echo '<div class="logical-forms-settings-field"><label for="logical-forms-configuration">' . esc_html__( 'Configuration file (.json, up to 1 MB)', 'logical-forms' ) . '</label><input id="logical-forms-configuration" type="file" name="configuration" accept=".json,application/json" required></div><div class="logical-forms-save"><button type="submit" class="button button-primary logical-forms-button">' . esc_html__( 'Import', 'logical-forms' ) . '</button></div></form>';
 			echo '</div></section>';
 		}
 
@@ -340,13 +340,13 @@ final class Tools {
 	 * @return void
 	 */
 	private static function review( array $data ): void {
-		echo '<h2 class="lforms-plugin-title">' . esc_html__( 'Review forms', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Select forms to import as new copies. Images are not downloaded. Resolve Page destinations before importing.', 'logical-forms' ) . '</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<h2 class="logical-forms-plugin-title">' . esc_html__( 'Review forms', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Select forms to import as new copies. Images are not downloaded. Resolve Page destinations before importing.', 'logical-forms' ) . '</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		self::hidden( 'import_forms' );
 		echo '<input type="hidden" name="payload" value="' . esc_attr( wp_json_encode( $data['bundle'], JSON_UNESCAPED_UNICODE ) ) . '">';
-		echo '<section class="lforms-plugin-section" aria-labelledby="lforms-import-forms-title"><h3 id="lforms-import-forms-title">' . esc_html__( 'Forms', 'logical-forms' ) . '</h3><div>';
+		echo '<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-import-forms-title"><h3 id="logical-forms-import-forms-title">' . esc_html__( 'Forms', 'logical-forms' ) . '</h3><div>';
 
 		foreach ( $data['review']['forms'] as $item ) {
-			echo '<fieldset class="lforms-transfer-item"><legend><label><input type="checkbox" name="form_indexes[]" value="' . esc_attr( (string) $item['index'] ) . '" checked> ' . esc_html( $item['title'] ) . '</label></legend>';
+			echo '<fieldset class="logical-forms-transfer-item"><legend><label><input type="checkbox" name="form_indexes[]" value="' . esc_attr( (string) $item['index'] ) . '" checked> ' . esc_html( $item['title'] ) . '</label></legend>';
 			/* translators: %d: field count. */
 			echo '<p>' . esc_html( sprintf( __( '%d fields', 'logical-forms' ), $item['count'] ) ) . '</p>';
 
@@ -356,8 +356,8 @@ final class Tools {
 
 			foreach ( $item['pages'] as $source => $url ) {
 				$name = 'pages[' . $item['index'] . '][' . $source . ']';
-				$id   = 'lforms-page-' . $item['index'] . '-' . $source;
-				echo '<div class="lforms-settings-field"><label for="' . esc_attr( $id ) . '">' . esc_html__( 'Destination Page', 'logical-forms' ) . ' ' . esc_html( $url ) . '</label>';
+				$id   = 'logical-forms-page-' . $item['index'] . '-' . $source;
+				echo '<div class="logical-forms-settings-field"><label for="' . esc_attr( $id ) . '">' . esc_html__( 'Destination Page', 'logical-forms' ) . ' ' . esc_html( $url ) . '</label>';
 				wp_dropdown_pages(
 					[
 						'name'              => esc_attr( $name ),
@@ -373,7 +373,7 @@ final class Tools {
 			echo '</fieldset>';
 		}
 
-		echo '<div class="lforms-save"><button class="button button-primary lforms-button" type="submit">' . esc_html__( 'Import forms', 'logical-forms' ) . '</button></div></div></section></form>';
+		echo '<div class="logical-forms-save"><button class="button button-primary logical-forms-button" type="submit">' . esc_html__( 'Import forms', 'logical-forms' ) . '</button></div></div></section></form>';
 	}
 
 	/**
@@ -390,16 +390,16 @@ final class Tools {
 		}
 
 		if ( 'settings' === $section ) {
-			echo '<h2 class="lforms-plugin-title" id="lforms-export-settings">' . esc_html__( 'Export settings', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Copy Logical Forms settings to another site. The file includes saved CAPTCHA keys and extension settings marked for transfer.', 'logical-forms' ) . '</p>';
-			echo '<section class="lforms-plugin-section" aria-labelledby="lforms-export-settings-title"><h3 id="lforms-export-settings-title">' . esc_html__( 'Site settings', 'logical-forms' ) . '</h3><div><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			echo '<h2 class="logical-forms-plugin-title" id="logical-forms-export-settings">' . esc_html__( 'Export settings', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Copy Logical Forms settings to another site. The file includes saved CAPTCHA keys and extension settings marked for transfer.', 'logical-forms' ) . '</p>';
+			echo '<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-export-settings-title"><h3 id="logical-forms-export-settings-title">' . esc_html__( 'Site settings', 'logical-forms' ) . '</h3><div><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			self::hidden( 'export_settings' );
-			echo '<button class="button button-primary lforms-button" type="submit">' . esc_html__( 'Export settings', 'logical-forms' ) . '</button></form></div></section>';
+			echo '<button class="button button-primary logical-forms-button" type="submit">' . esc_html__( 'Export settings', 'logical-forms' ) . '</button></form></div></section>';
 			return;
 		}
 
-		echo '<div id="lforms-export-forms">';
-		echo '<h2 class="lforms-plugin-title">' . esc_html__( 'Export forms', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Download saved form configuration. Entries and unsaved builder edits are not included.', 'logical-forms' ) . '</p>';
-		echo '<section class="lforms-plugin-section" aria-labelledby="lforms-export-forms-title"><h3 id="lforms-export-forms-title">' . esc_html__( 'Forms', 'logical-forms' ) . '</h3><div><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="lforms-transfer-selection">';
+		echo '<div id="logical-forms-export-forms">';
+		echo '<h2 class="logical-forms-plugin-title">' . esc_html__( 'Export forms', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Download saved form configuration. Entries and unsaved builder edits are not included.', 'logical-forms' ) . '</p>';
+		echo '<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-export-forms-title"><h3 id="logical-forms-export-forms-title">' . esc_html__( 'Forms', 'logical-forms' ) . '</h3><div><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="logical-forms-transfer-selection">';
 		self::hidden( 'export_forms' );
 		$page = 1;
 
@@ -423,7 +423,7 @@ final class Tools {
 			++$page;
 		} while ( ( $page - 1 ) * 100 < $result['total'] );
 
-		echo '<div class="lforms-save"><button class="button button-primary lforms-button" type="submit">' . esc_html__( 'Export forms', 'logical-forms' ) . '</button></div></form></div></section></div>';
+		echo '<div class="logical-forms-save"><button class="button button-primary logical-forms-button" type="submit">' . esc_html__( 'Export forms', 'logical-forms' ) . '</button></div></form></div></section></div>';
 	}
 
 	/**
@@ -531,7 +531,7 @@ final class Tools {
 		$matches    = is_array( $request ) ? API::query_entries( array_replace( $request['query'], $projection ) ) : null;
 		$ui         = new Controls(
 			[
-				'prefix'   => 'lforms',
+				'prefix'   => LFORMS_SLUG,
 				'instance' => 'entry-export',
 			]
 		);

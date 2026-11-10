@@ -287,7 +287,7 @@ final class Entries {
 				return $this->form_conflict();
 			}
 
-			$patch = $this->prepare_values( $changes['field_values'], $form, true );
+			$patch = $this->prepare_values( $changes['field_values'], $form, true, $current['field_values'] );
 
 			if ( is_wp_error( $patch ) ) {
 				return $patch;
@@ -506,11 +506,12 @@ final class Entries {
 	 * @param array $field_values Unslashed native field value strings, lists or maps.
 	 * @param array $form Current saved definition.
 	 * @param bool  $partial Validate only supplied fields during field value editing.
+	 * @param array $existing Stored values for calculation dependencies.
 	 *
 	 * @return array|\WP_Error Canonical field values, encoded JSON and query projections.
 	 */
-	private function prepare_values( array $field_values, array $form, bool $partial = false ) {
-		return \LogicalForms\Entries\FieldValues::prepare( $this->fields, $field_values, $form, $partial );
+	private function prepare_values( array $field_values, array $form, bool $partial = false, array $existing = [] ) {
+		return \LogicalForms\Entries\FieldValues::prepare( $this->fields, $field_values, $form, $partial, existing: $existing );
 	}
 
 	/**

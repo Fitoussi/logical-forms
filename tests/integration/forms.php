@@ -387,14 +387,17 @@ try {
 		]
 	);
 
-	$expected = API::get_form( $id );
+	$expected          = API::get_form( $id );
+	$expected_settings = API::get_form_settings( $id );
 	wp_set_current_user( 0 );
 	$assert( $expected === API::get_form( $id ), 'Anonymous PHP reads return the complete saved record' );
+	$assert( is_array( $expected_settings ) && $expected_settings === API::get_form_settings( $id ), 'Anonymous PHP reads return the same resolved form settings as administrators' );
 	$assert( $expected === API::get_form_object( $id )->to_array(), 'Anonymous PHP reads return the same configured Form snapshot' );
 	$assert( $expected['definition']['fields'][1] === API::get_field( $id, 1 ), 'Anonymous PHP reads return the saved field configuration' );
 	$assert( $failed( API::get_form( PHP_INT_MAX ), 404 ) && $failed( API::get_field( $id, 999999 ), 404 ), 'Missing forms and fields retain their PHP read errors' );
 	$assert( $failed( API::query_forms(), 403 ) && $failed( API::create_form(), 403 ) && $failed( API::update_form( $id, [], 3 ), 403 ), 'Form administration still requires manage_options' );
-	$assert( $failed( API::get_form_settings( $id ), 403 ) && $failed( API::get_form_actions( $id ), 403 ), 'Administrative settings and actions endpoints remain protected' );
+	$assert( $failed( API::get_form_settings( PHP_INT_MAX ), 404 ), 'Missing forms retain their PHP settings read error' );
+	$assert( $failed( API::get_form_actions( $id ), 403 ), 'Administrative action reads remain protected' );
 	$assert( $failed( \LogicalForms\Loader::forms()->allocate_field_id( $id, 3 ), 403 ), 'Anonymous PHP cannot allocate field IDs' );
 	$server = rest_get_server();
 	$route = '/logical-forms/v1/forms/' . $id;
@@ -420,6 +423,7 @@ try {
 
 	try {
 		$assert( $expected === API::get_form( $id ) && $failed( API::update_form( $id, [], 3 ), 403 ), 'A logged-in PHP caller without manage_options can read configuration but cannot save it' );
+		$assert( $expected_settings === API::get_form_settings( $id ) && $failed( API::update_form_settings( $id, [], $expected_settings['version'] ), 403 ), 'A logged-in PHP caller without manage_options can read form settings but cannot save them' );
 		$assert( 403 === $server->dispatch( $read_request )->get_status() && 403 === $server->dispatch( $request )->get_status(), 'REST denies authenticated users without manage_options' );
 	} finally {
 		remove_filter( 'user_has_cap', $deny_management );

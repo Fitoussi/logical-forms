@@ -119,7 +119,7 @@ async function download( page, url ) {
 			return ( await response.json() ).map( item => item.id );
 		} );
 		check( ! listed.includes( fixture.media.legacy.id ) && listed.includes( fixture.media.ordinary.id ), 'Media collection excludes owned legacy uploads and retains unrelated media' );
-		check( ( await download( guest, fixture.media.legacy.url ) ).status === 200, 'Existing public file bytes remain accessible at their original URL' );
+		check( ( await download( guest, fixture.media.ordinary.url ) ).status === 200, 'Ordinary Media Library file is accessible at its original URL' );
 		await guest.setCookie( { name: 'lf_upload_qa_root', value: 'public', url: 'https://test-site-2.local', secure: true } );
 		const unsafe = await stage( guest, 'unsafe-root.png' );
 		check( unsafe.status === 503 && unsafe.body.message.includes( 'LFORMS_UPLOAD_PRIVATE_DIR' ), 'Public storage override refuses upload with an actionable message' );

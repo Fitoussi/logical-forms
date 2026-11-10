@@ -108,17 +108,25 @@ $assert( is_wp_error( $registry->register( 'qa_invalid', [ 'label' => 'Invalid' 
 $custom['surfaces'] = [ 'confirmation' ];
 $assert( true === $registry->register( 'qa_confirmation', $custom ), 'Register optional destination restriction' );
 
-$surfaces = [
+$picker_context = [];
+$picker_filter  = static function ( array $groups, array $form, array $context ) use ( &$picker_context ): array {
+	$picker_context = $context;
+	return $groups;
+};
+$surfaces       = [
 	'email_subject',
 	'email_body',
 	'confirmation',
 	'query_parameters',
 ];
 
+add_filter( 'logical_forms_merge_tags', $picker_filter, 10, 3 );
+
 foreach ( $surfaces as $surface ) {
 	ob_start();
 	Picker::render( $form, 'qa-editor', $surface );
 	$picker = ob_get_clean();
+	$assert( [ 'surface' => $surface ] === $picker_context, 'Picker filter receives the exact surface for ' . $surface );
 	$assert( str_contains( $picker, 'data-merge-value="{qa_shared}"' ) && str_contains( $picker, '<noscript>' ), 'Shared tag appears in picker and no-JS fallback for ' . $surface );
 	$assert( str_contains( $picker, 'data-merge-value="{qa_confirmation}"' ) === ( 'confirmation' === $surface ), 'Picker applies optional restrictions for ' . $surface );
 	$assert( str_contains( $picker, 'data-merge-value="{all_fields}"' ) === Resolver::supports_summary( $surface ), 'Summary matches output context for ' . $surface );
@@ -128,18 +136,8 @@ foreach ( $surfaces as $surface ) {
 	$assert( str_contains( $picker, 'data-merge-value="{field:8.first}"' ) && ! str_contains( $picker, 'data-merge-value="{field:8.middle}"' ), 'Picker generates tags for enabled compound inputs' );
 }
 
-$assert( 0 === $calls, 'Pickers never invoke resolvers' );
-$picker_context = [];
-$picker_filter = static function ( array $groups, array $form, array $context ) use ( &$picker_context ): array {
-	$picker_context = $context;
-	return $groups;
-};
-add_filter( 'logical_forms_merge_tags', $picker_filter, 10, 3 );
-ob_start();
-Picker::render( $form, 'qa-subject', 'email_subject' );
-ob_end_clean();
 remove_filter( 'logical_forms_merge_tags', $picker_filter, 10 );
-$assert( 'confirmation' === $picker_context['surface'] && 'email_subject' === $picker_context['destination'], 'Existing picker hook retains its surface and exposes the precise destination' );
+$assert( 0 === $calls, 'Pickers never invoke resolvers' );
 $value_filter = static function ( string $value, string $name ): string {
 	return 'qa_shared' === $name ? 'Filtered value' : $value;
 };

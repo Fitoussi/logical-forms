@@ -237,9 +237,9 @@ Visitor-facing labels and existing merge-tag identities do not change.
 Text, Paragraph and Email add `default` and `autocomplete` in Advanced. Defaults
 apply only on initial display, never as a replacement for absent submitted values.
 Email's autocomplete default is `email`; other plain text controls leave it blank
-for browser defaults. Compound inputs retain their own specific tokens. Paragraph
-adds positive integer `rows` in Appearance (default 5). Native validation and
-field value normalization continue to be owned by each field provider.
+for browser defaults. Email validates nonblank defaults when preparing settings.
+Compound inputs retain their own specific tokens. Paragraph uses a multiline
+default and adds positive integer `rows` in Appearance (default 5).
 
 Field types declare their palette category through protected `$category` and
 `get_category()`. Core Text/Paragraph/Number/choice fields use `basic`;
@@ -253,6 +253,9 @@ The parent provides `text_setting()`, `textarea_setting()`, `checkbox_setting()`
 `select_setting()` and common label/help/required/placeholder helpers. Choice
 adds `choices_setting()` and `choice_defaults_setting()`. These convenience
 methods collect arrays; they do not store a second copy of configured values.
+Any field can opt into browser autocomplete by adding
+`$settings['autocomplete'] = $this->autocomplete_setting();` to its declarations.
+The base renderer supplies the configured token in the input attributes.
 
 An option declaration can supply an integer `priority` to order its control
 within its builder `group`. Lower values appear first. The builder starts with
@@ -336,11 +339,12 @@ checks the reference.
 ### Validation and rendering
 
 The shared [settings contract](settings.md) owns native value shapes, custom rules,
-JSON-safe extension metadata, attributes and custom controls. The lifecycle is:
-declared defaults → `normalize_settings()` → shared native validation → nonempty
-label → `validate_settings()`. Provider validation and the existing resource limits
-remain unchanged. Saved visitor help stays `settings.help`; declaration help for
-administrators is `description`.
+JSON-safe extension metadata, attributes and custom controls. The field applies
+declared defaults, runs `normalize_settings()`, validates the result against the
+shared schema, and then runs `validate_settings()`. A field type must have a
+nonblank title and declare the `label` setting. The configured visitor-facing
+label may be empty. Saved visitor help uses `settings.help`. Declaration help
+for administrators uses `description`.
 
 `Field::render_builder_settings( $ui, $errors )` binds this object's ID/settings to
 existing UI helpers. `submitted_settings( $input )` converts native editor

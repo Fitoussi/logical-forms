@@ -96,7 +96,7 @@ for ( const form of document.querySelectorAll( '[data-confirmation-settings]' ) 
 				field.disabled = ! active;
 				(
 					field.closest( '[data-confirmation-query]' ) ||
-					field.closest( '.lforms-settings-field' )
+					field.closest( '.logical-forms-settings-field' )
 				).hidden = ! active;
 			}
 		}
@@ -178,6 +178,8 @@ for ( const form of document.querySelectorAll( '[data-confirmation-settings]' ) 
 		const target = document.getElementById( root.dataset.editorId );
 		const rich = target === message;
 		return mountMergeTags( root, {
+			editorField: rich ? message : undefined,
+
 			/**
 			 * Capture the native selection or rich-editor bookmark before picker focus moves.
 			 *

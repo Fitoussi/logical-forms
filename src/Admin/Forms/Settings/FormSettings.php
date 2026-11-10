@@ -75,7 +75,7 @@ final class FormSettings {
 		}
 
 		asort( $positions, SORT_NUMERIC );
-		echo '<nav class="lforms-general-sidebar" aria-label="' . esc_attr__( 'Form settings sections', 'logical-forms' ) . '">';
+		echo '<nav class="logical-forms-general-sidebar" aria-label="' . esc_attr__( 'Form settings sections', 'logical-forms' ) . '">';
 
 		foreach ( array_keys( $positions ) as $key ) {
 			$page = $pages[ $key ];
@@ -392,7 +392,7 @@ final class FormSettings {
 	 * @return string Classes including the form-settings scope.
 	 */
 	public function body_class( $classes ): string {
-		return $classes . ' lforms-form-settings-screen' . ( 'general' === $this->section ? ' lforms-form-general-screen' : '' );
+		return $classes . ' logical-forms-form-settings-screen' . ( 'general' === $this->section ? ' logical-forms-form-general-screen' : '' );
 	}
 
 	/**

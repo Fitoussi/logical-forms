@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Messages;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -137,7 +139,7 @@ class Phone extends Text {
 		$parts = $this->number_parts( $value );
 
 		if ( null === $parts ) {
-			return new \WP_Error( 'logical_forms_phone_invalid', \LogicalForms\Messages::get( 'phone_invalid', __( 'Enter a valid phone number.', 'logical-forms' ) ) );
+			return new \WP_Error( 'logical_forms_phone_invalid', Messages::get( 'phone_invalid', __( 'Enter a valid phone number.', 'logical-forms' ) ) );
 		}
 
 		if ( 'us' === $format ) {
@@ -145,7 +147,7 @@ class Phone extends Text {
 			$explicit_country = str_starts_with( $value, '+' );
 
 			if ( $explicit_country && ( 11 !== strlen( $digits ) || ! str_starts_with( $digits, '1' ) ) ) {
-				return new \WP_Error( 'logical_forms_phone_invalid', \LogicalForms\Messages::get( 'phone_invalid', __( 'Enter a ten-digit US phone number, optionally prefixed with 1.', 'logical-forms' ) ) );
+				return new \WP_Error( 'logical_forms_phone_invalid', Messages::get( 'phone_invalid', __( 'Enter a ten-digit US phone number, optionally prefixed with 1.', 'logical-forms' ) ) );
 			}
 
 			if ( 11 === strlen( $digits ) && str_starts_with( $digits, '1' ) ) {
@@ -153,7 +155,7 @@ class Phone extends Text {
 			}
 
 			if ( 10 !== strlen( $digits ) ) {
-				return new \WP_Error( 'logical_forms_phone_invalid', \LogicalForms\Messages::get( 'phone_invalid', __( 'Enter a ten-digit US phone number, optionally prefixed with 1.', 'logical-forms' ) ) );
+				return new \WP_Error( 'logical_forms_phone_invalid', Messages::get( 'phone_invalid', __( 'Enter a ten-digit US phone number, optionally prefixed with 1.', 'logical-forms' ) ) );
 			}
 		}
 

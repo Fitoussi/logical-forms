@@ -105,6 +105,7 @@ try {
 		'other-owner' => $attach( 'other-owner.png', [ 'owner' => Browser::key( $other['attempt'] ) ] ),
 		'other-form'  => $attach( 'other-form.png', [ 'form_id' => $form_id + 1 ] ),
 		'other-field' => $attach( 'other-field.png', [ 'field_id' => 2 ] ),
+		'public-file' => $attach( 'public-file.png', [ 'storage' => null ] ),
 		'expired'     => $attach( 'expired.png', [ 'expires' => time() - 60 ] ),
 		'deleting'    => $attach( 'deleting.png', [ 'deleting' => true ] ),
 		'claimed'     => $attach( 'claimed.png', [ 'entry_id' => PHP_INT_MAX ] ),

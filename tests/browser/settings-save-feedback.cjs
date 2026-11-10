@@ -48,13 +48,13 @@ function check( condition, label ) {
 
 	/** Read shared feedback and busy state while leaving the native save untouched. */
 	async function feedback() {
-		return page.$eval( '.lforms-general-save[type=submit]', ( button ) => ( {
+		return page.$eval( '.logical-forms-general-save[type=submit]', ( button ) => ( {
 			label: button.textContent,
 			disabled: button.disabled,
 			busy: button.getAttribute( 'aria-busy' ),
 			formBusy: button.form.getAttribute( 'aria-busy' ),
 			status: button.form.querySelector( '[data-general-save-state]' ).textContent,
-			spinner: getComputedStyle( button.querySelector( '.lforms-general-save-spinner' ) ).display,
+			spinner: getComputedStyle( button.querySelector( '.logical-forms-general-save-spinner' ) ).display,
 			error: button.form.dataset.hasError,
 			saved: button.form.dataset.saved,
 		} ) );
@@ -62,15 +62,15 @@ function check( condition, label ) {
 
 	/** Follow the existing native submit and redirect; invalid drafts rerender normally. */
 	async function save() {
-		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '.lforms-general-save[type=submit]' ) ] );
+		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '.logical-forms-general-save[type=submit]' ) ] );
 	}
 
 	try {
 		for ( const section of [ 'general', 'appearance', 'confirmations', 'notifications' ] ) {
 			await go( base + '&section=' + section );
 			if ( section === 'confirmations' || section === 'notifications' ) {
-				check( ! await page.$( '[data-general-save-state]' ) && ! await page.$( '.lforms-general-save-spinner' ), section + ' list Add action stays outside Save feedback' );
-				await go( await page.$eval( '.lforms-action-title h2 a', ( node ) => node.href ) );
+				check( ! await page.$( '[data-general-save-state]' ) && ! await page.$( '.logical-forms-general-save-spinner' ), section + ' list Add action stays outside Save feedback' );
+				await go( await page.$eval( '.logical-forms-action-title h2 a', ( node ) => node.href ) );
 			}
 			const editorUrl = page.url();
 			const input = section === 'general' ? '[name=title]' : ( section === 'appearance' ? '[name="settings[font_size]"]' : '[name=name]' );
@@ -83,22 +83,22 @@ function check( condition, label ) {
 			await edit( input, original );
 			check( ( await feedback() ).status === '', section + ' reverted changes return to a quiet header' );
 			await edit( input, changed );
-			await page.$eval( '.lforms-general-save[type=submit]', ( button ) => button.form.addEventListener( 'logicalforms:settings.save.before', ( event ) => event.preventDefault(), { once: true } ) );
-			await page.click( '.lforms-general-save[type=submit]' );
+			await page.$eval( '.logical-forms-general-save[type=submit]', ( button ) => button.form.addEventListener( 'logicalforms:settings.save.before', ( event ) => event.preventDefault(), { once: true } ) );
+			await page.click( '.logical-forms-general-save[type=submit]' );
 			state = await feedback();
 			check( ! state.disabled && ! state.busy && state.label === 'Save changes', section + ' save.before veto leaves the button usable' );
-			await page.$eval( '.lforms-general-save[type=submit]', ( button ) => button.form.addEventListener( 'submit', ( event ) => event.preventDefault(), { once: true } ) );
-			await page.click( '.lforms-general-save[type=submit]' );
+			await page.$eval( '.logical-forms-general-save[type=submit]', ( button ) => button.form.addEventListener( 'submit', ( event ) => event.preventDefault(), { once: true } ) );
+			await page.click( '.logical-forms-general-save[type=submit]' );
 			await page.evaluate( () => new Promise( ( resolve ) => window.setTimeout( resolve, 0 ) ) );
 			check( ! ( await feedback() ).disabled, section + ' later native submit cancellation does not enter busy state' );
 
 			await page.emulateMediaFeatures( [ { name: 'prefers-reduced-motion', value: 'reduce' } ] );
 			// Observe the accepted native submit in-page; do not pause its network request.
 			// window.name carries only this fixture's UI booleans/labels across its redirect.
-			await page.$eval( '.lforms-general-save[type=submit]', ( button ) => button.form.addEventListener( 'submit', () => {
+			await page.$eval( '.logical-forms-general-save[type=submit]', ( button ) => button.form.addEventListener( 'submit', () => {
 				queueMicrotask( () => {
 					const form = button.form;
-					const spinner = getComputedStyle( button.querySelector( '.lforms-general-save-spinner' ) );
+					const spinner = getComputedStyle( button.querySelector( '.logical-forms-general-save-spinner' ) );
 					window.name = JSON.stringify( {
 						disabled: button.disabled, busy: button.getAttribute( 'aria-busy' ), formBusy: form.getAttribute( 'aria-busy' ),
 						label: button.textContent, status: form.querySelector( '[data-general-save-state]' ).textContent,
@@ -139,12 +139,12 @@ function check( condition, label ) {
 
 		for ( const area of [ 'confirmations', 'notifications' ] ) {
 			await go( base + '&section=' + area + ( area === 'confirmations' ? '&confirmation=new' : '&notification=new' ) );
-			await page.$eval( '.lforms-general-save[type=submit]', ( button ) => {
+			await page.$eval( '.logical-forms-general-save[type=submit]', ( button ) => {
 				button.form.noValidate = true;
 				button.form.addEventListener( 'logicalforms:settings.action.before_add', ( event ) => { button.dataset.vetoed = 'true'; event.preventDefault(); }, { once: true } );
 			} );
-			await page.click( '.lforms-general-save[type=submit]' );
-			check( await page.$eval( '.lforms-general-save[type=submit]', ( button ) => button.dataset.vetoed === 'true' ) && ! ( await feedback() ).disabled && ( await feedback() ).label === 'Save changes', area + ' before_add veto retains the original button state' );
+			await page.click( '.logical-forms-general-save[type=submit]' );
+			check( await page.$eval( '.logical-forms-general-save[type=submit]', ( button ) => button.dataset.vetoed === 'true' ) && ! ( await feedback() ).disabled && ( await feedback() ).label === 'Save changes', area + ' before_add veto retains the original button state' );
 		}
 		check( errors.length === 0, 'No product JavaScript errors during shared Save acceptance' );
 	} catch ( error ) {

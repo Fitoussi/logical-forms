@@ -45,7 +45,7 @@ final class AcmeGeoAddOn extends \LogicalForms\AddOn {
 		return [
 			'acme-builder' => [
 				'src'     => plugins_url( 'builder.js', __FILE__ ),
-				'deps'    => [ 'lforms-form-builder' ],
+				'deps'    => [ 'logical-forms-form-builder' ],
 				'version' => '1.0.0',
 				'enqueue' => [ $this, 'uses_builder' ],
 			],

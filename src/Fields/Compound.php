@@ -8,6 +8,7 @@
 namespace LogicalForms\Fields;
 
 use LogicalForms\Admin\SettingControls;
+use LogicalForms\Messages;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -17,6 +18,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Share input settings and value processing without creating child field objects.
  */
 abstract class Compound extends Field {
+
+	/**
+	 * Maximum number of Unicode code points per normalized submitted part.
+	 */
+	private const INPUT_MAX_LENGTH = 255;
 
 	/**
 	 * Named components remain grouped within one repeating child value.
@@ -137,7 +143,7 @@ abstract class Compound extends Field {
 
 		try {
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field::attributes escapes the owned hidden-control attributes.
-			echo '<div class="lforms-settings-field lforms-' . esc_attr( $kind ) . '-editor" data-' . esc_attr( $kind ) . '-inputs-editor><h3 class="lforms-settings-heading">' . esc_html( $args['label'] ) . '</h3><input' . $this->attributes( $attributes ) . '><div data-' . esc_attr( $kind ) . '-input-rows>';
+			echo '<div class="logical-forms-settings-field logical-forms-' . esc_attr( $kind ) . '-editor" data-' . esc_attr( $kind ) . '-inputs-editor><h3 class="logical-forms-settings-heading">' . esc_html( $args['label'] ) . '</h3><input' . $this->attributes( $attributes ) . '><div data-' . esc_attr( $kind ) . '-input-rows>';
 
 			foreach ( $args['value'] as $input ) {
 				$key      = $input['key'];
@@ -148,7 +154,7 @@ abstract class Compound extends Field {
 					echo '<button type="button" data-' . esc_attr( $kind ) . '-input-handle aria-label="' . esc_attr( __( 'Move input. Use Alt and Up or Down to reorder.', 'logical-forms' ) . ' ' . $input['label'] ) . '">⠿</button>';
 				}
 
-				echo '<input type="checkbox" data-' . esc_attr( $kind ) . '-input-enabled aria-label="' . esc_attr( __( 'Enable input', 'logical-forms' ) . ' ' . $input['label'] ) . '"' . checked( $input['enabled'], true, false ) . '><span data-' . esc_attr( $kind ) . '-input-title>' . esc_html( $input['label'] ) . '</span><span class="logical-forms-icon logical-forms-icon-settings lforms-' . esc_attr( $kind ) . '-input-settings" aria-hidden="true"></span></summary><div>';
+				echo '<input type="checkbox" data-' . esc_attr( $kind ) . '-input-enabled aria-label="' . esc_attr( __( 'Enable input', 'logical-forms' ) . ' ' . $input['label'] ) . '"' . checked( $input['enabled'], true, false ) . '><span data-' . esc_attr( $kind ) . '-input-title>' . esc_html( $input['label'] ) . '</span><span class="logical-forms-icon logical-forms-icon-settings logical-forms-' . esc_attr( $kind ) . '-input-settings" aria-hidden="true"></span></summary><div>';
 
 				foreach ( $settings as $setting => $option ) {
 					$this->render_input_setting( $args, $input, $setting, $option, $context );
@@ -160,7 +166,7 @@ abstract class Compound extends Field {
 			echo '</div>';
 
 			if ( '' !== $args['error'] ) {
-				echo '<p class="lforms-builder-option-error">' . esc_html( $args['error'] ) . '</p>';
+				echo '<p class="logical-forms-builder-option-error">' . esc_html( $args['error'] ) . '</p>';
 			}
 
 			echo '</div>';
@@ -432,15 +438,37 @@ abstract class Compound extends Field {
 		$errors = [];
 
 		foreach ( $value as $key => $part ) {
-			if ( mb_strlen( $part ) > 255 ) {
+			if ( mb_strlen( $part, 'UTF-8' ) > self::INPUT_MAX_LENGTH ) {
 				$errors[ $key ] = [
 					'code'    => 'logical_forms_' . $this->type . '_length',
-					'message' => \LogicalForms\Messages::get( 'max_length', __( 'Use at most 255 characters.', 'logical-forms' ), [ '{max}' => '255' ] ),
+					'message' => self::input_max_length_message(),
 				];
 			}
 		}
 
 		return $errors ? $this->invalid_lengths( $errors ) : true;
+	}
+
+	/**
+	 * Supply the normalized text limit and feedback for each native text part.
+	 *
+	 * @return array Shared browser validation options.
+	 */
+	public function get_validation_options(): array {
+		$options                      = parent::get_validation_options();
+		$options['input_max_length']  = self::INPUT_MAX_LENGTH;
+		$options['input_max_message'] = self::input_max_length_message();
+		return $options;
+	}
+
+	/**
+	 * Resolve the shared message used by both validators.
+	 *
+	 * @return string Translated text limit message.
+	 */
+	private static function input_max_length_message(): string {
+		/* translators: %d: maximum character count. */
+		return Messages::get( 'max_length', sprintf( __( 'Use at most %d characters.', 'logical-forms' ), self::INPUT_MAX_LENGTH ), [ '{max}' => self::INPUT_MAX_LENGTH ] );
 	}
 
 	/**

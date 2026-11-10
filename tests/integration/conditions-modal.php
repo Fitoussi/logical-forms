@@ -72,7 +72,7 @@ while ( $checkbox->next_tag( 'INPUT' ) ) {
 $assert( $enabled, 'PHP supplies the enabled checkbox with its initial state' );
 $assert( 1 === preg_match( '/value="hide"\s+selected=/', $html ) && 1 === preg_match( '/value="any"\s+selected=/', $html ), 'PHP supplies action/relation selectors with configured selections' );
 $assert( str_contains( $html, 'data-qa-php="retained"' ), 'Presentation filter receives the current field ID and native conditional group' );
-$assert( str_contains( $html, 'lforms-condition-columns' ) && str_contains( $html, 'lforms-condition-help' ), 'PHP supplies the fixed column headings and explanation' );
+$assert( str_contains( $html, 'logical-forms-condition-columns' ) && str_contains( $html, 'logical-forms-condition-help' ), 'PHP supplies the fixed column headings and explanation' );
 $assert( str_contains( $html, 'data-condition-rows' ) && ! str_contains( $html, 'data-condition-row=' ), 'Only repeatable rules remain for JavaScript rendering' );
 $assert( $group === $original, 'Rendering never modifies saved conditional settings' );
 wp_mkdir_p( LFORMS_PATH . 'artifacts/conditions-modal' );

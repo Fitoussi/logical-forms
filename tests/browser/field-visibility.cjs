@@ -52,7 +52,7 @@ function assert( value, message ) {
 		assert(
 			( await page.locator( '[data-drag-key="5"]' ).isVisible() ) &&
 				( await page
-					.locator( '[data-drag-key="5"] .lforms-visibility-badge' )
+					.locator( '[data-drag-key="5"] .logical-forms-visibility-badge' )
 					.textContent() ) === 'Internal',
 			'Internal cards remain visible with a quiet mode badge in Build'
 		);
@@ -70,14 +70,14 @@ function assert( value, message ) {
 		await visibility.selectOption( 'hidden' );
 		assert(
 			( await page
-				.locator( '[data-drag-key="5"] .lforms-visibility-badge' )
+				.locator( '[data-drag-key="5"] .logical-forms-visibility-badge' )
 				.textContent() ) === 'Hidden' &&
 				( await page.locator( '[data-conditions-editor]' ).isVisible() ),
 			'Changing Internal to Hidden updates the badge and rule editor locally'
 		);
 		await visibility.selectOption( 'visible' );
 		assert(
-			( await page.locator( '[data-drag-key="5"] .lforms-visibility-badge' ).count() ) === 0,
+			( await page.locator( '[data-drag-key="5"] .logical-forms-visibility-badge' ).count() ) === 0,
 			'Visible mode removes the badge without replacing the field'
 		);
 		await page.locator( '[data-drag-undo]' ).click();
@@ -106,7 +106,7 @@ function assert( value, message ) {
 		);
 		assert(
 			( await page
-				.locator( '[data-drag-key="5"] .lforms-visibility-badge' )
+				.locator( '[data-drag-key="5"] .logical-forms-visibility-badge' )
 				.textContent() ) === 'Internal',
 			'Versioned Save/reload keeps the mode and field identity'
 		);
@@ -115,7 +115,7 @@ function assert( value, message ) {
 		await page.screenshot( { path: path.join( output, 'builder.png' ) } );
 		const preview = await admin.newPage();
 		await preview.goto(
-			await page.locator( '.lforms-form-header-preview' ).getAttribute( 'href' ),
+			await page.locator( '.logical-forms-form-header-preview' ).getAttribute( 'href' ),
 			{ waitUntil: 'networkidle' }
 		);
 		assert(

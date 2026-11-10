@@ -51,7 +51,7 @@ function check( condition, label ) {
 	}
 
 	/** Follow the existing protected native POST/redirect without intercepting it. */
-	async function submit( selector = '.lforms-general-save[type=submit]' ) {
+	async function submit( selector = '.logical-forms-general-save[type=submit]' ) {
 		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( selector ) ] );
 	}
 
@@ -83,10 +83,10 @@ function check( condition, label ) {
 
 	try {
 		await go( base + 'confirmations' );
-		const confirmationUrl = await page.$eval( '.lforms-action-title a', ( node ) => node.href );
-		check( await page.$eval( '.lforms-action-row', ( node ) => Boolean( document.getElementById( node.getAttribute( 'aria-labelledby' ) ) ) && ! node.querySelector( '[data-notification-operation=delete]' ) ), 'Default confirmation card has a named heading and no Delete command' );
+		const confirmationUrl = await page.$eval( '.logical-forms-action-title a', ( node ) => node.href );
+		check( await page.$eval( '.logical-forms-action-row', ( node ) => Boolean( document.getElementById( node.getAttribute( 'aria-labelledby' ) ) ) && ! node.querySelector( '[data-notification-operation=delete]' ) ), 'Default confirmation card has a named heading and no Delete command' );
 		await go( confirmationUrl );
-		check( await page.$$eval( '.lforms-action-settings > section > h2', ( nodes ) => nodes.map( ( node ) => node.textContent ).join( '/' ) === 'Details/Response' ), 'Confirmation uses the reviewed Details/Response sections' );
+		check( await page.$$eval( '.logical-forms-action-settings > section > h2', ( nodes ) => nodes.map( ( node ) => node.textContent ).join( '/' ) === 'Details/Response' ), 'Confirmation uses the reviewed Details/Response sections' );
 		check( ! await page.$( '[data-condition-manage]' ) && await page.$eval( '[name=default_enabled]', ( node ) => node.disabled ), 'Default confirmation retains its protected enabled state and no rules' );
 		const complete = await payload();
 		check( complete.complete === '1' && complete.nonce && complete.enabled === '1', 'Confirmation retains completion, nonce and default enabled proof' );
@@ -103,7 +103,7 @@ function check( condition, label ) {
 		await submit();
 		check( await page.$eval( '[name="settings[page_id]"]', ( node, id ) => node.value === id, pageId ) && ( await payload() )[ 'settings[mode]' ] === 'page', 'Page mode retains its selected published destination' );
 		await page.select( '[name="settings[mode]"]', 'message' );
-		await page.evaluate( () => { const editor = tinymce.get( 'lforms_confirmation_message' ); editor.setContent( '<p>Thank you {entry_id}</p>' ); editor.save(); } );
+		await page.evaluate( () => { const editor = tinymce.get( 'logical-forms-confirmation-message' ); editor.setContent( '<p>Thank you {entry_id}</p>' ); editor.save(); } );
 		await submit();
 		check( ( await payload() )[ 'settings[message]' ].includes( 'Thank you {entry_id}' ), 'Visual confirmation content still syncs into the saved message' );
 
@@ -115,7 +115,7 @@ function check( condition, label ) {
 		check( Number( alternativeId ) > 0 && JSON.parse( ( await payload() ).conditional_logic ).enabled, 'New alternative saves its condition without changing its initial inactive state' );
 		await go( base + 'confirmations' );
 		const alternative = '[data-action-row="' + alternativeId + '"]';
-		check( await page.$eval( alternative + ' .lforms-action-title > span', ( node ) => node.textContent.includes( 'Disabled' ) && node.textContent.includes( 'Conditional' ) ), 'Inactive card states Disabled without hiding its condition summary' );
+		check( await page.$eval( alternative + ' .logical-forms-action-title > span', ( node ) => node.textContent.includes( 'Disabled' ) && node.textContent.includes( 'Conditional' ) ), 'Inactive card states Disabled without hiding its condition summary' );
 		await submit( alternative + ' [data-notification-operation=toggle] button' );
 		check( await page.$eval( alternative + ' [role=switch]', ( node ) => node.getAttribute( 'aria-checked' ) === 'true' ), 'Native list toggle enables only the selected alternative' );
 		await go( await page.$eval( alternative + ' [data-notification-duplicate]', ( node ) => node.href ) );
@@ -125,7 +125,7 @@ function check( condition, label ) {
 		await go( base + 'confirmations' );
 		const copy = '[data-action-row="' + copyId + '"]';
 		await submit( copy + ' [data-notification-operation=up] button' );
-		check( await page.$eval( '.lforms-action-row', ( node, id ) => node.dataset.actionRow === id, copyId ), 'Native priority command still reorders confirmation alternatives' );
+		check( await page.$eval( '.logical-forms-action-row', ( node, id ) => node.dataset.actionRow === id, copyId ), 'Native priority command still reorders confirmation alternatives' );
 		await page.evaluate( () => document.addEventListener( 'logicalforms:settings.action.before_remove', ( event ) => event.preventDefault(), { once: true } ) );
 		await page.click( copy + ' [data-notification-operation=delete] button' );
 		check( await page.$( copy ), 'Existing removal veto leaves the selected card in place' );
@@ -133,8 +133,8 @@ function check( condition, label ) {
 		check( ! await page.$( copy ) && await page.$( alternative ), 'Native Delete removes only the selected copied alternative' );
 
 		await go( base + 'notifications&notification=new' );
-		check( await page.$$eval( '.lforms-action-settings > section > h2', ( nodes ) => nodes.map( ( node ) => node.textContent ).join( '/' ) === 'Details/Recipients/Sender/Content' ), 'Notification sections follow Details/Recipients/Sender/Content' );
-		check( ! await page.$( '.lforms-general-advanced' ) && await page.$eval( '[name="settings[bcc]"]', ( node ) => node.getBoundingClientRect().height > 0 && node.closest( 'section' ).querySelector( 'h2' ).textContent === 'Recipients' ), 'CC/BCC are visible under Recipients without Advanced' );
+		check( await page.$$eval( '.logical-forms-action-settings > section > h2', ( nodes ) => nodes.map( ( node ) => node.textContent ).join( '/' ) === 'Details/Recipients/Sender/Content' ), 'Notification sections follow Details/Recipients/Sender/Content' );
+		check( ! await page.$( '.logical-forms-general-advanced' ) && await page.$eval( '[name="settings[bcc]"]', ( node ) => node.getBoundingClientRect().height > 0 && node.closest( 'section' ).querySelector( 'h2' ).textContent === 'Recipients' ), 'CC/BCC are visible under Recipients without Advanced' );
 		await edit( '[name=name]', 'QA grouped notification' );
 		await page.select( '[name="settings[to_source]"]', 'static' );
 		await edit( '[name="settings[to_emails]"]', 'recipient@example.test' );

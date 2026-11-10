@@ -5,6 +5,16 @@ import { fieldValidationOptions } from './_validation-config.js';
 import { placeFieldError } from './_field-layout.js';
 
 /**
+ * Count Unicode code points, treating a browser CRLF pair as one newline.
+ *
+ * @param {string} value Normalized text.
+ * @return {number} Character count.
+ */
+function characterLength( value ) {
+	return Array.from( value.replace( /\r\n/g, '\n' ) ).length;
+}
+
+/**
  * Count distinct selected values, preserving zero and optional empty selections.
  * Required controls emptiness; configured limits apply to nonempty selections.
  *
@@ -58,7 +68,7 @@ export function textProblem( options, raw ) {
 		// The mask owns length; retained character limits resume when it is removed.
 		return '';
 	}
-	const length = Array.from( value.replace( /\r\n/g, '\n' ) ).length;
+	const length = characterLength( value );
 	if (
 		options.min_length !== '' &&
 		options.min_length !== undefined &&
@@ -230,13 +240,19 @@ export function enhanceFieldValidation( form ) {
 						field.querySelectorAll( '.logical-forms-field-error' )
 				  )
 				: [];
-			fields.push( {
+			const record = {
 				field,
 				options,
 				controls,
 				errors: serverErrors,
 				revealed: serverErrors.length > 0,
+			};
+			fields.push( record );
+			$( controls ).on( 'input change', () => {
+				// Do not stop propagation when conditions need to read a partial edit.
+				validate( record );
 			} );
+			validate( record );
 		}
 	}
 	scan();
@@ -336,11 +352,11 @@ export function enhanceFieldValidation( form ) {
 	 *
 	 * @param {Object} record Configured field record.
 	 * @param {boolean} reveal Whether a deliberate submission was attempted.
-	 * @return {boolean} Whether this browser can submit the field.
+	 * @return {HTMLElement|undefined} Control to focus when validation fails.
 	 */
 	function validate( record, reveal = false ) {
 		const { field, options, controls } = record;
-		if ( ! form.contains( field ) ) return true;
+		if ( ! form.contains( field ) ) return;
 		for ( const control of controls ) {
 			if ( ownedValidity.get( control ) === control.validationMessage ) {
 				control.setCustomValidity( '' );
@@ -354,6 +370,7 @@ export function enhanceFieldValidation( form ) {
 		const active = controls.filter( ( control ) => ! control.disabled );
 		let problem = '';
 		let fallback = '';
+		let invalidControl;
 		const concealed =
 			$( field )
 				.parentsUntil( form )
@@ -465,7 +482,17 @@ export function enhanceFieldValidation( form ) {
 					fallback = control.validationMessage;
 				}
 			}
+			if ( ! problem && options.input_max_length ) {
+				invalidControl = active.find( ( control ) =>
+					control.matches( 'input[type=text]' ) &&
+					characterLength(
+						normalizeText( control.value, options.normalization )
+					) > options.input_max_length
+				);
+				if ( invalidControl ) problem = 'input_max';
+			}
 		}
+		if ( problem ) invalidControl ||= active[ 0 ];
 		record.revealed = record.revealed || reveal;
 		const custom =
 			problem === 'required'
@@ -480,30 +507,18 @@ export function enhanceFieldValidation( form ) {
 		if ( record.revealed ) {
 			feedback( record, problem ? message : '' );
 			if ( problem ) {
-				active[ 0 ].setCustomValidity( message );
-				ownedValidity.set( active[ 0 ], message );
+				invalidControl.setCustomValidity( message );
+				ownedValidity.set( invalidControl, message );
 			}
 		}
-		return ! problem;
-	}
-	for ( const record of fields ) {
-		$( record.controls ).on( 'input change', () => {
-			// jQuery treats a false return as stopPropagation; conditions need partial edits.
-			validate( record );
-		} );
-		validate( record );
+		return invalidControl;
 	}
 	// Pagination requests the same validation with a page or whole-form scope.
 	form.addEventListener( 'logicalforms:validate', ( event ) => {
 		for ( const record of fields ) {
-			if (
-				event.detail.scope.contains( record.field ) &&
-				! validate( record, true )
-			) {
-				event.detail.invalid.push(
-					record.controls.find( ( control ) => ! control.disabled )
-				);
-			}
+			if ( ! event.detail.scope.contains( record.field ) ) continue;
+			const invalid = validate( record, true );
+			if ( invalid ) event.detail.invalid.push( invalid );
 		}
 	} );
 	form.addEventListener(
@@ -512,11 +527,8 @@ export function enhanceFieldValidation( form ) {
 			if ( form.logicalFormsPages ) return;
 			let firstInvalid;
 			for ( const record of fields ) {
-				if ( ! validate( record, true ) && ! firstInvalid ) {
-					firstInvalid = record.controls.find(
-						( control ) => ! control.disabled
-					);
-				}
+				const invalid = validate( record, true );
+				if ( ! firstInvalid ) firstInvalid = invalid;
 			}
 			if ( firstInvalid ) {
 				event.preventDefault();

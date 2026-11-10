@@ -169,7 +169,7 @@ final class Display {
 						}
 					}
 
-					$html = $parts ? '<ul class="lforms-entry-input-values">' . $parts . '</ul>' : '<span class="lforms-entry-muted">' . esc_html__( 'Empty value', 'logical-forms' ) . '</span>';
+					$html = $parts ? '<ul class="logical-forms-entry-input-values">' . $parts . '</ul>' : '<span class="logical-forms-entry-muted">' . esc_html__( 'Empty value', 'logical-forms' ) . '</span>';
 				}
 			} catch ( \Throwable $error ) {
 				$html .= '<small>' . esc_html__( 'Field formatting is unavailable; showing the saved value.', 'logical-forms' ) . '</small>';
@@ -211,10 +211,10 @@ final class Display {
 				$children     .= '<div><dt>' . esc_html( $this->label( $field, '#' . $id ) ) . '</dt><dd>' . $html . '</dd></div>';
 			}
 
-			$rows .= '<li><dl class="lforms-entry-repeater-values">' . $children . '</dl></li>';
+			$rows .= '<li><dl class="logical-forms-entry-repeater-values">' . $children . '</dl></li>';
 		}
 
-		return $rows ? '<ol class="lforms-entry-repeater">' . $rows . '</ol>' : '<span class="lforms-entry-muted">' . esc_html__( 'Empty value', 'logical-forms' ) . '</span>';
+		return $rows ? '<ol class="logical-forms-entry-repeater">' . $rows . '</ol>' : '<span class="logical-forms-entry-muted">' . esc_html__( 'Empty value', 'logical-forms' ) . '</span>';
 	}
 
 	/**

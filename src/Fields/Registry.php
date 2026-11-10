@@ -7,6 +7,7 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Forms\Layout;
 use LogicalForms\Settings\Schema;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -53,6 +54,7 @@ final class Registry {
 			$definition['max_instances'] = $field->get_max_instances();
 			$definition['category']    ??= $field->get_category();
 			$type                        = $definition['type'] ?? '';
+			$title                       = $definition['label'] ?? null;
 			$allowed_definition_keys     = [
 				'type',
 				'label',
@@ -65,9 +67,6 @@ final class Registry {
 				'max_instances',
 				'supports_children',
 				'settings',
-			];
-			$standard_setting_keys       = [
-				'label',
 			];
 			$allowed_value_types         = [
 				'string',
@@ -85,32 +84,30 @@ final class Registry {
 			$definition['settings'] = apply_filters( 'logical_forms_field_settings_declarations', $definition['settings'] ?? [], $type );
 
 			if (
-				! \LogicalForms\Settings\Schema::valid_key( $type )
+				! Schema::valid_key( $type )
 				|| isset( $this->types[ $type ] )
 				|| array_diff( array_keys( $definition ), $allowed_definition_keys )
-				|| ! isset( $definition['label'] )
-				|| ! is_string( $definition['label'] )
-				|| '' === trim( $definition['label'] )
-				|| ! \LogicalForms\Settings\Schema::valid_key( $definition['category'] ?? '' )
+				|| ! is_string( $title )
+				|| '' === trim( $title )
+				|| ! Schema::valid_key( $definition['category'] ?? '' )
 				|| ! in_array( $definition['value_type'] ?? null, $allowed_value_types, true )
 				|| ! in_array( $definition['value_kind'] ?? null, $allowed_value_kinds, true )
 				|| $definition['max_instances'] < 0
-				|| ! isset( $definition['settings'] )
 				|| ! is_array( $definition['settings'] )
-				|| array_diff( $standard_setting_keys, array_keys( $definition['settings'] ) )
+				|| ! array_key_exists( 'label', $definition['settings'] )
 				|| false === wp_json_encode( $definition )
 			) {
 				return $this->failed( new \WP_Error( 'logical_forms_field_registration', __( 'Invalid or duplicate field declaration. Supported value types are string, string_list and object with text or number query values.', 'logical-forms' ) ) );
 			}
 
-			$prepared_schema = \LogicalForms\Settings\Schema::declarations( $definition['settings'] );
+			$prepared_schema = Schema::declarations( $definition['settings'] );
 
 			if ( is_wp_error( $prepared_schema ) ) {
 				return $this->failed( $prepared_schema );
 			}
 
 			$definition['settings'] = $prepared_schema;
-			$schema                 = \LogicalForms\Settings\Schema::field_defaults( $prepared_schema );
+			$schema                 = Schema::field_defaults( $prepared_schema );
 
 			if ( is_wp_error( $schema ) ) {
 				return $this->failed( $schema );
@@ -134,7 +131,7 @@ final class Registry {
 				$defaults[ $key ] = $option['default'];
 			}
 
-			$defaults = \LogicalForms\Settings\Schema::values( $field->normalize_settings( $defaults ), $definition['settings'], true );
+			$defaults = Schema::values( $field->normalize_settings( $defaults ), $definition['settings'], true );
 
 			if ( is_wp_error( $defaults ) ) {
 				return $this->failed( $defaults );
@@ -307,7 +304,7 @@ final class Registry {
 			if ( ! is_wp_error( $result ) && $instance instanceof Repeater && $form ) {
 				$children = [];
 
-				foreach ( \LogicalForms\Forms\Layout::ids( $form['definition']['layout'], (int) $id, false ) as $child_id ) {
+				foreach ( Layout::ids( $form['definition']['layout'], (int) $id, false ) as $child_id ) {
 					$child = $this->create_instance( $child_id, $form['definition']['fields'][ $child_id ], [], $saved );
 
 					if ( is_wp_error( $child ) ) {

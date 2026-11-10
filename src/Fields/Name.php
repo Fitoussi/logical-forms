@@ -209,7 +209,6 @@ class Name extends Compound {
 				'name'             => $attributes['name'] . '[' . $key . ']',
 				'value'            => $value[ $key ] ?? '',
 				'placeholder'      => $input['placeholder'],
-				'maxlength'        => 255,
 				'autocomplete'     => $autocomplete[ $key ] ?? 'off',
 				'required'         => $input['required'],
 				'aria-invalid'     => '' !== $error ? 'true' : null,

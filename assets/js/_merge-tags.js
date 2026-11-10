@@ -5,9 +5,11 @@
  * @param {Object} options Configuration supplied by the caller.
  * @param {Function} options.capture Capture the destination selection before focus moves.
  * @param {Function} options.insert Insert a selected tag using that captured selection.
+ * @param {AbortSignal} [options.signal] Remove the document listener when the picker is unmounted.
+ * @param {HTMLTextAreaElement} [options.editorField] Message editor whose media row can host the picker.
  * @return {Object}
  */
-export function mountMergeTags( root, { capture, insert } ) {
+export function mountMergeTags( root, { capture, insert, signal, editorField } ) {
 	const $ = window.jQuery;
 	const toggle = root.querySelector( '[data-merge-open]' );
 	const panel = root.querySelector( '[data-merge-panel]' );
@@ -47,6 +49,8 @@ export function mountMergeTags( root, { capture, insert } ) {
 		}
 		root.querySelector( '[data-merge-empty]' ).hidden = tags.some( ( tag ) => ! tag.hidden );
 	};
+	const mediaRow = editorField?.closest( '.wp-editor-wrap' )?.querySelector( '.wp-editor-tools > .wp-media-buttons' );
+	mediaRow?.append( root );
 	toggle.hidden = false;
 	$( toggle ).on( 'pointerdown', () => {
 		if ( panel.hidden ) {
@@ -56,6 +60,7 @@ export function mountMergeTags( root, { capture, insert } ) {
 	$( toggle ).on( 'click', () => {
 		if ( ! panel.hidden ) {
 			close();
+			selection = null;
 			return;
 		}
 
@@ -75,6 +80,13 @@ export function mountMergeTags( root, { capture, insert } ) {
 			selection = null;
 		} );
 	$( search ).on( 'input', filter );
+	// Safari can blur the search to the modal before dispatching a button click.
+	root.addEventListener( 'mousedown', ( event ) => {
+		if ( event.button === 0 && ! panel.hidden &&
+			event.target.closest( '[data-merge-open], [data-merge-value], [data-merge-close]' ) ) {
+			event.preventDefault();
+		}
+	} );
 	$( panel ).on( 'click', ( event ) => {
 		const tag = event.target.closest( '[data-merge-value]' );
 
@@ -115,7 +127,7 @@ export function mountMergeTags( root, { capture, insert } ) {
 			close( false );
 			selection = null;
 		}
-	} );
+	}, { signal } );
 	root.addEventListener( 'focusout', ( event ) => {
 		if ( event.relatedTarget && ! root.contains( event.relatedTarget ) ) {
 			close( false );

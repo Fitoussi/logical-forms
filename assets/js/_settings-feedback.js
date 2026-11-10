@@ -8,7 +8,7 @@
  */
 export function createSaveFeedback( form, strings ) {
 	const status = form.querySelector( '[data-general-save-state]' );
-	const button = form.querySelector( '.lforms-general-save[type=submit]' );
+	const button = form.querySelector( '.logical-forms-general-save[type=submit]' );
 	const label = button.querySelector( '[data-general-save-label]' );
 	const initialLabel = label.textContent;
 	const initialDisabled = button.disabled;

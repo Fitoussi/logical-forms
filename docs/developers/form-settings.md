@@ -60,7 +60,7 @@ action editors still own their existing enabled toggle, including its accessible
 label, successful-control name and default-confirmation disabled state.
 
 `assets/scss/form-settings.scss` owns this small shared content shell under
-`lforms-form-settings-screen`; no parent page class or generic Settings framework
+`logical-forms-form-settings-screen`; no parent page class or generic Settings framework
 change is involved. Each page keeps its content template, native form, controller,
 hooks and save lifecycle. Appearance retains its two-column controls/iframe layout
 on wide screens, with their tops aligned; the iframe's frontend styling is isolated.
@@ -111,7 +111,7 @@ are edited in the builder and remain available through the same PHP APIs:
 | submission_method | ajax | General → Submission: `ajax` (AJAX), `reload` (Page reload), or `js` (JS navigation). JS navigation validates/changes pages locally, then submits through native POST; the other modes validate each Next through PHP. No-JS uses native POST in every mode. Existing local records are not rewritten merely to apply the default. |
 | submit_label | Submit | Nonempty plain text, up to 255 characters. Existing saved labels are retained. |
 | processing_label | Sending… | Nonempty plain text, up to 255 characters. Pending submission feedback. |
-| button_span | 0 | Native integer: zero for natural width or 3–12 columns. Edited by the builder edge; retained by General Settings. |
+| button_span | 0 | Native integer. Auto (0) fits the label. Full width (12) fills the form. |
 | button_alignment | left | Closed choice: left, center or right; physical alignment in builder, public form and saved Preview. |
 | form_class | Empty string | WordPress-compatible HTML class tokens separated by whitespace, up to 1,024 characters. No arbitrary CSS. |
 | button_class | Empty string | Same class contract, applied to the submit/preview button. |
@@ -136,14 +136,16 @@ session expiry, no-cache behavior, API permissions and notice filter.
 
 ## PHP API
 
-Management methods require `manage_options` and ready storage, as other Forms APIs do.
+Server-side PHP can read resolved form settings on logged-out requests.
+`get_form_settings()` uses the same saved configuration as `get_form()` and
+applies the shared defaults. Both require ready storage.
 
 ```php
 $settings = \LogicalForms\API::get_form_settings( 47 );
 ```
 
 Returns `id`, `version`, `title`, `status` and resolved `settings`, or `WP_Error`.
-The held version must accompany a write:
+Writes require `manage_options` and the held version:
 
 ```php
 $saved = \LogicalForms\API::update_form_settings(
@@ -403,11 +405,10 @@ saved values. General Settings leaves those button values out of its partial pat
 Two open editors retain their original held versions, so saving one makes the other stale. They do not
 silently synchronize or overwrite each other's unsaved drafts.
 
-Alignment has an additive left default, preserving older forms. The builder owns
-its editing control. Button width defaults to automatic;
-the subsequent [grid milestone](grid.md) now adds edge resizing with button_span,
-without a separate width dropdown. Public
-forms and saved Preview apply the same alignment classes. Processing text is
+The builder defaults to left alignment and Auto width. Submit options also
+offer Full width. Public forms and saved Preview use the same settings.
+On multipage forms, Full width puts Submit on its own line when Previous is
+visible. Processing text is
 shown during native frontend and active Preview submission, not
 while editing the builder. Custom button CSS classes apply to the frontend/Preview;
 the admin canvas keeps its product-owned preview styling.

@@ -1180,7 +1180,7 @@ Latest hook follow-up: the remaining 13 owned WordPress hook/menu closures use
 named methods, including the loaded Reference field registration example. Mail
 sender and script-owner contexts are per-object; Settings load routes come from
 its registered screen-hook map. The missing-dependency notice uses an explicitly
-required dependency-free Bootstrap class. Other closures and tests are unchanged.
+required dependency-free `DependencyNotice` class. Other closures and tests are unchanged.
 See the [coding-style report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/coding-style-2026-10-28/REPORT.md#named-wordpress-hooks-follow-up>).
 
 Latest runtime-arrow follow-up: all 14 runtime arrow functions are replaced by

@@ -26,6 +26,7 @@ final class Responses {
 	public static function fallback(): array {
 		return [
 			'type'    => 'message',
+			'format'  => 'text',
 			'message' => __( 'Thank you. Your submission has been received.', 'logical-forms' ),
 		];
 	}
@@ -113,7 +114,7 @@ final class Responses {
 		}
 
 		$message                 = $response['message'] ?? null;
-		$format                  = $response['format'] ?? 'text';
+		$format                  = $response['format'] ?? null;
 		$allowed_response_keys_2 = [
 			'type',
 			'message',
@@ -145,15 +146,10 @@ final class Responses {
 			return Storage::error( 'logical_forms_response', __( 'Enter a confirmation message.', 'logical-forms' ), 400 );
 		}
 
-		$result = [
+		return [
 			'type'    => 'message',
+			'format'  => $format,
 			'message' => $message,
 		];
-
-		if ( 'html' === $format ) {
-			$result['format'] = 'html';
-		}
-
-		return $result;
 	}
 }

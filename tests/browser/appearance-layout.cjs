@@ -51,7 +51,7 @@ function check( condition, label ) {
 
 	/** Submit the native form and follow its server response without interception. */
 	async function save() {
-		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '.lforms-general-save[type=submit]' ) ] );
+		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '.logical-forms-general-save[type=submit]' ) ] );
 	}
 
 	try {
@@ -59,17 +59,17 @@ function check( condition, label ) {
 		await page.waitForSelector( '[data-appearance-preview][data-ready=true]' );
 		const original = await page.$eval( '[data-appearance-settings]', ( form ) => Array.from( new FormData( form ).entries() ) );
 		const geometry = await page.evaluate( () => {
-			const controls = document.querySelector( '.lforms-appearance-controls' ).getBoundingClientRect();
-			const preview = document.querySelector( '.lforms-appearance-preview' );
+			const controls = document.querySelector( '.logical-forms-appearance-controls' ).getBoundingClientRect();
+			const preview = document.querySelector( '.logical-forms-appearance-preview' );
 			return { controls: controls.width, preview: preview.getBoundingClientRect().width, padding: getComputedStyle( preview ).padding, sticky: getComputedStyle( preview ).position };
 		} );
 		check( geometry.controls === 300 && geometry.preview > 450 && geometry.preview > geometry.controls, 'Desktop gives the preview more width beside 300px controls' );
 		check( geometry.padding === '12px' && geometry.sticky === 'sticky', 'Preview has a compact inset and retains sticky positioning' );
-		check( await page.$eval( '.lforms-general-layout', ( node ) => getComputedStyle( node ).maxWidth === '1110px' ), 'Overall Settings width is unchanged' );
-		check( await page.$eval( '.lforms-settings-heading h1', ( node ) => getComputedStyle( node ).fontSize === '27px' && getComputedStyle( node ).fontWeight === '650' ), 'General title typography is unchanged' );
-		check( await page.$$eval( '.lforms-appearance-group', ( groups ) => groups.length === 4 && groups.filter( ( group ) => group.open ).length === 1 && groups[ 0 ].open ), 'Typography opens initially while other optional groups are collapsed' );
+		check( await page.$eval( '.logical-forms-general-layout', ( node ) => getComputedStyle( node ).maxWidth === '1110px' ), 'Overall Settings width is unchanged' );
+		check( await page.$eval( '.logical-forms-settings-heading h1', ( node ) => getComputedStyle( node ).fontSize === '27px' && getComputedStyle( node ).fontWeight === '650' ), 'General title typography is unchanged' );
+		check( await page.$$eval( '.logical-forms-appearance-group', ( groups ) => groups.length === 4 && groups.filter( ( group ) => group.open ).length === 1 && groups[ 0 ].open ), 'Typography opens initially while other optional groups are collapsed' );
 		check( await page.$eval( '[data-appearance-key=preset]', ( node ) => ! node.closest( 'details' ) && node.getBoundingClientRect().height === 38 ), 'Preset is always visible with the standard control size' );
-		await page.focus( '.lforms-appearance-group:nth-of-type(2) > summary' );
+		await page.focus( '.logical-forms-appearance-group:nth-of-type(2) > summary' );
 		await page.keyboard.press( 'Enter' );
 		check( await page.$eval( '[data-appearance-key=row_gap]', ( node ) => node.closest( 'details' ).open && node.getBoundingClientRect().height === 38 ), 'Keyboard activation opens Spacing with native controls' );
 		check( await page.$eval( '[data-appearance-settings]', ( form, values ) => JSON.stringify( Array.from( new FormData( form ).entries() ) ) === JSON.stringify( values ), original ), 'Opening groups preserves every successful control and value' );
@@ -86,7 +86,7 @@ function check( condition, label ) {
 		await page.select( '[data-appearance-key=preset]', 'soft' );
 		check( await page.$eval( '[data-appearance-preview]', ( frame ) => {
 			const form = frame.contentDocument.querySelector( '.logical-forms' );
-			return form.classList.contains( 'logical-forms-theme-soft' ) && getComputedStyle( form ).getPropertyValue( '--logical-forms-font-size' ).trim() === '19px' && getComputedStyle( frame.contentDocument.querySelector( '.lforms-preview-canvas' ) ).padding === '16px';
+			return form.classList.contains( 'logical-forms-theme-soft' ) && getComputedStyle( form ).getPropertyValue( '--logical-forms-font-size' ).trim() === '19px' && getComputedStyle( frame.contentDocument.querySelector( '.logical-forms-preview-canvas' ) ).padding === '16px';
 		} ), 'Live preset and value changes still update the isolated preview with a smaller inner inset' );
 		check( requests.length === 0, 'Standard style edits make no AJAX requests' );
 		page.off( 'request', recordRequest );
@@ -96,7 +96,7 @@ function check( condition, label ) {
 			node.value = '1';
 			node.closest( 'details' ).open = false;
 		} );
-		await page.click( '.lforms-general-save[type=submit]' );
+		await page.click( '.logical-forms-general-save[type=submit]' );
 		check( await page.$eval( '[data-appearance-key=button_padding_x]', ( node ) => node.closest( 'details' ).open && ! node.validity.valid && document.activeElement === node ), 'Native validation reveals and focuses an invalid collapsed control' );
 		await edit( 'button_padding_x', '' );
 		await save();
@@ -119,7 +119,7 @@ function check( condition, label ) {
 		for ( const width of [ 1280, 1024, 768, 390 ] ) {
 			await page.setViewport( { width, height: 950 } );
 			check( await page.evaluate( () => document.documentElement.scrollWidth <= innerWidth ), 'Appearance fits ' + width + 'px without horizontal overflow' );
-			await page.$$eval( '.lforms-appearance-group', ( groups ) => groups.forEach( ( group ) => { group.open = true; } ) );
+			await page.$$eval( '.logical-forms-appearance-group', ( groups ) => groups.forEach( ( group ) => { group.open = true; } ) );
 			check( await page.evaluate( () => document.documentElement.scrollWidth <= innerWidth ), 'Expanded controls fit ' + width + 'px without horizontal overflow' );
 		}
 		await page.screenshot( { path: path.join( directory, 'mobile.png' ) } );

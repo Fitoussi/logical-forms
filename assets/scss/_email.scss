@@ -23,27 +23,55 @@
 // Align native labels and controls without changing their DOM order or names.
 @media (min-width: 641px) {
 	.logical-forms-field:has(> .logical-forms-control > .logical-forms-email-confirmation:not([hidden])),
-	.lforms-drag-card:has(> .lforms-drag-field-preview .logical-forms-email-confirmation:not([hidden])) {
+	.logical-forms-drag-card:has(> .logical-forms-drag-field-preview .logical-forms-email-confirmation:not([hidden])) {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0 16px;
-		> .logical-forms-label, > .lforms-drag-card-heading {
+		> .logical-forms-label, > .logical-forms-drag-card-heading {
 			grid-column: 1;
 			grid-row: 1;
 			margin-bottom: 0;
 		}
-		> .lforms-drag-field-preview,
+		> .logical-forms-drag-field-preview,
 		.logical-forms-control,
-		.logical-forms-email-confirmation:not([hidden]) { display: contents; }
-		[data-email-primary] { grid-column: 1; grid-row: 4; margin-top: 8px; }
-		.logical-forms-email-confirmation-label { grid-column: 2; grid-row: 1; margin-bottom: 0; line-height: 1.5; }
-		[data-email-confirmation] { grid-column: 2; grid-row: 4; margin-top: 8px; }
-		.logical-forms-field-description, .lforms-builder-field-help,
-		.logical-forms-field-error, .logical-forms-input-error { grid-column: 1 / -1; grid-row: 6; margin: 8px 0 0; }
-		.logical-forms-field-description, .lforms-builder-field-help { grid-row: 5; margin: 8px 0 0; }
+		.logical-forms-email-confirmation:not([hidden]) {
+			display: contents;
+		}
+		[data-email-primary] {
+			grid-column: 1;
+			grid-row: 4;
+			margin-top: 8px;
+		}
+		.logical-forms-email-confirmation-label {
+			grid-column: 2;
+			grid-row: 1;
+			margin-bottom: 0;
+			line-height: 1.5;
+		}
+		[data-email-confirmation] {
+			grid-column: 2;
+			grid-row: 4;
+			margin-top: 8px;
+		}
+		.logical-forms-field-description, .logical-forms-builder-field-help,
+		.logical-forms-field-error, .logical-forms-input-error {
+			grid-column: 1 / -1;
+			grid-row: 6;
+			margin: 8px 0 0;
+		}
+		.logical-forms-field-description, .logical-forms-builder-field-help {
+			grid-row: 5;
+			margin: 8px 0 0;
+		}
 		&.logical-forms-description-above > .logical-forms-field-description,
-		&:has(> .lforms-drag-field-preview.logical-forms-description-above) > .lforms-builder-field-help { grid-row: 2; margin: 8px 0 0; }
+		&:has(> .logical-forms-drag-field-preview.logical-forms-description-above) > .logical-forms-builder-field-help {
+			grid-row: 2;
+			margin: 8px 0 0;
+		}
 		&.logical-forms-validation-above > .logical-forms-field-error,
-		&.logical-forms-validation-above > .logical-forms-input-error { grid-row: 3; margin: 8px 0 0; }
+		&.logical-forms-validation-above > .logical-forms-input-error {
+			grid-row: 3;
+			margin: 8px 0 0;
+		}
 	}
 }

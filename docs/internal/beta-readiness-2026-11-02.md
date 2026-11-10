@@ -1,5 +1,35 @@
 # Beta-readiness audit — November 2, 2026
 
+November 8 follow-up defers duplicate lookups on public CAPTCHA forms until
+final verification succeeds. Native and AJAX checks covered navigation,
+failed verification, field feedback and concurrent verified submissions. See the
+[duplicate feedback results](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/beta-readiness-2026-11-02/REPORT.md#november-8-duplicate-feedback-after-captcha>).
+
+November 8 follow-up limits Turnstile to five outbound calls per signed browser
+attempt. Local tests covered transport retries, accepted replay and concurrent
+requests for the last available slot. See the
+[Turnstile attempt limit results](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/beta-readiness-2026-11-02/REPORT.md#november-8-turnstile-call-limit>).
+
+November 8 follow-up adds hourly address and form limits to automatic visitor
+notifications. Local WordPress checks covered normal sends, skips, admin
+delivery and concurrent submissions across forms. See the
+[notification throttling results](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/beta-readiness-2026-11-02/REPORT.md#november-8-visitor-notification-throttling>).
+
+November 8 follow-up limits each upload source to 25 pending files and 64 MiB
+by default. Local multipart tests verified independent sources, cross-form
+enforcement and shared staging capacity under concurrent requests. See the
+[source allowance results](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/beta-readiness-2026-11-02/REPORT.md#november-8-per-source-staging-allowance>).
+
+November 8 follow-up adds a configurable 2 GiB site-wide limit on staged and
+saved upload bytes. The local multipart tests cover both quota checks, storage
+recovery and concurrent requests across forms. See the
+[storage budget results](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/beta-readiness-2026-11-02/REPORT.md#november-8-total-upload-storage-budget>).
+
+November 8 follow-up simplifies upload navigation and the shared 256 KiB action
+payload limit. The local WordPress upload and notification regressions passed.
+See the [cleanup results](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/beta-readiness-2026-11-02/REPORT.md#november-8-upload-and-notification-cleanup>)
+for coverage, data preservation and the remaining scan findings.
+
 November 4 demo-cleanup follow-up: A3 is addressed in source. Development routes,
 callbacks/stores, prototype branches and demo assets are deleted; Forms is the
 landing page with its production URL intact. Reference lives entirely in the

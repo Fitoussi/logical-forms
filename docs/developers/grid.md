@@ -37,7 +37,7 @@ Create/update input may omit `spans` to request equal widths: 12, 6, 4 or 3 per
 field. The writer stores the complete explicit map. Saved definitions missing
 spans are rejected rather than adapted on reads. The two older local forms were
 converted once with their appearance preserved. The form-owned `button_span`
-default is zero (automatic natural width); explicit spans are integers 3–12.
+accepts zero for Auto and 12 for Full width.
 
 Save complete layout changes through `API::update_form($id, ['definition' =>
 $definition], $held_version)` or the existing authenticated form PUT. Existing
@@ -61,14 +61,10 @@ restores the original geometry without changing the document. Resizing locks fie
 creation/editing and Save while the gesture is active; pending render/create requests
 must finish before a resize can begin. No AJAX is sent for pointer motion.
 
-The submit component stays outside field rows and retains left/center/right alignment.
-It uses the same 3–12 column sizing through its edge or keyboard; Delete/Backspace
-on its focused edge restores natural width (`button_span: 0`). The right-aligned
-button exposes its free left edge; a centered button grows symmetrically. Its dark,
-light-outlined handle sits outside the button and remains visible while selected.
-There is no separate width dropdown in either settings sidebar. General Settings
-leaves button settings out of its partial patch, preserving this integer through
-the usual held-version save.
+The Submit component sits outside field rows. Its Width setting offers Auto
+(`button_span: 0`) and Full width (`button_span: 12`).
+General Settings leaves button settings out of its partial patch, preserving
+the width through the usual held-version save.
 
 ## Insertion, movement and deletion
 
@@ -96,16 +92,16 @@ markup remains owned by the Field API. Each field wrapper is a direct item in on
 The first field in each saved row also receives `.logical-forms-row-start`, whose
 stylesheet rule sets `grid-column-start: 1`. Normal grid flow preserves row breaks
 and spare space without inline positions or spacer elements. Custom CSS can change
-these rules normally. The builder retains its editing structure. Frontend fields stack full width below 640px;
-an explicitly resized submit button fills the mobile form width, while automatic
-width remains natural. The admin keeps its visible column layout for editing.
+these rules normally. Frontend fields stack full width below 640px.
+Auto fits the Submit label. Full width fills the form and wraps below
+Previous on a multipage form.
 
 Existing PHP form save/read/render hooks and frontend permissions remain. New JS
 commands and `field.before_resize` / `field.resized` events are documented in the
 [builder JavaScript contract](builder-javascript.md#grid-resizing). Width changes
 are layout changes, not `field.updated` setting changes. A canceled before event
-vetoes the whole transition, including any neighbor adjustment. Submit resizing
-uses the existing submit before/update/render lifecycle with `button_span` included.
+vetoes the whole transition, including any neighbor adjustment. Submit width
+changes use the existing submit before/update/render lifecycle.
 
 Tests and preservation evidence are described in tests/README.md and the workspace
 [grid report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/grid-2026-10-27/REPORT.md>).

@@ -8,7 +8,13 @@
 
 namespace LogicalForms;
 
+use LogicalForms\Actions\FormActions;
+use LogicalForms\Actions\Registry as ActionRegistry;
+use LogicalForms\Actions\Runner;
+use LogicalForms\Actions\Runs;
 use LogicalForms\Core\Plugin;
+use LogicalForms\Frontend\Renderer;
+use LogicalForms\MergeTags\Registry as MergeTagRegistry;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -24,18 +30,18 @@ final class Loader {
 	/**
 	 * Access the composed provider catalog without creating another registry.
 	 *
-	 * @return \LogicalForms\Fields\Registry|null Ready field providers.
+	 * @return Fields\Registry|null Ready field providers.
 	 */
-	public static function fields(): ?\LogicalForms\Fields\Registry {
+	public static function fields(): ?Fields\Registry {
 		return self::$plugin?->fields();
 	}
 
 	/**
 	 * Access the composed merge-tag catalog after registration.
 	 *
-	 * @return \LogicalForms\MergeTags\Registry|null Ready tag catalog.
+	 * @return MergeTagRegistry|null Ready tag catalog.
 	 */
-	public static function merge_tags(): ?\LogicalForms\MergeTags\Registry {
+	public static function merge_tags(): ?MergeTagRegistry {
 		return self::$plugin?->merge_tags();
 	}
 
@@ -58,18 +64,18 @@ final class Loader {
 	/**
 	 * Access shared action-instance management after provider registration.
 	 *
-	 * @return \LogicalForms\Actions\FormActions|null Ready service.
+	 * @return FormActions|null Ready service.
 	 */
-	public static function actions(): ?\LogicalForms\Actions\FormActions {
+	public static function actions(): ?FormActions {
 		return self::$plugin?->actions();
 	}
 
 	/**
 	 * Access the shared action type catalog without registering another copy.
 	 *
-	 * @return \LogicalForms\Actions\Registry|null Initialized provider registry.
+	 * @return ActionRegistry|null Initialized provider registry.
 	 */
-	public static function action_types(): ?\LogicalForms\Actions\Registry {
+	public static function action_types(): ?ActionRegistry {
 		return self::$plugin?->action_types();
 	}
 
@@ -78,18 +84,18 @@ final class Loader {
 	 *
 	 * @internal
 	 *
-	 * @return \LogicalForms\Actions\Runner|null Ready worker.
+	 * @return Runner|null Ready worker.
 	 */
-	public static function runner(): ?\LogicalForms\Actions\Runner {
+	public static function runner(): ?Runner {
 		return self::$plugin?->runner();
 	}
 
 	/**
 	 * Access protected background run management.
 	 *
-	 * @return \LogicalForms\Actions\Runs|null Ready service.
+	 * @return Runs|null Ready service.
 	 */
-	public static function runs(): ?\LogicalForms\Actions\Runs {
+	public static function runs(): ?Runs {
 		return self::$plugin?->runs();
 	}
 
@@ -114,9 +120,9 @@ final class Loader {
 	/**
 	 * Access the shared form renderer after field registration.
 	 *
-	 * @return \LogicalForms\Frontend\Renderer|null Initialized renderer.
+	 * @return Renderer|null Initialized renderer.
 	 */
-	public static function renderer(): ?\LogicalForms\Frontend\Renderer {
+	public static function renderer(): ?Renderer {
 		return self::$plugin?->renderer();
 	}
 

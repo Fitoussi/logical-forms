@@ -8,6 +8,12 @@
 namespace LogicalForms\Fields;
 
 use LogicalForms\Admin\Dashboard\UI\Controls as UI;
+use LogicalForms\Admin\Forms\Builder\ChoicesEditor;
+use LogicalForms\Admin\SettingControls;
+use LogicalForms\Conditions;
+use LogicalForms\Forms\FieldIds;
+use LogicalForms\Messages;
+use LogicalForms\Settings\Schema;
 
 // phpcs:disable Generic.CodeAnalysis.UnusedFunctionParameter -- Base extension methods declare context for subclasses.
 
@@ -542,7 +548,7 @@ abstract class Field {
 	 * @return array Native group.
 	 */
 	public function get_conditional_logic(): array {
-		return $this->conditional_logic ? $this->conditional_logic : \LogicalForms\Conditions::defaults();
+		return $this->conditional_logic ? $this->conditional_logic : Conditions::defaults();
 	}
 
 	/**
@@ -628,7 +634,7 @@ abstract class Field {
 			}
 
 			$settings = $this->normalize_settings( array_replace( $defaults, $field['settings'] ?? [] ) );
-			$settings = \LogicalForms\Settings\Schema::values( $settings, $schema, true );
+			$settings = Schema::values( $settings, $schema, true );
 		} catch ( \Throwable $failure ) {
 			return new \WP_Error( 'logical_forms_settings_interrupted', __( 'The field could not prepare these settings.', 'logical-forms' ) );
 		}
@@ -653,7 +659,7 @@ abstract class Field {
 			return is_wp_error( $result ) ? $result : new \WP_Error( 'logical_forms_settings_result', __( 'The field returned an invalid settings-validation result.', 'logical-forms' ) );
 		}
 
-		$logic = \LogicalForms\Conditions::prepare( $field['conditional_logic'] ?? \LogicalForms\Conditions::defaults() );
+		$logic = Conditions::prepare( $field['conditional_logic'] ?? Conditions::defaults() );
 
 		if ( is_wp_error( $logic ) ) {
 			return $logic;
@@ -787,7 +793,7 @@ abstract class Field {
 					|| count( $row ) !== 4
 					|| ! isset( $row['component'], $row['ordinal'], $row['kind'], $row['value'] )
 					|| ! is_string( $row['component'] )
-					|| ( '' !== $row['component'] && ! \LogicalForms\Settings\Schema::valid_key( $row['component'] ) )
+					|| ( '' !== $row['component'] && ! Schema::valid_key( $row['component'] ) )
 					|| ! is_int( $row['ordinal'] )
 					|| $row['ordinal'] < 0
 					|| ! in_array( $row['kind'], $kinds, true )
@@ -828,7 +834,7 @@ abstract class Field {
 	public function render( $value = '', array $context = [] ) {
 		$key              = $this->id;
 		$field            = $this->to_array();
-		$prefix           = $context['id_prefix'] ?? wp_unique_id( 'lforms-field-' );
+		$prefix           = $context['id_prefix'] ?? wp_unique_id( 'logical-forms-field-' );
 		$surface          = $context['surface'] ?? 'frontend';
 		$allowed_surfaces = [
 			'frontend',
@@ -836,7 +842,7 @@ abstract class Field {
 		];
 
 		if (
-			! ( \LogicalForms\Forms\FieldIds::valid( $key ) || \LogicalForms\Settings\Schema::valid_key( $key ) )
+			! ( FieldIds::valid( $key ) || Schema::valid_key( $key ) )
 			|| ! is_string( $prefix )
 			|| ! preg_match( '/^[a-z][a-z0-9_-]*$/D', $prefix )
 			|| ! in_array( $surface, $allowed_surfaces, true )
@@ -1054,7 +1060,7 @@ abstract class Field {
 	 */
 	public function get_validation_message( string $kind, string $fallback ): string {
 		$message = $this->get_setting( $kind . '_message', '' );
-		return '' !== $message ? $message : ( 'required' === $kind ? \LogicalForms\Messages::get( 'required', $fallback ) : $fallback );
+		return '' !== $message ? $message : ( 'required' === $kind ? Messages::get( 'required', $fallback ) : $fallback );
 	}
 
 	/**
@@ -1069,7 +1075,7 @@ abstract class Field {
 		$message = $this->get_setting( $kind . '_message', '' );
 
 		if ( 'required' === $kind && '' === $message ) {
-			$message = \LogicalForms\Messages::get( 'required', '' );
+			$message = Messages::get( 'required', '' );
 		}
 
 		if ( '' === $message || 'logical_forms_field_interrupted' === $error->get_error_code() ) {
@@ -1122,7 +1128,7 @@ abstract class Field {
 			$message_type = 'upload';
 		}
 
-		$options['invalid_format_message'] = \LogicalForms\Messages::get( $message_type . '_invalid', \LogicalForms\Messages::get( 'invalid', '' ) );
+		$options['invalid_format_message'] = Messages::get( $message_type . '_invalid', Messages::get( 'invalid', '' ) );
 		return $options;
 	}
 
@@ -1136,7 +1142,7 @@ abstract class Field {
 			'type'                   => '',
 			'required'               => false,
 			'normalization'          => 'none',
-			'required_message'       => \LogicalForms\Messages::get( 'required', __( 'This field is required.', 'logical-forms' ) ),
+			'required_message'       => Messages::get( 'required', __( 'This field is required.', 'logical-forms' ) ),
 			'invalid_message'        => '',
 			'invalid_format_message' => '',
 			'invalid_fallback'       => __( 'Enter a valid value.', 'logical-forms' ),
@@ -1525,6 +1531,21 @@ abstract class Field {
 	}
 
 	/**
+	 * Declare the opt-in browser autocomplete setting.
+	 *
+	 * @return array Plain option declaration.
+	 */
+	protected function autocomplete_setting(): array {
+		return $this->text_setting(
+			[
+				'label'   => __( 'Autocomplete', 'logical-forms' ),
+				'group'   => 'advanced',
+				'tooltip' => __( 'Use a browser autocomplete token, such as email, organization or off. Leave blank for browser defaults.', 'logical-forms' ),
+			]
+		);
+	}
+
+	/**
 	 * Indicate whether this provider exposes component labels that can move.
 	 *
 	 * @return bool Whether the shared sub-label placement setting applies.
@@ -1664,7 +1685,7 @@ abstract class Field {
 		$schema = $this->settings_fields ? $this->settings_fields : $this->get_settings_fields();
 
 		foreach ( $schema as $option ) {
-			if ( ! \LogicalForms\Admin\SettingControls::supports( $option['type'] ) ) {
+			if ( ! SettingControls::supports( $option['type'] ) ) {
 				return false;
 			}
 		}
@@ -1684,7 +1705,7 @@ abstract class Field {
 			return new \WP_Error( 'logical_forms_option_renderer', __( 'A settings editor is unavailable. Saved values are retained.', 'logical-forms' ) );
 		}
 
-		return \LogicalForms\Admin\SettingControls::submitted( $input, $this->settings_fields ? $this->settings_fields : $this->get_settings_fields() );
+		return SettingControls::submitted( $input, $this->settings_fields ? $this->settings_fields : $this->get_settings_fields() );
 	}
 
 	/**
@@ -1795,7 +1816,7 @@ abstract class Field {
 				$section = array_replace( $priorities, $section );
 			}
 
-			echo '<details class="lforms-builder-settings-group" data-setting-group="' . esc_attr( $group ) . '"' . ( 'general' === $group ? ' open' : '' ) . '><summary>' . esc_html( $label ) . '</summary><div class="lforms-builder-settings-group-content">';
+			echo '<details class="logical-forms-builder-settings-group" data-setting-group="' . esc_attr( $group ) . '"' . ( 'general' === $group ? ' open' : '' ) . '><summary>' . esc_html( $label ) . '</summary><div class="logical-forms-builder-settings-group-content">';
 
 			$rendered_rows = [];
 
@@ -1860,12 +1881,12 @@ abstract class Field {
 		$second_tooltip = $schema[ $keys[1] ]['tooltip'] ?? '';
 		$shared_tooltip = $first_tooltip === $second_tooltip ? $first_tooltip : '';
 		?>
-		<div class="lforms-builder-setting-pair" role="group" aria-labelledby="<?php echo esc_attr( $id ); ?>">
-			<div class="lforms-settings-label-row">
+		<div class="logical-forms-builder-setting-pair" role="group" aria-labelledby="<?php echo esc_attr( $id ); ?>">
+			<div class="logical-forms-settings-label-row">
 				<span id="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></span>
 				<?php $ui->tooltip( $id, $label, $shared_tooltip ); ?>
 			</div>
-			<div class="lforms-builder-setting-pair-controls">
+			<div class="logical-forms-builder-setting-pair-controls">
 				<?php
 				foreach ( $rows as $key => $row_label ) {
 					$option          = $schema[ $key ];
@@ -1895,12 +1916,12 @@ abstract class Field {
 	 * @return void
 	 */
 	protected function render_builder_setting_rows( UI $ui, string $label, array $rows, array $schema, array $errors ): void {
-		echo '<fieldset class="lforms-builder-component-settings" data-component-settings><legend class="lforms-config-label">' . esc_html( $label ) . '</legend>';
+		echo '<fieldset class="logical-forms-builder-component-settings" data-component-settings><legend class="logical-forms-config-label">' . esc_html( $label ) . '</legend>';
 
 		foreach ( $rows as $key => $row_label ) {
 			$option          = $schema[ $key ];
 			$option['label'] = $row_label;
-			echo '<div class="lforms-builder-component-row" data-component-setting-row="' . esc_attr( $key ) . '">';
+			echo '<div class="logical-forms-builder-component-row" data-component-setting-row="' . esc_attr( $key ) . '">';
 			$this->render_builder_setting( $ui, $key, $option, $schema, $errors );
 			echo '</div>';
 		}
@@ -1927,7 +1948,7 @@ abstract class Field {
 		if ( $prefill ) {
 			$source  = $values['prefill_source'] ?? 'none';
 			$visible = 'internal' !== $this->get_visibility() && ( 'prefill_source' === $key || ( 'prefill_parameter' === $key ? 'parameter' === $source : 'current_user' === $source ) );
-			$class   = 'prefill_source' === $key ? 'lforms-builder-prefill-source' : 'lforms-builder-dependent-setting';
+			$class   = 'prefill_source' === $key ? 'logical-forms-builder-prefill-source' : 'logical-forms-builder-dependent-setting';
 			echo '<div class="' . esc_attr( $class ) . '" data-prefill-setting="' . esc_attr( $key ) . '"' . ( $visible ? '' : ' hidden' ) . '>';
 		}
 
@@ -1936,7 +1957,7 @@ abstract class Field {
 		}
 
 		if ( 'choices' === $option['type'] ) {
-			\LogicalForms\Admin\Forms\Builder\ChoicesEditor::render( $field_key, is_string( $errors[ $key ] ?? null ) ? $errors[ $key ] : '', $option, $schema['defaults']['attributes'] ?? [], count( $values['choices'] ), $values['choices'] );
+			ChoicesEditor::render( $field_key, is_string( $errors[ $key ] ?? null ) ? $errors[ $key ] : '', $option, $schema['defaults']['attributes'] ?? [], count( $values['choices'] ), $values['choices'] );
 			return;
 		}
 
@@ -1947,7 +1968,7 @@ abstract class Field {
 			'description' => $option['description'],
 			'value'       => $values[ $key ] ?? $option['default'],
 			'error'       => is_string( $errors[ $key ] ?? null ) ? $errors[ $key ] : '',
-			'attributes'  => \LogicalForms\Admin\SettingControls::attributes(
+			'attributes'  => SettingControls::attributes(
 				$option['attributes'] ?? [],
 				[
 					'data-field-key'   => $field_key,
@@ -1956,7 +1977,7 @@ abstract class Field {
 				]
 			),
 		];
-		\LogicalForms\Admin\SettingControls::render(
+		SettingControls::render(
 			$ui,
 			$args,
 			$option,
@@ -1968,7 +1989,7 @@ abstract class Field {
 		);
 
 		if ( 'label' === $key && $this->has_input_label() && ! $this->is_display_only() ) {
-			echo '<p class="lforms-builder-label-hint" data-empty-label-hint' . ( '' !== trim( $values['label'] ?? '' ) || 'visible' !== $this->get_visibility() ? ' hidden' : '' ) . '>' . esc_html__( 'A descriptive label helps visitors and screen reader users identify this input. To hide it visually, use Hide label. You can still save with an empty label.', 'logical-forms' ) . '</p>';
+			echo '<p class="logical-forms-builder-label-hint" data-empty-label-hint' . ( '' !== trim( $values['label'] ?? '' ) || 'visible' !== $this->get_visibility() ? ' hidden' : '' ) . '>' . esc_html__( 'A descriptive label helps visitors and screen reader users identify this input. To hide it visually, use Hide label. You can still save with an empty label.', 'logical-forms' ) . '</p>';
 		}
 
 		if ( 'duplicate_message' === $key ) {

@@ -27,7 +27,7 @@ const session=JSON.parse(fs.readFileSync(path.join(root,'.cache/browser-session.
   const begin=async source=>{const box=await source.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+18,box.y+box.height/2+8,{steps:4});await page.waitForFunction(()=>document.querySelector('[data-form-builder]').dataset.dragActive==='true')};
   const move=async(x,y)=>{await page.mouse.move(x,y,{steps:10});await wait(80)};
   await page.goto(url,{waitUntil:'networkidle'});
-  await page.locator('#lforms-new-form-title').fill('LForms QA Browser '+Date.now());
+  await page.locator('#logical-forms-new-form-title').fill('LForms QA Browser '+Date.now());
   await page.getByRole('button',{name:'Create form',exact:true}).click();
   await mounted(page);
   id=Number(new URL(page.url()).searchParams.get('form_id'));
@@ -88,7 +88,7 @@ const session=JSON.parse(fs.readFileSync(path.join(root,'.cache/browser-session.
   const full=JSON.stringify(await data());
   await begin(page.locator('[data-drag-type=text]'));
   const fullBox=await card(first).boundingBox();await move(fullBox.x+fullBox.width-5,fullBox.y+fullBox.height/2);
-  assert(await page.locator('.lforms-drag-fallback.is-invalid').count()===1,'A fifth field gets a muted invalid drag preview');
+  assert(await page.locator('[data-drag-preview].is-invalid').count()===1,'A fifth field gets a muted invalid drag preview');
   assert(await page.locator('[data-drag-indicator] span').isHidden(),'A full row has no long tooltip or yellow block');
   await page.screenshot({path:path.join(output,'full-row-rejection.png')});
   await page.mouse.up();await wait(120);

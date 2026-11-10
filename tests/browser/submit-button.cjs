@@ -53,7 +53,7 @@ const editor=`http://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&fo
   await page.locator('[data-drag-undo]').click();
   assert(await option('button_alignment').inputValue()==='center','Undo restores the previous button alignment');
   await option('button_alignment').selectOption('right');await option('button_class').fill('qa-button custom-button');
-  assert(await option('button_width').count()===0,'Width controls are deferred to the grid milestone');
+  assert(await option('button_span').inputValue()==='0'&&await page.locator('[data-resize=submit]').count()===0,'Submit defaults to Auto with no resize handle');
   assert(requests.length===0,'Button selection and settings edits require no field creation or rendering requests');
   assert((await page.evaluate(()=>window.buttonEvents)).some(e=>e.name==='submit.updated'),'Submit update hooks fire for draft transitions');
   await page.evaluate(()=>{window.cancelSubmit=document.querySelector('[data-form-builder]').logicalFormsBuilder.on('submit.before_update',()=>false)});

@@ -17,7 +17,7 @@ $checks   = 0;
 $original = get_option( 'logical_forms_captcha' );
 $ui       = new Controls(
 	[
-		'prefix'   => 'lforms',
+		'prefix'   => LFORMS_SLUG,
 		'instance' => 'captcha-layout-test',
 	]
 );
@@ -38,7 +38,7 @@ $html     = $render();
 $settings = Settings::get();
 $provider = Settings::provider();
 
-$assert( 2 === substr_count( $html, 'class="lforms-plugin-section"' ), 'Two labelled sections are rendered' );
+$assert( 2 === substr_count( $html, 'class="logical-forms-plugin-section"' ), 'Two labelled sections are rendered' );
 $assert( 1 === substr_count( $html, '<form ' ) && 1 === substr_count( $html, '</form>' ), 'The native credentials form remains complete' );
 $assert( str_contains( $html, 'name="_captcha_nonce"' ), 'The existing save nonce is retained' );
 $assert( str_contains( $html, 'autocomplete="new-password"' ), 'Secret entry retains its password autocomplete policy' );

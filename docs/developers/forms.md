@@ -16,7 +16,7 @@ The Forms list uses the 1110px outer width of the combined Form Settings/sidebar
 layout, with matching pale canvas and a compact branding-only header. Add form sits
 beside the Forms H1 above the list. The compact shell is enabled
 only for the list and New form screens, not saved-form builder/settings routes. Product
-styles are scoped to `lforms-forms-list-screen` / `lforms-new-form-screen` in forms.scss; table/search/status
+styles are scoped to `logical-forms-forms-list-screen` / `logical-forms-new-form-screen` in forms.scss; table/search/status
 controls use 38px heights and 4px corners. Cream table headings/hover surfaces and
 plain muted filter counts are scoped to this page; other admin screens retain
 their existing styles. Hover does not add text underlines; the selected tab keeps
@@ -87,8 +87,10 @@ Multisite/network activation and the minimum runtime matrix remain unverified.
 
 Use [LogicalForms\API](../../src/API.php) after init field registration, normally
 at init priority 20 or later. Server-side code can use `get_form()`,
-`get_form_object()` and `get_field()` on logged-out requests. They read the
-saved configuration, including custom settings, and can read inactive forms.
+`get_form_object()`, `get_field()` and `get_form_settings()` on logged-out
+requests. They read the saved configuration, including custom settings, and
+can read inactive forms. `get_form_settings()` returns a settings projection
+with defaults applied.
 Keep the complete configuration server-side and expose only the values the
 page needs. `render_form()` applies the separate
 [public rendering rules](frontend.md#public-php-rendering-api).
@@ -236,8 +238,8 @@ field value erasure. Missing approval for an affected field value returns
 The builder asks a simple local Delete question before removing the draft field,
 then carries the approved IDs into Save. It displays no entry count or field list
 and makes no deletion-inspection request. Actual field value/index cleanup still commits
-with the form save. Confirmations are neither scanned nor reset; absent field tags
-render empty. The obsolete nonempty reset_confirmations option requires a reload.
+with the form save. Deleting a field leaves confirmations intact. Merge tags for
+deleted fields render empty.
 See [entry cleanup](entries.md#confirmed-deletion-when-saving-a-form).
 
 These are PHP convenience methods over the same Forms service, available after
@@ -384,7 +386,7 @@ The browser binds native setting values through stable option names. Settings/UI
 storage, selected-field state or provider dependency and remains unchanged.
 
 FormBuilder, form-builder.js and form-builder.scss own the saved-form editor.
-Its root is `.lforms-form-builder[data-form-builder]`. The pure row model
+Its root is `.logical-forms-form-builder[data-form-builder]`. The pure row model
 `_builder-state.js` has no DOM, storage or Sortable dependency. Demo aliases,
 standalone demo entries and browser-only allocation have been removed.
 
@@ -482,14 +484,15 @@ now accepts `status`: `all` (default), `active`, `inactive`, or `trash`; native
 validation still rejects unknown options. Existing default queries are unchanged.
 
 Row actions include Edit, working per-form General Settings, Entries, protected
-saved Preview, Duplicate and Trash. In Trash, Restore as inactive and Entries
-remain available. Counts link to accepted non-test entries, excluding spam/trash.
+saved Preview, Duplicate and Trash. Active and inactive rows have a keyboard-
+operable Status switch. In Trash, rows offer Restore as inactive, Entries and
+Delete permanently. List counts link to accepted non-test entries. The deletion
+confirmation counts every saved entry, including test, spam and trashed entries.
 Entries shortcuts use `Screen::form_url()` (`context=form`) for the cleaner
 selected-form list/detail workspace. Build, General and those Entries pages share
 the centered product-owned header; the dashboard Entries view retains its picker.
-No permanent form-erasure operation is introduced.
 
-Duplicate/Trash/Restore use native POST via `admin_post_lforms_manage_form`, require
+Duplicate, status changes, Trash and Restore use native POST via `admin_post_lforms_manage_form`, require
 manage_options and a command/form/version-bound nonce, and reject stale versions
 and extra edit payloads. Existing Forms create/update APIs remain the writer.
 Duplicate makes an inactive definition/layout/settings copy, with a new form ID
@@ -509,15 +512,27 @@ per page). It uses the existing safe GET navigation state; no mutation
 proofs are carried in those URLs. An emptied or out-of-range page clamps to the
 last available page.
 
-The separate `admin_post_lforms_bulk_forms` POST offers Move to trash or, in
-Trash, Restore. Selection is limited to the displayed page (20 forms). Its bulk
+The separate `admin_post_lforms_bulk_forms` POST offers Activate, Deactivate and
+Move to trash in the ordinary views. Trash offers Restore and Delete permanently. Selection is limited to the displayed page (20 forms). Its bulk
 nonce and per-form command/ID/version proofs reuse the existing protected
 single-form lifecycle writer. All submitted proofs/shapes are checked before
 execution; each versioned operation then reports its own outcome. A stale form
 is not retried or overwritten, successful siblings remain successful, and a
 user-bound one-time notice lists failures. Empty selection returns a list notice.
-Restore produces inactive forms; entries are retained. No permanent deletion,
-schema change, migration or former custom-table adapter is included.
+Status actions skip forms already in the requested state and retain their saved
+version. Moving to Trash and restoring retain entries.
+
+Single and bulk permanent deletion open the same confirmation dialog over Trash.
+The list requests server-verified confirmation details in the background and
+keeps the current selection when cancelled. With JavaScript disabled, the same
+confirmation appears as a standalone page.
+The final `admin_post_lforms_delete_forms` POST requires a confirmation nonce and
+a short-lived request owned by the administrator. The writer checks Trash status,
+version and the displayed entry count again under the form lock. It removes
+the form, entries, indexes and action history in one database transaction per
+form. The same transaction queues the form's owned attachments for cleanup.
+A bounded batch is removed immediately after commit, and scheduled upload
+cleanup handles remaining files. Bulk results report failures by form.
 
 Single-row command buttons reference separate external POST forms using the
 native `form` attribute. They never nest forms or submit the bulk selection,

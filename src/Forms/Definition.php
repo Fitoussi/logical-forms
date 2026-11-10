@@ -7,8 +7,11 @@
 
 namespace LogicalForms\Forms;
 
-use LogicalForms\Settings\Schema;
-use LogicalForms\Fields\Registry;
+use LogicalForms\Actions\Configuration as ActionConfiguration;
+use LogicalForms\Actions\Registry as ActionRegistry;
+use LogicalForms\Calculations\Fields as Calculations;
+use LogicalForms\Conditions;
+use LogicalForms\Fields;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -29,26 +32,26 @@ final class Definition {
 	/**
 	 * Shared field lifecycle.
 	 *
-	 * @var Registry
+	 * @var Fields\Registry
 	 */
-	private Registry $fields;
+	private Fields\Registry $fields;
 
 	/**
 	 * Shared action providers; reads never invoke them.
 	 *
-	 * @var \LogicalForms\Actions\Registry
+	 * @var ActionRegistry
 	 */
-	private \LogicalForms\Actions\Registry $actions;
+	private ActionRegistry $actions;
 
 	/**
 	 * Receive the registered field lifecycle.
 	 *
-	 * @param Registry                            $fields Field settings validator.
-	 * @param \LogicalForms\Actions\Registry|null $actions Shared action providers.
+	 * @param Fields\Registry     $fields  Field settings validator.
+	 * @param ActionRegistry|null $actions Shared action providers.
 	 */
-	public function __construct( Registry $fields, ?\LogicalForms\Actions\Registry $actions = null ) {
+	public function __construct( Fields\Registry $fields, ?ActionRegistry $actions = null ) {
 		$this->fields  = $fields;
-		$this->actions = $actions ?? \LogicalForms\Actions\Registry::core();
+		$this->actions = $actions ?? ActionRegistry::core();
 	}
 
 	/**
@@ -61,24 +64,6 @@ final class Definition {
 	public function field( array $field ) {
 		$instance = $this->fields->create( 0, $field );
 		return is_wp_error( $instance ) ? $instance : $instance->to_array();
-	}
-
-	/**
-	 * Inspect references without invoking response execution.
-	 *
-	 * @param string $type Registered type.
-	 * @param array  $settings Saved configuration.
-	 *
-	 * @return array Referenced field IDs.
-	 */
-	public function action_references( string $type, array $settings ): array {
-		$instance = $this->actions->create(
-			[
-				'type'     => $type,
-				'settings' => $settings,
-			]
-		);
-		return is_wp_error( $instance ) ? [] : $instance->references();
 	}
 
 	/**
@@ -174,8 +159,14 @@ final class Definition {
 			return $layout;
 		}
 
-		$order      = \LogicalForms\Conditions::order( $instances, $layout );
-		$repetition = \LogicalForms\Fields\Repeater::validate_children( $instances, $layout );
+		$calculations = Calculations::validate( $fields, $instances, $layout );
+
+		if ( is_wp_error( $calculations ) ) {
+			return $calculations;
+		}
+
+		$order      = Conditions::order( $instances, $layout );
+		$repetition = Fields\Repeater::validate_children( $instances, $layout );
 
 		if ( is_wp_error( $repetition ) ) {
 			return $repetition;
@@ -218,7 +209,7 @@ final class Definition {
 		$pages = Pages::validate( $instances, $layout, $settings['pagination'] ?? [] );
 
 		if ( ! is_wp_error( $pages ) ) {
-			$pages = \LogicalForms\Fields\Captcha::validate_form( $instances, $layout, $settings['pagination'] ?? [] );
+			$pages = Fields\Captcha::validate_form( $instances, $layout, $settings['pagination'] ?? [] );
 		}
 
 		if ( is_wp_error( $pages ) ) {
@@ -229,13 +220,13 @@ final class Definition {
 			return $this->error( __( 'The retained action collection is required when replacing a form definition.', 'logical-forms' ) );
 		}
 
-		$collection = array_key_exists( 'actions', $input ) ? $input['actions'] : \LogicalForms\Actions\Configuration::defaults();
+		$collection = array_key_exists( 'actions', $input ) ? $input['actions'] : ActionConfiguration::defaults();
 
 		if ( ! is_array( $collection ) ) {
 			return $this->error( __( 'Invalid action collection.', 'logical-forms' ) );
 		}
 
-		$document['actions'] = \LogicalForms\Actions\Configuration::prepare(
+		$document['actions'] = ActionConfiguration::prepare(
 			$this->actions,
 			$collection,
 			array_replace(
@@ -274,7 +265,7 @@ final class Definition {
 		$groups   = array_filter( array_diff_key( $document['settings'], $core ), 'is_array' );
 		unset( $settings['pagination'] );
 
-		if ( ! \LogicalForms\Actions\Configuration::readable( $document['actions'] ?? null ) || ! SettingsRegistry::readable( $groups ) || is_wp_error( Settings::prepare( $settings ) ) ) {
+		if ( ! ActionConfiguration::readable( $document['actions'] ?? null ) || ! SettingsRegistry::readable( $groups ) || is_wp_error( Settings::prepare( $settings ) ) ) {
 			return false;
 		}
 
@@ -323,9 +314,7 @@ final class Definition {
 		return new \WP_Error(
 			'logical_forms_definition_invalid',
 			$message,
-			[
-				'status' => 400,
-			]
+			[ 'status' => 400 ]
 		);
 	}
 }

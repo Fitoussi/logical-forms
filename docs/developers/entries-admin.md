@@ -66,7 +66,7 @@ protected POST form outside the bulk form; moving them into the table toolbar
 does not nest forms or submit column values with bulk operations. JavaScript also
 adds outside-click/Escape closing and keyboard focus restoration. Native GET/POST
 works without it. The export shortcut retains the selected form and validated
-filters. List-only styling is scoped by `lforms-entries-list-screen`; entry detail
+filters. List-only styling is scoped by `logical-forms-entries-list-screen`; entry detail
 styling is unchanged.
 
 - All forms shows entry/form/date/read metadata; field IDs are local to each form.
@@ -107,7 +107,7 @@ targets the saved form. Non-builder header contents are centered within the page
 working width, retaining the full-width background. Selected-form entry lists use
 the same 1110px outer / 1046px inner width as Forms. Entry details now use that
 same centered width, pale canvas, warm borders and white panels. Their separate
-`lforms-entries-detail-screen` scope retains the field-value/meta-box extension
+`logical-forms-entries-detail-screen` scope retains the field-value/meta-box extension
 contracts and native protected management commands. Panel titles have no inherited
 heading margins; the direct read/spam/trash links form a compact management row.
 Hide empty values is a PHP-rendered label beside the submitted-values panel title,
@@ -149,7 +149,7 @@ unchanged. This is a presentation adapter, not a combined page controller.
 ## Lighter management presentation
 
 Forms lists and all Entries list/detail contexts opt into the product-owned
-`lforms-management-screen` body class after their normal load guards. The shared
+`logical-forms-management-screen` body class after their normal load guards. The shared
 `assets/scss/_management-theme.scss` partial is compiled only through Forms and
 Entries stylesheets. It provides a neutral canvas, white working surfaces,
 charcoal routine links, quiet borders and retained orange selection/primary actions.

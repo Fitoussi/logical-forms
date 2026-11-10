@@ -31,9 +31,9 @@ final class Header {
 	 */
 	public static function enqueue(): void {
 		$file = 'build/css/form-header.min.css';
-		wp_enqueue_style( 'lforms-form-header', LFORMS_URL . $file, [], (string) filemtime( LFORMS_PATH . $file ) );
+		wp_enqueue_style( 'logical-forms-form-header', LFORMS_URL . $file, [], (string) filemtime( LFORMS_PATH . $file ) );
 		$file = 'build/js/form-header.min.js';
-		wp_enqueue_script( 'lforms-form-header', LFORMS_URL . $file, [ 'jquery' ], (string) filemtime( LFORMS_PATH . $file ), true );
+		wp_enqueue_script( 'logical-forms-form-header', LFORMS_URL . $file, [ 'jquery' ], (string) filemtime( LFORMS_PATH . $file ), true );
 		Icons::enqueue();
 		Embed::enqueue();
 	}
@@ -74,7 +74,7 @@ final class Header {
 	 */
 	public static function preview( int $id ): void {
 		$label = __( 'Preview saved form (opens in a new tab)', 'logical-forms' );
-		echo '<a class="lforms-form-header-preview" href="' . esc_url( Controller::preview_url( $id ) ) . '" target="_blank" rel="noopener" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '">' . Icons::render( 'logical-forms-icon-preview' ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icons escapes the shared decorative markup.
+		echo '<a class="logical-forms-form-header-preview" href="' . esc_url( Controller::preview_url( $id ) ) . '" target="_blank" rel="noopener" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '">' . Icons::render( 'logical-forms-icon-preview' ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icons escapes the shared decorative markup.
 	}
 
 	/**
@@ -88,7 +88,7 @@ final class Header {
 
 		if ( 'trash' !== $form['status'] ) {
 			?>
-			<button type="button" class="lforms-form-header-embed" data-embed-open aria-haspopup="dialog" aria-controls="lforms-embed-dialog"><?php esc_html_e( 'Embed', 'logical-forms' ); ?></button>
+			<button type="button" class="logical-forms-form-header-embed" data-embed-open aria-haspopup="dialog" aria-controls="logical-forms-embed-dialog"><?php esc_html_e( 'Embed', 'logical-forms' ); ?></button>
 			<?php
 		}
 	}
@@ -114,7 +114,7 @@ final class Header {
 	 * @return void
 	 */
 	public static function save_button( bool $disabled = false ): void {
-		echo '<button type="submit" class="lforms-general-save"' . disabled( $disabled, true, false ) . '><span class="lforms-general-save-spinner" aria-hidden="true"></span><span data-general-save-label>' . esc_html__( 'Save changes', 'logical-forms' ) . '</span></button>';
+		echo '<button type="submit" class="logical-forms-general-save"' . disabled( $disabled, true, false ) . '><span class="logical-forms-general-save-spinner" aria-hidden="true"></span><span data-general-save-label>' . esc_html__( 'Save changes', 'logical-forms' ) . '</span></button>';
 	}
 
 	/**

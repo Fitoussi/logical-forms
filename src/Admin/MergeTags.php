@@ -66,10 +66,7 @@ final class MergeTags {
 			}
 		}
 
-		$context['destination'] = $surface;
-		// Keep the original picker filter's surface key for existing integrations.
-		$context['surface'] = 'email_body' === $surface ? 'email' : 'confirmation';
-		$groups             = apply_filters( 'logical_forms_merge_tags', $groups, $form, $context );
+		$groups = apply_filters( 'logical_forms_merge_tags', $groups, $form, $context );
 		require LFORMS_PATH . 'templates/admin/merge-tags.php';
 	}
 }

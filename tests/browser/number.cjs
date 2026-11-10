@@ -63,7 +63,7 @@ function assert( valid, message ) {
 			const response = page.waitForResponse( ( response ) => response.request().method() === 'PUT' && response.url().includes( '/logical-forms/v1/forms/' ) );
 			await page.locator( '[data-builder-save]' ).click();
 			const status = ( await response ).status();
-			await page.waitForFunction( () => ! document.querySelector( '.lforms-drag-workspace' ).inert );
+			await page.waitForFunction( () => ! document.querySelector( '.logical-forms-drag-workspace' ).inert );
 			return status;
 		}
 

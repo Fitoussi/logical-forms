@@ -84,7 +84,7 @@ for ( const form of document.querySelectorAll( '[data-notification-settings]' ) 
 			const field = form.querySelector( `[name="settings[${ key }]"]` );
 
 			if ( field ) {
-				field.closest( '.lforms-settings-field' ).hidden =
+				field.closest( '.logical-forms-settings-field' ).hidden =
 					form.querySelector( `[name="settings[${ source }]"]` ).value !==
 					( key.endsWith( '_id' ) ? 'field' : 'static' );
 			}
@@ -165,6 +165,8 @@ for ( const form of document.querySelectorAll( '[data-notification-settings]' ) 
 		const target = document.getElementById( picker.dataset.editorId );
 		const rich = target === message;
 		mountMergeTags( picker, {
+			editorField: rich ? message : undefined,
+
 			/**
 			 * Capture the native selection or rich-editor bookmark before picker focus moves.
 			 *

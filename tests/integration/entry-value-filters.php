@@ -302,7 +302,7 @@ $assert( 1 === $xpath->query( '//input[@id="entry-search" and @value="retired-co
 $assert( 1 === $xpath->query( '//select[@id="entry-choice"]/option[@value="value:blue-code" and text()="Blue & Gold"]' )->length, 'PHP options pair the visible label with its saved identity' );
 $assert( 0 === $xpath->query( '//select[@id="entry-choice"]/option[@value="value:retired-code"]' )->length, 'Removed choices are not silently added to the current picker' );
 $assert( 6 === $xpath->query( '//template[@data-entry-choice-field]' )->length, 'Field metadata supplies five selection providers and Consent' );
-$assert( 0 === $xpath->query( '//*[contains(@class,"lforms-entry-search")]' )->length, 'The search textbox lives exclusively inside Filters' );
-$assert( 1 === $xpath->query( '//details[contains(@class,"lforms-entry-filter-more") and @open]' )->length, 'No-JS refresh can reopen the filter panel' );
+$assert( 0 === $xpath->query( '//*[contains(@class,"logical-forms-entry-search")]' )->length, 'The search textbox lives exclusively inside Filters' );
+$assert( 1 === $xpath->query( '//details[contains(@class,"logical-forms-entry-filter-more") and @open]' )->length, 'No-JS refresh can reopen the filter panel' );
 file_put_contents( LFORMS_PATH . '.cache/entry-value-filters/integration.json', wp_json_encode( [ 'checks' => $checks ], JSON_PRETTY_PRINT ) );
 echo wp_json_encode( [ 'passed' => count( $checks ) ] ) . "\n";

@@ -1,90 +1,426 @@
-.lforms-form-builder {
- .lforms-choice-panel { --lforms-choice-handle-width:22px; --lforms-choice-default-width:20px; --lforms-choice-columns:var(--lforms-choice-handle-width) var(--lforms-choice-default-width) minmax(0,1fr) 48px; margin:20px 0; min-width:0; }
- .lforms-choice-panel.has-values { --lforms-choice-columns:var(--lforms-choice-handle-width) var(--lforms-choice-default-width) minmax(0,1fr) minmax(0,1fr) 48px; }
- .lforms-choice-panel.has-images { --lforms-choice-columns:var(--lforms-choice-handle-width) var(--lforms-choice-default-width) minmax(0,1fr) 76px 48px; }
- .lforms-choice-panel.has-images.has-values { --lforms-choice-columns:var(--lforms-choice-handle-width) var(--lforms-choice-default-width) minmax(0,1fr) minmax(0,1fr) 76px 48px; }
- .lforms-choice-toolbar, .lforms-choice-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
- .lforms-choice-toolbar { justify-content:space-between; margin-bottom:14px; }
- .lforms-choice-values-toggle { display:flex; align-items:center; gap:7px; margin-bottom:12px; font-size:13px; }
- .lforms-choice-button { min-height:34px; padding:6px 10px; border:1px solid var(--lforms-admin-border); border-radius:4px; background:#fff; color:var(--lforms-admin-text); font:inherit; font-size:13px; cursor:pointer; }
- .lforms-choice-button:disabled { opacity:.45; cursor:default; }
- .lforms-choice-button:focus-visible { outline:2px solid var(--lforms-admin-accent); outline-offset:2px; }
- .lforms-choice-actions > .lforms-choice-button, [data-choice-manage] { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
- .lforms-choice-button > .logical-forms-icon { width:15px; height:15px; flex-shrink:0; }
- .lforms-choice-presets-button { color:var(--lforms-admin-accent); border-color:var(--lforms-admin-accent); background:var(--lforms-admin-surface); }
- .lforms-choice-presets-button:hover { color:var(--lforms-admin-accent-hover); }
- .lforms-choice-row { margin-bottom:10px; }
- .lforms-choice-image-controls { display:flex; align-items:center; gap:4px; min-width:0; }
- .lforms-choice-image-controls [data-choice-image-choose] { display:flex; align-items:center; justify-content:center; width:48px; height:40px; min-height:40px; padding:2px; overflow:hidden; background:var(--lforms-admin-surface); }
- .lforms-choice-image-controls [data-choice-image-choose]:hover { border-color:var(--lforms-admin-accent); }
- .lforms-choice-image-controls img { width:100%; height:100%; object-fit:contain; border-radius:2px; }
- .lforms-choice-image-controls [data-choice-image-choose] > .logical-forms-icon { width:20px; height:20px; color:var(--lforms-admin-muted); }
- .lforms-choice-image-controls [data-choice-image-remove] { display:flex; align-items:center; justify-content:center; width:24px; min-height:28px; padding:0; border-color:transparent; background:transparent; color:var(--lforms-admin-muted); }
- .lforms-choice-image-controls [data-choice-image-remove]:hover { color:var(--lforms-admin-accent); background:var(--lforms-admin-surface); }
- .lforms-choice-image-controls [hidden] { display:none; }
- .has-images .lforms-choice-primary input[data-choice-label], .has-images .lforms-choice-primary input[data-choice-value] { box-sizing:border-box; height:40px; min-height:40px; padding:7px 9px; }
- // Keep the insertion slot without a second copy beneath the moving row.
- .lforms-choice-drop-placeholder { visibility:hidden; }
- .lforms-choice-primary, .lforms-choice-columns { display:grid; grid-template-columns:var(--lforms-choice-columns); align-items:center; gap:3px; }
- .lforms-choice-columns { display:none; margin-bottom:6px; font-size:12px; color:var(--lforms-admin-muted); }
- .has-values .lforms-choice-columns { display:grid; }
- .lforms-choice-label-heading { grid-column:3; }
- .lforms-choice-value-heading { grid-column:4; }
- .lforms-choice-row-actions { display:flex; gap:0; }
- .lforms-choice-primary [data-choice-insert], .lforms-choice-primary [data-choice-remove] { width:24px; min-height:26px; padding:0; border-color:transparent; background:transparent; color:var(--lforms-admin-muted); font-size:18px; line-height:1; }
- .lforms-choice-primary [data-choice-insert]:hover, .lforms-choice-primary [data-choice-remove]:hover { background:#f3f3ef; color:var(--lforms-admin-text); }
- .lforms-choice-primary [data-choice-handle] { padding:0; border:0; font-size:20px; cursor:grab; }
- .lforms-choice-panel .lforms-choice-primary input[data-choice-default] { display:inline-block; width:16px; height:16px; min-width:16px; min-height:16px; padding:0; margin:0; }
- .lforms-choice-primary input[type=radio][data-choice-default] { appearance:auto; border-radius:50%; accent-color:var(--lforms-admin-accent); }
- .lforms-choice-primary input[type=checkbox][data-choice-default] { appearance:none; border-radius:2px; }
- // Native controls paint their own marks; suppress WordPress's additional marks.
- .lforms-choice-primary input[type=radio][data-choice-default]::before,
- .lforms-drag-card .logical-forms-radio-choice input.lforms-drag-input::before { content:none; }
- .lforms-choice-primary input[data-choice-label], .lforms-choice-primary input[data-choice-value] { min-width:0; margin:0; font-size:13px; }
- .lforms-choice-panel:not(.has-values) .lforms-choice-primary input[data-choice-value] { display:none; }
- .has-values .lforms-choice-primary input[data-choice-value] { display:block; }
- .lforms-choice-actions { margin-top:15px; }
- .lforms-choice-feedback, .lforms-choice-value-help, .lforms-choice-bulk label { font-size:12px; line-height:1.5; color:var(--lforms-admin-muted); }
- .lforms-choice-feedback:empty { display:none; }
- .lforms-choice-bulk { margin-top:15px; }
- .lforms-choice-bulk summary { cursor:pointer; font-size:13px; }
- .lforms-choice-bulk label { display:block; margin:12px 0; }
- .lforms-choice-bulk textarea { margin-top:7px; }
- .lforms-choice-summary { display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px; margin:16px 0; }
- .lforms-choice-summary [data-choice-manage] { grid-column:1 / -1; justify-self:start; }
- .lforms-choice-count, .lforms-choice-preview-more { color:var(--lforms-admin-muted); font-size:12px; }
- .lforms-choice-dialog { box-sizing:border-box; width:min(760px,calc(100vw - 32px)); max-height:85vh; padding:0; overflow:hidden; border:1px solid var(--lforms-admin-border); border-radius:8px; background:#fff; color:var(--lforms-admin-text); font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
- .lforms-choice-dialog[open] { display:flex; flex-direction:column; }
- .lforms-choice-dialog-header, .lforms-choice-dialog-footer { display:flex; flex-shrink:0; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; }
- .lforms-choice-dialog-header { border-bottom:1px solid var(--lforms-admin-border); }
- .lforms-choice-dialog-footer { justify-content:flex-end; border-top:1px solid var(--lforms-admin-border); }
- .lforms-choice-dialog-body { overflow:auto; min-height:0; padding:20px; }
- .lforms-choice-dialog::backdrop { background:rgba(25,28,24,.35); }
- .lforms-choice-dialog h2 { margin:0; font-size:18px; }
- .lforms-choice-dialog-body > label { display:block; margin:12px 0; font-weight:500; }
- .lforms-choice-dialog-body > label input, .lforms-choice-dialog-body > label select { box-sizing:border-box; display:block; width:100%; margin-top:5px; min-height:38px; padding:7px 9px; border:1px solid var(--lforms-admin-border); border-radius:4px; }
- .lforms-choice-dialog .lforms-choice-panel { --lforms-choice-handle-width:22px; --lforms-choice-default-width:18px; margin:0; }
- .lforms-choice-preset-list { margin:14px 0; border-block:1px solid var(--lforms-admin-border); }
- .lforms-choice-preset-row { display:grid; grid-template-columns:20px minmax(0,1fr) minmax(55px,auto); gap:8px; align-items:center; padding:8px 3px; border-bottom:1px solid #f0f0ed; }
- .lforms-choice-preset-row code { font-size:11px; overflow-wrap:anywhere; }
- .lforms-choice-preset-row[data-conflict=true] code { color:#a24620; }
- .lforms-choice-preset-row[hidden] { display:none; }
- .lforms-drag-field-preview { margin:0; padding:0; border:0; min-width:0; }
- .logical-forms-radio-options, .logical-forms-checkbox-options { display:flex; flex-direction:column; gap:8px; }
- .logical-forms-radio-choice, .logical-forms-checkbox-choice { display:flex; align-items:center; gap:9px; font-size:14px; }
- .lforms-drag-card .logical-forms-checkbox-choice input.lforms-drag-input { width:17px; min-width:17px; height:17px; min-height:17px; padding:0; }
- .lforms-drag-card .logical-forms-radio-choice input.lforms-drag-input { appearance:auto; width:17px; min-width:17px; height:17px; min-height:17px; padding:0; border-radius:50%; accent-color:var(--lforms-admin-accent); }
- .lforms-drag-card select.lforms-drag-input { line-height:normal; padding-block:6px; }
- .lforms-drag-card select[multiple].lforms-drag-input { height:auto; min-height:112px; background-image:none; padding:7px 9px; }
- .logical-forms-choice-select { display:flex; flex-direction:column; gap:8px; min-width:0; }
- .logical-forms-clear-choice { align-self:flex-start; background:none; border:0; padding:0; font-size:12px; }
- @media(max-width:600px) { .lforms-choice-dialog-body { padding:12px; } .lforms-choice-dialog-header, .lforms-choice-dialog-footer { padding:12px; } }
- @media(max-width:520px) {
-  // Give the optional saved value its own line instead of squeezing both inputs.
-  .lforms-choice-panel.has-images.has-values { --lforms-choice-columns:var(--lforms-choice-handle-width) var(--lforms-choice-default-width) minmax(0,1fr) 76px 48px; }
-  .has-images.has-values .lforms-choice-primary input[data-choice-value] { grid-column:3 / -1; grid-row:2; margin-top:3px; }
-  .has-images.has-values .lforms-choice-image-controls { grid-column:4; grid-row:1; }
-  .has-images.has-values .lforms-choice-row-actions { grid-column:5; grid-row:1; }
-  .has-images.has-values .lforms-choice-value-heading { display:none; }
- }
+.logical-forms-form-builder {
+	.logical-forms-choice-panel {
+		--logical-forms-choice-handle-width:22px;
+		--logical-forms-choice-default-width:20px;
+		--logical-forms-choice-columns:var(--logical-forms-choice-handle-width) var(--logical-forms-choice-default-width) minmax(0,1fr) 48px;
+		margin: 20px 0;
+		min-width: 0;
+	}
+	.logical-forms-choice-panel.has-values {
+		--logical-forms-choice-columns:var(--logical-forms-choice-handle-width) var(--logical-forms-choice-default-width) minmax(0,1fr) minmax(0,1fr) 48px;
+	}
+	.logical-forms-choice-panel.has-images {
+		--logical-forms-choice-columns:var(--logical-forms-choice-handle-width) var(--logical-forms-choice-default-width) minmax(0,1fr) 76px 48px;
+	}
+	.logical-forms-choice-panel.has-images.has-values {
+		--logical-forms-choice-columns:var(--logical-forms-choice-handle-width) var(--logical-forms-choice-default-width) minmax(0,1fr) minmax(0,1fr) 76px 48px;
+	}
+	.logical-forms-choice-toolbar, .logical-forms-choice-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+	}
+	.logical-forms-choice-toolbar {
+		justify-content: space-between;
+		margin-bottom: 14px;
+	}
+	.logical-forms-choice-values-toggle {
+		display: flex;
+		align-items: center;
+		gap: 7px;
+		margin-bottom: 12px;
+		font-size: 13px;
+	}
+	.logical-forms-choice-button {
+		min-height: 34px;
+		padding: 6px 10px;
+		border: 1px solid var(--logical-forms-admin-border);
+		border-radius: 4px;
+		background: #fff;
+		color: var(--logical-forms-admin-text);
+		font: inherit;
+		font-size: 13px;
+		cursor: pointer;
+	}
+	.logical-forms-choice-button:disabled {
+		opacity: .45;
+		cursor: default;
+	}
+	.logical-forms-choice-button:focus-visible {
+		outline: 2px solid var(--logical-forms-admin-accent);
+		outline-offset: 2px;
+	}
+	.logical-forms-choice-actions > .logical-forms-choice-button, [data-choice-manage] {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+	}
+	.logical-forms-choice-button > .logical-forms-icon {
+		width: 15px;
+		height: 15px;
+		flex-shrink: 0;
+	}
+	.logical-forms-choice-presets-button {
+		color: var(--logical-forms-admin-accent);
+		border-color: var(--logical-forms-admin-accent);
+		background: var(--logical-forms-admin-surface);
+	}
+	.logical-forms-choice-presets-button:hover {
+		color: var(--logical-forms-admin-accent-hover);
+	}
+	.logical-forms-choice-row {
+		margin-bottom: 10px;
+	}
+	.logical-forms-choice-image-controls {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		min-width: 0;
+	}
+	.logical-forms-choice-image-controls [data-choice-image-choose] {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 48px;
+		height: 40px;
+		min-height: 40px;
+		padding: 2px;
+		overflow: hidden;
+		background: var(--logical-forms-admin-surface);
+	}
+	.logical-forms-choice-image-controls [data-choice-image-choose]:hover {
+		border-color: var(--logical-forms-admin-accent);
+	}
+	.logical-forms-choice-image-controls img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		border-radius: 2px;
+	}
+	.logical-forms-choice-image-controls [data-choice-image-choose] > .logical-forms-icon {
+		width: 20px;
+		height: 20px;
+		color: var(--logical-forms-admin-muted);
+	}
+	.logical-forms-choice-image-controls [data-choice-image-remove] {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 24px;
+		min-height: 28px;
+		padding: 0;
+		border-color: transparent;
+		background: transparent;
+		color: var(--logical-forms-admin-muted);
+	}
+	.logical-forms-choice-image-controls [data-choice-image-remove]:hover {
+		color: var(--logical-forms-admin-accent);
+		background: var(--logical-forms-admin-surface);
+	}
+	.logical-forms-choice-image-controls [hidden] {
+		display: none;
+	}
+	.has-images .logical-forms-choice-primary input[data-choice-label], .has-images .logical-forms-choice-primary input[data-choice-value] {
+		box-sizing: border-box;
+		height: 40px;
+		min-height: 40px;
+		padding: 7px 9px;
+	}
+	// Keep the insertion slot without a second copy beneath the moving row.
+	.logical-forms-choice-drop-placeholder {
+		visibility: hidden;
+	}
+	.logical-forms-choice-primary, .logical-forms-choice-columns {
+		display: grid;
+		grid-template-columns: var(--logical-forms-choice-columns);
+		align-items: center;
+		gap: 3px;
+	}
+	.logical-forms-choice-columns {
+		display: none;
+		margin-bottom: 6px;
+		font-size: 12px;
+		color: var(--logical-forms-admin-muted);
+	}
+	.has-values .logical-forms-choice-columns {
+		display: grid;
+	}
+	.logical-forms-choice-label-heading {
+		grid-column: 3;
+	}
+	.logical-forms-choice-value-heading {
+		grid-column: 4;
+	}
+	.logical-forms-choice-row-actions {
+		display: flex;
+		gap: 0;
+	}
+	.logical-forms-choice-primary [data-choice-insert], .logical-forms-choice-primary [data-choice-remove] {
+		width: 24px;
+		min-height: 26px;
+		padding: 0;
+		border-color: transparent;
+		background: transparent;
+		color: var(--logical-forms-admin-muted);
+		font-size: 18px;
+		line-height: 1;
+	}
+	.logical-forms-choice-primary [data-choice-insert]:hover, .logical-forms-choice-primary [data-choice-remove]:hover {
+		background: #f3f3ef;
+		color: var(--logical-forms-admin-text);
+	}
+	.logical-forms-choice-primary [data-choice-handle] {
+		padding: 0;
+		border: 0;
+		font-size: 20px;
+		cursor: grab;
+	}
+	.logical-forms-choice-panel .logical-forms-choice-primary input[data-choice-default] {
+		display: inline-block;
+		width: 16px;
+		height: 16px;
+		min-width: 16px;
+		min-height: 16px;
+		padding: 0;
+		margin: 0;
+	}
+	.logical-forms-choice-primary input[type=radio][data-choice-default] {
+		appearance: auto;
+		border-radius: 50%;
+		accent-color: var(--logical-forms-admin-accent);
+	}
+	.logical-forms-choice-primary input[type=checkbox][data-choice-default] {
+		appearance: none;
+		border-radius: 2px;
+	}
+	// Native controls paint their own marks; suppress WordPress's additional marks.
+	.logical-forms-choice-primary input[type=radio][data-choice-default]::before,
+ .logical-forms-drag-card .logical-forms-radio-choice input.logical-forms-drag-input::before {
+		content: none;
+	}
+	.logical-forms-choice-primary input[data-choice-label], .logical-forms-choice-primary input[data-choice-value] {
+		min-width: 0;
+		margin: 0;
+		font-size: 13px;
+	}
+	.logical-forms-choice-panel:not(.has-values) .logical-forms-choice-primary input[data-choice-value] {
+		display: none;
+	}
+	.has-values .logical-forms-choice-primary input[data-choice-value] {
+		display: block;
+	}
+	.logical-forms-choice-actions {
+		margin-top: 15px;
+	}
+	.logical-forms-choice-feedback, .logical-forms-choice-value-help, .logical-forms-choice-bulk label {
+		font-size: 12px;
+		line-height: 1.5;
+		color: var(--logical-forms-admin-muted);
+	}
+	.logical-forms-choice-feedback:empty {
+		display: none;
+	}
+	.logical-forms-choice-bulk {
+		margin-top: 15px;
+	}
+	.logical-forms-choice-bulk summary {
+		cursor: pointer;
+		font-size: 13px;
+	}
+	.logical-forms-choice-bulk label {
+		display: block;
+		margin: 12px 0;
+	}
+	.logical-forms-choice-bulk textarea {
+		margin-top: 7px;
+	}
+	.logical-forms-choice-summary {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		gap: 8px;
+		margin: 16px 0;
+	}
+	.logical-forms-choice-summary [data-choice-manage] {
+		grid-column: 1 / -1;
+		justify-self: start;
+	}
+	.logical-forms-choice-count, .logical-forms-choice-preview-more {
+		color: var(--logical-forms-admin-muted);
+		font-size: 12px;
+	}
+	.logical-forms-choice-dialog {
+		box-sizing: border-box;
+		width: min(760px,calc(100vw - 32px));
+		max-height: 85vh;
+		padding: 0;
+		overflow: hidden;
+		border: 1px solid var(--logical-forms-admin-border);
+		border-radius: 8px;
+		background: #fff;
+		color: var(--logical-forms-admin-text);
+		font: 14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+	}
+	.logical-forms-choice-dialog[open] {
+		display: flex;
+		flex-direction: column;
+	}
+	.logical-forms-choice-dialog-header, .logical-forms-choice-dialog-footer {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 16px 20px;
+	}
+	.logical-forms-choice-dialog-header {
+		border-bottom: 1px solid var(--logical-forms-admin-border);
+	}
+	.logical-forms-choice-dialog-footer {
+		justify-content: flex-end;
+		border-top: 1px solid var(--logical-forms-admin-border);
+	}
+	.logical-forms-choice-dialog-body {
+		overflow: auto;
+		min-height: 0;
+		padding: 20px;
+	}
+	.logical-forms-choice-dialog::backdrop {
+		background: rgba(25,28,24,.35);
+	}
+	.logical-forms-choice-dialog h2 {
+		margin: 0;
+		font-size: 18px;
+	}
+	.logical-forms-choice-dialog-body > label {
+		display: block;
+		margin: 12px 0;
+		font-weight: 500;
+	}
+	.logical-forms-choice-dialog-body > label input, .logical-forms-choice-dialog-body > label select {
+		box-sizing: border-box;
+		display: block;
+		width: 100%;
+		margin-top: 5px;
+		min-height: 38px;
+		padding: 7px 9px;
+		border: 1px solid var(--logical-forms-admin-border);
+		border-radius: 4px;
+	}
+	.logical-forms-choice-dialog .logical-forms-choice-panel {
+		--logical-forms-choice-handle-width:22px;
+		--logical-forms-choice-default-width:18px;
+		margin: 0;
+	}
+	.logical-forms-choice-preset-list {
+		margin: 14px 0;
+		border-block: 1px solid var(--logical-forms-admin-border);
+	}
+	.logical-forms-choice-preset-row {
+		display: grid;
+		grid-template-columns: 20px minmax(0,1fr) minmax(55px,auto);
+		gap: 8px;
+		align-items: center;
+		padding: 8px 3px;
+		border-bottom: 1px solid #f0f0ed;
+	}
+	.logical-forms-choice-preset-row code {
+		font-size: 11px;
+		overflow-wrap: anywhere;
+	}
+	.logical-forms-choice-preset-row[data-conflict=true] code {
+		color: #a24620;
+	}
+	.logical-forms-choice-preset-row[hidden] {
+		display: none;
+	}
+	.logical-forms-drag-field-preview {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+	.logical-forms-radio-options, .logical-forms-checkbox-options {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.logical-forms-radio-choice, .logical-forms-checkbox-choice {
+		display: flex;
+		align-items: center;
+		gap: 9px;
+		font-size: 14px;
+	}
+	.logical-forms-drag-card .logical-forms-checkbox-choice input.logical-forms-drag-input {
+		width: 17px;
+		min-width: 17px;
+		height: 17px;
+		min-height: 17px;
+		padding: 0;
+	}
+	.logical-forms-drag-card .logical-forms-radio-choice input.logical-forms-drag-input {
+		appearance: auto;
+		width: 17px;
+		min-width: 17px;
+		height: 17px;
+		min-height: 17px;
+		padding: 0;
+		border-radius: 50%;
+		accent-color: var(--logical-forms-admin-accent);
+	}
+	.logical-forms-drag-card select.logical-forms-drag-input {
+		line-height: normal;
+		padding-block: 6px;
+	}
+	.logical-forms-drag-card select[multiple].logical-forms-drag-input {
+		height: auto;
+		min-height: 112px;
+		background-image: none;
+		padding: 7px 9px;
+	}
+	.logical-forms-choice-select {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		min-width: 0;
+	}
+	.logical-forms-clear-choice {
+		align-self: flex-start;
+		background: none;
+		border: 0;
+		padding: 0;
+		font-size: 12px;
+	}
+	@media(max-width:600px) {
+		.logical-forms-choice-dialog-body {
+			padding: 12px;
+		}
+		.logical-forms-choice-dialog-header, .logical-forms-choice-dialog-footer {
+			padding: 12px;
+		}
+	}
+	@media(max-width:520px) {
+		// Give the optional saved value its own line instead of squeezing both inputs.
+		.logical-forms-choice-panel.has-images.has-values {
+			--logical-forms-choice-columns:var(--logical-forms-choice-handle-width) var(--logical-forms-choice-default-width) minmax(0,1fr) 76px 48px;
+		}
+		.has-images.has-values .logical-forms-choice-primary input[data-choice-value] {
+			grid-column: 3 / -1;
+			grid-row: 2;
+			margin-top: 3px;
+		}
+		.has-images.has-values .logical-forms-choice-image-controls {
+			grid-column: 4;
+			grid-row: 1;
+		}
+		.has-images.has-values .logical-forms-choice-row-actions {
+			grid-column: 5;
+			grid-row: 1;
+		}
+		.has-images.has-values .logical-forms-choice-value-heading {
+			display: none;
+		}
+	}
 }

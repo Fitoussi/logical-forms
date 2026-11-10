@@ -91,6 +91,7 @@ final class ExampleResponse extends ResponseAction {
 	public function prepare( array $entry, array $form ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Entry/form context available to extensions.
 		return [
 			'type'    => 'message',
+			'format'  => 'text',
 			'message' => $this->get_setting( 'message' ),
 		];
 	}

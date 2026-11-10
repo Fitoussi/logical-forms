@@ -26,7 +26,7 @@ const assert = (value, label) => { if (!value) throw new Error(label); checks.pu
   assert(await page.locator('[data-drag-remove] .logical-forms-icon-trash').count() > 0, 'Dynamic delete buttons use shared classes');
   const actionSize = await page.locator('[data-drag-remove] .logical-forms-icon').first().evaluate(el => el.getBoundingClientRect().width);
   assert(actionSize === 16, 'Dynamic action icons retain 16px sizing');
-  assert(await page.locator('.lforms-builder-actions .logical-forms-icon-preview').count() > 0, 'Preview uses shared artwork');
+  assert(await page.locator('.logical-forms-builder-actions .logical-forms-icon-preview').count() > 0, 'Preview uses shared artwork');
   const names = [...fs.readFileSync(path.join(root, 'assets/icons.svg'), 'utf8').matchAll(/<symbol id="([^"]+)"/g)].map(match => match[1]);
   await page.evaluate(names => {
    const gallery = document.createElement('section'); gallery.id = 'icon-qa';

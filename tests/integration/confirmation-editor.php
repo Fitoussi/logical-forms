@@ -10,6 +10,8 @@ use LogicalForms\Actions\Responses;
 use LogicalForms\Actions\Registry;
 use LogicalForms\Actions\Dispatcher;
 use LogicalForms\Database\Installer;
+use LogicalForms\Frontend\Renderer;
+use LogicalForms\Loader;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;
@@ -115,14 +117,24 @@ $image = Responses::validate(
 		'message' => '<img src="https://example.test/thanks.png" alt="Thank you" />',
 	]
 );
-$assert( ! is_wp_error( $image ), 'An image-only confirmation remains valid normal content' );
-$legacy = Responses::validate(
-	[
-		'type'    => 'message',
-		'message' => "Legacy plain text\nSecond line",
-	]
-);
-$assert( ! is_wp_error( $legacy ) && ! isset( $legacy['format'] ), 'Existing plain-text response and receipt contracts remain readable' );
+$assert( 'html' === $ok( $image )['format'], 'An image-only confirmation keeps its HTML format' );
+$plain    = [
+	'type'    => 'message',
+	'format'  => 'text',
+	'message' => "Plain text & more\nSecond line",
+];
+$fallback = Responses::fallback();
+$renderer = new Renderer( Loader::forms() );
+$assert( $plain === $ok( Responses::validate( $plain ) ), 'Plain-text validation preserves the declared format and line breaks' );
+$assert( 'text' === $fallback['format'] && $fallback === $ok( Responses::validate( $fallback ) ), 'The default thank-you response declares a valid plain-text format' );
+$renderer->response( $form['id'], [ 'confirmation' => $plain ] );
+$assert( str_contains( $renderer->render( $form['id'] ), "<p>Plain text &amp; more<br />\nSecond line</p>" ), 'The renderer escapes plain text and preserves its line breaks' );
+$renderer->response( $form['id'], [ 'confirmation' => $image ] );
+$assert( str_contains( $renderer->render( $form['id'] ), $image['message'] ), 'The renderer preserves safe HTML in a confirmation' );
+unset( $plain['format'] );
+$assert( is_wp_error( Responses::validate( $plain ) ), 'A message without a format is invalid' );
+$renderer->response( $form['id'], [ 'confirmation' => $plain ] );
+$assert( str_contains( $renderer->render( $form['id'] ), esc_html( $fallback['message'] ) ), 'An incomplete receipt renders the generic thank-you message' );
 $form   = $ok(
 	API::update_form_action(
 		$form['id'],
@@ -180,24 +192,30 @@ $saved              = $ok(
 	)
 )['form'];
 $assert( $saved['definition']['actions']['items'][1]['settings'] === $unknown, 'Unavailable numeric tags do not block unrelated configuration edits' );
-$assert(
-	is_wp_error(
-		API::update_form(
-			$saved['id'],
-			[
-				'title' => 'Obsolete reset command',
-			],
-			$saved['version'],
-			[
-				'reset_confirmations' => [
-					1,
-				],
-			]
-		)
-	),
-	'An obsolete reset acknowledgement cannot reset or overwrite the message'
-);
-$assert( API::get_form( $saved['id'] )['version'] === $saved['version'], 'Rejected obsolete commands change no version' );
+$changes          = [ 'title' => 'Rejected update' ];
+$route            = '/logical-forms/v1/forms/' . $saved['id'];
+$obsolete_options = [
+	[],
+	[ 1 ],
+];
+
+foreach ( $obsolete_options as $obsolete_option ) {
+	$result = API::update_form( $saved['id'], $changes, $saved['version'], [ 'reset_confirmations' => $obsolete_option ] );
+	$assert( is_wp_error( $result ) && 'logical_forms_entry_arguments' === $result->get_error_code(), 'PHP rejects the retired save option whether empty or populated' );
+
+	$request = new WP_REST_Request( 'PUT', $route );
+	$payload = [
+		'version'             => $saved['version'],
+		'title'               => $changes['title'],
+		'reset_confirmations' => $obsolete_option,
+	];
+	$request->set_header( 'Content-Type', 'application/json' );
+	$request->set_body( wp_json_encode( $payload ) );
+	$rejected = rest_do_request( $request );
+	$assert( 400 === $rejected->get_status() && 'logical_forms_form_invalid' === $rejected->get_data()['code'], 'REST rejects the retired key as invalid form metadata' );
+}
+
+$assert( API::get_form( $saved['id'] ) === $saved, 'Rejected saves leave the title, confirmation and version intact' );
 $form = $ok( API::get_form( $fixture['forms'][0] ) );
 // Leave the browser fixture intact by restoring the test-owned field with its existing allocation proof.
 $document                                = $form['definition'];

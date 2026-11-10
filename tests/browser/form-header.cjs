@@ -44,8 +44,8 @@ function check( condition, label ) {
 
 	/** Open the native switcher and obtain one destination without intercepting it. */
 	async function destination() {
-		await page.click( '.lforms-form-switcher > summary' );
-		return page.$eval( `.lforms-form-switcher-menu a[href*="form_id=${ other }"]`, ( node ) => node.href );
+		await page.click( '.logical-forms-form-switcher > summary' );
+		return page.$eval( `.logical-forms-form-switcher-menu a[href*="form_id=${ other }"]`, ( node ) => node.href );
 	}
 
 	try {
@@ -53,39 +53,39 @@ function check( condition, label ) {
 			const suffix = '&view=settings' + ( section === 'general' ? '' : '&section=' + section );
 			await go( base + current + suffix );
 			check( await page.$$eval( '[data-form-header]', ( nodes ) => nodes.length === 1 ), section + ' uses one shared header' );
-			check( await page.$eval( '.lforms-form-header .lforms-general-save', ( node ) => { const css = getComputedStyle( node ); return Math.round( node.getBoundingClientRect().height ) === 38 && css.borderRadius === '4px' && css.color === 'rgb(255, 255, 255)'; } ), section + ' primary header action is 38px with 4px corners and white text' );
+			check( await page.$eval( '.logical-forms-form-header .logical-forms-general-save', ( node ) => { const css = getComputedStyle( node ); return Math.round( node.getBoundingClientRect().height ) === 38 && css.borderRadius === '4px' && css.color === 'rgb(255, 255, 255)'; } ), section + ' primary header action is 38px with 4px corners and white text' );
 			check( await page.evaluate( () => {
-				const preview = document.querySelector( '.lforms-form-header-preview' ).getBoundingClientRect();
-				const embed = document.querySelector( '.lforms-form-header-embed' ).getBoundingClientRect();
-				const primary = document.querySelector( '.lforms-form-header .lforms-general-save' ).getBoundingClientRect();
+				const preview = document.querySelector( '.logical-forms-form-header-preview' ).getBoundingClientRect();
+				const embed = document.querySelector( '.logical-forms-form-header-embed' ).getBoundingClientRect();
+				const primary = document.querySelector( '.logical-forms-form-header .logical-forms-general-save' ).getBoundingClientRect();
 				return Math.round( embed.left - preview.right ) === 10 && Math.round( primary.left - embed.right ) === 10;
 			} ), section + ' preview, Embed and primary action have 10px gaps' );
-			check( await page.$eval( '.lforms-form-header-preview', ( node ) => { const css = getComputedStyle( node ); const box = node.getBoundingClientRect(); return box.width === 38 && box.height === 38 && css.borderTopStyle === 'solid' && node.target === '_blank' && node.rel.includes( 'noopener' ) && node.getAttribute( 'aria-label' ).includes( 'saved form' ) && node.title && node.textContent.trim() === '' && getComputedStyle( node.firstElementChild, '::before' ).maskImage !== 'none'; } ), section + ' has an outlined decorative eye with accessible saved-preview label' );
+			check( await page.$eval( '.logical-forms-form-header-preview', ( node ) => { const css = getComputedStyle( node ); const box = node.getBoundingClientRect(); return box.width === 38 && box.height === 38 && css.borderTopStyle === 'solid' && node.target === '_blank' && node.rel.includes( 'noopener' ) && node.getAttribute( 'aria-label' ).includes( 'saved form' ) && node.title && node.textContent.trim() === '' && getComputedStyle( node.firstElementChild, '::before' ).maskImage !== 'none'; } ), section + ' has an outlined decorative eye with accessible saved-preview label' );
 			const target = new URL( await destination() );
-			check( await page.$$eval( '.lforms-form-switcher-menu a', ( nodes ) => nodes.every( ( node ) => getComputedStyle( node ).color === getComputedStyle( document.querySelector( '.lforms-form-header-brand' ) ).color && getComputedStyle( node ).textDecorationLine === 'none' ) ), section + ' switcher uses quiet charcoal links without underlines' );
+			check( await page.$$eval( '.logical-forms-form-switcher-menu a', ( nodes ) => nodes.every( ( node ) => getComputedStyle( node ).color === getComputedStyle( document.querySelector( '.logical-forms-form-header-brand' ) ).color && getComputedStyle( node ).textDecorationLine === 'none' ) ), section + ' switcher uses quiet charcoal links without underlines' );
 			check( target.searchParams.get( 'form_id' ) === String( other ) && target.searchParams.get( 'view' ) === 'settings' && ( target.searchParams.get( 'section' ) || 'general' ) === section && ! target.searchParams.has( 'action_id' ), section + ' switcher preserves the section and resets action identity' );
-			await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( `.lforms-form-switcher-menu a[href*="form_id=${ other }"]` ) ] );
-			check( new URL( page.url() ).searchParams.get( 'form_id' ) === String( other ) && await page.$eval( '.lforms-form-switcher-menu [aria-current]', ( node, id ) => node.href.includes( 'form_id=' + id ), other ), section + ' native switch loads the destination and marks its current form' );
+			await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( `.logical-forms-form-switcher-menu a[href*="form_id=${ other }"]` ) ] );
+			check( new URL( page.url() ).searchParams.get( 'form_id' ) === String( other ) && await page.$eval( '.logical-forms-form-switcher-menu [aria-current]', ( node, id ) => node.href.includes( 'form_id=' + id ), other ), section + ' native switch loads the destination and marks its current form' );
 		}
 
 		await go( base + current + '&view=settings' );
 		await destination();
 		await page.keyboard.press( 'Escape' );
-		check( await page.$eval( '.lforms-form-switcher', ( node ) => ! node.open && document.activeElement === node.querySelector( 'summary' ) ), 'Escape closes the switcher and returns keyboard focus' );
+		check( await page.$eval( '.logical-forms-form-switcher', ( node ) => ! node.open && document.activeElement === node.querySelector( 'summary' ) ), 'Escape closes the switcher and returns keyboard focus' );
 		await destination();
-		await page.click( '.lforms-general-main h1' );
-		check( await page.$eval( '.lforms-form-switcher', ( node ) => ! node.open ), 'Clicking outside closes the switcher' );
+		await page.click( '.logical-forms-general-main h1' );
+		check( await page.$eval( '.logical-forms-form-switcher', ( node ) => ! node.open ), 'Clicking outside closes the switcher' );
 
 		// Dirty navigation uses the existing browser leave-page guard, including cancellation.
 		await page.click( '[name=title]' );
 		await page.type( '[name=title]', ' unsaved header test' );
 		await destination();
 		const blocked = new Promise( ( resolve ) => page.once( 'dialog', async ( dialog ) => { const type = dialog.type(); await dialog.dismiss(); resolve( type ); } ) );
-		await page.click( `.lforms-form-switcher-menu a[href*="form_id=${ other }"]` );
+		await page.click( `.logical-forms-form-switcher-menu a[href*="form_id=${ other }"]` );
 		check( await blocked === 'beforeunload' && new URL( page.url() ).searchParams.get( 'form_id' ) === String( current ), 'Canceling the existing leave prompt preserves the draft and current form' );
 		check( await page.$eval( '[name=title]', ( node ) => node.value.endsWith( ' unsaved header test' ) ), 'Canceled switching leaves edited controls intact' );
 		page.once( 'dialog', ( dialog ) => dialog.accept() );
-		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( `.lforms-form-switcher-menu a[href*="form_id=${ other }"]` ) ] );
+		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( `.logical-forms-form-switcher-menu a[href*="form_id=${ other }"]` ) ] );
 
 		for ( const section of [ 'confirmations', 'notifications' ] ) {
 			await go( base + current + '&view=settings&section=' + section + ( section === 'confirmations' ? '&confirmation=new' : '&notification=new' ) );
@@ -97,14 +97,14 @@ function check( condition, label ) {
 			await page.type( '[name="name"]', ' header draft' );
 			await destination();
 			const guard = new Promise( ( resolve ) => page.once( 'dialog', async ( dialog ) => { await dialog.dismiss(); resolve( dialog.type() ); } ) );
-			await page.click( `.lforms-form-switcher-menu a[href*="form_id=${ other }"]` );
+			await page.click( `.logical-forms-form-switcher-menu a[href*="form_id=${ other }"]` );
 			check( await guard === 'beforeunload', section + ' editor retains its unsaved-change prompt' );
 			page.once( 'dialog', ( dialog ) => dialog.accept() );
 			await go( base + current );
 		}
 
 		await go( base + current );
-		check( await page.$( 'input[data-builder-title]' ) && await page.$( '.lforms-form-switcher' ), 'Builder keeps its editable name beside the form switcher' );
+		check( await page.$( 'input[data-builder-title]' ) && await page.$( '.logical-forms-form-switcher' ), 'Builder keeps its editable name beside the form switcher' );
 		check( await page.$eval( '[data-builder-save]', ( node ) => Math.round( node.getBoundingClientRect().height ) === 38 && getComputedStyle( node ).borderRadius === '4px' ), 'Builder Save shares the header button dimensions' );
 		check( new URL( await destination() ).searchParams.get( 'view' ) === null, 'Builder switches to the other builder' );
 		await page.keyboard.press( 'Escape' );
@@ -115,7 +115,7 @@ function check( condition, label ) {
 		await page.type( '[data-builder-title]', ' header draft' );
 		await destination();
 		const builderGuard = new Promise( ( resolve ) => page.once( 'dialog', async ( dialog ) => { await dialog.dismiss(); resolve( dialog.type() ); } ) );
-		await page.click( `.lforms-form-switcher-menu a[href*="form_id=${ other }"]` );
+		await page.click( `.logical-forms-form-switcher-menu a[href*="form_id=${ other }"]` );
 		check( await builderGuard === 'beforeunload', 'Builder retains its unsaved-change prompt' );
 		page.once( 'dialog', ( dialog ) => dialog.accept() );
 
@@ -123,15 +123,15 @@ function check( condition, label ) {
 		const entryTarget = new URL( await destination() );
 		check( entryTarget.searchParams.get( 'page' ) === 'logical-forms-entries' && entryTarget.searchParams.get( 'form_id' ) === String( other ) && ! entryTarget.searchParams.has( 'entry_id' ) && ! entryTarget.searchParams.has( 'search' ) && ! entryTarget.searchParams.has( 'paged' ), 'Entry switching resets entry, filters and pagination' );
 		await go( admin + 'page=logical-forms-entries&form_id=' + current );
-		check( ! await page.$( '.lforms-entry-form-picker' ) && await page.$( '.lforms-form-switcher' ), 'Selected-form Entries has one form chooser in its header' );
+		check( ! await page.$( '.logical-forms-entry-form-picker' ) && await page.$( '.logical-forms-form-switcher' ), 'Selected-form Entries has one form chooser in its header' );
 		await go( admin + 'page=logical-forms-entries' );
-		check( await page.$( '.lforms-entry-form-picker' ) && ! await page.$( '.lforms-form-switcher' ), 'All forms Entries retains its global form chooser' );
+		check( await page.$( '.logical-forms-entry-form-picker' ) && ! await page.$( '.logical-forms-form-switcher' ), 'All forms Entries retains its global form chooser' );
 
 		await go( base + current + '&view=settings' );
 		for ( const width of [ 1280, 1024, 768, 390 ] ) {
 			await page.setViewport( { width, height: 950 } );
 			await destination();
-			check( await page.$eval( '.lforms-form-switcher-menu', ( node ) => { const rect = node.getBoundingClientRect(); return rect.left >= 0 && rect.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; } ), 'Switcher fits the viewport at ' + width + 'px' );
+			check( await page.$eval( '.logical-forms-form-switcher-menu', ( node ) => { const rect = node.getBoundingClientRect(); return rect.left >= 0 && rect.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; } ), 'Switcher fits the viewport at ' + width + 'px' );
 			await page.keyboard.press( 'Escape' );
 		}
 		await page.screenshot( { path: path.join( directory, 'mobile.png' ), fullPage: true } );
@@ -141,7 +141,7 @@ function check( condition, label ) {
 		await page.setJavaScriptEnabled( false );
 		await go( base + current + '&view=settings&section=appearance' );
 		await destination();
-		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( `.lforms-form-switcher-menu a[href*="form_id=${ other }"]` ) ] );
+		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( `.logical-forms-form-switcher-menu a[href*="form_id=${ other }"]` ) ] );
 		check( new URL( page.url() ).searchParams.get( 'form_id' ) === String( other ) && new URL( page.url() ).searchParams.get( 'section' ) === 'appearance', 'Native details and form links work without JavaScript' );
 		check( errors.length === 0, 'No product JavaScript errors on the tested workspaces' );
 	} catch ( error ) {

@@ -29,7 +29,7 @@ function check( condition, label ) {
 
 /** Hash native form semantics separately from presentation wrappers. */
 async function contract( page ) {
-	const forms = await page.$$eval( '.lforms-transfer form', ( nodes ) => nodes.map( ( form ) => ( {
+	const forms = await page.$$eval( '.logical-forms-transfer form', ( nodes ) => nodes.map( ( form ) => ( {
 		action: form.action, method: form.method, encoding: form.enctype, id: form.id,
 		controls: Array.from( form.elements ).filter( ( node ) => [ 'INPUT', 'SELECT', 'TEXTAREA', 'BUTTON' ].includes( node.tagName ) ).map( ( node ) => ( {
 			tag: node.tagName, name: node.name, id: node.id, type: node.type,
@@ -88,11 +88,11 @@ async function download( page, command, formId ) {
 			if ( hashes ) {
 				check( await contract( page ) === hashes[ name ], name + ': native form/control contract matches pre-edit hash' );
 			}
-			check( await page.$$eval( '.lforms-transfer .lforms-plugin-section', ( sections ) => sections.length > 0 && sections.every( ( section ) => section.querySelector( 'h3' ).id === section.getAttribute( 'aria-labelledby' ) ) ), name + ': section headings are associated' );
+			check( await page.$$eval( '.logical-forms-transfer .logical-forms-plugin-section', ( sections ) => sections.length > 0 && sections.every( ( section ) => section.querySelector( 'h3' ).id === section.getAttribute( 'aria-labelledby' ) ) ), name + ': section headings are associated' );
 			check( await page.evaluate( () => ! document.querySelector( 'form form' ) ), name + ': native forms remain separate' );
 			for ( const width of [ 1800, 1200, 1024, 1000, 768, 390 ] ) {
 				await page.setViewport( { width, height: 1050 } );
-				check( await page.$$eval( '.lforms-transfer .lforms-plugin-section', ( sections ) => sections.every( ( section ) => {
+				check( await page.$$eval( '.logical-forms-transfer .logical-forms-plugin-section', ( sections ) => sections.every( ( section ) => {
 					const column = section.querySelector( ':scope > div' ).getBoundingClientRect();
 					return column.width <= 640 && Array.from( section.querySelectorAll( 'button[type=submit]:not(.button-link)' ) ).every( ( node ) => Math.abs( node.getBoundingClientRect().left - column.left ) < 1 );
 				} ) ), name + ': capped columns and actions align at ' + width + 'px' );
@@ -106,9 +106,9 @@ async function download( page, command, formId ) {
 		for ( const js of [ true, false ] ) {
 			await page.setJavaScriptEnabled( js );
 			await page.goto( base + '&lforms_tab=export&lforms_subtab=entries', { waitUntil: 'networkidle0' } );
-			await page.select( '#lforms-export-form', String( fixture.forms[ 0 ] ) );
-			await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '#lforms-export-entries form button' ) ] );
-			check( new URL( page.url() ).searchParams.get( 'form_id' ) === String( fixture.forms[ 0 ] ) && await page.$( '#lforms-csv-options' ), 'JS=' + js + ': native form chooser opens CSV controls' );
+			await page.select( '#logical-forms-export-form', String( fixture.forms[ 0 ] ) );
+			await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '#logical-forms-export-entries form button' ) ] );
+			check( new URL( page.url() ).searchParams.get( 'form_id' ) === String( fixture.forms[ 0 ] ) && await page.$( '#logical-forms-csv-options' ), 'JS=' + js + ': native form chooser opens CSV controls' );
 			await page.goto( routes.forms, { waitUntil: 'networkidle0' } );
 			const exported = await download( page, 'export_forms', fixture.forms[ 0 ] );
 			const bundle = JSON.parse( exported.text );
@@ -117,10 +117,10 @@ async function download( page, command, formId ) {
 			fs.writeFileSync( file, exported.text );
 			await page.goto( routes.import, { waitUntil: 'networkidle0' } );
 			await ( await page.$( '[name=configuration]' ) ).uploadFile( file );
-			await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '.lforms-transfer button[type=submit]' ) ] );
+			await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '.logical-forms-transfer button[type=submit]' ) ] );
 			check( await page.$( '[name=payload]' ) && await page.$( '[name="form_indexes[]"]:checked' ) && await page.$( 'input[value=import_forms]' ), 'JS=' + js + ': native upload displays form review' );
-			check( await page.$eval( '.lforms-plugin-section', ( section ) => section.querySelector( 'h3' ).textContent === 'Forms' && section.querySelectorAll( '.lforms-transfer-item' ).length === 1 ), 'JS=' + js + ': review retains selectable form card in aligned section' );
-			await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '.lforms-transfer button[type=submit]' ) ] );
+			check( await page.$eval( '.logical-forms-plugin-section', ( section ) => section.querySelector( 'h3' ).textContent === 'Forms' && section.querySelectorAll( '.logical-forms-transfer-item' ).length === 1 ), 'JS=' + js + ': review retains selectable form card in aligned section' );
+			await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '.logical-forms-transfer button[type=submit]' ) ] );
 			const created = await page.$$eval( '.notice-success a', ( links ) => links.filter( ( link ) => link.textContent === 'Build' ).map( ( link ) => Number( new URL( link.href ).searchParams.get( 'form_id' ) ) ) );
 			fixture.forms.push( ...created );
 			fs.writeFileSync( ledger, JSON.stringify( fixture ) );
@@ -130,11 +130,11 @@ async function download( page, command, formId ) {
 			check( ( await page.$$( '[name="columns[]"]:checked' ) ).length === 0, 'JS=' + js + ': native Deselect all reload retains empty columns' );
 			await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( 'button[value=all]' ) ] );
 			check( ( await page.$$( '[name="columns[]"]:checked' ) ).length === ( await page.$$( '[name="columns[]"]' ) ).length, 'JS=' + js + ': native Select all reload selects every column' );
-			await page.type( '#lforms-csv-search', 'Ada' );
-			await page.select( '#lforms-csv-field', '1' );
-			await page.select( '#lforms-csv-compare', '=' );
-			await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '#lforms-csv-options .lforms-save button' ) ] );
-			check( await page.$eval( '#lforms-export-entries', ( node ) => node.textContent.includes( '1 matching entry' ) ) && await page.$eval( '#lforms-csv-search', ( node ) => node.value === 'Ada' ), 'JS=' + js + ': native filter reload retains search and matching count' );
+			await page.type( '#logical-forms-csv-search', 'Ada' );
+			await page.select( '#logical-forms-csv-field', '1' );
+			await page.select( '#logical-forms-csv-compare', '=' );
+			await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '#logical-forms-csv-options .logical-forms-save button' ) ] );
+			check( await page.$eval( '#logical-forms-export-entries', ( node ) => node.textContent.includes( '1 matching entry' ) ) && await page.$eval( '#logical-forms-csv-search', ( node ) => node.value === 'Ada' ), 'JS=' + js + ': native filter reload retains search and matching count' );
 			const csv = await download( page, 'export_entries' );
 			check( csv.status === 200 && csv.type.includes( 'text/csv' ) && csv.disposition.includes( 'logical-forms-entries-' ) && csv.text.includes( 'Ada' ) && ! csv.text.includes( 'Grace' ) && ! csv.text.includes( '<html' ), 'JS=' + js + ': protected CSV download respects the filters' );
 		}

@@ -98,3 +98,64 @@ Builder controls remain disabled and unnamed.
 Reuse registration, shared validation (including form/field variants), attributes,
 markup and builder hooks. `{field:ID}` and Email `{all_fields}` include canonical
 numbers. No Number-only hook family or formatting engine is added.
+
+## Calculations
+
+On the Number field that should show the result, open **Calculation** above
+**Conditional Logic** and turn on **Enable calculation**. For a quote, add
+Quantity and Unit price as ordinary Number fields, then add a calculated Number
+named Subtotal. Use **Insert field** to search by label or ID, and use the
+operator buttons to build `{field:1} * {field:2}` with your form's field IDs.
+Both insert at the caret. Renaming a source leaves its reference intact.
+
+**Validate formula** checks the current expression with PHP. It verifies syntax,
+self-references and whether each directly referenced field is eligible in the
+current layout, including newly added Number fields. **Save form** checks the
+whole draft and detects dependency cycles before persisting changes. The live
+form evaluates the formula using the applicable field values. **Done** closes
+the dialog and keeps its changes in the builder.
+
+- Formulas accept decimal constants, field references, `+`, `-`, `*`, `/`,
+  parentheses and unary minus. A formula can use another calculated Number.
+- Append `%` to a number, field reference or parenthesized expression to divide
+  it by 100. For example, `{field:1} * 15%` gives 15% of field 1, and
+  `{field:1} * (1 + 15%)` increases it by 15%. The suffix takes effect before
+  binary arithmetic. The **%** button inserts it at the caret.
+- Sources and results are visible Number fields outside Repeaters. Sources
+  must be on the same or an earlier page. Same-page visual order is flexible.
+  Save and import reject missing sources, self-references and cycles.
+- **Round to** rounds the result to 0–30 decimal places, with 2 by default.
+  Ties round away from zero. Multiplication and division truncate intermediate
+  values at 31 fractional places. Number capacity still limits the integer part
+  to 35 digits. The stored and displayed value uses canonical decimal formatting.
+- The displayed result is read-only and updates as inputs change. Default,
+  dynamic population and step are inactive while calculation is enabled.
+  Minimum, maximum and Required still apply to the calculated result.
+- A blank, conditionally hidden or invalid source leaves the result blank.
+  Zero is a valid source value. Division by zero or arithmetic overflow
+  produces a validation error for the calculated field.
+- A calculated Number can be shown or hidden by an ordinary condition. It
+  cannot drive field, page or Next-button conditions. Use its saved value
+  in confirmation and notification merge tags or action conditions.
+
+PHP derives the result from applicable source values for page validation,
+Preview, native and AJAX submissions. The browser's result is display-only.
+Sending a result under that field ID cannot override the server calculation.
+The verified result is a normal Number in the entry, numeric index, CSV and
+`{field:ID}` merge tag.
+The form renderer compiles each enabled formula once per render and passes the
+same compiled instructions used for the initial PHP result to its Number input.
+
+To configure a result through the Field API, set these Number options:
+
+```php
+$settings = [
+	'calculation_enabled' => true,
+	'formula'             => '{field:1} * {field:2}',
+	'calculation_places' => 2,
+];
+```
+
+PHP entry creation also calculates the result. A versioned entry patch that
+changes an operand recalculates the affected fields. An unrelated patch or
+saving a new formula leaves historical results as recorded.

@@ -12,6 +12,7 @@ use LogicalForms\Actions\Responses;
 use LogicalForms\Actions\Dispatcher;
 use LogicalForms\Actions\Providers\Confirmation;
 use LogicalForms\Database\Installer;
+use LogicalForms\Forms\Definition;
 use LogicalForms\Submissions\Browser;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
@@ -57,7 +58,7 @@ $message = static fn( $text, $format = 'text' ) => [
 	'message' => $text,
 ];
 $form    = $ok( $read() );
-$assert( $form['schema_version'] === 3 && Configuration::readable( $form['definition']['actions'] ), 'New forms contain one schema-three numeric default action' );
+$assert( Definition::VERSION === $form['schema_version'] && Configuration::readable( $form['definition']['actions'] ), 'New forms contain a readable action collection in the current schema' );
 $all = $ok(
 	API::get_form_actions(
 		$id,
@@ -229,14 +230,15 @@ $form                       = $update( $message( '<p>Thank you <strong>{field:1}
 $unsafe_entry               = $entry;
 $unsafe_entry['field_values'][1] = '<strong>Ada & Co</strong>';
 $response                   = $dispatcher->after_submission( $unsafe_entry, $public, $context, $form['definition']['actions'] );
-$assert( str_contains( $response['message'], '&lt;strong&gt;Ada &amp; Co&lt;/strong&gt;' ) && ! str_contains( $response['message'], '<script' ), 'HTML substitutions are escaped before final passive markup validation' );
-$legacy = static fn() => [
+$assert( 'html' === $response['format'] && str_contains( $response['message'], '&lt;strong&gt;Ada &amp; Co&lt;/strong&gt;' ) && ! str_contains( $response['message'], '<script' ), 'HTML responses declare their format and escape substitutions' );
+$plain = static fn() => [
 	'type'    => 'message',
-	'message' => 'Legacy plain callback',
+	'format'  => 'text',
+	'message' => 'Plain callback',
 ];
-add_filter( 'logical_forms_confirmation', $legacy );
-$assert( $dispatcher->after_submission( $entry, $public, $context, $form['definition']['actions'] ) === $legacy(), 'Existing plain message filter descriptor remains compatible' );
-remove_filter( 'logical_forms_confirmation', $legacy );
+add_filter( 'logical_forms_confirmation', $plain );
+$assert( $dispatcher->after_submission( $entry, $public, $context, $form['definition']['actions'] ) === $plain(), 'Final filters can return an explicitly plain-text message' );
+remove_filter( 'logical_forms_confirmation', $plain );
 $throwing = static function () {
 	throw new RuntimeException( 'private details' );
 };
@@ -264,7 +266,7 @@ $assert( is_wp_error( $read() ) && $before === $wpdb->get_row( $wpdb->prepare( '
 $wpdb->update(
 	Installer::table(),
 	[
-		'schema_version' => \LogicalForms\Forms\Definition::VERSION,
+		'schema_version' => Definition::VERSION,
 		'definition'     => \LogicalForms\Forms\Definition::json( $native ),
 	],
 	[
@@ -313,7 +315,7 @@ $result = API::update_form(
 		],
 	]
 );
-$assert( is_wp_error( $result ) && 'logical_forms_definition_reload' === $result->get_error_code(), 'Obsolete confirmation-reset commands require a reload without mutation' );
+$assert( is_wp_error( $result ) && 'logical_forms_entry_arguments' === $result->get_error_code(), 'The retired command is rejected as an unknown save option' );
 $assert( $read()['version'] === $form['version'], 'Data confirmation and obsolete-command rejection precede every write' );
 // A trusted form filter still passes the same reference-deletion guard.
 $remove_reference = static function ( $candidate ) {

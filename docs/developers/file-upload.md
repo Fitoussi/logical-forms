@@ -106,7 +106,7 @@ belonging to that same entry can be retained during answer edits.
 
 ## Lifecycle and display
 
-New files stay in a durable directory outside the web-served roots, with randomized
+Files stay in a durable directory outside the web-served roots, with randomized
 filenames and owner-only filesystem permissions. They retain ordinary WordPress
 attachment IDs and private ownership metadata. Temporary descriptors have an empty
 `url`; no temporary download/preview endpoint is provided. When the entry commits,
@@ -122,13 +122,12 @@ The URL can be prepared inside the entry transaction for notification payloads,
 but another connection cannot download the uncommitted claim. No promotion move
 or after-commit URL rewrite is needed.
 
-Owned attachment records, including existing uploads, are excluded from anonymous
+Owned attachment records are excluded from anonymous
 Media REST collections/individual records, attachment pages, attachment search
 queries and embeds. Administrators retain authorized Media/entry API access;
-unrelated media is unaffected. Old files are not moved and their existing static
-URLs remain unchanged. Hiding an old attachment record does not revoke a known
-static URL. New attachment posts use private status as an additional discovery
-boundary; post status alone is not the physical-file protection.
+ordinary Media Library attachments keep their WordPress URLs. Logical Forms
+uses private attachment posts and only exposes download URLs for claimed files
+in protected storage.
 
 No attachment-by-email, remote fetching, cloud storage, chunking, range/resumable
 transfer or historical file conversion is included.

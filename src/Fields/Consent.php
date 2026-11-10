@@ -373,15 +373,15 @@ class Consent extends Field {
 		}
 
 		if ( null === $value['checkbox_label'] ) {
-			return $html . '<div class="lforms-entry-muted">' . esc_html__( 'Historical agreement wording is unavailable.', 'logical-forms' ) . '</div>';
+			return $html . '<div class="logical-forms-entry-muted">' . esc_html__( 'Historical agreement wording is unavailable.', 'logical-forms' ) . '</div>';
 		}
 
 		if ( '' !== $value['label'] ) {
-			$html .= '<div class="lforms-entry-consent-label">' . esc_html( $value['label'] ) . '</div>';
+			$html .= '<div class="logical-forms-entry-consent-label">' . esc_html( $value['label'] ) . '</div>';
 		}
 
 		if ( '' !== $value['description'] ) {
-			$html .= '<div class="lforms-entry-consent-description">' . wp_kses( $value['description'], $this->description_html() ) . '</div>';
+			$html .= '<div class="logical-forms-entry-consent-description">' . wp_kses( $value['description'], $this->description_html() ) . '</div>';
 		}
 
 		return $html;

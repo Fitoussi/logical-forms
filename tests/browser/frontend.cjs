@@ -76,7 +76,7 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   assert(await publicPage.locator('[data-logical-form]').count()===1,'A real public WordPress page embeds the saved active form with its shortcode');
   assert(await publicPage.locator('[data-logical-form] input[type=email]').count()===1&&await publicPage.locator('[data-logical-form] textarea').count()===1,'Anonymous shortcode output includes native Email and Paragraph fields');
   assert(await publicPage.locator('[data-logical-form]').evaluate(el=>!el.querySelector('input').disabled),'Public render controls inherit usable native behavior');
-  assert(await publicPage.locator('link[href*="frontend.min.css"]').count()===1&&await publicPage.locator('style[id*="lforms-main-settings"]').count()===0,'The public page loads frontend assets without the admin Settings module');
+  assert(await publicPage.locator('link[href*="frontend.min.css"]').count()===1&&await publicPage.locator('style[id*="logical-forms-main-settings"]').count()===0,'The public page loads frontend assets without the admin Settings module');
   const columns=await publicPage.locator('.logical-forms-fields').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
   assert(columns===2,'Public shortcode output uses the same desktop row layout');
   let posts=0;publicPage.on('request',r=>{if(r.method()==='POST')posts++});

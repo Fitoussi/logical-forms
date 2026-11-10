@@ -142,7 +142,7 @@ $context  = [
 	'user_id'      => get_current_user_id(),
 ];
 $response = ( new Dispatcher( $registry ) )->after_submission( $entry, $public, $context, $form['definition']['actions'] );
-$assert( $response['message'] === 'External response works', 'External response executes through the same dispatcher' );
+$assert( 'text' === $response['format'] && 'External response works' === $response['message'], 'External response returns its declared format through the same dispatcher' );
 $assert( ( new Dispatcher( Registry::core() ) )->after_submission( $entry, $public, $context, $form['definition']['actions'] ) === Responses::fallback(), 'Missing external provider produces a safe generic response' );
 $saved = $ok(
 	API::update_form_settings(

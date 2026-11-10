@@ -56,6 +56,56 @@ $assert( '2028-02-29' === $date->normalize_value( [
 	'day'   => '29',
 ] ), 'Date components still normalize to one scalar' );
 $assert( is_wp_error( $date->normalize_value( [ 'day' => '29' ] ) ), 'Incomplete Date still fails validation' );
+
+$date_bounds = [
+	'input_style'      => 'dropdowns',
+	'format'           => 'd/m/Y',
+	'min'              => '1800-03-01',
+	'max'              => '1999-12-31',
+	'year_placeholder' => 'Enter year',
+];
+$narrow_html = $create( 'date', $date_bounds )->render();
+$assert( 3 === substr_count( $narrow_html, '<select' ) && 246 === substr_count( $narrow_html, '<option' ), 'An inclusive 200-year range keeps all three selects' );
+$assert( str_contains( $narrow_html, '<option value="1800">' ) && str_contains( $narrow_html, '<option value="1999">' ), 'Both years at the boundaries are selectable' );
+
+$date_bounds['max']  = '2000-12-31';
+$wide_date          = $create( 'date', $date_bounds );
+$wide_html          = $wide_date->render( '1900-04-03' );
+$assert( 2 === substr_count( $wide_html, '<select' ) && 45 === substr_count( $wide_html, '<option' ), 'A 201-year range uses a year input with day and month selects' );
+$assert( str_contains( $wide_html, 'name="logical_forms[fields][4][year]"' ) && str_contains( $wide_html, 'aria-label="Year"' ) && str_contains( $wide_html, 'inputmode="numeric" placeholder="Enter year" value="1900"' ), 'Year input keeps the field name, accessible name, prompt and value' );
+$assert( strpos( $wide_html, 'data-temporal-part="day"' ) < strpos( $wide_html, 'data-temporal-part="year"' ), 'Year input follows the selected display format' );
+$assert( str_contains( $wide_date->render( [ 'year' => '20<0' ] ), 'value="20&lt;0"' ), 'Rejected year text survives PHP redisplay and is escaped' );
+
+$native_date = [
+	'year'  => '1800',
+	'month' => '2',
+	'day'   => '28',
+];
+$assert( is_wp_error( $wide_date->process( $native_date ) ), 'PHP rejects dates below the minimum within a permitted year' );
+$native_date['month'] = '3';
+$assert( '1800-03-28' === $wide_date->process( $native_date )['value'], 'PHP accepts the native year input and stores a canonical date' );
+
+$date_bounds['min']  = '0001-01-01';
+$date_bounds['max']  = '9999-12-31';
+$full_date          = $create( 'date', $date_bounds );
+$native_date        = [
+	'year'  => '1',
+	'month' => '1',
+	'day'   => '1',
+];
+$assert( '0001-01-01' === $full_date->process( $native_date )['value'], 'PHP accepts the earliest year' );
+$native_date['year'] = '9999';
+$assert( '9999-01-01' === $full_date->process( $native_date )['value'], 'PHP accepts the latest year' );
+$native_date['year'] = '10000';
+$assert( is_wp_error( $full_date->process( $native_date ) ), 'PHP rejects a year outside the canonical range' );
+
+$date_bounds['min'] = '1950-01-01';
+$date_bounds['max'] = '';
+$assert( str_contains( $create( 'date', $date_bounds )->render(), 'inputmode="numeric"' ), 'A minimum alone leaves the full upper range available' );
+$date_bounds['min'] = '';
+$date_bounds['max'] = '2050-12-31';
+$assert( str_contains( $create( 'date', $date_bounds )->render(), 'inputmode="numeric"' ), 'A maximum alone leaves the full lower range available' );
+
 $time = $create( 'time', [
 	'format'             => 'g:i A',
 	'hour_placeholder'   => 'Enter hour',

@@ -14,7 +14,7 @@ try{
  const drag=async(id,steps,finish=true)=>{const h=await handle(id).boundingBox();const pitch=await handle(id).evaluate(el=>{const p=el.closest('[data-drag-row]')||el.closest('[data-builder-submit]'),s=getComputedStyle(p);return ((p.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight))+14)/12});await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.mouse.move(h.x+h.width/2+pitch*steps,h.y+h.height/2,{steps:12});if(finish)await page.mouse.up()};
  const save=async(p=page)=>{const response=p.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('logical-forms/v1/forms/'));await p.locator('[data-builder-save]').click();const r=await response;await p.waitForFunction(()=>document.querySelector('[data-builder-save-state]').textContent!=='Saving…');return r.status()};
  await page.goto(url,{waitUntil:'networkidle'});await mounted(page);
- assert(await page.locator('.lforms-drag-sidebar').evaluate(el=>Math.abs(el.getBoundingClientRect().width-400)<1&&getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'),'Working builder has a white 400px sidebar');
+ assert(await page.locator('.logical-forms-drag-sidebar').evaluate(el=>Math.abs(el.getBoundingClientRect().width-400)<1&&getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'),'Working builder has a white 400px sidebar');
  assert(await page.locator('[data-drag-type=text]').evaluate(el=>getComputedStyle(el).flexDirection==='row'&&el.getBoundingClientRect().height<55),'Palette buttons use the compact horizontal layout');
  assert(JSON.stringify(await widths())==='[4,4,4]'&&await page.locator('[data-builder-save]').isDisabled(),'Saved row opens as clean explicit equal thirds');
  assert(await handle(1).getAttribute('aria-valuemin')==='3'&&await handle(1).getAttribute('aria-valuemax')==='5','Resize edge exposes accessible neighboring bounds');
@@ -36,14 +36,11 @@ try{
  const rowGeometry=await page.locator('[data-drag-key="4"]').evaluate(el=>({field:el.getBoundingClientRect().width,row:el.parentElement.getBoundingClientRect().width}));
  assert(rowGeometry.field<rowGeometry.row*.5,'Partial field actually renders narrower than its row');
  await page.locator('[data-builder-submit-select]').click();
- await page.mouse.move(0,0);
- assert(await handle('submit').evaluate(el=>getComputedStyle(el).opacity==='1'&&getComputedStyle(el,'::after').backgroundColor!==getComputedStyle(el.parentElement.querySelector('button')).backgroundColor),'Selected submit handle stays visible and contrasts with its button');
- await handle('submit').focus();await page.keyboard.press('End');
- assert((await data()).definition.settings.button_span===12,'Submit button shares twelve-column keyboard sizing');
- await page.keyboard.press('ArrowLeft');assert((await data()).definition.settings.button_span===11,'Submit width decreases in whole columns');
- await page.keyboard.press('Delete');assert((await data()).definition.settings.button_span===0,'Submit resize keyboard reset restores natural width');
- await drag('submit',3);assert((await data()).definition.settings.button_span>=3,'Submit button supports actual edge dragging');
- await page.evaluate(()=>document.querySelector('[data-form-builder]').logicalFormsBuilder.resizeSubmit(6));
+ const submitWidth=page.locator('[data-button-setting="button_span"]');
+ assert(await handle('submit').count()===0&&await submitWidth.inputValue()==='0','Submit uses Auto without a resize handle');
+ await submitWidth.selectOption('12');assert((await data()).definition.settings.button_span===12,'Full width fills the submit row');
+ await submitWidth.selectOption('0');assert((await data()).definition.settings.button_span===0,'Auto restores natural width');
+ await submitWidth.selectOption('12');
  assert((await page.evaluate(()=>window.gridEvents)).filter(e=>e.name==='field.resized').some(e=>e.id===2&&e.span===3),'Both affected neighbors receive resize events');
  assert(await save()===200,'Grid and submit spans save through the existing guarded PUT');
  const saved=(await data()).definition;await page.reload({waitUntil:'networkidle'});await mounted(page);
@@ -56,7 +53,7 @@ try{
  await stale.locator('[data-resize="1"]').focus();await stale.keyboard.press('ArrowRight');
  assert(await save(stale)===409&&await stale.locator('[data-builder-notice]').isVisible(),'Stale grid editor retains its draft after conflict');await stale.close({runBeforeUnload:false});
  await page.goto(url,{waitUntil:'networkidle'});await mounted(page);
- assert((await data()).definition.settings.button_span===6,'General save preserves builder-owned submit width');
+ assert((await data()).definition.settings.button_span===12,'General save preserves builder-owned submit width');
  await page.evaluate(()=>document.querySelector('[data-form-builder]').logicalFormsBuilder.resizeField(4,6));
  const unsaved=JSON.stringify((await data()).definition);
  await page.route('**/logical-forms/v1/forms/*',route=>route.request().method()==='PUT'?route.abort('failed'):route.continue());await page.locator('[data-builder-save]').click();await page.waitForFunction(()=>!document.querySelector('[data-builder-notice]').hidden);

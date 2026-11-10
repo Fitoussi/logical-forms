@@ -41,35 +41,37 @@ export function updateTemporalPreview( preview, field ) {
 		control.className = 'logical-forms-temporal-parts';
 		control.dataset.temporalParts = type;
 		control.dataset.temporalRequired = String( settings.required );
+		let firstYear, lastYear;
+		let useYearInput = false;
+		if ( type === 'date' ) {
+			firstYear = Number(
+				settings.min?.slice( 0, 4 ) || ( settings.max ? 1 : metadata.temporalYearStart )
+			);
+			lastYear = Number(
+				settings.max?.slice( 0, 4 ) || ( settings.min ? 9999 : metadata.temporalYearEnd )
+			);
+			useYearInput = lastYear - firstYear + 1 > Number( metadata.temporalYearLimit );
+		}
 		let order = type === 'date' ? [ 'year', 'month', 'day' ] : [ 'hour', 'minute' ];
 		if ( type === 'date' && settings.format === 'm/d/Y' ) order = [ 'month', 'day', 'year' ];
 		if ( type === 'date' && settings.format === 'd/m/Y' ) order = [ 'day', 'month', 'year' ];
 		if ( type === 'time' && settings.format === 'g:i A' ) order.push( 'period' );
 		for ( const key of order ) {
 			const row = document.createElement( 'div' );
-			const input = document.createElement(
-				type === 'date' || key === 'period' ? 'select' : 'input'
-			);
+			const yearInput = key === 'year' && useYearInput;
+			const select = ( type === 'date' && ! yearInput ) || key === 'period';
+			const input = document.createElement( select ? 'select' : 'input' );
 			input.dataset.temporalPart = key;
 			input.setAttribute( 'aria-label', labels[ key ] );
-			if ( input.tagName === 'SELECT' ) {
+			if ( select ) {
 				input.add( new Option( settings[ key + '_placeholder' ], '' ) );
 				if ( key === 'period' ) {
 					for ( const period of [ 'AM', 'PM' ] )
 						input.add( new Option( period, period ) );
 				} else {
-					let start =
-						key === 'year'
-							? Number( settings.min?.slice( 0, 4 ) || metadata.temporalYearStart )
-							: 1;
-					let end =
-						key === 'year'
-							? Number( settings.max?.slice( 0, 4 ) || metadata.temporalYearEnd )
-							: key === 'month'
-							? 12
-							: 31;
-					if ( key === 'year' && ! settings.min ) start = Math.min( start, end );
-					if ( key === 'year' && ! settings.max ) end = Math.max( start, end );
+					const start = key === 'year' ? firstYear : 1;
+					let end = key === 'month' ? 12 : 31;
+					if ( key === 'year' ) end = lastYear;
 					for ( let number = start; number <= end; number++ )
 						input.add( new Option( String( number ), String( number ) ) );
 					if (
@@ -79,7 +81,11 @@ export function updateTemporalPreview( preview, field ) {
 						input.add( new Option( parts[ key ], parts[ key ] ) );
 				}
 			} else {
-				$( input ).prop( { type: 'number', placeholder: settings[ key + '_placeholder' ] } );
+				$( input ).prop( {
+					type: yearInput ? 'text' : 'number',
+					placeholder: settings[ key + '_placeholder' ],
+				} );
+				if ( yearInput ) input.inputMode = 'numeric';
 			}
 			$( input )
 				.val( parts[ key ] || '' )
@@ -126,7 +132,7 @@ export function updateTemporalSettings( options, field ) {
 			key === 'placeholder'
 				? ! separate
 				: separate && ( ! key.startsWith( 'period_' ) || field.settings.format === 'g:i A' );
-		control.closest( '.lforms-settings-field' ).hidden = ! show;
+		control.closest( '.logical-forms-settings-field' ).hidden = ! show;
 		const row = control.closest( '[data-component-setting-row]' );
 		if ( row ) row.hidden = ! show;
 	}

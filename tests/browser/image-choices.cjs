@@ -60,12 +60,12 @@ function check( valid, label ) {
 		await page.click( '.media-modal .media-modal-close' );
 		await page.waitForFunction( function () { return document.querySelector( '[data-builder-options] [data-choice-dialog]' ).open; } );
 		check( ( await command( 'getForm' ) ).definition.fields[ 1 ].settings.choices[ 0 ].image_id === fixture.media[ 1 ], 'Repeated Media Library open/cancel keeps the current choice and restores the editor' );
-		check( await page.$eval( '[data-choice-rows] .lforms-choice-primary', function ( row ) {
+		check( await page.$eval( '[data-choice-rows] .logical-forms-choice-primary', function ( row ) {
 			const label = row.querySelector( '[data-choice-label]' ).getBoundingClientRect();
 			const image = row.querySelector( '[data-choice-image-choose]' ).getBoundingClientRect();
 			return row.getBoundingClientRect().height <= 44 && image.left >= label.right && image.top === label.top;
 		} ), 'Image and label share one compact desktop row' );
-		check( await page.$eval( '[data-choice-rows] .lforms-choice-row:last-child [data-choice-image-choose]', function ( button ) {
+		check( await page.$eval( '[data-choice-rows] .logical-forms-choice-row:last-child [data-choice-image-choose]', function ( button ) {
 			return Boolean( button.getAttribute( 'aria-label' ) ) && ! button.querySelector( '.logical-forms-icon' ).hidden;
 		} ), 'Empty thumbnail exposes an accessible image chooser' );
 		await page.click( '[data-choice-show-values]' );
@@ -75,7 +75,7 @@ function check( valid, label ) {
 		await page.setViewport( { width: 390, height: 844 } );
 		await choicesDialog.screenshot( { path: directory + 'choices-modal-compact-mobile.png' } );
 		check( await page.$eval( '[data-choice-dialog]', function ( dialog ) {
-			const row = dialog.querySelector( '.lforms-choice-primary' );
+			const row = dialog.querySelector( '.logical-forms-choice-primary' );
 			const label = row.querySelector( '[data-choice-label]' ).getBoundingClientRect();
 			const value = row.querySelector( '[data-choice-value]' ).getBoundingClientRect();
 			return dialog.scrollWidth <= dialog.clientWidth && value.top >= label.bottom && value.width > label.width;

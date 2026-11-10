@@ -64,9 +64,9 @@ async function waitForBlockEditor( page, id ) {
 
 		for ( const url of workspaces ) {
 			await page.goto( url, { waitUntil: 'networkidle0' } );
-			check( await page.$( '[data-form-header] .lforms-form-header-preview + [data-embed-open]' ), 'Embed next to Preview on ' + ( new URL( url ).searchParams.get( 'section' ) || new URL( url ).searchParams.get( 'view' ) || new URL( url ).searchParams.get( 'page' ) ) );
+			check( await page.$( '[data-form-header] .logical-forms-form-header-preview + [data-embed-open]' ), 'Embed next to Preview on ' + ( new URL( url ).searchParams.get( 'section' ) || new URL( url ).searchParams.get( 'view' ) || new URL( url ).searchParams.get( 'page' ) ) );
 			await openEmbed( page );
-			check( await page.$eval( '#lforms-embed-shortcode', ( input ) => input.value ) === shortcode, 'Chooser targets the selected saved form' );
+			check( await page.$eval( '#logical-forms-embed-shortcode', ( input ) => input.value ) === shortcode, 'Chooser targets the selected saved form' );
 			check( await page.$eval( dialog, ( node ) => ! node.parentElement.closest( 'form' ) && node.querySelectorAll( 'form[data-embed-action]' ).length === 2 ), 'Page forms are separate from workspace save forms' );
 			await page.keyboard.press( 'Escape' );
 			await page.waitForSelector( dialog + '[open]', { hidden: true } );
@@ -83,10 +83,10 @@ async function waitForBlockEditor( page, id ) {
 		await page.waitForFunction( () => document.querySelector( '[data-embed-copy-status]' ).textContent.trim() );
 		check( await page.$eval( '[data-embed-copy-status]', ( node ) => node.textContent.includes( 'copied' ) || node.textContent.includes( 'selected' ) ), 'Copy provides clipboard or manual selection feedback' );
 		await page.click( '[data-embed-existing] summary' );
-		await page.type( '#lforms-embed-search', fixture.embed.marker );
+		await page.type( '#logical-forms-embed-search', fixture.embed.marker );
 		await page.click( '[data-embed-search-form] button' );
-		await page.waitForSelector( '#lforms-embed-page option[value="' + pageId + '"]' );
-		await page.select( '#lforms-embed-page', String( pageId ) );
+		await page.waitForSelector( '#logical-forms-embed-page option[value="' + pageId + '"]' );
+		await page.select( '#logical-forms-embed-page', String( pageId ) );
 		await page.screenshot( { path: '.cache/embed/chooser.png' } );
 		const redirects = [];
 		page.on( 'response', ( response ) => {
@@ -127,11 +127,11 @@ async function waitForBlockEditor( page, id ) {
 
 		await page.goto( builder + '&view=settings', { waitUntil: 'networkidle0' } );
 		await openEmbed( page );
-		await page.click( 'details:has(#lforms-embed-title-input) summary' );
-		await page.type( '#lforms-embed-title-input', fixture.embed.marker + ' draft' );
+		await page.click( 'details:has(#logical-forms-embed-title-input) summary' );
+		await page.type( '#logical-forms-embed-title-input', fixture.embed.marker + ' draft' );
 		await Promise.all( [
 			page.waitForNavigation( { waitUntil: 'domcontentloaded' } ),
-			page.click( 'details:has(#lforms-embed-title-input) [data-embed-action] button' ),
+			page.click( 'details:has(#logical-forms-embed-title-input) [data-embed-action] button' ),
 		] );
 		await waitForBlockEditor( page );
 		const draft = await page.evaluate( () => {
@@ -155,10 +155,10 @@ async function waitForBlockEditor( page, id ) {
 		} );
 		check( rejected === 403, 'An invalid Embed POST nonce is rejected' );
 		await page.click( '[data-embed-existing] summary' );
-		await page.type( '#lforms-embed-search', fixture.embed.marker );
+		await page.type( '#logical-forms-embed-search', fixture.embed.marker );
 		await page.click( '[data-embed-search-form] button' );
-		await page.waitForSelector( '#lforms-embed-page option[value="' + fixture.embed.classicPage + '"]' );
-		await page.select( '#lforms-embed-page', String( fixture.embed.classicPage ) );
+		await page.waitForSelector( '#logical-forms-embed-page option[value="' + fixture.embed.classicPage + '"]' );
+		await page.select( '#logical-forms-embed-page', String( fixture.embed.classicPage ) );
 		await Promise.all( [
 			page.waitForNavigation( { waitUntil: 'domcontentloaded' } ),
 			page.click( '[data-embed-existing] [data-embed-action] button' ),

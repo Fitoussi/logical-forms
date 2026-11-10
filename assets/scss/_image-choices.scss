@@ -3,8 +3,12 @@
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
 	gap: 12px;
-	&.logical-forms-image-cards-small { grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr)); }
-	&.logical-forms-image-cards-large { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+	&.logical-forms-image-cards-small {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
+	}
+	&.logical-forms-image-cards-large {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+	}
 	> .logical-forms-image-choice {
 		display: flex;
 		position: relative;
@@ -19,8 +23,14 @@
 		color: inherit;
 		font: inherit;
 		cursor: pointer;
-		&:has(input:checked) { border-color: var(--logical-forms-accent, #cb4827); box-shadow: 0 0 0 1px var(--logical-forms-accent, #cb4827); }
-		&:focus-within { outline: 2px solid var(--logical-forms-accent, #cb4827); outline-offset: 2px; }
+		&:has(input:checked) {
+			border-color: var(--logical-forms-accent, #cb4827);
+			box-shadow: 0 0 0 1px var(--logical-forms-accent, #cb4827);
+		}
+		&:focus-within {
+			outline: 2px solid var(--logical-forms-accent, #cb4827);
+			outline-offset: 2px;
+		}
 		> input:is([type=radio], [type=checkbox]) {
 			display: block;
 			appearance: auto;
@@ -31,13 +41,30 @@
 			margin: 0;
 			flex: 0 0 auto;
 			accent-color: var(--logical-forms-accent, #cb4827);
-			&::before, &::after { content: none; }
+			&::before, &::after {
+				content: none;
+			}
 		}
-		> img.logical-forms-choice-image { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 3px; }
+		> img.logical-forms-choice-image {
+			width: 100%;
+			height: auto;
+			aspect-ratio: 1;
+			object-fit: contain;
+			border-radius: 3px;
+		}
 	}
-	.logical-forms-image-choice-label { overflow-wrap: anywhere; }
+	.logical-forms-image-choice-label {
+		overflow-wrap: anywhere;
+	}
 	&.logical-forms-image-labels-hidden > .has-image > .logical-forms-image-choice-label {
-		position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
-	> [data-choice-more], > [data-clear-choice] { grid-column: 1 / -1; }
+	> [data-choice-more], > [data-clear-choice] {
+		grid-column: 1 / -1;
+	}
 }

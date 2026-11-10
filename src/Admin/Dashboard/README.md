@@ -21,19 +21,19 @@ Dashboard/
   Navigation.php             Menus and tabs
   Page.php                   Optional object-based page definition
   Screen.php                 Full-page layout and notice policy
-  Assets.php                 Shared labels and asset loading
   UI/
+    Assets.php               Control assets, labels and theme options
     Controls.php             Native controls, panels, grids and feedback
+    assets/                  Control styles and JavaScript
     templates/               Control types and shared label/help/error partials
   templates/page.php         Complete settings-page shell
-  assets/                    Shared theme, JavaScript and builder
+  assets/                    Page shell theme and shared asset build
 ```
 
-UI rendering is separate from page registration and save dispatch. Controls imports
-Dashboard\Assets for shared labels and enqueueing, and resolves its component
-templates relative to UI/. It can be used without registering Framework pages.
-Keep the entire Dashboard folder as the source-copy/update unit, including shared
-assets and dependencies; UI/ is an internal responsibility boundary.
+Settings UI renders controls and loads their assets on any WordPress admin
+page. Its PHP classes and templates live under `UI/`. The Dashboard uses
+these controls and enqueues its shell stylesheet separately. Keep the full
+Dashboard folder as the source-copy and build unit for current integrations.
 
 Revision 0.4.0 adds optional plain-text `tooltip` alongside visible `description`
 for native controls. PHP help disclosures work with click/tap and Enter/Space
@@ -68,7 +68,7 @@ The host reports errors. No work runs merely from including a class.
 | show_navigation | Boolean, default true; render the product page navigation across the top. WordPress sidebar registration and local page tabs are independent. |
 | menu | title, optional parent slug, icon and position; null parent creates a top-level menu |
 | assets | Trusted absolute build path, URL and host version |
-| strings | Host-translated shared labels; English fallbacks are in Assets::strings() |
+| strings | Host-translated labels for pages and controls |
 | notice_callbacks | Allowed host notice callables; defaults to none on these full-page screens |
 | pages | Associative map of stable page IDs in display order |
 
@@ -216,6 +216,10 @@ remain host-owned. Use unique keys per instance and distinct instances for repea
 forms. Help/error/label relationships and bounded native/data/aria attributes are
 preserved. Incompatible posted display shapes do not become attribute strings.
 
+A checkbox or toggle with explicit `'name' => null` renders a local control for
+JavaScript interactions. It keeps its ID and label and contributes no entry to
+the native form payload, including when an unchecked value is configured.
+
 Standalone example:
 
 ```php
@@ -231,6 +235,12 @@ $ui = new Controls(
 ```
 
 Enqueue before the admin head, then open/close scope around the content.
+Standalone Controls loads the UI stylesheet and script. The Dashboard loads
+its page stylesheet separately, with the UI stylesheet as a dependency.
+Control styles are scoped to `{prefix}-settings-ui` and use built-in defaults
+when the host supplies no CSS variables. Set variables such as
+`--{prefix}-admin-input-border`, `--{prefix}-admin-control-radius` or
+`--{prefix}-admin-control-height` on a host wrapper to customize the controls.
 Add data-settings-form to opt a form into dirty tracking. data-settings-dirty
 marks its hidden status; the closest owner receives settings:dirty with
 {form, dirty}. data-settings-disable-when-dirty opts a separate action into
@@ -248,8 +258,9 @@ await require('./src/Admin/Dashboard/assets/build.cjs').build({
 ```
 
 Install locked host development dependencies: esbuild, Sass and Tom Select 2.6.2.
-Outputs: css/settings.css + settings.min.css, js/settings.min.js + map,
-images/settings-symbol.svg and licenses/settings.txt. Include compiled assets and
+Outputs include `css/settings.css` for the Dashboard and `css/settings-ui.css`
+for the controls, along with minified copies, `js/settings.min.js` and its map,
+`images/settings-symbol.svg` and `licenses/settings.txt`. Include compiled assets and
 notices in eventual runtime packages; omit raw assets/tools/tests/maps. Host watch
 and editor build-on-save patterns must include this folder's sources.
 
@@ -278,12 +289,12 @@ Integrate the builder and regenerate the host Composer autoloader. Integration
 tests prove two copies with different namespaces load in the same request.
 
 For compatible updates, replace the folder, repeat only namespace adaptation,
-rebuild assets, refresh autoloading and run host regressions. Assets::VERSION
+rebuild assets, refresh autoloading and run host regressions. UI\Assets::VERSION
 identifies module changes; PHP asset versions also include built file modification
 times. Breaking contracts require documented adapter changes. Adoption by other
 plugins remains separately scoped.
 
-Screen, Assets and Navigation are internal. The extension surface is Framework, UI\Controls
+Screen, UI\Assets and Navigation are internal. The extension surface is Framework, UI\Controls
 and the contract above. Shared PHP passed a PHPCompatibilityWP 7.4+ scan; runtime
 acceptance used PHP 8.5.3. Logical Forms still declares PHP 8.3. WordPress 6.5 is the
 declared baseline and was checked statically; a minimum-version runtime matrix

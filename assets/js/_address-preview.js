@@ -74,7 +74,7 @@ export function updateAddressPreview( group, preview, settings, baseline ) {
 				$control.val( input.default );
 				$control.attr( 'data-choice-enhanced', settings.enhanced_country ? 'true' : null );
 			} else {
-				$control.attr( { type: 'text', maxlength: 255 } );
+				$control.attr( 'type', 'text' );
 
 				if ( ! original || input.placeholder !== previous.get( key )?.placeholder ) {
 					$control.prop( 'placeholder', input.placeholder );

@@ -35,8 +35,8 @@ keep the existing root-scoped behavior.
 Appearance has editable Date `day_placeholder`, `month_placeholder`, `year_placeholder`
 settings in compact rows beneath one Placeholders heading. Rows follow the
 selected format order, including local format changes. They supply the empty
-first option, defaulting to Day/Month/Year; there
-are no separate Date component captions. Time has `hour_placeholder`,
+first option or the year input placeholder, defaulting to Day, Month and Year.
+Date uses no separate component captions. Time has `hour_placeholder`,
 `minute_placeholder`, `period_placeholder`, defaulting to Hour/Minute/AM-PM, and
 optional `hour_label`, `minute_label`, `period_label`, blank by default. Time
 placeholders use compact Appearance rows, while sub-labels use compact General
@@ -54,11 +54,14 @@ keys; default Time captions became blank and custom captions were preserved.
 No permanent old-key adapter is retained.
 Date component order and Time's AM/PM presence are derived from format, not drag.
 
-Date year choices use min/max years when specified, otherwise the site's current
-year minus 100 through plus 20. Single-sided distant limits keep a nonempty range.
-A selected default/rejected year outside that list is retained as an option.
-This is a display list, not another data-validation limit; the canonical API still
-supports years 0001–9999 subject to explicit field bounds.
+Without explicit limits, the Date year dropdown offers the site's current year
+minus 100 through plus 20. A selected default or rejected year outside the list
+is retained as an option. With explicit limits, the year range uses their years,
+with a missing minimum or maximum falling back to 0001 or 9999, respectively.
+Ranges spanning more than 200 years use a text input with a numeric keyboard for
+the year. Day and month stay dropdowns. Both year controls use the same input
+name and date validation. The canonical API supports years 0001–9999 subject to
+explicit field bounds.
 
 ## Settings and validation
 

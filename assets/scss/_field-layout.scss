@@ -1,10 +1,23 @@
 // Placement changes DOM order; these rules only supply spacing on the chosen side.
 .logical-forms .logical-forms-description-above > .logical-forms-field-description,
 .logical-forms .logical-forms-validation-above > .logical-forms-field-error,
-.logical-forms .logical-forms-validation-above > .logical-forms-input-error { margin: 0 0 8px; }
+.logical-forms .logical-forms-validation-above > .logical-forms-input-error {
+	margin: 0 0 8px;
+}
 .logical-forms-description-above > .logical-forms-control .logical-forms-input-description,
-.lforms-drag-field-preview.logical-forms-description-above .logical-forms-input-description { margin: 0 0 6px; }
-.logical-forms-sub-label-above .logical-forms-temporal-sub-label { margin: 0 0 6px; }
-.logical-forms-sub-label-below .logical-forms-sub-label { display: block; margin: 6px 0 0; }
-.lforms-drag-card > .lforms-builder-field-help { margin: 8px 0 0; }
-.lforms-drag-card > .lforms-builder-field-help:has(+ .lforms-drag-field-preview) { margin: 0 0 8px; }
+.logical-forms-drag-field-preview.logical-forms-description-above .logical-forms-input-description {
+	margin: 0 0 6px;
+}
+.logical-forms-sub-label-above .logical-forms-temporal-sub-label {
+	margin: 0 0 6px;
+}
+.logical-forms-sub-label-below .logical-forms-sub-label {
+	display: block;
+	margin: 6px 0 0;
+}
+.logical-forms-drag-card > .logical-forms-builder-field-help {
+	margin: 8px 0 0;
+}
+.logical-forms-drag-card > .logical-forms-builder-field-help:has(+ .logical-forms-drag-field-preview) {
+	margin: 0 0 8px;
+}

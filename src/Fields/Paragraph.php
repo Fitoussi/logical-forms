@@ -52,8 +52,9 @@ class Paragraph extends Text {
 	 * @return array Inherited settings with the row count.
 	 */
 	public function get_settings_fields(): array {
-		$settings         = parent::get_settings_fields();
-		$settings['rows'] = $this->text_setting(
+		$settings                    = parent::get_settings_fields();
+		$settings['default']['type'] = 'textarea';
+		$settings['rows']            = $this->text_setting(
 			[
 				'label'      => __( 'Rows', 'logical-forms' ),
 				'value_type' => 'integer',

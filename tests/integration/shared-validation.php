@@ -68,7 +68,7 @@ foreach ( $types as $type ) {
 	$assert( 'general' === $schema['required']['group'], 'Required stays in General' );
 	ob_start();
 	$required->render_builder_settings( new \LogicalForms\Admin\Dashboard\UI\Controls( [
-		'prefix'   => 'lforms',
+		'prefix'   => LFORMS_SLUG,
 		'instance' => 'validation-test',
 	] ) );
 	$settings_html = ob_get_clean();
@@ -137,6 +137,25 @@ $name = $create( 'name', [
 ] );
 $missing = $name->process( [] );
 $assert( 'Complete your name.' === $missing->get_error_message() && 'Complete your name.' === $missing->get_error_data()['inputs']['first']['message'], 'Compound required retains per-input messages/codes' );
+
+$compound_parts = [
+	'name'    => 'last',
+	'address' => 'postal_code',
+];
+$at_limit       = str_repeat( '😀', 127 ) . str_repeat( "e\u{0301}", 64 );
+
+foreach ( $compound_parts as $type => $part ) {
+	$field   = $create( $type );
+	$options = $field->get_validation_options();
+	$result  = $field->process( [ $part => '  ' . $at_limit . '%20  ' ] );
+	$assert( ! is_wp_error( $result ) && $at_limit === $result['value'][ $part ], $type . ' accepts 255 normalized code points including emoji and combining marks' );
+	$error = $field->process( [ $part => $at_limit . 'é' ] );
+	$assert( is_wp_error( $error ) && 'logical_forms_' . $type . '_length' === $error->get_error_code(), $type . ' rejects the 256th code point' );
+	$assert( 255 === $options['input_max_length'] && $options['input_max_message'] === $error->get_error_data()['inputs'][ $part ]['message'], $type . ' shares its length limit and per-part message with JavaScript' );
+	$html = $field->render( [ $part => $at_limit . 'é' ] );
+	$assert( ! str_contains( $html, ' maxlength=' ) && str_contains( $html, $at_limit . 'é' ), $type . ' keeps native input and rejected redisplay free of truncation' );
+}
+
 $email = $create( 'email', [
 	'confirmation'    => true,
 	'invalid_message' => 'Check your address.',

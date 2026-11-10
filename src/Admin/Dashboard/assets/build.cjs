@@ -1,5 +1,5 @@
 /**
- * Build only this folder's source into the host's normal build directory.
+ * Build the Dashboard and Settings UI assets into the host's normal build directory.
  */
 const fs = require( 'node:fs/promises' );
 const path = require( 'node:path' );
@@ -16,10 +16,9 @@ const sass = require( 'sass' );
  */
 exports.build = async function ( { root, output } ) {
 	const js = path.join( output, 'js/settings.min.js' );
-	const css = path.join( output, 'css/settings.css' );
-	await fs.mkdir( path.dirname( css ), { recursive: true } );
+	await fs.mkdir( path.join( output, 'css' ), { recursive: true } );
 	await esbuild.build( {
-		entryPoints: [ path.join( __dirname, 'js/settings.js' ) ],
+		entryPoints: [ path.join( __dirname, '../UI/assets/js/settings.js' ) ],
 		outfile: js,
 		bundle: true,
 		minify: true,
@@ -29,12 +28,14 @@ exports.build = async function ( { root, output } ) {
 		absWorkingDir: root,
 	} );
 
-	for ( const [ style, file ] of [
-		[ 'expanded', css ],
-		[ 'compressed', css.replace( /\.css$/, '.min.css' ) ],
+	for ( const [ name, source ] of [
+		[ 'settings', 'scss/settings.scss' ],
+		[ 'settings-ui', '../UI/assets/scss/settings-ui.scss' ],
 	] ) {
-		const result = sass.compile( path.join( __dirname, 'scss/settings.scss' ), { style } );
-		await fs.writeFile( file, result.css + '\n' );
+		for ( const [ style, suffix ] of [ [ 'expanded', '.css' ], [ 'compressed', '.min.css' ] ] ) {
+			const result = sass.compile( path.join( __dirname, source ), { style } );
+			await fs.writeFile( path.join( output, 'css', name + suffix ), result.css + '\n' );
+		}
 	}
 	await fs.mkdir( path.join( output, 'images' ), { recursive: true } );
 	await fs.copyFile(

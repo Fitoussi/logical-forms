@@ -12,14 +12,14 @@ try{
  const context=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:1050}});await context.addCookies(fixture.cookies);
  page=await context.newPage();page.on('request',r=>{if(r.url().includes('/deletion-impact'))impactRequests++;});
  const track=p=>{p.on('pageerror',e=>{if(!e.message.includes('ViewTransition'))errors.push(e.message);});p.on('dialog',async d=>{dialogs.push(d.message());const yes=responses.shift();if(yes===undefined)errors.push('Unexpected dialog: '+d.message());if(yes)await d.accept();else await d.dismiss();});};track(page);
- const editorId='lforms_confirmation_message';
+ const editorId='logical-forms-confirmation-message';
  const ready=async p=>{await p.waitForFunction(id=>window.tinymce?.get(id)?.initialized,editorId);};
  const code=async p=>{await p.locator('#'+editorId+'-html').click();await p.locator('[name="settings[message]"]').waitFor({state:'visible'});};
  const visual=p=>p.locator('#'+editorId+'-tmce').click();
  const content=p=>p.evaluate(id=>{const e=tinymce.get(id);return !e||e.isHidden()?document.getElementById(id).value:e.getContent();},editorId);
  const fill=async(p,value)=>{await code(p);await p.locator('[name="settings[message]"]').fill(value);};
  const save=async p=>{await p.getByRole('button',{name:'Save changes',exact:true}).click();await p.waitForLoadState('networkidle');if(await p.locator('[data-confirmation-settings]').getAttribute('data-has-error')!=='true')await ready(p);};
- const merge=p=>p.locator('[data-merge-tags][data-editor-id="lforms_confirmation_message"]');
+ const merge=p=>p.locator('[data-merge-tags][data-editor-id="logical-forms-confirmation-message"]');
  const open=async p=>{await merge(p).locator('[data-merge-open]').click();await merge(p).locator('[data-merge-search]').waitFor({state:'visible'});};
  await page.goto(fixture.url,{waitUntil:'networkidle'});await ready(page);
  assert(await page.getByRole('button',{name:'Visual',exact:true}).count()===1&&await page.getByRole('button',{name:'Code',exact:true}).count()===1,'Native WordPress Visual and Code tabs are available');
@@ -50,7 +50,7 @@ try{
  await fill(stale,'<p>Unsaved stale reply</p>');await save(stale);
  assert(await stale.locator('[data-confirmation-settings]').getAttribute('data-has-error')==='true'&&(await content(stale)).includes('Unsaved stale reply'),'Stale editor retains submitted HTML and its held version');
  await stale.close();
- await page.locator('.lforms-form-header-tabs').getByRole('link',{name:'Build',exact:true}).click();
+ await page.locator('.logical-forms-form-header-tabs').getByRole('link',{name:'Build',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('[data-form-builder]')?.dataset.dragMounted==='true');
  const cfg=await page.locator('[data-form-builder]').evaluate(el => window.logicalFormsBuilderConfig[el.dataset.builderConfig]);
  const record=()=>page.evaluate(async cfg=>(await fetch(cfg.endpoint,{headers:{'X-WP-Nonce':cfg.nonce}})).json(),cfg);
@@ -102,7 +102,7 @@ try{
  await page.screenshot({path:path.join(out,'editor-mobile.png'),fullPage:true});await page.keyboard.press('Escape');
  await page.setViewportSize({width:1440,height:1050});await page.screenshot({path:path.join(out,'editor-desktop.png'),fullPage:true});
  const nativeContext=await browser.newContext({ignoreHTTPSErrors:true,javaScriptEnabled:false});await nativeContext.addCookies(fixture.cookies);const native=await nativeContext.newPage();await native.goto(fixture.url,{waitUntil:'networkidle'});
- assert(await native.locator('.lforms-confirmation-editor noscript details').count()===1,'No-JavaScript users get a copyable merge-tag list');
+ assert(await native.locator('.logical-forms-confirmation-editor noscript details').count()===1,'No-JavaScript users get a copyable merge-tag list');
  await native.locator('[name="settings[message]"]').fill('<p>No JS reply {field:2}</p>');await native.getByRole('button',{name:'Save changes',exact:true}).click();await native.waitForLoadState('networkidle');
  assert(await native.locator('[data-confirmation-settings]').getAttribute('data-saved')==='true','No-JavaScript HTML editing still saves through the native form');
  await nativeContext.close();

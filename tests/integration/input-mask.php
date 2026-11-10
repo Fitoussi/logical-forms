@@ -126,7 +126,7 @@ $assert( str_contains( $markup, 'placeholder="Your code"' ) && str_contains( $ma
 $assert( str_contains( $markup, '-mask-format' ) && ! str_contains( $markup, 'style=' ), 'Format has an association without inline styling' );
 ob_start();
 $field->render_builder_settings( new LogicalForms\Admin\Dashboard\UI\Controls( [
-	'prefix'   => 'lforms',
+	'prefix'   => LFORMS_SLUG,
 	'instance' => 'mask-test',
 ] ) );
 $settings_html = ob_get_clean();

@@ -7,6 +7,7 @@
 
 namespace LogicalForms\Frontend;
 
+use LogicalForms\Actions\Responses;
 use LogicalForms\Admin\Forms\Screen as FormsScreen;
 use LogicalForms\Submissions;
 use LogicalForms\Submissions\Browser;
@@ -43,28 +44,9 @@ final class Controller {
 	 * @return void
 	 */
 	public function register(): void {
-		add_action(
-			'template_redirect',
-			[
-				$this,
-				'request',
-			],
-			0
-		);
-		add_shortcode(
-			'logical_forms',
-			[
-				$this,
-				'shortcode',
-			]
-		);
-		add_action(
-			'wp_enqueue_scripts',
-			[
-				$this,
-				'content_assets',
-			]
-		);
+		add_action( 'template_redirect', [ $this, 'request' ], 0 );
+		add_shortcode( 'logical_forms', [ $this, 'shortcode' ] );
+		add_action( 'wp_enqueue_scripts', [ $this, 'content_assets' ] );
 	}
 
 	/**
@@ -139,9 +121,7 @@ final class Controller {
 			$result = new \WP_Error(
 				'logical_forms_submission_arguments',
 				__( 'The submission could not be read. Review the form and try again.', 'logical-forms' ),
-				[
-					'status' => 400,
-				]
+				[ 'status' => 400 ]
 			);
 		} else {
 			if ( $preview_id > 0 && $preview_id !== $id ) {
@@ -175,7 +155,7 @@ final class Controller {
 			return;
 		}
 
-		if ( 'redirect' === ( $result['confirmation']['type'] ?? '' ) && \LogicalForms\Actions\Responses::url( $result['confirmation']['url'] ?? null ) ) {
+		if ( 'redirect' === ( $result['confirmation']['type'] ?? '' ) && Responses::url( $result['confirmation']['url'] ?? null ) ) {
 			// The validated saved/filter response explicitly authorizes this target only.
 			// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- Static administrator-configured HTTP(S) URL validated after provider/filter processing; no global host bypass.
 			wp_redirect( $result['confirmation']['url'], 303, 'Logical Forms' );
@@ -322,12 +302,18 @@ final class Controller {
 		show_admin_bar( false );
 		?>
 		<!doctype html>
-		<html class="lforms-preview-document" <?php language_attributes(); ?>>
+		<html class="logical-forms-preview-document" <?php language_attributes(); ?>>
 		<head><meta charset="<?php echo esc_attr( get_bloginfo( 'charset' ) ); ?>"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title><?php esc_html_e( 'Form preview — Logical Forms', 'logical-forms' ); ?></title><?php wp_head(); ?></head>
-		<body class="lforms-preview-page">
+		<body class="logical-forms-preview-page">
 		<?php wp_body_open(); ?>
-		<header class="lforms-preview-header"><strong><?php esc_html_e( 'Logical Forms', 'logical-forms' ); ?></strong><span><?php esc_html_e( 'Preview · saved version', 'logical-forms' ); ?></span><a href="<?php echo esc_url( FormsScreen::editor_url( $id ) ); ?>"><?php esc_html_e( 'Edit form', 'logical-forms' ); ?></a></header>
-		<main class="lforms-preview-canvas"><?php echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer escapes saved values; registered providers own their markup. ?></main>
+		<header class="logical-forms-preview-header">
+			<div class="logical-forms-preview-header-inner">
+				<strong><?php esc_html_e( 'Logical Forms', 'logical-forms' ); ?></strong>
+				<span><?php esc_html_e( 'Preview · saved version', 'logical-forms' ); ?></span>
+				<a href="<?php echo esc_url( FormsScreen::editor_url( $id ) ); ?>"><?php esc_html_e( 'Edit form', 'logical-forms' ); ?></a>
+			</div>
+		</header>
+		<main class="logical-forms-preview-canvas"><?php echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer escapes saved values; registered providers own their markup. ?></main>
 		<?php wp_footer(); ?>
 		</body></html>
 		<?php

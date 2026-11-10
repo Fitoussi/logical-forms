@@ -23,7 +23,7 @@ const assert = (value, label) => { if (!value) throw new Error(label); checks.pu
   const go = async url => { await page.goto(url, { waitUntil: 'networkidle' }); };
   const fits = async () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   const header = page.locator('[data-form-header]');
-  const tabs = header.locator('.lforms-form-header-tabs');
+  const tabs = header.locator('.logical-forms-form-header-tabs');
   const centered = async () => {
    const a = await header.boundingBox(), b = await tabs.boundingBox();
    return Math.abs(a.x + a.width / 2 - b.x - b.width / 2) < 2;
@@ -34,25 +34,25 @@ const assert = (value, label) => { if (!value) throw new Error(label); checks.pu
   assert(await centered(), 'Desktop navigation is centered independently of identity and action widths');
   const colorsMatch = () => header.evaluate(node => {
    const style = getComputedStyle(node);
-   const brand = getComputedStyle(node.querySelector('.lforms-form-header-brand'));
-   const inactive = getComputedStyle(node.querySelector('.lforms-form-header-tabs a:not([aria-current])'));
+   const brand = getComputedStyle(node.querySelector('.logical-forms-form-header-brand'));
+   const inactive = getComputedStyle(node.querySelector('.logical-forms-form-header-tabs a:not([aria-current])'));
    const color = value => { const probe = document.createElement('span'); probe.style.color = value; node.append(probe); const result = getComputedStyle(probe).color; probe.remove(); return result; };
-   return brand.color === color(style.getPropertyValue('--lforms-admin-text')) && inactive.color === color(style.getPropertyValue('--lforms-admin-muted'));
+   return brand.color === color(style.getPropertyValue('--logical-forms-admin-text')) && inactive.color === color(style.getPropertyValue('--logical-forms-admin-muted'));
   });
   assert(await colorsMatch(), 'Contextual Entries retains the shared neutral identity and inactive tab colors');
-  assert(await page.locator('.lforms-form-switcher').count() === 1 && await page.locator('#entry-form').count() === 0, 'Selected-form list uses the shared header switcher');
-  assert(!await page.locator('.lforms-page-heading').isVisible(), 'Contextual list omits the redundant visible page title');
-  assert(await page.locator('.lforms-entry-list-panel').evaluate(node => getComputedStyle(node).borderTopWidth === '0px' && getComputedStyle(node).padding === '0px'), 'Contextual list has no surrounding card');
+  assert(await page.locator('.logical-forms-form-switcher').count() === 1 && await page.locator('#entry-form').count() === 0, 'Selected-form list uses the shared header switcher');
+  assert(!await page.locator('.logical-forms-page-heading').isVisible(), 'Contextual list omits the redundant visible page title');
+  assert(await page.locator('.logical-forms-entry-list-panel').evaluate(node => getComputedStyle(node).borderTopWidth === '0px' && getComputedStyle(node).padding === '0px'), 'Contextual list has no surrounding card');
   assert(await page.locator('tfoot').isVisible(), 'Contextual table repeats native bottom headings');
   assert(await page.locator('.tablenav.bottom select').isVisible(), 'Bottom bulk actions remain available');
-  assert(await page.locator('.lforms-entry-views a').count() === 4, 'All four entry status views remain available');
+  assert(await page.locator('.logical-forms-entry-views a').count() === 4, 'All four entry status views remain available');
   await page.screenshot({ path: path.join(output, 'entries-desktop.png'), fullPage: true });
-  await page.locator('.lforms-entry-filter-more > summary').click();
+  await page.locator('.logical-forms-entry-filter-more > summary').click();
   await page.locator('#entry-search').fill('Grace');
   await page.getByRole('button', { name: 'Apply filters', exact: true }).click();
   await page.waitForLoadState('networkidle');
   assert(new URL(page.url()).searchParams.get('context') === 'form', 'Answer filtering retains workspace context');
-  await page.locator('.lforms-entry-filter-more > summary').click();
+  await page.locator('.logical-forms-entry-filter-more > summary').click();
   await page.getByRole('link', { name: 'Reset', exact: true }).click();
   await page.waitForLoadState('networkidle');
   assert(new URL(page.url()).searchParams.get('context') === 'form', 'Reset retains the selected form workspace');
@@ -60,11 +60,11 @@ const assert = (value, label) => { if (!value) throw new Error(label); checks.pu
   await page.locator('.tablenav.top').getByRole('link', { name: 'Next page', exact: true }).click();
   await page.waitForLoadState('networkidle');
   assert(new URL(page.url()).searchParams.get('context') === 'form' && new URL(page.url()).searchParams.get('paged') === '2', 'Paging retains workspace and form scope');
-  await page.locator('.lforms-entries .row-title').first().click();
+  await page.locator('.logical-forms-entries .row-title').first().click();
   await page.waitForLoadState('networkidle');
   assert(await header.count() === 1 && await tabs.locator('[aria-current]').innerText() === 'Entries', 'Entry detail retains the same form header and current navigation');
   assert(new URL(page.url()).searchParams.get('context') === 'form', 'List-to-detail navigation retains workspace context');
-  assert(await page.locator('.lforms-entry-values input,.lforms-entry-values textarea').count() === 0, 'Contextual entry detail remains read-only');
+  assert(await page.locator('.logical-forms-entry-values input,.logical-forms-entry-values textarea').count() === 0, 'Contextual entry detail remains read-only');
   const command = page.getByRole('button', { name: /^Mark (unread|read)$/, exact: true });
   await command.click();
   await page.waitForLoadState('networkidle');
@@ -95,7 +95,7 @@ const assert = (value, label) => { if (!value) throw new Error(label); checks.pu
   await tabs.getByRole('link', { name: 'Entries', exact: true }).click();
   await page.waitForLoadState('networkidle');
   assert(new URL(page.url()).searchParams.get('form_id') === String(formId) && new URL(page.url()).searchParams.get('context') === 'form', 'Builder Entries link opens this form in workspace context');
-  assert((await header.locator('.lforms-form-header-title').innerText()).startsWith('Entries QA Contact '), 'Updated form identity is shared across pages');
+  assert((await header.locator('.logical-forms-form-header-title').innerText()).startsWith('Entries QA Contact '), 'Updated form identity is shared across pages');
   for (const [name, url] of [['entries', entries], ['settings', settings], ['build', build]]) {
    for (const width of [1280, 1024, 768, 390]) {
     await page.setViewportSize({ width, height: 950 });
@@ -109,12 +109,12 @@ const assert = (value, label) => { if (!value) throw new Error(label); checks.pu
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
   await go(`${admin}?page=logical-forms-entries`);
-  assert(await header.count() === 0 && await page.locator('#entry-form').isVisible() && await page.locator('.lforms-entry-list-title').isVisible(), 'Dashboard Entries retains its global heading and form picker');
+  assert(await header.count() === 0 && await page.locator('#entry-form').isVisible() && await page.locator('.logical-forms-entry-list-title').isVisible(), 'Dashboard Entries retains its global heading and form picker');
   await page.locator('#entry-form').selectOption(String(formId));
   await page.waitForLoadState('networkidle');
-  assert(await page.locator('.lforms-form-switcher').isVisible() && await header.count() === 1, 'Selecting a form enters its shared workspace');
+  assert(await page.locator('.logical-forms-form-switcher').isVisible() && await header.count() === 1, 'Selecting a form enters its shared workspace');
   await go(`${entries}&entry_id=${fixture.entries[6]}`);
-  assert(await page.locator('.lforms-entry-values').count() === 0, 'Contextual routing still rejects a foreign entry');
+  assert(await page.locator('.logical-forms-entry-values').count() === 0, 'Contextual routing still rejects a foreign entry');
   await go(`${admin}?page=logical-forms-entries&context=form`);
   assert(await header.count() === 0 && await page.locator('[data-entries-root]').count() === 0, 'Workspace context without a form is rejected');
   await go(`${admin}?page=logical-forms-forms`);

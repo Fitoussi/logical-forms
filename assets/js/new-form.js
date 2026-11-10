@@ -68,7 +68,7 @@
 			const $selected = $form.find( '[name="template"]:checked' );
 
 			if ( $selected.length ) {
-				$form.find( '[data-template-selection]' ).text( $selected.closest( '[data-template-card]' ).find( '.lforms-form-template-title' ).text() );
+				$form.find( '[data-template-selection]' ).text( $selected.closest( '[data-template-card]' ).find( '.logical-forms-form-template-title' ).text() );
 			}
 
 			if ( ! nameEdited ) {

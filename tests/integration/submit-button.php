@@ -44,6 +44,16 @@ if ( 'cleanup' === getenv( 'LFORMS_BUTTON_QA_MODE' ) ) {
 		throw new RuntimeException( 'Fixture ownership check failed.' );
 	}
 
+	if ( ! empty( $fixture['post'] ) ) {
+		$post = get_post( $fixture['post'] );
+
+		if ( ! $post || '[logical_forms id="' . $fixture['id'] . '"]' !== $post->post_content ) {
+			throw new RuntimeException( 'Submit button page ownership check failed.' );
+		}
+
+		wp_delete_post( $post->ID, true );
+	}
+
 	$wpdb->delete( \LogicalForms\Actions\RunStorage::table(), [ 'form_id' => $fixture['id'] ] );
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE form_id=%d', Installer::index_table(), $fixture['id'] ) );
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE form_id=%d', Installer::entries_table(), $fixture['id'] ) );
@@ -218,6 +228,20 @@ $form = $ok(
 		$form['version']
 	)
 );
+
+$fixture['post'] = $ok(
+	wp_insert_post(
+		[
+			'post_type'    => 'page',
+			'post_status'  => 'publish',
+			'post_title'   => 'Submit button QA ' . $form['id'],
+			'post_content' => '[logical_forms id="' . $form['id'] . '"]',
+		],
+		true
+	)
+);
+$fixture['url']  = get_permalink( $fixture['post'] );
+file_put_contents( $ledger, wp_json_encode( $fixture ) );
 file_put_contents( $output . 'integration.json', wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
 echo wp_json_encode(
 	[

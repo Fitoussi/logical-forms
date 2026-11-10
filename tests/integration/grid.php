@@ -267,7 +267,7 @@ $form = $ok(
 		$form['id'],
 		[
 			'settings' => [
-				'button_span' => 6,
+				'button_span' => 12,
 			],
 		],
 		$held
@@ -283,12 +283,15 @@ $assert(
 	)->get_error_code(),
 	'Grid saves retain held-version conflict checks'
 );
-$assert( str_contains( $ok( Loader::renderer()->preview( $form['id'] ) ), 'logical-forms-button-span-6' ), 'Submit width uses its form-owned integer span' );
+$assert( str_contains( $ok( Loader::renderer()->preview( $form['id'] ) ), 'logical-forms-button-span-12' ), 'Full-width Submit uses its form-owned setting' );
 
 $spans_3 = [
 	2,
+	3,
+	6,
+	11,
 	13,
-	'6',
+	'12',
 	6.5,
 ];
 
@@ -314,6 +317,12 @@ $additional_values = [
 	'show_title',
 	'show_description',
 	'honeypot',
+	'require_login',
+	'login_message',
+	'submission_method',
+	'description_position',
+	'validation_position',
+	'sub_label_position',
 	'form_class',
 ];
 $input = [
@@ -331,7 +340,7 @@ $input = [
 	),
 ];
 $form  = $ok( ( new FormSettings() )->process( $input, $form['id'] ) );
-$assert( 6 === $form['definition']['settings']['button_span'], 'General Settings preserves resized width by leaving builder settings out of its patch' );
+$assert( 12 === $form['definition']['settings']['button_span'], 'General Settings preserves Full width by leaving builder settings out of its patch' );
 $added = $ok(
 	API::add_field(
 		$form['id'],

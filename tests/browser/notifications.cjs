@@ -10,7 +10,7 @@ try{
  await context.addInitScript(()=>{window.qaEvents=[];for(const name of ['settings.ready','settings.saved','settings.save.failed','settings.action.after_add','settings.action.after_remove','action.run.succeeded','action.run.failed'])document.addEventListener('logicalforms:'+name,e=>window.qaEvents.push({name,detail:e.detail}));});
  page=await context.newPage();page.on('pageerror',e=>{if(!e.message.includes('ViewTransition'))errors.push(e.message);});page.on('dialog',d=>d.accept());
  const url=id=>fixture.url+'&notification='+id;
- const editorId='lforms_notification_message',ready=async p=>p.waitForFunction(id=>window.tinymce?.get(id)?.initialized,editorId);
+ const editorId='logical-forms-notification-message',ready=async p=>p.waitForFunction(id=>window.tinymce?.get(id)?.initialized,editorId);
  const code=async p=>{await p.locator('#'+editorId+'-html').click();await p.locator('[name="settings[message]"]').waitFor({state:'visible'});};
  const fillBody=async(p,value)=>{await code(p);await p.locator('[name="settings[message]"]').fill(value);};
  const save=async p=>{await p.getByRole('button',{name:'Save changes',exact:true}).click();await p.waitForLoadState('networkidle');};
@@ -35,9 +35,9 @@ try{
  assert((await page.locator('[name="settings[subject]"]').inputValue()).includes('{entry_id}'),'Subject merge picker inserts a context-valid tag');
  await fillBody(page,'<h2>Thank you {field:1}</h2><p>Details:</p>');
  await page.locator('[name="settings[message]"]').evaluate(e=>e.setSelectionRange(e.value.length,e.value.length));
- const bodyPicker=page.locator('[data-merge-tags][data-editor-id="lforms_notification_message"]');await bodyPicker.locator('[data-merge-open]').click();await bodyPicker.locator('[data-merge-search]').fill('All fields');await bodyPicker.locator('[data-merge-value="{all_fields}"]').click();
+ const bodyPicker=page.locator('[data-merge-tags][data-editor-id="logical-forms-notification-message"]');await bodyPicker.locator('[data-merge-open]').click();await bodyPicker.locator('[data-merge-search]').fill('All fields');await bodyPicker.locator('[data-merge-value="{all_fields}"]').click();
  assert((await page.locator('[name="settings[message]"]').inputValue()).includes('{all_fields}'),'Body picker supports the all-fields tag at the Code cursor');
- await page.locator('.lforms-general-advanced summary').click();await page.locator('[name="settings[cc]"]').fill('copy@example.test');await page.locator('[name="settings[bcc]"]').fill('private@example.test');
+ await page.locator('.logical-forms-general-advanced summary').click();await page.locator('[name="settings[cc]"]').fill('copy@example.test');await page.locator('[name="settings[bcc]"]').fill('private@example.test');
  await save(page);await ready(page);
  assert(await page.locator('[data-notification-settings]').getAttribute('data-saved')==='true'&&await page.locator('[name=enabled]').isChecked(),'Guarded native Save retains enabled settings and returns a verified receipt');
  assert((await events(page)).filter(x=>x.name==='settings.saved').length===1,'Saved lifecycle event fires once with verified metadata');
@@ -72,7 +72,7 @@ try{
  assert(await page.locator('[data-run-status=queued]').count()===1,'Explicit protected resend queues work without sending inline');
  await context.request.post(post.url,{form:post.data});await page.reload({waitUntil:'networkidle'});assert(await page.locator('[data-run-id]').count()===1,'Replaying an identical native resend POST creates no duplicate run');
  await page.getByRole('button',{name:'Process pending actions (site)',exact:true}).click();await page.waitForLoadState('networkidle');assert(await page.locator('[data-run-status=sent]').count()===1,'Explicit runner hands mail to the capture boundary and records Sent');
- assert((await page.locator('.lforms-entry-run-panel').innerText()).includes('inbox delivery is not confirmed'),'Entry details distinguish handoff from inbox delivery');
+ assert((await page.locator('.logical-forms-entry-run-panel').innerText()).includes('inbox delivery is not confirmed'),'Entry details distinguish handoff from inbox delivery');
  assert((await events(page)).some(x=>x.name==='action.run.succeeded'),'Native run command returns a verified success lifecycle event');
  await page.getByRole('button',{name:/Send using current settings:/}).click();await page.waitForLoadState('networkidle');
  const cancel=page.locator('[data-run-status=queued] [data-action-run-command]').filter({has:page.locator('[name=operation][value=cancel]')});const cancelPost=await cancel.evaluate(f=>({url:f.getAttribute('action'),data:Object.fromEntries(new FormData(f))}));await cancel.getByRole('button').click();await page.waitForLoadState('networkidle');assert(await page.locator('[data-run-status=canceled]').count()===1,'Pending notification can be canceled through native entry controls');

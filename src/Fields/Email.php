@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Messages;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -67,6 +69,7 @@ class Email extends Text {
 	 */
 	public function get_settings_fields(): array {
 		$settings                             = parent::get_settings_fields();
+		$settings['autocomplete']['default']  = 'email';
 		$settings['confirmation']             = $this->toggle_setting(
 			[
 				'label'   => __( 'Enable email confirmation', 'logical-forms' ),
@@ -101,6 +104,24 @@ class Email extends Text {
 	}
 
 	/**
+	 * Reject a nonblank default that fails email syntax validation.
+	 *
+	 * @param array $settings Prepared native settings.
+	 *
+	 * @return true|\WP_Error Settings outcome.
+	 */
+	public function validate_settings( array $settings ) {
+		$result = $this->validate_address( $settings['default'] );
+
+		if ( is_wp_error( $result ) ) {
+			$message = $result->get_error_message();
+			return new \WP_Error( 'logical_forms_settings_invalid', $message, [ 'fields' => [ 'default' => $message ] ] );
+		}
+
+		return parent::validate_settings( $settings );
+	}
+
+	/**
 	 * Validate a normalized field value after the core required check.
 	 *
 	 * @param string $value Normalized field value.
@@ -111,11 +132,22 @@ class Email extends Text {
 	public function validate( $value, array $form ) {
 		$result = parent::validate( $value, $form );
 
-		if ( is_wp_error( $result ) || '' === $value ) {
+		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
 
-		return is_email( $value ) ? true : new \WP_Error( 'logical_forms_email_invalid', \LogicalForms\Messages::get( 'email_invalid', __( 'Enter a valid email address.', 'logical-forms' ) ) );
+		return $this->validate_address( $value );
+	}
+
+	/**
+	 * Check email syntax when an address is present.
+	 *
+	 * @param string $value Prepared email address or blank.
+	 *
+	 * @return true|\WP_Error Syntax outcome.
+	 */
+	private function validate_address( string $value ) {
+		return '' === $value || is_email( $value ) ? true : new \WP_Error( 'logical_forms_email_invalid', Messages::get( 'email_invalid', __( 'Enter a valid email address.', 'logical-forms' ) ) );
 	}
 
 	/**
@@ -137,7 +169,7 @@ class Email extends Text {
 			return true;
 		}
 
-		$message = $this->get_validation_message( 'invalid', \LogicalForms\Messages::get( 'email_confirmation', __( 'Email addresses do not match.', 'logical-forms' ) ) );
+		$message = $this->get_validation_message( 'invalid', Messages::get( 'email_confirmation', __( 'Email addresses do not match.', 'logical-forms' ) ) );
 		return new \WP_Error( 'logical_forms_email_confirmation', $message, [ 'inputs' => [ 'confirmation' => $message ] ] );
 	}
 
@@ -170,7 +202,7 @@ class Email extends Text {
 		$repeated['value']                     = is_string( $context['confirmation'] ?? null ) ? $context['confirmation'] : '';
 		$repeated['placeholder']               = $this->get_setting( 'confirmation_placeholder' );
 		$repeated['data-email-confirmation']   = 'true';
-		$repeated['data-confirmation-message'] = $this->get_validation_message( 'invalid', \LogicalForms\Messages::get( 'email_confirmation', __( 'Email addresses do not match.', 'logical-forms' ) ) );
+		$repeated['data-confirmation-message'] = $this->get_validation_message( 'invalid', Messages::get( 'email_confirmation', __( 'Email addresses do not match.', 'logical-forms' ) ) );
 		unset( $repeated['data-email-primary'] );
 
 		if ( isset( $context['input_errors']['confirmation'] ) ) {

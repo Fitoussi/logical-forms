@@ -97,7 +97,7 @@ try {
 			$data     = $response->get_data();
 			$assert( 200 === $response->get_status() && false === $data['field']['settings'][ $option ], 'Builder returns the native default.' );
 			$html = $data['options'];
-			$assert( 1 === preg_match( '/data-setting-group="geo_example"[^>]*>(.*?)(?=<details class="lforms-builder-settings-group"|$)/s', $html, $group ), 'The builder renders the example group.' );
+			$assert( 1 === preg_match( '/data-setting-group="geo_example"[^>]*>(.*?)(?=<details class="logical-forms-builder-settings-group"|$)/s', $html, $group ), 'The builder renders the example group.' );
 			$assert( str_contains( $group[1], 'Enable address autocomplete' ) && str_contains( $group[1], 'Connected geocoder' ), 'The contributed controls appear in the group.' );
 			$assert( str_contains( $group[1], 'data-setting-control="checkboxes"' ) && str_contains( $group[1], '[ext_geo_components][]' ), 'The builder renders a checkbox group with one shared binding.' );
 		}

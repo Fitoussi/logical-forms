@@ -90,7 +90,7 @@ function assert( valid, label ) {
 			await dialog.locator( '[data-choice-value]' ).first().isVisible(),
 			'Show values reveals aligned inputs in the modal'
 		);
-		await dialog.locator( '.lforms-choice-dialog-body' ).evaluate( ( element ) => {
+		await dialog.locator( '.logical-forms-choice-dialog-body' ).evaluate( ( element ) => {
 			element.scrollTop = element.scrollHeight;
 		} );
 		assert(
@@ -98,7 +98,7 @@ function assert( valid, label ) {
 				const box = element.getBoundingClientRect();
 				const header = element.querySelector( 'header' ).getBoundingClientRect();
 				const footer = element.querySelector( 'footer' ).getBoundingClientRect();
-				const body = element.querySelector( '.lforms-choice-dialog-body' );
+				const body = element.querySelector( '.logical-forms-choice-dialog-body' );
 				return (
 					body.scrollTop > 0 &&
 					header.top >= box.top &&
@@ -108,7 +108,7 @@ function assert( valid, label ) {
 			} ),
 			'Long modal body scrolls independently with header and Done still visible'
 		);
-		await dialog.locator( '.lforms-choice-bulk summary' ).click();
+		await dialog.locator( '.logical-forms-choice-bulk summary' ).click();
 		await dialog
 			.locator( '[data-choice-bulk]' )
 			.fill( 'Canada || ca\nZero || 0\nLabel only\nBlank value ||\nDuplicate || ca' );
@@ -139,8 +139,8 @@ function assert( valid, label ) {
 		await presets.locator( '[data-choice-preset]' ).selectOption( 'countries' );
 		await presets.locator( '[data-choice-preset-search]' ).fill( 'Canada' );
 		assert(
-			( await presets.locator( '.lforms-choice-preset-row:visible' ).count() ) === 1 &&
-				( await presets.locator( '.lforms-choice-preset-row:visible input' ).isDisabled() ),
+			( await presets.locator( '.logical-forms-choice-preset-row:visible' ).count() ) === 1 &&
+				( await presets.locator( '.logical-forms-choice-preset-row:visible input' ).isDisabled() ),
 			'Nested presets retain searching and exact-value duplicate detection'
 		);
 		await presets.locator( '[data-choice-preset-close]' ).click();
@@ -243,7 +243,7 @@ function assert( valid, label ) {
 			await form.locator( 'input[name="logical_forms[fields][2]"][value="0"]' ).isChecked(),
 			'Frontend retains the bulk-added zero default'
 		);
-		const previewUrl = await page.locator( '.lforms-form-header-preview' ).getAttribute( 'href' );
+		const previewUrl = await page.locator( '.logical-forms-form-header-preview' ).getAttribute( 'href' );
 		if ( ! previewUrl ) throw new Error( 'Missing protected Preview link' );
 		await front.goto( previewUrl, { waitUntil: 'networkidle' } );
 		assert(

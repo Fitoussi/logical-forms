@@ -23,7 +23,7 @@ $assert = static function ( $valid, $message ) use ( &$checks ) {
 	$checks[] = $message;
 };
 $ui = new Controls( [
-	'prefix'   => 'lforms',
+	'prefix'   => LFORMS_SLUG,
 	'instance' => 'help-test',
 ] );
 $option = [
@@ -55,9 +55,9 @@ $assert( str_contains( $html, 'type="checkbox"' ) && str_contains( $html, 'role=
 $assert( str_contains( $html, ' checked' ) && str_contains( $html, 'value="0"' ) && str_contains( $html, 'value="1"' ), 'Native checked and unchecked form values remain unchanged' );
 $assert( str_contains( $html, 'data-setting-control="toggle"' ) && str_contains( $html, 'data-setting-key="feature"' ), 'Builder bindings remain on the actual input' );
 $assert( str_contains( $html, '<details' ) && str_contains( $html, 'data-settings-tooltip' ), 'Help has a native no-JS disclosure' );
-$assert( str_contains( $html, 'aria-label="Help for Feature"' ) && str_contains( $html, 'aria-controls="lforms-help-test-feature-tooltip"' ), 'Help identifies the setting and its associated text' );
+$assert( str_contains( $html, 'aria-label="Help for Feature"' ) && str_contains( $html, 'aria-controls="logical-forms-help-test-feature-tooltip"' ), 'Help identifies the setting and its associated text' );
 $assert( ! str_contains( $html, '<img' ) && str_contains( $html, '&lt;img' ), 'Tooltip text is escaped, never executable HTML' );
-$assert( str_contains( $html, 'aria-describedby="lforms-help-test-feature-help lforms-help-test-feature-error"' ), 'Visible description and error remain associated with the input' );
+$assert( str_contains( $html, 'aria-describedby="logical-forms-help-test-feature-help logical-forms-help-test-feature-error"' ), 'Visible description and error remain associated with the input' );
 $assert( str_contains( $html, 'role="alert">Keep this error visible.' ), 'Validation errors remain inline' );
 $assert( ! preg_match( '/aria-labelledby="[^"]*tooltip/', $html ), 'Help text does not become the switch label' );
 ob_start();
@@ -76,6 +76,37 @@ $ui->input( [
 ] );
 $plain = ob_get_clean();
 $assert( ! str_contains( $plain, 'data-settings-tooltip' ) && ! str_contains( $plain, 'settings-label-row' ), 'Existing controls without tooltip retain their plain label markup' );
+
+$local_control = [
+	'id'         => $ui->id( 'local' ),
+	'name'       => null,
+	'label'      => 'Local control',
+	'checked'    => true,
+	'attributes' => [ 'data-condition-key' => 'enabled' ],
+];
+$boolean_methods = [ 'checkbox', 'toggle' ];
+
+foreach ( $boolean_methods as $method ) {
+	ob_start();
+	$ui->$method( $local_control );
+	$markup = ob_get_clean();
+	$assert( str_contains( $markup, 'type="checkbox"' ) && str_contains( $markup, ' checked' ) && str_contains( $markup, 'data-condition-key="enabled"' ), $method . ' with a null name renders a checked local input with its event binding' );
+	$assert( str_contains( $markup, 'for="logical-forms-help-test-local"' ) && str_contains( $markup, 'aria-labelledby="logical-forms-help-test-local-label"' ), $method . ' with a null name retains its accessible label' );
+	$assert( ! str_contains( $markup, ' name=' ) && ! str_contains( $markup, 'type="hidden"' ), $method . ' with a null name emits no native form values' );
+	$assert( ( 'toggle' === $method ) === str_contains( $markup, 'role="switch"' ), $method . ' with a null name retains its usual semantics' );
+}
+
+$missing_name = $local_control;
+unset( $missing_name['name'] );
+ob_start();
+$ui->checkbox( $missing_name );
+$ui->toggle( [ 'name' => '' ] + $local_control );
+$ui->input( $local_control );
+$ui->choice_group( [
+	'type'    => 'radio',
+	'options' => [ 'one' => 'One' ],
+] + $local_control );
+$assert( '' === ob_get_clean(), 'Only an explicit null name on an individual checkbox or toggle enables local rendering' );
 
 $native_types = [
 	'text',

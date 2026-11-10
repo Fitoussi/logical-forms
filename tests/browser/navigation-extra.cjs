@@ -212,7 +212,7 @@ function check( value, label ) {
 			await page.select( selector, mode );
 			await Promise.all( [
 				page.waitForNavigation( { waitUntil: 'networkidle0' } ),
-				page.click( '.lforms-general-save' ),
+				page.click( '.logical-forms-general-save' ),
 			] );
 			check(
 				await page.$eval(

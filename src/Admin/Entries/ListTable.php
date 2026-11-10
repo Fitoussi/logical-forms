@@ -203,7 +203,7 @@ final class ListTable extends \WP_List_Table {
 			echo '<option value="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</option>';
 		}
 
-		echo '</select><button type="submit" class="button lforms-button">' . esc_html__( 'Apply', 'logical-forms' ) . '</button>';
+		echo '</select><button type="submit" class="button logical-forms-button">' . esc_html__( 'Apply', 'logical-forms' ) . '</button>';
 	}
 
 	/**
@@ -216,7 +216,7 @@ final class ListTable extends \WP_List_Table {
 	protected function display_tablenav( $which ) {
 		echo '<div class="tablenav ' . esc_attr( $which ) . '"><div class="actions bulkactions">';
 		$this->bulk_actions( $which );
-		echo '</div><div class="lforms-entry-table-tools">';
+		echo '</div><div class="logical-forms-entry-table-tools">';
 		$this->pagination( $which );
 
 		if ( 'top' === $which && $this->data['form'] ) {
@@ -264,7 +264,7 @@ final class ListTable extends \WP_List_Table {
 
 			if ( $link[3] ) {
 				$url = Screen::url( array_replace( $this->data['state'], [ 'paged' => $link[0] ] ) );
-				echo '<a class="' . esc_attr( $key . '-page button lforms-button' ) . '" href="' . esc_url( $url ) . '" aria-label="' . esc_attr( $link[1] ) . '">' . esc_html( $link[2] ) . '</a>';
+				echo '<a class="' . esc_attr( $key . '-page button logical-forms-button' ) . '" href="' . esc_url( $url ) . '" aria-label="' . esc_attr( $link[1] ) . '">' . esc_html( $link[2] ) . '</a>';
 			} else {
 				echo '<span class="button disabled" aria-disabled="true" aria-label="' . esc_attr( $link[1] ) . '">' . esc_html( $link[2] ) . '</span>';
 			}

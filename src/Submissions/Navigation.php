@@ -184,9 +184,10 @@ final class Navigation {
 			return $this->invalid();
 		}
 
+		$upload_context             = $context + [ 'upload_owner' => Browser::key( $feedback['request']['attempt'] ) ];
 		$feedback['page']           = $number;
 		$feedback['eligible_pages'] = $state['eligible'];
-		$uploaded                   = Uploads::receive( $model, $feedback['request'], $feedback['values'], $files, $input['uploads'] ?? [], $input['remove_uploads'] ?? [], 'submit' === $intent );
+		$uploaded                   = Uploads::receive( $model, $upload_context, $feedback['values'], $files, $input['uploads'] ?? [], $input['remove_uploads'] ?? [], 'submit' === $intent );
 
 		if ( is_wp_error( $uploaded ) ) {
 			return $uploaded;
@@ -249,37 +250,19 @@ final class Navigation {
 			$error                = is_wp_error( $checked ) ? $checked : null;
 		}
 
-		// Store error feedback only, never values or completed-page approval. This lets
-		// a native Previous/Next retain errors reported on other pages after Submit.
-		$details = is_wp_error( $error ) ? ( $error->get_error_data() ?? [] ) : [];
-		$errors  = is_array( $previous ) ? $previous : [];
+		$rechecked_fields = 'next' === $intent ? $page['field_ids'] : [];
+		$validation_error = $this->store_validation_feedback( $cache_key, $previous, $error, $rechecked_fields, $state['resolved']['visibility'], $form['id'], (int) $input['expires'] );
 
-		if ( 'next' === $intent ) {
-			foreach ( $page['field_ids'] as $id ) {
-				unset( $errors['fields'][ $id ] );
-			}
-		}
-
-		$errors['fields']   = array_replace( $errors['fields'] ?? [], $details['fields'] ?? [] );
-		$errors['messages'] = $details['messages'] ?? [];
-
-		foreach ( $errors['fields'] as $id => $field_error ) {
-			if ( ! ( $state['resolved']['visibility'][ $id ] ?? false ) ) {
-				unset( $errors['fields'][ $id ] );
-			}
-		}
-
-		if ( $errors['fields'] || $errors['messages'] ) {
-			set_transient( $cache_key, array_replace( $errors, [ 'form_id' => $form['id'] ] ), max( 1, (int) $input['expires'] - time() ) );
-			$feedback['error'] = new \WP_Error( 'logical_forms_navigation_validation', __( 'Please review the highlighted fields.', 'logical-forms' ), array_replace( $errors, [ 'status' => $details['status'] ?? 422 ] ) );
-		} else {
-			delete_transient( $cache_key );
+		if ( $validation_error ) {
+			$feedback['error'] = $validation_error;
 		}
 
 		if ( $error ) {
 			if ( 'submit' === $intent ) {
+				$error_fields = array_keys( $validation_error?->get_error_data()['fields'] ?? [] );
+
 				foreach ( $state['pages'] as $candidate ) {
-					if ( array_intersect( $candidate['field_ids'], array_keys( $errors['fields'] ) ) && in_array( $candidate['number'], $state['eligible'], true ) ) {
+					if ( array_intersect( $candidate['field_ids'], $error_fields ) && in_array( $candidate['number'], $state['eligible'], true ) ) {
 						$feedback['page'] = $candidate['number'];
 						break;
 					}
@@ -312,6 +295,48 @@ final class Navigation {
 
 		$feedback['status'] = 200;
 		return [ 'navigated' => true ];
+	}
+
+	/**
+	 * Merge outstanding errors and store feedback for this browser attempt.
+	 *
+	 * The transient holds error feedback only so Previous and Next can retain
+	 * errors from other pages after Submit.
+	 *
+	 * @param string         $cache_key Attempt-scoped transient key.
+	 * @param mixed          $previous Previously cached errors or a cache miss.
+	 * @param \WP_Error|null $error Current operation error, if any.
+	 * @param array          $rechecked_fields Field IDs whose prior errors should be replaced.
+	 * @param array          $visibility Current conditional visibility by field ID.
+	 * @param int            $form_id Verified form identity.
+	 * @param int            $expires Signed attempt expiration.
+	 *
+	 * @return \WP_Error|null Feedback to render, if any.
+	 */
+	private function store_validation_feedback( string $cache_key, $previous, ?\WP_Error $error, array $rechecked_fields, array $visibility, int $form_id, int $expires ): ?\WP_Error {
+		$details = $error?->get_error_data() ?? [];
+		$errors  = is_array( $previous ) ? $previous : [];
+
+		foreach ( $rechecked_fields as $id ) {
+			unset( $errors['fields'][ $id ] );
+		}
+
+		$errors['fields']   = array_replace( $errors['fields'] ?? [], $details['fields'] ?? [] );
+		$errors['messages'] = $details['messages'] ?? [];
+
+		foreach ( $errors['fields'] as $id => $field_error ) {
+			if ( ! ( $visibility[ $id ] ?? false ) ) {
+				unset( $errors['fields'][ $id ] );
+			}
+		}
+
+		if ( ! $errors['fields'] && ! $errors['messages'] ) {
+			delete_transient( $cache_key );
+			return null;
+		}
+
+		set_transient( $cache_key, array_replace( $errors, [ 'form_id' => $form_id ] ), max( 1, $expires - time() ) );
+		return new \WP_Error( 'logical_forms_navigation_validation', __( 'Please review the highlighted fields.', 'logical-forms' ), array_replace( $errors, [ 'status' => $details['status'] ?? 422 ] ) );
 	}
 
 	/**

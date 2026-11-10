@@ -7,11 +7,19 @@
 
 namespace LogicalForms\Frontend;
 
+use LogicalForms\Actions\Responses;
+use LogicalForms\Calculations\Fields as Calculations;
+use LogicalForms\Conditions;
+use LogicalForms\Fields;
 use LogicalForms\Form;
 use LogicalForms\Forms;
-use LogicalForms\Forms\Settings;
+use LogicalForms\Forms\Appearance;
 use LogicalForms\Forms\Grid;
+use LogicalForms\Forms\Pages;
+use LogicalForms\Forms\Settings;
+use LogicalForms\Http\Routes;
 use LogicalForms\Submissions\Browser;
+use LogicalForms\Submissions\Navigation;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -65,6 +73,13 @@ final class Renderer {
 	private static bool $upload_assets = false;
 
 	/**
+	 * Whether the shared frontend submission settings have been attached.
+	 *
+	 * @var bool
+	 */
+	private static bool $submission_localized = false;
+
+	/**
 	 * Print all collected editor configurations before the enhancement script.
 	 *
 	 * @return void
@@ -80,7 +95,7 @@ final class Renderer {
 	 */
 	public static function localize_validation(): void {
 		$configuration = [
-			'defaults' => \LogicalForms\Fields\Field::validation_defaults(),
+			'defaults' => Fields\Field::validation_defaults(),
 			'forms'    => (object) self::$validation_forms,
 		];
 		wp_localize_script( 'logical-forms-frontend', 'logicalFormsValidation', $configuration );
@@ -194,18 +209,18 @@ final class Renderer {
 	 */
 	private static function confirmation( array $confirmation ): string {
 		self::enqueue();
-		$response = \LogicalForms\Actions\Responses::validate( $confirmation );
-		$response = is_wp_error( $response ) || 'message' !== $response['type'] ? \LogicalForms\Actions\Responses::fallback() : $response;
-		$html     = 'html' === ( $response['format'] ?? 'text' ) ? wp_kses(
+		$response = Responses::validate( $confirmation );
+		$response = is_wp_error( $response ) || 'message' !== $response['type'] ? Responses::fallback() : $response;
+		$html     = 'html' === $response['format'] ? wp_kses(
 			$response['message'],
-			\LogicalForms\Actions\Responses::tags(),
+			Responses::tags(),
 			wp_allowed_protocols()
 		) : '<p>' . nl2br( esc_html( $response['message'] ) ) . '</p>';
 		return '<div class="logical-forms logical-forms-confirmation" role="status">' . $html . '</div>';
 	}
 
 	/**
-	 * Enqueue frontend-only styles; WordPress deduplicates repeated instances.
+	 * Enqueue shared frontend assets and attach the submission settings once.
 	 *
 	 * @return void
 	 */
@@ -214,15 +229,18 @@ final class Renderer {
 		wp_enqueue_style( 'logical-forms-frontend', LFORMS_URL . $file, [], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ) );
 		$file = 'build/js/frontend.min.js';
 		wp_enqueue_script( 'logical-forms-frontend', LFORMS_URL . $file, [ 'jquery' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
-		wp_localize_script(
-			'logical-forms-frontend',
-			'logicalFormsSubmission',
-			[
-				'url'    => \LogicalForms\Http\Routes::url( 'forms/' ),
-				'nonce'  => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
-				'failed' => __( 'The request could not be completed. Please try again.', 'logical-forms' ),
-			]
-		);
+
+		if ( ! self::$submission_localized ) {
+			self::$submission_localized = wp_localize_script(
+				'logical-forms-frontend',
+				'logicalFormsSubmission',
+				[
+					'url'    => Routes::url( 'forms/' ),
+					'nonce'  => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
+					'failed' => __( 'The request could not be completed. Please try again.', 'logical-forms' ),
+				]
+			);
+		}
 	}
 
 	/**
@@ -347,17 +365,35 @@ final class Renderer {
 
 		$conditional = false;
 		$pages       = $model->get_pages();
-		$pagination  = \LogicalForms\Forms\Pages::settings( $settings['pagination'] ?? [] );
+		$pagination  = Pages::settings( $settings['pagination'] ?? [] );
 
 		if ( is_wp_error( $pages ) || is_wp_error( $pagination ) ) {
 			return is_wp_error( $pages ) ? $pages : $pagination;
 		}
 
 		$paged = count( $pages ) > 1;
-		$state = $paged ? \LogicalForms\Submissions\Navigation::state( $model, $response['values'] ?? [], $initial ) : [ 'eligible' => [ 1 ] ];
+		$state = $paged ? Navigation::state( $model, $response['values'] ?? [], $initial ) : [ 'eligible' => [ 1 ] ];
 
 		if ( is_wp_error( $state ) ) {
 			return $state;
+		}
+
+		$plan = Calculations::plan( $form['definition']['fields'] );
+
+		if ( is_wp_error( $plan ) ) {
+			return $plan;
+		}
+
+		if ( $plan ) {
+			$resolved = $state['resolved'] ?? Conditions::resolve( $fields, $response['values'] ?? [], $form );
+
+			if ( is_wp_error( $resolved ) ) {
+				return $resolved;
+			}
+
+			foreach ( Calculations::evaluate( $plan, $resolved, $fields, $form ) as $id => $value ) {
+				$response['values'][ $id ] = is_wp_error( $value ) ? '' : $value;
+			}
 		}
 
 		$current_page = (int) ( $response['page'] ?? $state['eligible'][0] );
@@ -371,13 +407,14 @@ final class Renderer {
 			$conditional = $conditional || ( $paged && $page['next_button_logic']['enabled'] );
 		}
 
+		$manifest             = null;
 		$condition_attributes = '';
 		$page_attributes      = ' data-current-page="' . esc_attr( (string) $current_page ) . '" data-submission-method="' . esc_attr( $settings['submission_method'] ) . '"';
 		$page_attributes     .= $paged ? ' data-pagination="' . esc_attr( wp_json_encode( $pagination ) ) . '"' : '';
 
 		if ( $conditional ) {
 			$manifest = [
-				'fields' => (object) \LogicalForms\Conditions::manifest( $fields, $model->get_layout() ),
+				'fields' => (object) Conditions::manifest( $fields, $model->get_layout() ),
 				'rows'   => [],
 			];
 			$rows     = array_merge( $model->get_layout()['rows'], ...array_column( $model->get_layout()['groups'] ?? [], 'rows' ) );
@@ -390,7 +427,7 @@ final class Renderer {
 
 			foreach ( $pages as $page ) {
 				if ( $paged && $page['next_button_logic']['enabled'] ) {
-					$next_groups[ $page['id'] ] = \LogicalForms\Conditions::public_group( $page['next_button_logic'], $fields );
+					$next_groups[ $page['id'] ] = Conditions::public_group( $page['next_button_logic'], $fields );
 				}
 			}
 
@@ -405,26 +442,10 @@ final class Renderer {
 		$upload_attributes = '';
 
 		foreach ( $fields as $upload_field ) {
-			if ( $upload_field instanceof \LogicalForms\Fields\FileUpload && 'internal' !== $upload_field->get_visibility() && ! $read_only ) {
+			if ( $upload_field instanceof Fields\FileUpload && 'internal' !== $upload_field->get_visibility() && ! $read_only ) {
 				$upload_attributes = ' enctype="multipart/form-data" action="' . esc_url( add_query_arg( 'logical_forms_submit', $form['id'], remove_query_arg( 'lforms_receipt' ) ) ) . '"';
 
-				if ( ! self::$upload_assets ) {
-					self::$upload_assets = true;
-					wp_enqueue_script( 'logical-forms-upload', LFORMS_URL . 'build/js/file-upload.min.js', [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . 'build/js/file-upload.min.js' ), true );
-					wp_localize_script(
-						'logical-forms-upload',
-						'logicalFormsUploads',
-						[
-							'url'     => \LogicalForms\Http\Routes::url( 'forms/' ),
-							'nonce'   => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
-							'remove'  => __( 'Remove', 'logical-forms' ),
-							'retry'   => __( 'Retry', 'logical-forms' ),
-							'failed'  => __( 'Upload failed. Please try again.', 'logical-forms' ),
-							'pending' => __( 'Wait for uploads to finish, or remove failed files.', 'logical-forms' ),
-							'limits'  => __( 'Choose an allowed file type within the size and file-count limits.', 'logical-forms' ),
-						]
-					);
-				}
+				self::enqueue_upload();
 
 				break;
 			}
@@ -478,6 +499,7 @@ final class Renderer {
 			'read_only'    => $read_only,
 			'form'         => $form,
 			'upload_owner' => $upload_owner,
+			'calculations' => $plan,
 		];
 
 		if ( $paged ) {
@@ -554,8 +576,51 @@ final class Renderer {
 			return new \WP_Error( 'logical_forms_render_failed', __( 'The form markup filter must return HTML or an error.', 'logical-forms' ) );
 		}
 
+		return $this->enqueue_form_assets( $form, $fields, $settings['appearance'], $html, $manifest, $preview );
+	}
+
+	/**
+	 * Queue the shared upload enhancement for a form that accepts files.
+	 *
+	 * @return void
+	 */
+	private static function enqueue_upload(): void {
+		if ( self::$upload_assets ) {
+			return;
+		}
+
+		self::$upload_assets = true;
+		wp_enqueue_script( 'logical-forms-upload', LFORMS_URL . 'build/js/file-upload.min.js', [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . 'build/js/file-upload.min.js' ), true );
+		wp_localize_script(
+			'logical-forms-upload',
+			'logicalFormsUploads',
+			[
+				'url'     => Routes::url( 'forms/' ),
+				'nonce'   => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
+				'remove'  => __( 'Remove', 'logical-forms' ),
+				'retry'   => __( 'Retry', 'logical-forms' ),
+				'failed'  => __( 'Upload failed. Please try again.', 'logical-forms' ),
+				'pending' => __( 'Wait for uploads to finish, or remove failed files.', 'logical-forms' ),
+				'limits'  => __( 'Choose an allowed file type within the size and file-count limits.', 'logical-forms' ),
+			]
+		);
+	}
+
+	/**
+	 * Queue assets for the rendered form and prepend any late appearance styles.
+	 *
+	 * @param array      $form Public form configuration.
+	 * @param array      $fields Configured field providers.
+	 * @param array      $appearance Prepared appearance settings.
+	 * @param string     $html Filtered form markup.
+	 * @param array|null $manifest Public conditional rules, when enabled.
+	 * @param bool       $preview Whether this is private Preview.
+	 *
+	 * @return string Form markup with any late appearance styles.
+	 */
+	private function enqueue_form_assets( array $form, array $fields, array $appearance, string $html, ?array $manifest, bool $preview ): string {
 		self::enqueue();
-		$html = \LogicalForms\Forms\Appearance::enqueue( $form['id'], $settings['appearance'] ) . $html;
+		$html = Appearance::enqueue( $form['id'], $appearance ) . $html;
 
 		if ( ! self::$validation_forms ) {
 			add_action( 'wp_print_footer_scripts', [ self::class, 'localize_validation' ], 1, 0 );
@@ -564,7 +629,7 @@ final class Renderer {
 		self::$validation_forms[ $form['id'] ] = (object) $this->validation_options( $fields );
 
 		foreach ( $fields as $field_id => $editor_field ) {
-			if ( ! $editor_field instanceof \LogicalForms\Fields\RichText || 'internal' === $editor_field->get_visibility() ) {
+			if ( ! $editor_field instanceof Fields\RichText || 'internal' === $editor_field->get_visibility() ) {
 				continue;
 			}
 
@@ -598,7 +663,7 @@ final class Renderer {
 			wp_enqueue_style( 'logical-forms-temporal-picker', LFORMS_URL . $file, [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ) );
 		}
 
-		if ( $conditional ) {
+		if ( null !== $manifest ) {
 			if ( ! self::$condition_forms ) {
 				add_action( 'wp_print_footer_scripts', [ self::class, 'localize_conditions' ], 1, 0 );
 			}
@@ -660,7 +725,7 @@ final class Renderer {
 	 */
 	private function validation_options( array $fields ): array {
 		$result   = [];
-		$defaults = \LogicalForms\Fields\Field::validation_defaults();
+		$defaults = Fields\Field::validation_defaults();
 		$bounds   = [
 			'min_length'     => 'min_message',
 			'max_length'     => 'max_message',
@@ -745,7 +810,7 @@ final class Renderer {
 		$html = '';
 
 		foreach ( $rows as $row ) {
-			$spans = \LogicalForms\Forms\Grid::spans( $row );
+			$spans = Grid::spans( $row );
 			$first = true;
 
 			foreach ( $row['fields'] as $id ) {
@@ -764,6 +829,7 @@ final class Renderer {
 
 				$attributes    = [
 					'initial_value_resolved' => ! empty( $context['initial'] ) && array_key_exists( $id, $response['values'] ?? [] ),
+					'calculation_program'    => $context['calculations'][ $id ]['program'] ?? null,
 					'field_id'               => $id,
 					'group_id'               => $model->get_field_parent( $id ),
 					'error'                  => $errors[ $id ]['message'] ?? '',
@@ -779,7 +845,7 @@ final class Renderer {
 				}
 
 				if ( $field->supports_children() ) {
-					$children = $field instanceof \LogicalForms\Fields\Repeater
+					$children = $field instanceof Fields\Repeater
 						? $this->render_repeater( $model, $field, $response, $errors, $context )
 						: $this->render_rows( $model, $model->get_layout()['groups'][ $id ]['rows'], $response, $errors, $context );
 					$output   = is_wp_error( $children ) ? $children : $field->render_group( $children, $field_context );
@@ -801,15 +867,15 @@ final class Renderer {
 	/**
 	 * Render real rows and one inert PHP template using the ordinary child renderer.
 	 *
-	 * @param Form                          $model Form snapshot.
-	 * @param \LogicalForms\Fields\Repeater $field Configured repeater.
-	 * @param array                         $response Current or recovered submission state.
-	 * @param array                         $errors Field validation errors.
-	 * @param array                         $context Render context.
+	 * @param Form            $model Form snapshot.
+	 * @param Fields\Repeater $field Configured repeater.
+	 * @param array           $response Current or recovered submission state.
+	 * @param array           $errors Field validation errors.
+	 * @param array           $context Render context.
 	 *
 	 * @return string|\WP_Error Complete repeating-row body.
 	 */
-	private function render_repeater( Form $model, \LogicalForms\Fields\Repeater $field, array $response, array $errors, array $context ) {
+	private function render_repeater( Form $model, Fields\Repeater $field, array $response, array $errors, array $context ) {
 		$id     = $field->get_id();
 		$layout = $model->get_layout()['groups'][ $id ]['rows'];
 		$value  = $field->normalize_value( $response['values'][ $id ] ?? $field->empty_value() );

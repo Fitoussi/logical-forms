@@ -150,7 +150,7 @@ class Address extends Compound {
 		ob_start();
 		$context['ui']->label( $args );
 		$label_html = ob_get_clean();
-		$html       = '<div class="lforms-settings-field">' . $label_html . '<select' . $field->attributes( $attributes ) . '>';
+		$html       = '<div class="logical-forms-settings-field">' . $label_html . '<select' . $field->attributes( $attributes ) . '>';
 
 		foreach ( $field->get_countries( $context ) as $code => $label ) {
 			$html .= '<option value="' . esc_attr( $code ) . '"' . selected( in_array( $code, $args['value'], true ), true, false ) . '>' . esc_html( $label ) . '</option>';
@@ -163,7 +163,7 @@ class Address extends Compound {
 		}
 
 		if ( '' !== $args['error'] ) {
-			$html .= '<p class="lforms-builder-option-error">' . esc_html( $args['error'] ) . '</p>';
+			$html .= '<p class="logical-forms-builder-option-error">' . esc_html( $args['error'] ) . '</p>';
 		}
 
 		return $html . '</div>';
@@ -484,7 +484,6 @@ class Address extends Compound {
 			'name'               => $attributes['name'] . '[' . $key . ']',
 			'value'              => 'country' === $key ? null : $value,
 			'placeholder'        => 'country' === $key ? null : $input['placeholder'],
-			'maxlength'          => 'country' === $key ? null : 255,
 			'autocomplete'       => $autocomplete[ $key ],
 			'required'           => $input['required'],
 			'aria-invalid'       => '' !== $error ? 'true' : null,

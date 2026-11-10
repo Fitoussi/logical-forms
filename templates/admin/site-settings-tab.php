@@ -12,13 +12,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 $section_id = $ui->id( 'extension-' . $slug );
 $clear      = $view['values']['_clear'] ?? [];
 ?>
-<section class="lforms-plugin-settings lforms-site-extension-settings">
-	<h2 class="lforms-plugin-title"><?php echo esc_html( $tab['title'] ); ?></h2>
+<section class="logical-forms-plugin-settings logical-forms-site-extension-settings">
+	<h2 class="logical-forms-plugin-title"><?php echo esc_html( $tab['title'] ); ?></h2>
 	<?php if ( '' !== $tab['description'] ) : ?>
 		<p><?php echo esc_html( $tab['description'] ); ?></p>
 	<?php endif; ?>
-	<div class="lforms-plugin-sections">
-		<section class="lforms-plugin-section" aria-labelledby="<?php echo esc_attr( $section_id ); ?>">
+	<div class="logical-forms-plugin-sections">
+		<section class="logical-forms-plugin-section" aria-labelledby="<?php echo esc_attr( $section_id ); ?>">
 			<h3 id="<?php echo esc_attr( $section_id ); ?>"><?php esc_html_e( 'Configuration', 'logical-forms' ); ?></h3>
 			<div>
 				<?php

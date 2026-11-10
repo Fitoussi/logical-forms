@@ -47,7 +47,7 @@ const assert = (valid, label) => {
   await publicForm.locator('input[name="logical_forms[fields][3]"]').fill('Enabled honeypot no-JS QA');
   await Promise.all([frontend.waitForNavigation({ waitUntil: 'networkidle' }), publicForm.getByRole('button', { name: 'Submit', exact: true }).click()]);
   assert(await frontend.locator('.logical-forms-confirmation').count() > 0, 'Enabled empty honeypot preserves native no-JavaScript submissions');
-  assert(await page.locator('.lforms-general').count() === 1, 'Deferred admin registration retains the settings page');
+  assert(await page.locator('.logical-forms-general').count() === 1, 'Deferred admin registration retains the settings page');
   await visitor.close();
   await admin.close();
  } catch (error) {

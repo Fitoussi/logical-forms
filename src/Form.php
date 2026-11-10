@@ -7,9 +7,7 @@
 
 namespace LogicalForms;
 
-use LogicalForms\Fields\Registry as FieldRegistry;
 use LogicalForms\Actions\Registry as ActionRegistry;
-use LogicalForms\Forms\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -30,9 +28,9 @@ class Form {
 	/**
 	 * Shared registered field types.
 	 *
-	 * @var FieldRegistry
+	 * @var Fields\Registry
 	 */
-	private FieldRegistry $field_registry;
+	private Fields\Registry $field_registry;
 
 	/**
 	 * Shared registered action types.
@@ -58,11 +56,11 @@ class Form {
 	/**
 	 * Bind an already loaded record without hooks, queries or normalization.
 	 *
-	 * @param array          $data    Native record or public projection.
-	 * @param FieldRegistry  $fields  Existing field registry.
-	 * @param ActionRegistry $actions Existing action registry.
+	 * @param array           $data    Native record or public projection.
+	 * @param Fields\Registry $fields  Existing field registry.
+	 * @param ActionRegistry  $actions Existing action registry.
 	 */
-	public function __construct( array $data, FieldRegistry $fields, ActionRegistry $actions ) {
+	public function __construct( array $data, Fields\Registry $fields, ActionRegistry $actions ) {
 		$this->data            = $data;
 		$this->field_registry  = $fields;
 		$this->action_registry = $actions;
@@ -142,7 +140,16 @@ class Form {
 	public function get_pages() {
 		$fields   = $this->get_fields();
 		$settings = Forms\Pages::settings( $this->get_setting( 'pagination', [] ) );
-		return is_wp_error( $fields ) ? $fields : ( is_wp_error( $settings ) ? $settings : Forms\Pages::derive( $fields, $this->get_layout(), $settings ) );
+
+		if ( is_wp_error( $fields ) ) {
+			return $fields;
+		}
+
+		if ( is_wp_error( $settings ) ) {
+			return $settings;
+		}
+
+		return Forms\Pages::derive( $fields, $this->get_layout(), $settings );
 	}
 
 	/**
@@ -390,7 +397,7 @@ class Form {
 	 * @return array Public identity, fields, layout and supported display settings.
 	 */
 	public function to_public_array(): array {
-		$public_settings               = Settings::defaults();
+		$public_settings               = Forms\Settings::defaults();
 		$public_settings['pagination'] = [];
 		return [
 			'id'         => $this->get_id(),

@@ -10,7 +10,6 @@ namespace LogicalForms;
 use LogicalForms\Database\Installer;
 use LogicalForms\Database\Transaction;
 use LogicalForms\Entries\Storage;
-use LogicalForms\Submissions\Browser;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -151,14 +150,13 @@ final class Uploads {
 			return null;
 		}
 
-		$url = 'private' === ( $meta['storage'] ?? '' ) ? self::file_url( $id, $meta ) : wp_get_attachment_url( $id );
 		return [
 			'id'        => $id,
 			'name'      => $meta['name'],
 			'mime'      => $meta['mime'],
 			'extension' => $meta['extension'],
 			'size'      => $meta['size'],
-			'url'       => is_string( $url ) ? $url : '',
+			'url'       => self::file_url( $id, $meta ),
 		];
 	}
 
@@ -210,6 +208,7 @@ final class Uploads {
 
 			if (
 				! $meta
+				|| 'private' !== ( $meta['storage'] ?? '' )
 				|| $form_id !== $meta['form_id']
 				|| $field_id !== $meta['field_id']
 				|| ! is_string( $meta['owner'] )
@@ -558,13 +557,21 @@ final class Uploads {
 			return self::error( __( 'The file could not be stored. Please try again.', 'logical-forms' ), 503 );
 		}
 
-		if ( ! wp_next_scheduled( 'logical_forms_upload_cleanup' ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', 'logical_forms_upload_cleanup' );
-		}
-
+		self::schedule_cleanup();
 		$descriptor = self::descriptor( $id );
 		self::notify( 'logical_forms_upload_staged', $descriptor, $field, $form, $context );
 		return $descriptor;
+	}
+
+	/**
+	 * Keep a scheduled retry for staged files and committed deletions.
+	 *
+	 * @return void
+	 */
+	private static function schedule_cleanup(): void {
+		if ( ! wp_next_scheduled( 'logical_forms_upload_cleanup' ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', 'logical_forms_upload_cleanup' );
+		}
 	}
 
 	/**
@@ -826,7 +833,13 @@ final class Uploads {
 	 * @return string Download URL or empty temporary URL.
 	 */
 	private static function file_url( int $id, array $meta ): string {
-		if ( ! $meta['entry_id'] || ! empty( $meta['deleting'] ) || ! is_string( $meta['token'] ?? null ) || ! preg_match( '/^[a-f0-9]{64}$/D', $meta['token'] ) ) {
+		if (
+			'private' !== ( $meta['storage'] ?? '' )
+			|| ! $meta['entry_id']
+			|| ! empty( $meta['deleting'] )
+			|| ! is_string( $meta['token'] ?? null )
+			|| ! preg_match( '/^[a-f0-9]{64}$/D', $meta['token'] )
+		) {
 			return '';
 		}
 
@@ -845,11 +858,15 @@ final class Uploads {
 	 * @param string $url WordPress attachment URL.
 	 * @param int    $id Attachment identity.
 	 *
-	 * @return string Existing public URL or controlled protected-file link.
+	 * @return string Original URL for ordinary media, or the protected upload URL if available.
 	 */
 	public static function attachment_url( string $url, int $id ): string {
+		if ( ! metadata_exists( 'post', $id, self::META ) ) {
+			return $url;
+		}
+
 		$meta = self::metadata( $id );
-		return $meta && 'private' === ( $meta['storage'] ?? '' ) ? self::file_url( $id, $meta ) : $url;
+		return $meta ? self::file_url( $id, $meta ) : '';
 	}
 
 	/**
@@ -1001,6 +1018,7 @@ final class Uploads {
 				if (
 					'InnoDB' !== $engine
 					|| ! $meta
+					|| 'private' !== ( $meta['storage'] ?? '' )
 					|| $meta['form_id'] !== $form['id']
 					|| $meta['field_id'] !== $field_id
 					|| ! empty( $meta['deleting'] )
@@ -1151,6 +1169,92 @@ final class Uploads {
 	}
 
 	/**
+	 * Queue owned uploads for removal inside the locked form transaction.
+	 *
+	 * @param int $form_id Owning form.
+	 *
+	 * @return array|\WP_Error Owned attachment IDs or storage failure.
+	 *
+	 * @internal
+	 */
+	public static function queue_form_deletion( int $form_id ) {
+		global $wpdb;
+		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT post_id FROM %i WHERE meta_key=%s AND meta_value=%s', $wpdb->postmeta, '_logical_forms_upload_form', (string) $form_id ) );
+
+		if ( $wpdb->last_error ) {
+			return Storage::error();
+		}
+
+		if ( ! $ids ) {
+			return [];
+		}
+
+		$engine = $wpdb->get_var( $wpdb->prepare( 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s', $wpdb->postmeta ) );
+
+		if ( 'InnoDB' !== $engine ) {
+			return Storage::error();
+		}
+
+		$owned = [];
+
+		foreach ( $ids as $id ) {
+			$id   = (int) $id;
+			$meta = self::metadata( $id, true );
+
+			if ( $wpdb->last_error ) {
+				return Storage::error();
+			}
+
+			if ( ! $meta || $form_id !== $meta['form_id'] ) {
+				continue;
+			}
+
+			$expiry = [
+				'post_id'  => $id,
+				'meta_key' => '_logical_forms_upload_expiry',
+			];
+
+			if ( false === $wpdb->delete( $wpdb->postmeta, $expiry ) || false === $wpdb->insert( $wpdb->postmeta, $expiry + [ 'meta_value' => time() ] ) ) {
+				return Storage::error();
+			}
+
+			$owned[] = $id;
+		}
+
+		return $owned;
+	}
+
+	/**
+	 * Remove a first batch after commit. The cleanup schedule handles the rest.
+	 *
+	 * @param array $ids Queued attachment IDs.
+	 *
+	 * @return bool Whether any uploads still need cleanup.
+	 *
+	 * @internal
+	 */
+	public static function finish_form_deletion( array $ids ): bool {
+		if ( ! $ids ) {
+			return false;
+		}
+
+		self::schedule_cleanup();
+		$pending = count( $ids ) > 20;
+
+		foreach ( array_slice( $ids, 0, 20 ) as $id ) {
+			try {
+				if ( is_wp_error( self::remove( $id, null, 'form_deleted' ) ) ) {
+					$pending = true;
+				}
+			} catch ( \Throwable $failure ) {
+				$pending = true;
+			}
+		}
+
+		return $pending;
+	}
+
+	/**
 	 * Expire a bounded batch on upload requests and cron, with fresh claim checks.
 	 *
 	 * @return void
@@ -1225,10 +1329,10 @@ final class Uploads {
 	}
 
 	/**
-	 * Read and stage native multipart input after verifying the browser context.
+	 * Read and stage native multipart input for a verified browser attempt.
 	 *
 	 * @param Form  $model Current public form.
-	 * @param array $request Signed browser controls.
+	 * @param array $context Verified form identity, version and upload owner from navigation.
 	 * @param array $values Field map, updated with authorized references.
 	 * @param array $files PHP logical_forms file tree.
 	 * @param array $references Completed upload references.
@@ -1236,22 +1340,18 @@ final class Uploads {
 	 * @param bool  $submit Whether to allow final receipt replay.
 	 *
 	 * @return true|\WP_Error Field errors or successful adaptation.
+	 *
+	 * @internal
 	 */
-	public static function receive( Form $model, array $request, array &$values, array $files, array $references, array $removed, bool $submit ) {
-		$verified = Browser::verify( $request );
-
-		if ( is_wp_error( $verified ) ) {
-			return $verified;
-		}
-
-		$owner     = Browser::key( $request['attempt'] );
+	public static function receive( Form $model, array $context, array &$values, array $files, array $references, array $removed, bool $submit ) {
+		$owner     = $context['upload_owner'];
 		$names     = $files['name']['fields'] ?? [];
 		$form      = $model->to_public_array();
 		$providers = $model->get_fields();
 		$batches   = [];
 		$errors    = [];
 
-		if ( ! is_array( $names ) || $verified['form_id'] !== $form['id'] || $verified['form_version'] !== $form['version'] ) {
+		if ( ! is_array( $names ) || $context['form_id'] !== $form['id'] || $context['form_version'] !== $form['version'] ) {
 			return self::error( __( 'Invalid upload input.', 'logical-forms' ) );
 		}
 

@@ -167,7 +167,7 @@ function assert( valid, label ) {
 		await page.waitForFunction(
 			() =>
 				document.querySelector( '[data-builder-save]' ).disabled &&
-				! document.querySelector( '.lforms-drag-workspace' ).inert
+				! document.querySelector( '.logical-forms-drag-workspace' ).inert
 		);
 		await page.reload( { waitUntil: 'networkidle' } );
 		await command( 'selectField', ids.content );

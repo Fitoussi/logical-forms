@@ -18,7 +18,7 @@ function check(valid, message) {
 /** Submit the exact PHP-generated controls through the native download action. */
 async function download(page) {
 	return page.evaluate(async () => {
-		const form = document.querySelector('#lforms-csv-options');
+		const form = document.querySelector('#logical-forms-csv-options');
 		const button = form.querySelector('[formmethod=post]');
 		const response = await fetch(button.formAction, {
 			method: 'POST',
@@ -49,17 +49,17 @@ async function download(page) {
 		await page.setCookie(...fixture.cookies);
 		await page.goto(tools, { waitUntil: 'networkidle0' });
 		check(
-			await page.$('#lforms-export-form'),
+			await page.$('#logical-forms-export-form'),
 			'Tools provides a native entry form selector',
 		);
 		check(
-			(await page.$$('.lforms-settings-sidebar > a')).length === 3,
+			(await page.$$('.logical-forms-settings-sidebar > a')).length === 3,
 			'Forms, Entries and Site settings are available in the export sidebar',
 		);
-		await page.select('#lforms-export-form', String(fixture.form));
+		await page.select('#logical-forms-export-form', String(fixture.form));
 		await Promise.all([
 			page.waitForNavigation({ waitUntil: 'networkidle0' }),
-			page.click('#lforms-export-entries form button'),
+			page.click('#logical-forms-export-entries form button'),
 		]);
 		const columnCount = (await page.$$('input[name="columns[]"]')).length;
 		check(
@@ -128,7 +128,7 @@ async function download(page) {
 		);
 		check(
 			(
-				await page.$eval('#lforms-export-entries', (node) => node.textContent)
+				await page.$eval('#logical-forms-export-entries', (node) => node.textContent)
 			).includes('6 matching entries'),
 			'Tools count uses the same field search as Entries',
 		);
@@ -180,7 +180,7 @@ async function download(page) {
 			behavior: 'allow',
 			downloadPath: directory,
 		});
-		await page.click('#lforms-csv-options [formmethod=post]');
+		await page.click('#logical-forms-csv-options [formmethod=post]');
 		let files = [];
 		for (let attempt = 0; attempt < 100; attempt++) {
 			files = fs.readdirSync(directory).filter((file) => file.endsWith('.csv'));

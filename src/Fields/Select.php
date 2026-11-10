@@ -54,12 +54,7 @@ class Select extends Choice {
 			]
 		);
 		$settings['enhanced']             = $this->enhanced_option( false );
-		$settings['show_clear_selection'] = $this->checkbox_setting(
-			[
-				'label'   => __( 'Show clear selection', 'logical-forms' ),
-				'tooltip' => __( 'Offer a Clear selection button when this optional field has a selected choice. Required fields do not show it.', 'logical-forms' ),
-			]
-		);
+		$settings['show_clear_selection'] = $this->clear_selection_setting();
 		return $settings;
 	}
 
@@ -100,10 +95,6 @@ class Select extends Choice {
 
 		$html .= '</select>';
 
-		if ( $this->get_setting( 'show_clear_selection', false ) && ! $this->get_setting( 'required' ) ) {
-			$html .= '<button type="button" class="logical-forms-clear-choice" data-clear-choice' . ( ! empty( $attributes['disabled'] ) ? ' disabled' : ' hidden' ) . '>' . esc_html__( 'Clear selection', 'logical-forms' ) . '</button>';
-		}
-
-		return $html;
+		return $html . $this->render_clear_selection( $attributes );
 	}
 }

@@ -5,50 +5,51 @@
  * @package LogicalForms
  */
 
+use LogicalForms\Admin\Dashboard\UI\Controls;
 use LogicalForms\UI\Icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<div class="lforms-conditions-editor" data-conditions-editor data-condition-target="<?php echo esc_attr( $target ); ?>">
-	<button type="button" class="lforms-condition-trigger" data-condition-manage aria-haspopup="dialog">
+<div class="logical-forms-conditions-editor" data-conditions-editor data-condition-target="<?php echo esc_attr( $target ); ?>">
+	<button type="button" class="logical-forms-condition-trigger" data-condition-manage aria-haspopup="dialog">
 		<?php echo Icons::render( 'logical-forms-icon-settings' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped shared icon markup. ?>
 		<span><?php echo esc_html( $strings['title'] ); ?></span>
-		<span class="lforms-condition-status" data-condition-status><?php echo esc_html( $summary ); ?></span>
+		<span class="logical-forms-condition-status" data-condition-status><?php echo esc_html( $summary ); ?></span>
 	</button>
-	<dialog class="lforms-condition-dialog" data-condition-dialog aria-label="<?php echo esc_attr( $strings['title'] ); ?>">
-		<header class="lforms-condition-dialog-header">
+	<dialog class="logical-forms-condition-dialog" data-condition-dialog aria-label="<?php echo esc_attr( $strings['title'] ); ?>">
+		<header class="logical-forms-condition-dialog-header">
 			<h2><?php echo esc_html( $strings['title'] ); ?></h2>
-			<button type="button" class="lforms-condition-dialog-button" data-condition-close><?php echo esc_html( $strings['close'] ); ?></button>
+			<button type="button" class="logical-forms-condition-dialog-button" data-condition-close><?php echo esc_html( $strings['close'] ); ?></button>
 		</header>
-		<div class="lforms-condition-dialog-body">
-			<p class="lforms-condition-intro"><?php echo esc_html( $strings['intro'] ); ?></p>
+		<div class="logical-forms-condition-dialog-body">
+			<p class="logical-forms-condition-intro"><?php echo esc_html( $strings['intro'] ); ?></p>
 			<?php
-			$ui = new \LogicalForms\Admin\Dashboard\UI\Controls(
+			$ui   = new Controls(
 				[
-					'prefix'   => 'lforms',
+					'prefix'   => LFORMS_SLUG,
 					'instance' => 'conditions-editor',
 				]
 			);
+			$key  = $predicate ? $target . '-' . $field_id : 'field-' . $field_id . ( 'next' === $target ? '-next' : '' );
+			$args = [
+				'id'              => $ui->id( $key . '-enabled' ),
+				'name'            => $predicate ? null : 'conditions[' . $field_id . '][enabled]',
+				'label'           => $strings['enable'],
+				'checked'         => $group['enabled'],
+				'unchecked_value' => null,
+				'attributes'      => [ 'data-condition-key' => 'enabled' ],
+			];
 
 			if ( $predicate ) {
-				echo '<label class="lforms-config-check"><input type="checkbox" data-condition-key="enabled"' . checked( $group['enabled'], true, false ) . '><span>' . esc_html( $strings['enable'] ) . '</span></label>';
+				$ui->checkbox( $args );
 			} else {
-				$ui->toggle(
-					[
-						'id'              => $ui->id( 'field-' . $field_id . ( 'next' === $target ? '-next' : '' ) . '-enabled' ),
-						'name'            => $predicate ? '' : 'conditions[' . $field_id . '][enabled]',
-						'label'           => $strings['enable'],
-						'checked'         => $group['enabled'],
-						'unchecked_value' => null,
-						'attributes'      => [ 'data-condition-key' => 'enabled' ],
-					]
-				);
+				$ui->toggle( $args );
 			}
 			?>
 			<div data-condition-settings<?php echo $group['enabled'] ? '' : ' hidden'; ?>>
-				<div class="lforms-condition-sentence">
+				<div class="logical-forms-condition-sentence">
 					<?php if ( ! $predicate ) { ?>
 					<select data-condition-key="action" aria-label="<?php echo esc_attr( $strings['show'] ); ?>">
 						<option value="show" <?php selected( $group['action'], 'show' ); ?>><?php echo esc_html( $strings['show'] ); ?></option>
@@ -62,11 +63,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 					</select>
 					<span><?php echo esc_html( $strings['match'] ); ?></span>
 				</div>
-				<div class="lforms-condition-columns" aria-hidden="true"><span><?php echo esc_html( $strings['source'] ); ?></span><span><?php echo esc_html( $strings['comparison'] ); ?></span><span><?php echo esc_html( $strings['value'] ); ?></span></div>
+				<div class="logical-forms-condition-columns" aria-hidden="true"><span><?php echo esc_html( $strings['source'] ); ?></span><span><?php echo esc_html( $strings['comparison'] ); ?></span><span><?php echo esc_html( $strings['value'] ); ?></span></div>
 				<div data-condition-rows></div>
-				<p class="lforms-condition-help"><?php echo esc_html( $strings['help'] ); ?></p>
+				<p class="logical-forms-condition-help"><?php echo esc_html( $strings['help'] ); ?></p>
 			</div>
 		</div>
-		<footer class="lforms-condition-dialog-footer"><button type="button" class="lforms-condition-dialog-button" data-condition-done><?php echo esc_html( $strings['done'] ); ?></button></footer>
+		<footer class="logical-forms-condition-dialog-footer"><button type="button" class="logical-forms-condition-dialog-button" data-condition-done><?php echo esc_html( $strings['done'] ); ?></button></footer>
 	</dialog>
 </div>

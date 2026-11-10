@@ -362,7 +362,10 @@ if ( 'lifecycle' === $phase || 'formatting' === $phase ) {
 	$trash = upload_access_ok( API::trash_entry( $restored['id'], $restored['version'] ) );
 	upload_access_ok( API::delete_entry( $trash['id'], $trash['version'] ) );
 	upload_access_check( null === Uploads::download( $id, $token ) && ! file_exists( $meta['root'] . '/' . $meta['file'] ), 'Permanent entry deletion removes bytes and revokes download' );
-	upload_access_check( $fixture['media']['legacy']['url'] === Uploads::descriptor( $fixture['media']['legacy']['id'] )['url'], 'Existing public upload URL is unchanged' );
+	$legacy_id = $fixture['media']['legacy']['id'];
+	$ordinary  = $fixture['media']['ordinary'];
+	upload_access_check( '' === Uploads::descriptor( $legacy_id )['url'] && false === wp_get_attachment_url( $legacy_id ), 'Owned files outside protected storage expose no URL' );
+	upload_access_check( $ordinary['url'] === wp_get_attachment_url( $ordinary['id'] ), 'Ordinary Media Library URL is unchanged' );
 	return;
 }
 

@@ -118,6 +118,7 @@ final class Dashboard extends Framework {
 
 		return [
 			'prefix'          => LFORMS_PREFIX,
+			'ui_prefix'       => LFORMS_SLUG,
 			'instance'        => 'main',
 			'slug'            => LFORMS_SLUG,
 			'title'           => LFORMS_PLUGIN_NAME,
@@ -329,7 +330,7 @@ final class Dashboard extends Framework {
 	 * @return string Scoped administration classes.
 	 */
 	public function tools_body_class( string $classes ): string {
-		return $classes . ' lforms-tools-screen';
+		return $classes . ' logical-forms-tools-screen';
 	}
 
 	/**

@@ -59,7 +59,9 @@ function initializeConditions() {
 					control.name.startsWith(
 						'logical_forms[fields][' + id + ']'
 					) ||
-					control.name === 'logical_forms[confirmations][' + id + ']'
+					control.name === 'logical_forms[confirmations][' + id + ']' ||
+					( control.hasAttribute( 'data-calculation' ) &&
+						control.closest( '[data-field-id]' ) === wrapper )
 			);
 			for ( const control of controls[ id ] ) {
 				original.set( control, {

@@ -119,7 +119,7 @@ function check( valid, message ) {
 		await admin.goto( settingsUrl, { waitUntil: 'networkidle0' } );
 		check( await admin.$$eval( 'input[name^="settings["]', ( inputs ) => inputs.length === 10 ), 'Messages defaults to its ten General controls' );
 		check( await admin.$eval( 'body', ( node ) => getComputedStyle( node ).backgroundColor === 'rgb(247, 247, 244)' ), 'Plugin Settings shares the pale Form Settings canvas' );
-		check( await admin.$eval( '.lforms-settings-content', ( node ) => getComputedStyle( node ).backgroundColor === 'rgb(255, 255, 255)' ), 'Plugin Settings uses the white bordered working panel' );
+		check( await admin.$eval( '.logical-forms-settings-content', ( node ) => getComputedStyle( node ).backgroundColor === 'rgb(255, 255, 255)' ), 'Plugin Settings uses the white bordered working panel' );
 		await admin.screenshot( { path: directory + 'settings-1920.png', fullPage: true } );
 		await admin.setViewport( { width: 390, height: 844 } );
 		check( await admin.evaluate( () => document.documentElement.scrollWidth <= innerWidth ), 'Mobile Settings has no horizontal overflow' );

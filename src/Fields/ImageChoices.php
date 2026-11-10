@@ -104,11 +104,8 @@ class ImageChoices extends Choice {
 		$settings['choices']                                     = $choices_setting;
 		$settings['defaults']                                    = $defaults_setting;
 		$settings['choices']['attributes']['data-choice-images'] = 'true';
-		$settings['show_clear_selection']                        = $this->checkbox_setting(
-			[
-				'label'   => __( 'Show clear selection', 'logical-forms' ),
-				'tooltip' => __( 'Offer a Clear selection button when this optional single-selection field has a selected choice. Required fields do not show it.', 'logical-forms' ),
-			]
+		$settings['show_clear_selection']                        = $this->clear_selection_setting(
+			__( 'Offer a Clear selection button when this optional single-selection field has a selected choice. Required fields do not show it.', 'logical-forms' )
 		);
 		$settings['show_labels']                                 = $this->checkbox_setting(
 			[
@@ -261,8 +258,8 @@ class ImageChoices extends Choice {
 			$html            .= '<label class="' . esc_attr( $classes ) . '" for="' . esc_attr( $input['id'] ) . '"><input' . $this->attributes( $input ) . '>' . $image . '<span class="logical-forms-image-choice-label">' . esc_html( $choice['label'] ) . '</span></label>';
 		}
 
-		if ( 'single' === $this->get_setting( 'selection_mode' ) && $this->get_setting( 'show_clear_selection', false ) && ! $this->get_setting( 'required' ) ) {
-			$html .= '<button type="button" class="logical-forms-clear-choice" data-clear-choice' . ( ! empty( $attributes['disabled'] ) ? ' disabled' : ' hidden' ) . '>' . esc_html__( 'Clear selection', 'logical-forms' ) . '</button>';
+		if ( 'single' === $this->get_setting( 'selection_mode' ) ) {
+			$html .= $this->render_clear_selection( $attributes );
 		}
 
 		return $html . $this->render_choices_summary( $context );

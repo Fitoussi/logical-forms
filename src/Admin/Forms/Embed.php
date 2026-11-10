@@ -50,7 +50,7 @@ final class Embed {
 	 */
 	public static function enqueue(): void {
 		$file = 'build/js/embed.min.js';
-		wp_enqueue_script( 'lforms-embed', LFORMS_URL . $file, [ 'jquery', 'wp-api-fetch' ], (string) filemtime( LFORMS_PATH . $file ), true );
+		wp_enqueue_script( 'logical-forms-embed', LFORMS_URL . $file, [ 'jquery', 'wp-api-fetch' ], (string) filemtime( LFORMS_PATH . $file ), true );
 	}
 
 	/**
@@ -238,9 +238,9 @@ final class Embed {
 
 		$file         = 'build/js/embed-editor.min.js';
 		$dependencies = [ 'wp-blocks', 'wp-data', 'wp-dom-ready', 'wp-edit-post', 'wp-notices', 'shortcode' ];
-		wp_enqueue_script( 'lforms-embed-editor', LFORMS_URL . $file, $dependencies, (string) filemtime( LFORMS_PATH . $file ), true );
+		wp_enqueue_script( 'logical-forms-embed-editor', LFORMS_URL . $file, $dependencies, (string) filemtime( LFORMS_PATH . $file ), true );
 		wp_localize_script(
-			'lforms-embed-editor',
+			'logical-forms-embed-editor',
 			'logicalFormsEmbed',
 			[
 				'pageId'    => $post->ID,

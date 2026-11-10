@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Messages;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -131,7 +133,38 @@ abstract class Choice extends Field {
 		/* translators: %s: number of choices omitted from the builder preview. */
 		$template = __( '+%s more choices', 'logical-forms' );
 
-		return '<span class="lforms-choice-preview-more" data-choice-more data-choice-preview-limit="' . self::BUILDER_PREVIEW_LIMIT . '" data-choice-more-template="' . esc_attr( $template ) . '"' . ( $remaining ? '' : ' hidden' ) . '>' . esc_html( sprintf( $template, number_format_i18n( $remaining ) ) ) . '</span>';
+		return '<span class="logical-forms-choice-preview-more" data-choice-more data-choice-preview-limit="' . self::BUILDER_PREVIEW_LIMIT . '" data-choice-more-template="' . esc_attr( $template ) . '"' . ( $remaining ? '' : ' hidden' ) . '>' . esc_html( sprintf( $template, number_format_i18n( $remaining ) ) ) . '</span>';
+	}
+
+	/**
+	 * Declare an optional Clear selection control for a choice provider.
+	 *
+	 * @param string $tooltip Translated help for a provider with specific eligibility.
+	 *
+	 * @return array Native boolean option declaration.
+	 */
+	protected function clear_selection_setting( string $tooltip = '' ): array {
+		return $this->checkbox_setting(
+			[
+				'label'   => __( 'Show clear selection', 'logical-forms' ),
+				'tooltip' => '' !== $tooltip ? $tooltip : __( 'Offer a Clear selection button when this optional field has a selected choice. Required fields do not show it.', 'logical-forms' ),
+			]
+		);
+	}
+
+	/**
+	 * Render the opted-in Clear selection button for an optional field.
+	 *
+	 * @param array $attributes Native control attributes for this surface.
+	 *
+	 * @return string Escaped button markup or an empty string.
+	 */
+	protected function render_clear_selection( array $attributes ): string {
+		if ( ! $this->get_setting( 'show_clear_selection', false ) || $this->get_setting( 'required' ) ) {
+			return '';
+		}
+
+		return '<button type="button" class="logical-forms-clear-choice" data-clear-choice' . ( ! empty( $attributes['disabled'] ) ? ' disabled' : ' hidden' ) . '>' . esc_html__( 'Clear selection', 'logical-forms' ) . '</button>';
 	}
 
 	/**
@@ -339,7 +372,7 @@ abstract class Choice extends Field {
 
 		foreach ( $selections as $selection ) {
 			if ( null === Choices::label( $selection, $this->get_setting( 'choices' ) ) ) {
-				return new \WP_Error( 'logical_forms_choice_invalid', \LogicalForms\Messages::get( 'choice_invalid', __( 'Choose from the available options.', 'logical-forms' ) ) );
+				return new \WP_Error( 'logical_forms_choice_invalid', Messages::get( 'choice_invalid', __( 'Choose from the available options.', 'logical-forms' ) ) );
 			}
 		}
 
@@ -363,12 +396,12 @@ abstract class Choice extends Field {
 
 		if ( '' !== $settings['min_selections'] && $count < (int) $settings['min_selections'] ) {
 			/* translators: %d: minimum selected options. */
-			return new \WP_Error( 'logical_forms_min_selections', \LogicalForms\Messages::get( 'min_selections', sprintf( __( 'Select at least %d options.', 'logical-forms' ), (int) $settings['min_selections'] ), [ '{min}' => $settings['min_selections'] ] ) );
+			return new \WP_Error( 'logical_forms_min_selections', Messages::get( 'min_selections', sprintf( __( 'Select at least %d options.', 'logical-forms' ), (int) $settings['min_selections'] ), [ '{min}' => $settings['min_selections'] ] ) );
 		}
 
 		if ( '' !== $settings['max_selections'] && $count > (int) $settings['max_selections'] ) {
 			/* translators: %d: maximum selected options. */
-			return new \WP_Error( 'logical_forms_max_selections', \LogicalForms\Messages::get( 'max_selections', sprintf( __( 'Select no more than %d options.', 'logical-forms' ), (int) $settings['max_selections'] ), [ '{max}' => $settings['max_selections'] ] ) );
+			return new \WP_Error( 'logical_forms_max_selections', Messages::get( 'max_selections', sprintf( __( 'Select no more than %d options.', 'logical-forms' ), (int) $settings['max_selections'] ), [ '{max}' => $settings['max_selections'] ] ) );
 		}
 
 		return true;
@@ -386,9 +419,9 @@ abstract class Choice extends Field {
 			$options['min_selections'] = $this->get_setting( 'min_selections' );
 			$options['max_selections'] = $this->get_setting( 'max_selections' );
 			/* translators: %d: minimum selected options. */
-			$options['min_selections_message'] = \LogicalForms\Messages::get( 'min_selections', sprintf( __( 'Select at least %d options.', 'logical-forms' ), (int) $options['min_selections'] ), [ '{min}' => $options['min_selections'] ] );
+			$options['min_selections_message'] = Messages::get( 'min_selections', sprintf( __( 'Select at least %d options.', 'logical-forms' ), (int) $options['min_selections'] ), [ '{min}' => $options['min_selections'] ] );
 			/* translators: %d: maximum selected options. */
-			$options['max_selections_message'] = \LogicalForms\Messages::get( 'max_selections', sprintf( __( 'Select no more than %d options.', 'logical-forms' ), (int) $options['max_selections'] ), [ '{max}' => $options['max_selections'] ] );
+			$options['max_selections_message'] = Messages::get( 'max_selections', sprintf( __( 'Select no more than %d options.', 'logical-forms' ), (int) $options['max_selections'] ), [ '{max}' => $options['max_selections'] ] );
 		}
 
 		return $options;

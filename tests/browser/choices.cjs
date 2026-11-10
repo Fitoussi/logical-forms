@@ -57,10 +57,10 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   await page.mouse.move(dragFrom.x+dragFrom.width/2,dragFrom.y+dragFrom.height/2);await page.mouse.down();
   await page.mouse.move(dragFrom.x+dragFrom.width/2+8,dragFrom.y+dragFrom.height/2+8,{steps:4});
   await page.waitForFunction(()=>document.querySelector('[data-choices-editor]')?.dataset.choiceDragging==='true');
-  assert(await page.locator('.lforms-choice-drop-placeholder').evaluate(el=>getComputedStyle(el).visibility==='hidden')&&await page.locator('.sortable-fallback').isVisible(),'Choice dragging keeps only the moving copy visible, with a blank insertion slot');
+  assert(await page.locator('.logical-forms-choice-drop-placeholder').evaluate(el=>getComputedStyle(el).visibility==='hidden')&&await page.locator('.sortable-fallback').isVisible(),'Choice dragging keeps only the moving copy visible, with a blank insertion slot');
   await page.mouse.move(dragTo.x+dragTo.width/2,dragTo.y+dragTo.height/2-4,{steps:12});await page.waitForTimeout(150);await page.mouse.up();await command('whenIdle');
   assert((await command('getField',1)).settings.choices[0].value==='Été & +#?=%','Dragging the handle reorders choice state through the shared transition');
-  await page.locator('.lforms-choice-bulk summary').click();
+  await page.locator('.logical-forms-choice-bulk summary').click();
   await page.locator('[data-choice-bulk]').fill('Bulk A\nBulk B\nBulk A');
   await page.locator('[data-choice-bulk-add]').click();await command('whenIdle');
   assert((await command('getField',1)).settings.choices.length===6,'Bulk insertion appends once per unique exact value');
@@ -69,9 +69,9 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   await page.locator('[data-choice-manage]').click();
   await page.locator('[data-choice-presets]').click();
   await page.locator('[data-choice-preset]').selectOption('countries');
-  assert(await page.locator('.lforms-choice-preset-row').count()>200,'The complete countries preset loads without a small choice cap');
+  assert(await page.locator('.logical-forms-choice-preset-row').count()>200,'The complete countries preset loads without a small choice cap');
   await page.locator('[data-choice-preset-search]').fill('Canada');
-  assert(await page.locator('.lforms-choice-preset-row:visible').count()===1,'Preset search filters labels and values');
+  assert(await page.locator('.logical-forms-choice-preset-row:visible').count()===1,'Preset search filters labels and values');
   await page.locator('[data-choice-preset-close]').click();
   assert((await command('getField',1)).settings.choices.length===6,'Closing presets without Add changes nothing');
   await page.locator('[data-choice-presets]').click();
@@ -79,7 +79,7 @@ const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label)
   await page.locator('[data-choice-preset-add]').click();await command('whenIdle');
   assert((await command('getField',1)).settings.choices.length===13,'Preset Add appends editable choices without replacing existing rows');
   await page.locator('[data-choice-presets]').click();
-  assert(await page.locator('.lforms-choice-preset-row input:disabled').count()===7,'Existing preset values are marked and protected from duplicate insertion');
+  assert(await page.locator('.logical-forms-choice-preset-row input:disabled').count()===7,'Existing preset values are marked and protected from duplicate insertion');
   await page.locator('[data-choice-preset-close]').click();
   const cancelled=await page.locator('[data-form-builder]').evaluate(el=>{const b=el.logicalFormsBuilder,old=b.getField(1);let after=0;const off=b.on('choices.before_change',()=>false),offAfter=b.on('choices.changed',()=>after++);const result=b.setChoices(1,[{label:'No',value:'no'}],[]);off();offAfter();return !result&&JSON.stringify(old)===JSON.stringify(b.getField(1))&&after===0;});
   assert(cancelled,'A canceled choice transition retains state and suppresses its after event');

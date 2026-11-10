@@ -9,6 +9,7 @@ namespace LogicalForms\Actions\Providers;
 
 use LogicalForms\Actions\TaskAction;
 use LogicalForms\Actions\Responses;
+use LogicalForms\Actions\RunStorage;
 use LogicalForms\Entries\Storage;
 use LogicalForms\Forms\FieldIds;
 use LogicalForms\MergeTags\Resolver;
@@ -27,11 +28,6 @@ final class Email extends TaskAction {
 	 * Byte budget for the resolved subject.
 	 */
 	private const MAX_SUBJECT_BYTES = 255;
-
-	/**
-	 * Maximum encoded payload accepted by the action queue.
-	 */
-	private const MAX_PAYLOAD_BYTES = 262144;
 
 	/**
 	 * Registered type identity.
@@ -321,7 +317,7 @@ final class Email extends TaskAction {
 		$body       = $message['message'];
 		$encoded    = wp_json_encode( $message );
 
-		if ( null === $body || ( false !== $encoded && strlen( $encoded ) > self::MAX_PAYLOAD_BYTES ) ) {
+		if ( null === $body || ( false !== $encoded && strlen( $encoded ) > RunStorage::MAX_PAYLOAD_BYTES ) ) {
 			/* translators: %d: Entry ID. */
 			$message['message'] = esc_html( sprintf( __( 'The submission was received, but its content exceeds the email size limit. See entry #%d for the complete submission.', 'logical-forms' ), $entry['id'] ) );
 		} elseif ( '' === trim( $body ) ) {
@@ -379,7 +375,7 @@ final class Email extends TaskAction {
 		$body = '';
 
 		foreach ( Resolver::chunks( $template, $entry, $form, 'email_body', true ) as $chunk ) {
-			if ( strlen( $body ) + strlen( $chunk ) > self::MAX_PAYLOAD_BYTES ) {
+			if ( strlen( $body ) + strlen( $chunk ) > RunStorage::MAX_PAYLOAD_BYTES ) {
 				return null;
 			}
 
@@ -455,7 +451,20 @@ final class Email extends TaskAction {
 			}
 		}
 
-		return ! preg_match( '/[<>"\\\\]/', $payload['from_name'] ) && strlen( $payload['from_name'] ) <= 255 && '' !== trim( $payload['subject'] ) && strlen( $payload['subject'] ) <= self::MAX_SUBJECT_BYTES && '' !== trim( $payload['message'] ) && wp_kses_post( $payload['message'] ) === $payload['message'] && count( array_unique( array_merge( $payload['to'], $payload['cc'], $payload['bcc'] ) ) ) <= 25 && strlen( wp_json_encode( $payload ) ) <= self::MAX_PAYLOAD_BYTES ? true : self::invalid();
+		if (
+			preg_match( '/[<>"\\\\]/', $payload['from_name'] )
+			|| strlen( $payload['from_name'] ) > 255
+			|| '' === trim( $payload['subject'] )
+			|| strlen( $payload['subject'] ) > self::MAX_SUBJECT_BYTES
+			|| '' === trim( $payload['message'] )
+			|| wp_kses_post( $payload['message'] ) !== $payload['message']
+			|| count( array_unique( array_merge( $payload['to'], $payload['cc'], $payload['bcc'] ) ) ) > 25
+			|| strlen( wp_json_encode( $payload ) ) > RunStorage::MAX_PAYLOAD_BYTES
+		) {
+			return self::invalid();
+		}
+
+		return true;
 	}
 
 	/**

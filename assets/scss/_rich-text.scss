@@ -1,8 +1,17 @@
 .logical-forms-field-rich_text {
-	.wp-editor-wrap { width: 100%; min-width: 0; }
-	.wp-editor-container { border: 1px solid #bfc3be; }
-	textarea[data-rich-text] { width: 100%; }
-	.mce-tinymce button { width: auto; }
+	.wp-editor-wrap {
+		width: 100%;
+		min-width: 0;
+	}
+	.wp-editor-container {
+		border: 1px solid #bfc3be;
+	}
+	textarea[data-rich-text] {
+		width: 100%;
+	}
+	.mce-tinymce button {
+		width: auto;
+	}
 }
 .logical-forms-rich-text-preview {
 	min-height: 120px;

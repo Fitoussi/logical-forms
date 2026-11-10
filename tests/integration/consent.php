@@ -155,7 +155,7 @@ try {
 		'surface'  => 'detail',
 		'field_id' => $ids[2]
 	] );
-	$assert( str_contains( $repeated, 'Accepted' ) && str_contains( $repeated, 'lforms-entry-repeater' ), 'Repeater entry mini cards format Consent through the normal detail dispatcher' );
+	$assert( str_contains( $repeated, 'Accepted' ) && str_contains( $repeated, 'logical-forms-entry-repeater' ), 'Repeater entry mini cards format Consent through the normal detail dispatcher' );
 	$assert( str_contains( LogicalForms\MergeTags\Resolver::value( 'field:' . $ids[0], $entry, $form ), 'original policy' ), 'Ordinary merge tags use the saved checkbox wording' );
 	$assert( ! str_contains( LogicalForms\MergeTags\Resolver::value( 'field:' . $ids[0], $entry, $form ), 'First term' ), 'Ordinary merge tags omit long agreement details' );
 	$assert( str_contains( LogicalForms\MergeTags\Resolver::value( 'field:' . $ids[0] . '.description', $entry, $form ), 'First term' ), 'Explicit description tags resolve saved agreement details' );

@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Messages;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -486,7 +488,7 @@ class Time extends Text {
 		$attributes['data-temporal-min']      = $this->get_setting( 'min' );
 		$attributes['data-temporal-max']      = $this->get_setting( 'max' );
 		$attributes['data-temporal-interval'] = $this->get_setting( 'interval' );
-		$attributes['data-temporal-error']    = \LogicalForms\Messages::get( 'time_invalid', __( 'Enter a complete, valid time.', 'logical-forms' ) );
+		$attributes['data-temporal-error']    = Messages::get( 'time_invalid', __( 'Enter a complete, valid time.', 'logical-forms' ) );
 		$attributes['data-temporal-errors']   = wp_json_encode( $this->validation_messages( $this->get_settings() ) );
 		$attributes['data-temporal-enhanced'] = 'picker' === $this->get_setting( 'input_style' ) && 'hidden' !== $this->get_visibility() ? 'true' : 'false';
 		$options                              = apply_filters( 'logical_forms_timepicker_options', [], $this, $context['form'] ?? [], $context );
@@ -588,7 +590,7 @@ class Time extends Text {
 	 * @return \WP_Error Syntax failure.
 	 */
 	protected function invalid(): \WP_Error {
-		return new \WP_Error( 'logical_forms_time_invalid', \LogicalForms\Messages::get( 'time_invalid', __( 'Enter a complete, valid time.', 'logical-forms' ) ) );
+		return new \WP_Error( 'logical_forms_time_invalid', Messages::get( 'time_invalid', __( 'Enter a complete, valid time.', 'logical-forms' ) ) );
 	}
 
 	/**
@@ -600,14 +602,14 @@ class Time extends Text {
 	 */
 	protected function validation_messages( array $settings ): array {
 		return [
-			'invalid'  => \LogicalForms\Messages::get( 'time_invalid', __( 'Enter a complete, valid time.', 'logical-forms' ) ),
-			'required' => \LogicalForms\Messages::get( 'required', __( 'This field is required.', 'logical-forms' ) ),
+			'invalid'  => Messages::get( 'time_invalid', __( 'Enter a complete, valid time.', 'logical-forms' ) ),
+			'required' => Messages::get( 'required', __( 'This field is required.', 'logical-forms' ) ),
 			/* translators: %s: canonical minimum time. */
-			'min'      => \LogicalForms\Messages::get( 'time_min', sprintf( __( 'Enter a time at or after %s.', 'logical-forms' ), $settings['min'] ), [ '{min}' => $settings['min'] ] ),
+			'min'      => Messages::get( 'time_min', sprintf( __( 'Enter a time at or after %s.', 'logical-forms' ), $settings['min'] ), [ '{min}' => $settings['min'] ] ),
 			/* translators: %s: canonical maximum time. */
-			'max'      => \LogicalForms\Messages::get( 'time_max', sprintf( __( 'Enter a time at or before %s.', 'logical-forms' ), $settings['max'] ), [ '{max}' => $settings['max'] ] ),
+			'max'      => Messages::get( 'time_max', sprintf( __( 'Enter a time at or before %s.', 'logical-forms' ), $settings['max'] ), [ '{max}' => $settings['max'] ] ),
 			/* translators: 1: minute interval, 2: canonical interval start. */
-			'interval' => \LogicalForms\Messages::get(
+			'interval' => Messages::get(
 				'time_interval',
 				/* translators: 1: minute interval, 2: canonical interval start. */
 				sprintf( __( 'Use %1$d-minute intervals starting at %2$s.', 'logical-forms' ), (int) $settings['interval'], $settings['min'] ? $settings['min'] : '00:00' ),

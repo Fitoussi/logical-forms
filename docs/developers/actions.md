@@ -407,14 +407,14 @@ Response providers return data, without printing, calling redirect functions or
 doing external work:
 
 ```json
-{"type":"message","message":"Thank you."}
+{"type":"message","format":"text","message":"Thank you."}
 {"type":"message","format":"html","message":"<p>Thank you.</p>"}
 {"type":"redirect","url":"https://example.test/thank-you/"}
 ```
 
-Text format is implicit when a plain response descriptor omits format. All provider and
-final-filter results pass `Responses::validate()`; unsupported/invalid responses
-or exceptions fall back to the existing generic message, never to a failed entry.
+Every message response must declare `format` as `text` or `html`. Provider and
+final-filter results pass through `Responses::validate()`. Invalid responses or
+exceptions fall back to the generic plain-text message after the entry is accepted.
 
 ## Submission timing, receipts and retries
 
@@ -528,7 +528,7 @@ no persistent filters. There are no `control`/`help` metadata aliases or migrati
 | `logical_forms_action_settings_validation` and `_FORMID` | `$valid, $configuration, $form, $context`; true or WP_Error, with area/action_id context. Changed configurations only, after provider checks. A veto cannot bypass native checks. |
 | `logical_forms_action_added`, `_updated`, `_deleted` and each `_FORMID` variant | `$configuration, $saved_form, $context`; after actual commit only, never execution. Added/updated/deleted describe committed configuration changes; the default remains protected. Exceptions are contained with a bounded diagnostic. |
 | `logical_forms_confirmation_selected` and `_FORMID` | `$configuration, $entry, $public_form, $context`; initially the first matching alternative or default. A replacement must be an exact eligible configuration from that accepted snapshot. Invalid replacements try the default. |
-| Existing `logical_forms_confirmation` and `_FORMID` | `$response, $entry, $public_form, $context`; post-provider final descriptor filter, then mandatory response validation. The old plain-message shape remains supported. |
+| Existing `logical_forms_confirmation` and `_FORMID` | `$response, $entry, $public_form, $context`; post-provider final descriptor filter, then mandatory response validation. Message responses declare `format` as `text` or `html`. |
 | `logical_forms_action_page_before`, `_after` | `$area, $form, $context` with action_id; trusted escaped output around the core editor, not new persistence controls. |
 
 For global/scoped pairs the global hook runs first. Existing Forms before-save
@@ -567,10 +567,9 @@ checks. Approved local deletions carry those IDs so normal saves repeat no dialo
 PHP callers still deliberately supply confirm_delete_fields when necessary.
 
 Deleting a field preserves the entire Actions collection and message. Numeric
-field tags for absent fields render empty. The obsolete nonempty reset_confirmations
-option is rejected with a reload error; it cannot reset content. No deletion-impact
-endpoint remains. Custom providers retain their own validation responsibilities;
-there is no automatic cross-feature dependency engine.
+field tags for absent fields render empty. No deletion-impact endpoint remains.
+Custom providers retain their own validation responsibilities; there is no
+automatic cross-feature dependency engine.
 
 ## Acceptance and limits
 

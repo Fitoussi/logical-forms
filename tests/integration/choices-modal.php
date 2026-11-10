@@ -65,7 +65,7 @@ try {
 	$field->render_builder_settings(
 		new Controls(
 			[
-				'prefix'   => LFORMS_PREFIX,
+				'prefix'   => LFORMS_SLUG,
 				'instance' => 'choices-modal-qa',
 			]
 		)

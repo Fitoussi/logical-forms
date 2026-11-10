@@ -199,9 +199,9 @@ function assert( valid, message ) {
 		const geometry = await page.locator( '[data-form-builder]' ).evaluate( ( root ) => {
 			const heading = root.querySelector( '[data-builder-field-heading]' );
 			const icon = heading.querySelector( '.logical-forms-icon' );
-			const actions = root.querySelector( '.lforms-drag-card-actions' );
+			const actions = root.querySelector( '.logical-forms-drag-card-actions' );
 			return {
-				rowPadding: getComputedStyle( root.querySelector( '.lforms-drag-row' ) ).padding,
+				rowPadding: getComputedStyle( root.querySelector( '.logical-forms-drag-row' ) ).padding,
 				actionGap: getComputedStyle( actions ).gap,
 				titleGap: getComputedStyle( heading ).gap,
 				iconSize: icon.getBoundingClientRect().width,

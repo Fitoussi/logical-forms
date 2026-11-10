@@ -33,8 +33,8 @@ function check( valid, message ) {
 			} ) ) {
 				await page.goto( base + '&lforms_subtab=' + section, { waitUntil: 'networkidle0' } );
 				const state = await page.evaluate( () => {
-					const sidebar = document.querySelector( '.lforms-settings-sidebar' );
-					const panel = document.querySelector( '.lforms-settings-content' );
+					const sidebar = document.querySelector( '.logical-forms-settings-sidebar' );
+					const panel = document.querySelector( '.logical-forms-settings-content' );
 					const control = panel.querySelector( 'input[name^="settings["]' );
 					return {
 						tabs: Array.from( sidebar.querySelectorAll( 'a' ) ).map( ( node ) => node.textContent.trim() ),
@@ -44,7 +44,7 @@ function check( valid, message ) {
 						fieldWidth: control.getBoundingClientRect().width,
 						wrapperWidth: control.parentElement.getBoundingClientRect().width,
 						fieldLeft: control.getBoundingClientRect().left,
-						saveLeft: panel.querySelector( '.lforms-save button' ).getBoundingClientRect().left,
+						saveLeft: panel.querySelector( '.logical-forms-save button' ).getBoundingClientRect().left,
 						headingVisible: ! panel.querySelector( 'h2' ).classList.contains( 'screen-reader-text' ),
 						overflow: document.documentElement.scrollWidth > innerWidth,
 						headings: Array.from( panel.querySelectorAll( 'h2' ) ).map( ( node ) => node.textContent ),
@@ -62,7 +62,7 @@ function check( valid, message ) {
 
 		await page.setJavaScriptEnabled( false );
 		await page.goto( base, { waitUntil: 'networkidle0' } );
-		check( await page.$eval( '.lforms-settings-sidebar [aria-current]', ( node ) => node.textContent.trim() === 'General' ), 'Parent Messages URL opens General without JS' );
+		check( await page.$eval( '.logical-forms-settings-sidebar [aria-current]', ( node ) => node.textContent.trim() === 'General' ), 'Parent Messages URL opens General without JS' );
 
 		for ( const [ section, key ] of Object.entries( {
 			general: 'required', limits: 'min_length', 'date-time': 'date_invalid', 'file-upload': 'upload_failed',
@@ -85,7 +85,7 @@ function check( valid, message ) {
 		check( await page.$eval( '[name="settings[email_invalid]"]', ( node ) => node.value === 'Global email.' ), 'Native category saves preserve untouched messages' );
 		await Promise.all( [
 			page.waitForNavigation( { waitUntil: 'networkidle0' } ),
-			page.click( '.lforms-settings-sidebar a:nth-child(2)' ),
+			page.click( '.logical-forms-settings-sidebar a:nth-child(2)' ),
 		] );
 		check( page.url().includes( 'lforms_subtab=limits' ) && await page.$( '[name="settings[min_length]"]' ), 'Sidebar links navigate without JavaScript' );
 		await page.goto( base + '&lforms_subtab=unknown', { waitUntil: 'networkidle0' } );

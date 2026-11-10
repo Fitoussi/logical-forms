@@ -12,7 +12,7 @@
 
 	// Mount outside the settings editor's form so each native POST owns its controls.
 	const $dialog = $( template.content.firstElementChild.cloneNode( true ) );
-	$dialog.appendTo( $( template ).closest( '.lforms-app' ) );
+	$dialog.appendTo( $( template ).closest( '.logical-forms-app' ) );
 	const $builder = $( '[data-form-builder]' );
 	const $existing = $dialog.find( '[data-embed-existing]' );
 	const $page = $existing.find( '[name="page_id"]' );
@@ -99,7 +99,7 @@
 	 * Copy the saved form's shortcode with a manual fallback.
 	 */
 	async function copyShortcode() {
-		const input = $dialog.find( '#lforms-embed-shortcode' )[ 0 ];
+		const input = $dialog.find( '#logical-forms-embed-shortcode' )[ 0 ];
 		const $feedback = $dialog.find( '[data-embed-copy-status]' );
 
 		try {

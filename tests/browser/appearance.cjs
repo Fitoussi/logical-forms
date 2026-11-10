@@ -315,7 +315,7 @@ function check(valid, message) {
 		);
 		check(
 			await page.$eval(
-				'.lforms-general-sidebar [aria-current]',
+				'.logical-forms-general-sidebar [aria-current]',
 				(x) => x.textContent === 'Appearance'
 			),
 			'Appearance is selected in shared settings navigation'
@@ -427,7 +427,7 @@ function check(valid, message) {
 		);
 		await Promise.all([
 			page.waitForNavigation({ waitUntil: 'networkidle0' }),
-			page.click('.lforms-general-save'),
+			page.click('.logical-forms-general-save'),
 		]);
 		check(
 			await page.$eval(
@@ -489,7 +489,7 @@ function check(valid, message) {
 		);
 		await Promise.all([
 			page.waitForNavigation({ waitUntil: 'networkidle0' }),
-			page.click('.lforms-general-save'),
+			page.click('.logical-forms-general-save'),
 		]);
 		const nojs = await browser.newPage();
 		await nojs.setJavaScriptEnabled(false);
@@ -498,7 +498,7 @@ function check(valid, message) {
 		await nojs.type('[data-appearance-key="font_size"]', '15');
 		await Promise.all([
 			nojs.waitForNavigation({ waitUntil: 'networkidle0' }),
-			nojs.click('.lforms-general-save'),
+			nojs.click('.logical-forms-general-save'),
 		]);
 		check(
 			await nojs.$eval(

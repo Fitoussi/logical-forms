@@ -18,6 +18,7 @@ export function builderConditionSources( draft, types, cache ) {
 			! definition ||
 			definition.display_only ||
 			field.type === 'repeater' ||
+			( field.type === 'number' && field.settings.calculation_enabled ) ||
 			( parent && draft.fields[ parent ]?.type === 'repeater' ) ||
 			field.settings.visibility === 'internal'
 		) {
@@ -156,7 +157,9 @@ export function mountConditions( host, options ) {
 					count
 			  )
 			: text.disabled;
-		$host.find( '[data-condition-status]' ).text( summary );
+		$host.find( '[data-condition-status]' )
+			.text( summary )
+			.attr( 'data-enabled', String( group.enabled ) );
 		$enable.prop( 'checked', group.enabled );
 		$settings.prop( 'hidden', ! group.enabled );
 		$host.find( '[data-condition-key=action]' ).val( group.action );
@@ -256,7 +259,7 @@ export function mountConditions( host, options ) {
 		const sources = options.sources();
 		for ( const [ index, rule ] of group.rules.entries() ) {
 			const row = element( 'div' )
-				.addClass( 'lforms-condition-row' )
+				.addClass( 'logical-forms-condition-row' )
 				.attr( 'data-condition-row', index );
 			const sourceOptions = [ [ '', text.field ] ];
 			for ( const [ id, source ] of Object.entries( sources ) ) {
@@ -296,7 +299,7 @@ export function mountConditions( host, options ) {
 					sourceOptions,
 					identity,
 					'source'
-				).addClass( 'lforms-condition-source' )
+				).addClass( 'logical-forms-condition-source' )
 			);
 			const operators = Object.entries( options.operators ).filter(
 				( [ , item ] ) => ! input || item.types.includes( input.type )
@@ -347,7 +350,7 @@ export function mountConditions( host, options ) {
 				}
 			}
 			const actions = element( 'span' ).addClass(
-				'lforms-condition-buttons'
+				'logical-forms-condition-buttons'
 			);
 			for ( const [ action, label, glyph ] of [
 				[ 'add', text.add, '+' ],
@@ -372,7 +375,7 @@ export function mountConditions( host, options ) {
 			) {
 				row.append(
 					element( 'p', text.missing ).addClass(
-						'lforms-condition-warning'
+						'logical-forms-condition-warning'
 					)
 				);
 			}

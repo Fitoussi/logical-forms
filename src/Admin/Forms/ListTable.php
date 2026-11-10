@@ -80,7 +80,7 @@ final class ListTable extends \WP_List_Table {
 	 * @return array Native and product table classes.
 	 */
 	protected function get_table_classes() {
-		return [ 'widefat', 'fixed', 'lforms-forms-table' ];
+		return [ 'widefat', 'fixed', 'logical-forms-forms-table' ];
 	}
 
 	/**
@@ -113,11 +113,16 @@ final class ListTable extends \WP_List_Table {
 	 * @return string Escaped checkbox and operation proof.
 	 */
 	protected function column_cb( $item ) {
-		$command = 'trash' === $this->data['state']['lf_view'] ? 'restore' : 'trash';
 		/* translators: %s: Form title. */
 		$label = sprintf( __( 'Select %s', 'logical-forms' ), $item['title'] );
-		return '<input type="checkbox" name="selected[]" value="' . esc_attr( $item['id'] . ':' . $item['version'] ) . '" aria-label="' . esc_attr( $label ) . '">'
-			. '<input type="hidden" name="proof[' . esc_attr( (string) $item['id'] ) . ']" value="' . esc_attr( wp_create_nonce( 'lforms_form_' . $command . '_' . $item['id'] . '_' . $item['version'] ) ) . '">';
+		$html  = '<input type="checkbox" name="selected[]" value="' . esc_attr( $item['id'] . ':' . $item['version'] ) . '" aria-label="' . esc_attr( $label ) . '">';
+
+		foreach ( array_keys( $this->get_bulk_actions() ) as $command ) {
+			$nonce = wp_create_nonce( 'lforms_form_' . $command . '_' . $item['id'] . '_' . $item['version'] );
+			$html .= '<input type="hidden" name="proof[' . esc_attr( (string) $item['id'] ) . '][' . esc_attr( $command ) . ']" value="' . esc_attr( $nonce ) . '">';
+		}
+
+		return $html;
 	}
 
 	/**
@@ -130,11 +135,15 @@ final class ListTable extends \WP_List_Table {
 	protected function column_title( $item ) {
 		$title               = 'trash' === $item['status']
 			? '<strong>' . esc_html( $item['title'] ) . '</strong>'
-			: '<a class="lforms-form-title" href="' . esc_url( Screen::editor_url( $item['id'] ) ) . '">' . esc_html( $item['title'] ) . '</a>';
+			: '<a class="logical-forms-form-title" href="' . esc_url( Screen::editor_url( $item['id'] ) ) . '">' . esc_html( $item['title'] ) . '</a>';
 		$defaults            = 'trash' === $item['status'] ? [
 			'restore' => [
 				'label'   => __( 'Restore as inactive', 'logical-forms' ),
 				'command' => 'restore',
+			],
+			'delete'  => [
+				'label'   => __( 'Delete permanently', 'logical-forms' ),
+				'command' => 'delete',
 			],
 		] : [
 			'edit'     => [
@@ -180,7 +189,7 @@ final class ListTable extends \WP_List_Table {
 			}
 
 			if ( isset( $defaults[ $key ]['command'] ) ) {
-				$actions[ $key ] = '<button class="button-link" type="submit" form="lforms-form-' . esc_attr( $item['id'] . '-' . $action['command'] ) . '">' . esc_html( $action['label'] ) . '</button>';
+				$actions[ $key ] = '<button class="button-link" type="submit" form="logical-forms-form-' . esc_attr( $item['id'] . '-' . $action['command'] ) . '">' . esc_html( $action['label'] ) . '</button>';
 			} elseif ( ! empty( $action['disabled'] ) ) {
 				$actions[ $key ] = '<span aria-disabled="true">' . esc_html( $action['label'] ) . '</span>';
 			} elseif ( is_string( $action['url'] ?? null ) ) {
@@ -192,7 +201,29 @@ final class ListTable extends \WP_List_Table {
 	}
 
 	/**
-	 * Format the status, identity and existing accepted-entry count.
+	 * Present the status as a native switch on non-trashed forms.
+	 *
+	 * @param array $item Saved form.
+	 *
+	 * @return string Escaped switch or Trash label.
+	 */
+	protected function column_status( $item ): string {
+		if ( 'trash' === $item['status'] ) {
+			return esc_html__( 'Trash', 'logical-forms' );
+		}
+
+		$active  = 'active' === $item['status'];
+		$command = $active ? 'deactivate' : 'activate';
+		$status  = $active ? __( 'Active', 'logical-forms' ) : __( 'Inactive', 'logical-forms' );
+		/* translators: %s: Form title. */
+		$label = sprintf( __( 'Active status for %s', 'logical-forms' ), $item['title'] );
+
+		return '<button type="submit" class="logical-forms-form-status" role="switch" aria-checked="' . ( $active ? 'true' : 'false' ) . '" aria-label="' . esc_attr( $label ) . '" form="logical-forms-form-' . esc_attr( $item['id'] . '-' . $command ) . '">'
+			. '<span class="logical-forms-form-status-track" aria-hidden="true"></span>' . esc_html( $status ) . '</button>';
+	}
+
+	/**
+	 * Format the identity and existing accepted-entry count.
 	 *
 	 * @param array  $item Saved form.
 	 * @param string $column Column key.
@@ -200,15 +231,6 @@ final class ListTable extends \WP_List_Table {
 	 * @return string Escaped cell content.
 	 */
 	protected function column_default( $item, $column ) {
-		if ( 'status' === $column ) {
-			$labels = [
-				'active'   => __( 'Active', 'logical-forms' ),
-				'inactive' => __( 'Inactive', 'logical-forms' ),
-				'trash'    => __( 'Trash', 'logical-forms' ),
-			];
-			return esc_html( $labels[ $item['status'] ] );
-		}
-
 		if ( 'id' === $column ) {
 			return esc_html( (string) $item['id'] );
 		}
@@ -243,9 +265,7 @@ final class ListTable extends \WP_List_Table {
 	 * @return array Bulk operation labels.
 	 */
 	protected function get_bulk_actions() {
-		return 'trash' === $this->data['state']['lf_view']
-			? [ 'restore' => __( 'Restore', 'logical-forms' ) ]
-			: [ 'trash' => __( 'Move to trash', 'logical-forms' ) ];
+		return Screen::bulk_actions_for( $this->data['state']['lf_view'] );
 	}
 
 	/**
@@ -264,7 +284,7 @@ final class ListTable extends \WP_List_Table {
 			echo '<option value="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</option>';
 		}
 
-		echo '</select><button type="submit" class="button lforms-button" name="bulk_position" value="' . esc_attr( $which ) . '">' . esc_html__( 'Apply', 'logical-forms' ) . '</button>';
+		echo '</select><button type="submit" class="button logical-forms-button" name="bulk_position" value="' . esc_attr( $which ) . '">' . esc_html__( 'Apply', 'logical-forms' ) . '</button>';
 	}
 
 	/**
@@ -318,7 +338,7 @@ final class ListTable extends \WP_List_Table {
 
 			if ( $link[3] ) {
 				$url = Screen::list_url( array_replace( $this->data['state'], [ 'lf_page' => $link[0] ] ) );
-				echo '<a class="' . esc_attr( $key . '-page button lforms-button' ) . '" href="' . esc_url( $url ) . '" aria-label="' . esc_attr( $link[1] ) . '">' . esc_html( $link[2] ) . '</a>';
+				echo '<a class="' . esc_attr( $key . '-page button logical-forms-button' ) . '" href="' . esc_url( $url ) . '" aria-label="' . esc_attr( $link[1] ) . '">' . esc_html( $link[2] ) . '</a>';
 			} else {
 				echo '<span class="button disabled" aria-disabled="true" aria-label="' . esc_attr( $link[1] ) . '">' . esc_html( $link[2] ) . '</span>';
 			}
@@ -334,10 +354,10 @@ final class ListTable extends \WP_List_Table {
 	 */
 	public function render_commands(): void {
 		foreach ( $this->items as $item ) {
-			$commands = 'trash' === $item['status'] ? [ 'restore' ] : [ 'duplicate', 'trash' ];
+			$commands = 'trash' === $item['status'] ? [ 'restore', 'delete' ] : [ 'duplicate', 'trash', 'active' === $item['status'] ? 'deactivate' : 'activate' ];
 
 			foreach ( $commands as $command ) {
-				echo '<form id="lforms-form-' . esc_attr( $item['id'] . '-' . $command ) . '" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+				echo '<form id="logical-forms-form-' . esc_attr( $item['id'] . '-' . $command ) . '" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 				echo '<input type="hidden" name="action" value="lforms_manage_form"><input type="hidden" name="command" value="' . esc_attr( $command ) . '">';
 				echo '<input type="hidden" name="form_id" value="' . esc_attr( (string) $item['id'] ) . '"><input type="hidden" name="version" value="' . esc_attr( (string) $item['version'] ) . '">';
 				wp_nonce_field( 'lforms_form_' . $command . '_' . $item['id'] . '_' . $item['version'], '_wpnonce', false );

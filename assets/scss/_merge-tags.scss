@@ -1,0 +1,121 @@
+@mixin picker {
+	.logical-forms-merge-tags {
+		position: relative;
+		flex-shrink: 0;
+		font-weight: 400;
+	}
+	.logical-forms-merge-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 38px;
+		min-height: 38px;
+		border: 1px solid var(--general-border, #dedbd3);
+		border-radius: 4px;
+		padding: 0;
+		background: #fff;
+		color: var(--logical-forms-admin-accent);
+		cursor: pointer;
+		font: inherit;
+
+		> .logical-forms-icon {
+			font-size: 18px;
+		}
+		&[aria-expanded=false]:is(:hover, :focus-visible)::after {
+			content: attr(aria-label);
+			position: absolute;
+			z-index: 10010;
+			top: calc(100% + 6px);
+			inset-inline-end: 0;
+			border-radius: 4px;
+			padding: 4px 8px;
+			background: var(--logical-forms-admin-text);
+			color: var(--logical-forms-admin-on-accent);
+			font-size: 12px;
+			line-height: 1.5;
+			white-space: nowrap;
+			pointer-events: none;
+		}
+	}
+	.logical-forms-merge-toggle[hidden], .logical-forms-merge-panel[hidden], [data-merge-value][hidden], [data-merge-group][hidden] {
+		display: none;
+	}
+	.logical-forms-merge-panel {
+		position: absolute;
+		z-index: 10010;
+		top: calc(100% + 8px);
+		inset-inline-end: 0;
+		width: 350px;
+		max-width: calc(100vw - 82px);
+		box-sizing: border-box;
+		padding: 14px;
+		border: 1px solid var(--general-border, #dedbd3);
+		border-radius: 4px;
+		background: #fff;
+		box-shadow: 0 10px 30px #1e23201c;
+	}
+	.logical-forms-merge-heading {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 12px;
+		button {
+			border: 0;
+			padding: 0 4px;
+			background: none;
+			color: var(--logical-forms-admin-muted);
+			cursor: pointer;
+			font-size: 24px;
+			line-height: 1;
+		}
+	}
+	.logical-forms-merge-panel input[type=search] {
+		width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
+		margin: 0 0 8px;
+		padding: 8px 10px;
+		border: 1px solid var(--general-border, #dedbd3);
+		border-radius: 4px;
+	}
+	.logical-forms-merge-results {
+		max-height: 310px;
+		overflow: auto;
+	}
+	[data-merge-group] h3 {
+		margin: 12px 6px 5px;
+		color: var(--logical-forms-admin-muted);
+		font-size: 11px;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: .6px;
+	}
+	[data-merge-value] {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 12px;
+		width: 100%;
+		padding: 9px 6px;
+		border: 0;
+		border-radius: 4px;
+		background: #fff;
+		color: var(--logical-forms-admin-text);
+		text-align: start;
+		font: inherit;
+		cursor: pointer;
+		span {
+			overflow-wrap: anywhere;
+		}
+		code {
+			flex-shrink: 0;
+			padding: 2px 4px;
+			color: var(--logical-forms-admin-muted);
+			background: #f5f6f5;
+			font-size: 11px;
+		}
+		&:hover, &:focus-visible {
+			background: #f2f5f3;
+		}
+	}
+}

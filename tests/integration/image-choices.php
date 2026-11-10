@@ -301,12 +301,12 @@ if ( 'deleted-media' === $mode ) {
 file_put_contents( $directory . 'frontend.html', $html );
 \LogicalForms\Frontend\Renderer::localize_validation();
 file_put_contents( $directory . 'frontend-config.js', wp_scripts()->get_data( 'logical-forms-frontend', 'data' ) );
-wp_register_script( 'lforms-form-builder', '', [], false, true );
+wp_register_script( 'logical-forms-form-builder', '', [], false, true );
 $builder = new FormBuilder( $registry, Loader::forms() );
 ob_start();
 $builder->render( [ 'data' => [ 'form' => $form ] ] );
 $builder_html = ob_get_clean();
 file_put_contents( $directory . 'builder.html', $builder_html );
-file_put_contents( $directory . 'config.js', implode( "\n", wp_scripts()->get_data( 'lforms-form-builder', 'before' ) ) );
+file_put_contents( $directory . 'config.js', implode( "\n", wp_scripts()->get_data( 'logical-forms-form-builder', 'before' ) ) );
 file_put_contents( $directory . 'php-results.json', wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
 echo count( $checks ) . ' Image Choices PHP checks passed.';

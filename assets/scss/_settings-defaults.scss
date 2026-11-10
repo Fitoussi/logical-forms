@@ -1,0 +1,26 @@
+// Logical Forms defaults for the form and site settings pages.
+@mixin borders {
+	--logical-forms-admin-border: #dedbd3;
+	--logical-forms-admin-input-border: #858d94;
+}
+
+@mixin controls {
+	--logical-forms-admin-input: #fff;
+	--logical-forms-admin-control-radius: 4px;
+	--logical-forms-admin-control-height: 38px;
+	--logical-forms-admin-select-height: 38px;
+	--logical-forms-admin-control-padding: 7px 11px;
+	--logical-forms-admin-control-font-size: 13px;
+}
+
+@mixin field {
+	margin-top: 18px;
+
+	&:first-child {
+		margin-top: 0;
+	}
+
+	> label:not(.logical-forms-config-check) {
+		font-weight: 500;
+	}
+}

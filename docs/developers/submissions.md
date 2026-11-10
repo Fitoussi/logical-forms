@@ -153,14 +153,15 @@ The initial confirmation is:
 
 ```php
 [
-	'type' => 'message',
+	'type'    => 'message',
+	'format'  => 'text',
 	'message' => 'Thank you. Your submission has been received.',
 ]
 ```
 
-Legacy two-member plain-message filters remain supported. The [Actions guide](actions.md)
-documents explicit HTML format, permitted markup, placeholders and bounded redirect
-descriptors. Plain text is escaped; HTML is KSES-filtered. Unsupported descriptors,
+Message providers and filters declare `format` as `text` or `html`. Plain text
+is escaped and HTML is filtered with KSES. The [Actions guide](actions.md) covers
+permitted markup, placeholders and bounded redirect descriptors. Unsupported descriptors,
 empty sanitized messages, unavailable providers/destinations or confirmation
 exceptions fall back to generic success. Known accepted retries return generic
 success without rerunning provider/confirmation/workflow filters or repeating a

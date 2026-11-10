@@ -7,8 +7,6 @@
 
 namespace LogicalForms\Admin\Dashboard\UI;
 
-use LogicalForms\Admin\Dashboard\Assets;
-
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -63,7 +61,7 @@ final class Controls {
 
 		$this->theme = $context['theme'] ?? [];
 
-		if ( ! \LogicalForms\Admin\Dashboard\Configuration::theme( $this->theme ) ) {
+		if ( ! Assets::valid_theme( $this->theme ) ) {
 			throw new \InvalidArgumentException( 'Invalid Settings theme.' );
 		}
 
@@ -108,7 +106,8 @@ final class Controls {
 	 * @return void
 	 */
 	public function scope_start( bool $embedded = false ): void {
-		echo '<div class="' . esc_attr( ( $embedded ? '' : 'wrap ' ) . $this->css_class( 'app' ) . ( $embedded ? ' ' . $this->css_class( 'app--embedded' ) : '' ) ) . '" data-settings-owner="' . esc_attr( $this->prefix . '-' . $this->instance ) . '" data-settings-prefix="' . esc_attr( $this->prefix ) . '" data-settings-strings="' . esc_attr( wp_json_encode( $this->strings ) ) . '">';
+		$classes = ( $embedded ? '' : 'wrap ' ) . $this->css_class( 'app' ) . ' ' . $this->css_class( 'settings-ui' ) . ( $embedded ? ' ' . $this->css_class( 'app--embedded' ) : '' );
+		echo '<div class="' . esc_attr( $classes ) . '" data-settings-owner="' . esc_attr( $this->prefix . '-' . $this->instance ) . '" data-settings-prefix="' . esc_attr( $this->prefix ) . '" data-settings-strings="' . esc_attr( wp_json_encode( $this->strings ) ) . '">';
 	}
 
 	/**
@@ -389,7 +388,7 @@ final class Controls {
 	/**
 	 * Render a checkbox and its optional unchecked submission value.
 	 *
-	 * @param array $args Prepared control arguments; checked is a boolean.
+	 * @param array $args Prepared control arguments. Set name to null for a local control.
 	 *
 	 * @return void
 	 */
@@ -400,7 +399,7 @@ final class Controls {
 	/**
 	 * Render an on/off switch using the existing native checkbox transport.
 	 *
-	 * @param array $args Prepared control arguments; checked is a boolean.
+	 * @param array $args Prepared control arguments. Set name to null for a local control.
 	 *
 	 * @return void
 	 */
@@ -491,11 +490,12 @@ final class Controls {
 	 * @return void
 	 */
 	private function render( string $type, array $args, ?callable $render_control = null ): void {
-		$control_values = [
+		$boolean_control = 'checkbox' === $type || 'toggle' === $type;
+		$control_values  = [
 			'id'                       => '',
 			'name'                     => '',
 			'label'                    => '',
-			'value'                    => 'checkbox' === $type || 'toggle' === $type ? '1' : '',
+			'value'                    => $boolean_control ? '1' : '',
 			'options'                  => [],
 			'disabled_options'         => [],
 			'attributes'               => [],
@@ -518,11 +518,16 @@ final class Controls {
 			'empty_name'               => '',
 			'searchable'               => false,
 		];
-		$control        = array_replace( $control_values, $args );
+		$control         = array_replace( $control_values, $args );
+		$unnamed         = $boolean_control && null === $control['name'];
 		// A caller may supply presentation data, never a different template path.
 		$control['type'] = $type;
 
-		if ( ! is_string( $control['id'] ) || '' === trim( $control['id'] ) || preg_match( '/[\s"\'<>]/', $control['id'] ) || ! is_string( $control['name'] ) || '' === $control['name'] ) {
+		if ( ! is_string( $control['id'] ) || '' === trim( $control['id'] ) || preg_match( '/[\s"\'<>]/', $control['id'] ) ) {
+			return;
+		}
+
+		if ( ! $unnamed && ( ! is_string( $control['name'] ) || '' === $control['name'] ) ) {
 			return;
 		}
 
@@ -583,7 +588,7 @@ final class Controls {
 			$control['value'] = '';
 		}
 
-		if ( ! is_scalar( $control['unchecked_value'] ) && null !== $control['unchecked_value'] ) {
+		if ( $unnamed || ! is_scalar( $control['unchecked_value'] ) ) {
 			$control['unchecked_value'] = null;
 		}
 
@@ -610,7 +615,7 @@ final class Controls {
 			$attributes['value'] = $control['value'];
 		}
 
-		if ( 'checkbox' === $type || 'toggle' === $type ) {
+		if ( $boolean_control ) {
 			$attributes['checked'] = true === $control['checked'];
 
 			if ( 'toggle' === $type ) {

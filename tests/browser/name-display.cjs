@@ -13,9 +13,9 @@ const checks=[],assert=(value,label)=>{if(!value)throw Error(label);checks.push(
   const link=page.locator('a[href*="entry_id="]').first();
   assert(await link.count()===1,'The Name fixture has a native entry list link');
   await link.click();await page.waitForLoadState('networkidle');
-  const parts=page.locator('.lforms-entry-input-values');
+  const parts=page.locator('.logical-forms-entry-input-values');
   assert((await parts.textContent()).includes('Given name: Ada')&&(await parts.textContent()).includes('Last name: Lovelace'),'Entry detail displays current input labels with saved parts');
-  assert(await page.locator('.lforms-entry-values input:not([type=checkbox]),.lforms-entry-values textarea').count()===0,'Structured entry detail remains read-only');
+  assert(await page.locator('.logical-forms-entry-values input:not([type=checkbox]),.logical-forms-entry-values textarea').count()===0,'Structured entry detail remains read-only');
   await page.screenshot({path:path.join(out,'entry-detail.png'),fullPage:true});
   await page.goto(`https://gmwdev.local/wp-admin/admin.php?page=logical-forms-forms&form_id=${fixture.form_id}`,{waitUntil:'networkidle'});
   const href=await page.getByRole('link',{name:'Preview saved form',exact:true}).getAttribute('href');

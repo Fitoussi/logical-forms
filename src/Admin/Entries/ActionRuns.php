@@ -268,7 +268,7 @@ final class ActionRuns {
 			return;
 		}
 
-		echo '<section class="lforms-entry-run-panel" aria-labelledby="lforms-run-heading"><h2 id="lforms-run-heading">' . esc_html__( 'Notifications', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Sent means accepted by the mail service; inbox delivery is not confirmed. Background sending starts immediately, with cron used for recovery.', 'logical-forms' ) . '</p>';
+		echo '<section class="logical-forms-entry-run-panel" aria-labelledby="logical-forms-run-heading"><h2 id="logical-forms-run-heading">' . esc_html__( 'Notifications', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Sent means accepted by the mail service; inbox delivery is not confirmed. Background sending starts immediately, with cron used for recovery.', 'logical-forms' ) . '</p>';
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Safe receipt read, no command or mail on GET.
 		$token = isset( $_GET['run_receipt'] ) && is_string( $_GET['run_receipt'] ) ? sanitize_text_field( wp_unslash( $_GET['run_receipt'] ) ) : '';
 
@@ -305,7 +305,7 @@ final class ActionRuns {
 
 		foreach ( $result['items'] as $run ) {
 			$name = $form['definition']['actions']['items'][ $run['action_id'] ]['name'] ?? '#' . $run['action_id'];
-			echo '<div class="lforms-entry-run" data-run-id="' . esc_attr( (string) $run['id'] ) . '" data-run-status="' . esc_attr( $run['status'] ) . '"><h3>' . esc_html( $name ) . '</h3><p><strong>' . esc_html( $labels[ $run['status'] ] ) . '</strong> · ' . esc_html( $run['updated_at'] . ' UTC' ) . ' · ' . esc_html__( 'Attempts:', 'logical-forms' ) . ' ' . esc_html( (string) $run['attempt_count'] ) . '</p>';
+			echo '<div class="logical-forms-entry-run" data-run-id="' . esc_attr( (string) $run['id'] ) . '" data-run-status="' . esc_attr( $run['status'] ) . '"><h3>' . esc_html( $name ) . '</h3><p><strong>' . esc_html( $labels[ $run['status'] ] ) . '</strong> · ' . esc_html( $run['updated_at'] . ' UTC' ) . ' · ' . esc_html__( 'Attempts:', 'logical-forms' ) . ' ' . esc_html( (string) $run['attempt_count'] ) . '</p>';
 
 			if ( $run['last_error_summary'] ) {
 				echo '<p>' . esc_html( $run['last_error_summary'] ) . '</p>';

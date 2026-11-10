@@ -54,11 +54,8 @@ class MultiSelect extends Choice {
 	public function get_settings_fields(): array {
 		$settings                         = parent::get_settings_fields();
 		$settings['enhanced']             = $this->enhanced_option( true );
-		$settings['show_clear_selection'] = $this->checkbox_setting(
-			[
-				'label'   => __( 'Show clear selection', 'logical-forms' ),
-				'tooltip' => __( 'Offer a Clear selection button when this optional field has selected choices. Required fields do not show it.', 'logical-forms' ),
-			]
+		$settings['show_clear_selection'] = $this->clear_selection_setting(
+			__( 'Offer a Clear selection button when this optional field has selected choices. Required fields do not show it.', 'logical-forms' )
 		);
 		return $settings;
 	}
@@ -111,10 +108,6 @@ class MultiSelect extends Choice {
 
 		$html .= '</select>';
 
-		if ( $this->get_setting( 'show_clear_selection', false ) && ! $this->get_setting( 'required' ) ) {
-			$html .= '<button type="button" class="logical-forms-clear-choice" data-clear-choice' . ( ! empty( $attributes['disabled'] ) ? ' disabled' : ' hidden' ) . '>' . esc_html__( 'Clear selection', 'logical-forms' ) . '</button>';
-		}
-
-		return $html;
+		return $html . $this->render_clear_selection( $attributes );
 	}
 }

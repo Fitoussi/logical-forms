@@ -98,7 +98,7 @@ async function rememberCopies( page ) {
 			page.click( 'button[type=submit]' ),
 		] );
 		check(
-			( await page.$$( '.lforms-transfer-item' ) ).length === 2,
+			( await page.$$( '.logical-forms-transfer-item' ) ).length === 2,
 			'Without JavaScript, upload renders a PHP form review'
 		);
 		await Promise.all( [
@@ -130,7 +130,7 @@ async function rememberCopies( page ) {
 					( node ) => node.textContent
 				)
 			).includes( 'Settings imported.' ) &&
-				! ( await page.$( '.lforms-transfer-item' ) ),
+				! ( await page.$( '.logical-forms-transfer-item' ) ),
 			'Complete settings import applies directly without a review step or JavaScript'
 		);
 		await page.setJavaScriptEnabled( true );

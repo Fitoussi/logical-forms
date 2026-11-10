@@ -9,7 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$prefix          = $config['prefix'];
+$prefix          = $config['ui_prefix'];
+$saved_key       = $config['prefix'] . '_saved';
 $page_definition = $view['route'] ? $config['pages'][ $view['route']['page'] ] : [];
 $page_definition = array_replace_recursive( $page_definition, $view['presentation'] );
 $header_style    = $page_definition['header_style'] ?? $config['header_style'];
@@ -111,7 +112,7 @@ $ui->scope_start();
 
 	if ( $view['error'] ) {
 		$ui->notice( $view['error']->get_error_message(), 'error' );
-	} elseif ( isset( $_GET[ $prefix . '_saved' ] ) && '1' === $_GET[ $prefix . '_saved' ] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Cosmetic read-only feedback; save commands use a route-bound nonce.
+	} elseif ( isset( $_GET[ $saved_key ] ) && '1' === $_GET[ $saved_key ] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Cosmetic read-only feedback; save commands use a route-bound nonce.
 		$ui->notice( $config['strings']['saved'], 'success' );
 	}
 

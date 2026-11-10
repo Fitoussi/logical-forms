@@ -10,6 +10,7 @@ namespace LogicalForms\Frontend;
 use LogicalForms\Form;
 use LogicalForms\Fields\Field;
 use LogicalForms\Fields\Name;
+use LogicalForms\Fields\Number;
 use LogicalForms\Fields\Values;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -45,7 +46,7 @@ final class Prefill {
 			$values[ $id ] = $field->default_value();
 			$source        = $field->get_setting( 'prefill_source', 'none' );
 
-			if ( ! $field->supports_prefill() || $field->is_display_only() || 'internal' === $field->get_visibility() || 'none' === $source ) {
+			if ( ( $field instanceof Number && $field->is_calculated() ) || ! $field->supports_prefill() || $field->is_display_only() || 'internal' === $field->get_visibility() || 'none' === $source ) {
 				continue;
 			}
 

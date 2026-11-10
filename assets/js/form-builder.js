@@ -2,6 +2,8 @@ import Sortable from 'sortablejs';
 import { mountChoices, choiceShape } from './_builder-choices.js';
 import { updateImageChoiceSettings } from './_choice-images.js';
 import { updateFieldPreview } from './_builder-preview.js';
+import { formulaSources } from './_calculations.js';
+import { mountCalculationEditor } from './_calculation-editor.js';
 import { updateFieldTextLayout } from './_field-layout.js';
 import { updateTemporalSettings } from './_temporal-preview.js';
 import { conditionOrder, emptyConditions } from './_conditions.js';
@@ -28,7 +30,7 @@ import {
 } from './_builder-grid.js';
 
 /**
- * Sortable owns activation, fallback preview, scrolling and drag cleanup. Our
+ * Sortable owns activation, scrolling and drag cleanup. Our
  * adapter resolves four-sided row placement and commits the same pure operations
  * used by click and keyboard shortcuts. No intermediate DOM order is serialized.
  */
@@ -45,6 +47,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		strings,
 		form,
 		endpoint,
+		calculationEndpoint,
 		nonce,
 		settingsDefaults = {},
 		rendered = {},
@@ -59,10 +62,12 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	const board = root.querySelector( '[data-drag-board]' );
 	const palette = root.querySelector( '[data-drag-palette]' );
 	const indicator = root.querySelector( '[data-drag-indicator]' );
+	const dragPreview = root.querySelector( '[data-drag-preview]' );
 	const status = root.querySelector( '[data-drag-status]' );
 	const fieldMessage = root.querySelector( '[data-builder-field-message]' );
+	const fieldMessageText = fieldMessage.querySelector( 'p' );
 	const scroller = root.querySelector( '[data-drag-scroller]' );
-	document.documentElement.classList.add( 'lforms-builder-document' );
+	document.documentElement.classList.add( 'logical-forms-builder-document' );
 
 	/**
 	 * Prepare a local draft with default settings and string field identities.
@@ -199,6 +204,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	let editingControl = null;
 	let choicesCleanup = null;
 	let conditionsCleanup = null;
+	let calculationEditor = null;
 	let nextConditionsCleanup = null;
 	let errors = {};
 	let settingsErrors = {};
@@ -258,6 +264,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	const title = root.querySelector( '[data-builder-title]' );
 	const saveButton = root.querySelector( '[data-builder-save]' );
 	const notice = root.querySelector( '[data-builder-notice]' );
+	const noticeText = notice.querySelector( 'p' );
 	const options = root.querySelector( '[data-builder-options]' );
 	const addTab = root.querySelector( '[data-builder-add-tab]' );
 	const optionsTab = root.querySelector( '[data-builder-options-tab]' );
@@ -396,6 +403,8 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		choicesCleanup = null;
 		conditionsCleanup?.();
 		conditionsCleanup = null;
+		calculationEditor?.destroy();
+		calculationEditor = null;
 		nextConditionsCleanup?.();
 		nextConditionsCleanup = null;
 		emit( 'options.unmount', { element: options } );
@@ -453,13 +462,13 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				if ( settingsErrors[ key ] ) {
 					const error = element(
 						'p',
-						'lforms-builder-option-error',
+						'logical-forms-builder-option-error',
 						settingsErrors[ key ]
 					);
 					error.id = control.id + '-error';
 					control.setAttribute( 'aria-invalid', 'true' );
 					control.setAttribute( 'aria-describedby', error.id );
-					control.closest( '.lforms-settings-field' ).append( error );
+					control.closest( '.logical-forms-settings-field' ).append( error );
 				}
 			}
 			emit( 'options.rendered', {
@@ -540,9 +549,11 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				errors[ selectedKey ]?.settings?.[ control.dataset.settingKey ];
 
 			if ( message ) {
-				const error = element(
+				const feedback = control.closest( '.logical-forms-calculation-formula' )
+					?.querySelector( '[data-calculation-feedback]' );
+				const error = feedback || element(
 					'p',
-					'lforms-builder-option-error',
+					'logical-forms-builder-option-error',
 					message
 				);
 				error.id = control.id + '-error';
@@ -556,13 +567,25 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 						.join( ' ' )
 						.trim()
 				);
-				control.closest( '.lforms-settings-field' ).append( error );
+				if ( feedback ) {
+					feedback.querySelector( 'p' ).textContent = message;
+				} else {
+					control.closest( '.logical-forms-settings-field' ).append( error );
+				}
 			}
 		}
 		options.append( fragment );
 		updateTemporalSettings( options, field );
 		updateImageChoiceSettings( options, field );
 		updatePrefillSettings( field );
+		if ( options.querySelector( '[data-calculation-editor]' ) ) {
+			calculationEditor = mountCalculationEditor( options, {
+				sources: calculationSources(),
+				validate: validateCalculation,
+				strings: { ...conditionStrings, ...strings },
+			} );
+			calculationEditor.update( field.settings.calculation_enabled === true );
+		}
 		updateLabelHint( field );
 
 		mountSettingsGroups();
@@ -661,7 +684,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			options.prepend(
 				element(
 					'p',
-					'lforms-builder-option-error',
+					'logical-forms-builder-option-error',
 					errors[ selectedKey ].message
 				)
 			);
@@ -810,9 +833,10 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	 * @return {void}
 	 */
 	function showFieldMessage( text, error = false ) {
-		fieldMessage.textContent = text;
+		fieldMessageText.textContent = text;
 		fieldMessage.hidden = ! text;
-		fieldMessage.classList.toggle( 'is-error', error );
+		fieldMessage.classList.toggle( 'logical-forms-notice--error', error );
+		fieldMessage.classList.toggle( 'logical-forms-notice--info', ! error );
 		fieldMessage.setAttribute( 'role', error ? 'alert' : 'status' );
 		if ( text ) fieldMessage.scrollIntoView( { block: 'nearest' } );
 	}
@@ -1356,6 +1380,62 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	}
 
 	/**
+	 * List eligible Number sources in the draft's display order.
+	 *
+	 * @return {Array} Source IDs and labels.
+	 */
+	function calculationSources() {
+		const membership = pageMembership( state );
+		const order = fieldOrder( state );
+		const pages = [ 0, ...order
+			.filter( ( id ) => state.fields[ id ].type === 'page_break' ).map( Number ) ];
+		const position = pages.indexOf( membership[ selectedKey ] );
+		const sources = [];
+
+		for ( const id of order ) {
+			const source = state.fields[ id ];
+			const parent = fieldParent( state, id );
+
+			if ( Number( id ) !== Number( selectedKey ) && source.type === 'number' &&
+				source.settings.visibility === 'visible' && state.fields[ parent ]?.type !== 'repeater' &&
+				pages.indexOf( membership[ id ] ) <= position
+			) {
+				sources.push( { id, label: source.settings.label || types.number.label } );
+			}
+		}
+
+		return sources;
+	}
+
+	/**
+	 * Check the selected formula and its direct references in the current draft.
+	 *
+	 * @param {AbortSignal} signal Cancel when the draft changes or the editor closes.
+	 * @return {Promise<void>}
+	 */
+	async function validateCalculation( signal ) {
+		const id = Number( selectedKey );
+		const response = await fetch( calculationEndpoint, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': nonce,
+			},
+			body: JSON.stringify( { version, field_id: id, definition: wire( state ) } ),
+			signal,
+		} );
+		const result = await response.json();
+
+		if ( ! response.ok || result.valid !== true ) {
+			const field = result.data?.fields?.[ id ];
+			throw new Error(
+				field?.settings?.formula || result.message || strings.calculationFailed
+			);
+		}
+	}
+
+	/**
 	 * Select a field and optionally open its settings without changing saved data.
 	 *
 	 * @param {string|number} key Field or setting identity.
@@ -1421,9 +1501,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	const hideIndicator = () => {
 		indicator.hidden = true;
 		board.classList.remove( 'is-drop-invalid' );
-		document
-			.querySelector( '.lforms-drag-fallback' )
-			?.classList.remove( 'is-invalid' );
+		dragPreview.classList.remove( 'is-invalid' );
 	};
 
 	/**
@@ -1508,7 +1586,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		const run = queue.then( action );
 		queue = run
 			.catch( ( error ) => {
-				notice.textContent = error.message || strings.failed;
+				noticeText.textContent = error.message || strings.failed;
 				notice.hidden = false;
 				emit( 'request.failed', { message: error.message } );
 			} )
@@ -1543,6 +1621,17 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			const removed = Object.keys( state.fields ).filter(
 				( id ) => ! next.fields[ id ]
 			);
+
+			const dependents = Object.entries( next.fields ).filter( ( [ id, field ] ) =>
+				field.type === 'number' && field.settings.calculation_enabled &&
+				formulaSources( field.settings.formula )?.some( ( fieldId ) => removed.includes( String( fieldId ) ) )
+			);
+
+			if ( dependents.length ) {
+				const labels = dependents.map( ( [ id, field ] ) => field.settings.label || '#' + id );
+				announce( strings.calcDependent + ' ' + labels.join( ', ' ), true );
+				return false;
+			}
 
 			if (
 				removed.length &&
@@ -1862,7 +1951,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 					state.fields[ id ] &&
 					JSON.stringify( state.fields[ id ] ) === fingerprint
 				) {
-					notice.textContent = error.message;
+					noticeText.textContent = error.message;
 					notice.hidden = false;
 					emit( 'render.failed', {
 						fieldId: Number( id ),
@@ -2214,15 +2303,38 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			width: box.width + 'px',
 			height: box.height + 'px',
 		} );
-		document
-			.querySelector( '.lforms-drag-fallback' )
-			?.classList.toggle( 'is-invalid', invalid );
+		dragPreview.classList.toggle( 'is-invalid', invalid );
 		indicator.firstElementChild.hidden = invalid;
 		indicator.firstElementChild.textContent =
 			target.kind === 'row' ? strings.newRow : strings.inRow;
 		indicator.firstElementChild.style.left =
 			vertical && box.x > innerWidth - 150 ? '-110px' : '8px';
 		indicator.hidden = false;
+	}
+
+	/**
+	 * Position the compact preview beside the pointer and inside the viewport.
+	 *
+	 * @param {Object|null} point Current client coordinates.
+	 * @return {void}
+	 */
+	function positionDragPreview( point ) {
+		if ( ! point ) {
+			return;
+		}
+
+		dragPreview.hidden = false;
+		const { offsetWidth: width, offsetHeight: height } = dragPreview;
+		const gap = 12;
+		const right = point.x + gap;
+		const below = point.y + gap;
+		const x = right + width + gap <= innerWidth
+			? right
+			: Math.max( gap, point.x - width - gap );
+		const y = below + height + gap <= innerHeight
+			? below
+			: Math.max( gap, point.y - height - gap );
+		dragPreview.style.transform = `translate3d(${ x }px, ${ y }px, 0)`;
 	}
 
 	/**
@@ -2241,6 +2353,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			return;
 		}
 		drag.point = coords( event ) || drag.point;
+		positionDragPreview( drag.point );
 		drag.target = targetAt( drag.point );
 		indicate( drag.target );
 	}
@@ -2260,7 +2373,20 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		sort: false,
 		draggable:
 			source === 'palette' ? '[data-drag-type]' : '[data-drag-key]',
-		handle: source === 'palette' ? undefined : '[data-drag-handle]',
+		handle: source === 'palette' ? undefined : '[data-drag-heading]',
+		preventOnFilter: false,
+
+		/**
+		 * Reserve touch dragging of fields for the grip so headings can scroll.
+		 *
+		 * @param {Event} event Native start event.
+		 * @return {boolean} Whether to skip the drag.
+		 */
+		filter( event ) {
+			return source === 'field' && event.type === 'touchstart' &&
+				! event.target.closest( '[data-drag-handle]' );
+		},
+
 		forceFallback: true,
 		supportPointer: false,
 		fallbackOnBody: true,
@@ -2270,9 +2396,9 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		touchStartThreshold: 5,
 		scrollSensitivity: 65,
 		scrollSpeed: 12,
-		ghostClass: 'lforms-drag-source',
-		chosenClass: 'lforms-drag-chosen',
-		fallbackClass: 'lforms-drag-fallback',
+		ghostClass: 'logical-forms-drag-source',
+		chosenClass: 'logical-forms-drag-chosen',
+		fallbackClass: 'logical-forms-drag-fallback',
 
 		/**
 		 * Initialize the active drag using the library’s source element.
@@ -2291,6 +2417,20 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				cancelled: false,
 			};
 
+			// Sortable still owns the gesture. Its hidden clone needs no field markup.
+			Sortable.ghost?.replaceChildren();
+			const field = state.fields[ drag.source.field ];
+			const type = types[ field?.type || drag.source.type ];
+			const label = field
+				? field.settings.label?.trim() || describe( drag.source.field )
+				: type.label;
+			const previewIcon = element(
+				'span',
+				'logical-forms-icon ' + ( type?.icon || 'logical-forms-icon-drag' )
+			);
+			dragPreview.replaceChildren( previewIcon, element( 'span', '', label ) );
+			positionDragPreview( coords( event.originalEvent ) );
+
 			if ( source === 'field' ) {
 				select( event.item.dataset.dragKey, false );
 			}
@@ -2307,6 +2447,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		onEnd() {
 			const finished = drag;
 			drag = null;
+			dragPreview.hidden = true;
 			root.classList.remove( 'is-dragging' );
 			root.dataset.dragActive = 'false';
 			hideIndicator();
@@ -2431,9 +2572,9 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		 */
 		function renderRows( rows, host ) {
 			for ( const [ index, row ] of rows.entries() ) {
-				const rowElement = element( 'div', 'lforms-drag-row' );
+				const rowElement = element( 'div', 'logical-forms-drag-row' );
 				rowElement.dataset.dragRow = row.id;
-				rowElement.style.setProperty( '--lforms-drag-columns', 12 );
+				rowElement.style.setProperty( '--logical-forms-drag-columns', 12 );
 				rowElement.setAttribute( 'role', 'group' );
 				rowElement.setAttribute(
 					'aria-label',
@@ -2444,7 +2585,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 					const field = state.fields[ key ];
 					const card = element(
 						'div',
-						'lforms-drag-card' +
+						'logical-forms-drag-card' +
 							( selectedKey === key ? ' is-selected' : '' )
 					);
 					card.dataset.dragKey = key;
@@ -2469,8 +2610,9 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 						`${ describe( key ) } ${ strings.field.toLowerCase() }`
 					);
 					card.title = strings.keyboard;
-					const header = element( 'div', 'lforms-drag-card-heading' );
-					const handle = element( 'span', 'lforms-drag-handle' );
+					const header = element( 'div', 'logical-forms-drag-card-heading' );
+					header.dataset.dragHeading = '';
+					const handle = element( 'span', 'logical-forms-drag-handle' );
 					handle.append( icon( 'drag' ) );
 					handle.dataset.dragHandle = '';
 					handle.setAttribute( 'aria-hidden', 'true' );
@@ -2492,7 +2634,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 						header.append(
 							element(
 								'span',
-								'lforms-condition-badge',
+								'logical-forms-condition-badge',
 								conditionStrings.indicator
 							)
 						);
@@ -2505,7 +2647,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 						header.append(
 							element(
 								'span',
-								'lforms-visibility-badge',
+								'logical-forms-visibility-badge',
 								field.settings.visibility === 'internal'
 									? strings.internalField
 									: strings.hiddenField
@@ -2521,7 +2663,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 						serverTemplate.content.firstElementChild?.cloneNode( true ) ||
 						element( 'div', '', strings.editorMissing );
 					preview.className =
-						'lforms-drag-field-preview ' +
+						'logical-forms-drag-field-preview ' +
 						( field.settings.css_class || '' );
 					preview.setAttribute( 'aria-hidden', 'true' );
 					updateFieldPreview(
@@ -2535,6 +2677,14 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 						field.settings,
 						state.settings
 					);
+
+					if ( field.type === 'section' || field.type === 'page_break' ) {
+						for ( const heading of preview.querySelectorAll(
+							'.logical-forms-section-heading, .logical-forms-page-break > span, [data-preview-page-title]'
+						) ) {
+							heading.dataset.dragHeading = '';
+						}
+					}
 
 					for ( const node of preview.querySelectorAll(
 						'[data-preview-label],[data-preview-description]:not([data-consent-description])'
@@ -2555,8 +2705,8 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 									node
 										.getAttribute( attribute )
 										.replaceAll(
-											'lforms-builder-native-preview',
-											'lforms-builder-card-' + key
+											'logical-forms-builder-native-preview',
+											'logical-forms-builder-card-' + key
 										)
 								);
 							}
@@ -2567,7 +2717,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 						'input,textarea,select,button'
 					) ) {
 						if ( control.tagName !== 'BUTTON' ) {
-							control.classList.add( 'lforms-drag-input' );
+							control.classList.add( 'logical-forms-drag-input' );
 						}
 						control.disabled = true;
 						control.tabIndex = -1;
@@ -2578,7 +2728,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 
 					const actions = element(
 						'div',
-						'lforms-drag-card-actions'
+						'logical-forms-drag-card-actions'
 					);
 					const remove = element( 'button', '' );
 					remove.append( icon( 'trash' ) );
@@ -2601,7 +2751,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 
 					const badge = element(
 						'span',
-						'lforms-builder-field-id',
+						'logical-forms-builder-field-id',
 						'#' + key
 					);
 					badge.setAttribute(
@@ -2624,7 +2774,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 					) {
 						const description = element(
 							'div',
-							'lforms-builder-field-help',
+							'logical-forms-builder-field-help',
 							field.settings.help
 						);
 						if (
@@ -2642,19 +2792,19 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 						card.append(
 							element(
 								'p',
-								'lforms-builder-option-error',
+								'logical-forms-builder-option-error',
 								strings.missing
 							)
 						);
 					}
 					duplicate.disabled = ! types[ field.type ];
 					if ( state.layout.groups?.[ key ] ) {
-						card.classList.add( 'lforms-builder-group' );
+						card.classList.add( 'logical-forms-builder-group' );
 						const children = preview.querySelector(
 							'[data-group-fields]'
 						);
 						if ( children ) {
-							children.className = 'lforms-builder-group-fields';
+							children.className = 'logical-forms-builder-group-fields';
 							children.dataset.dragGroup = key;
 							children.replaceChildren();
 							card.append( children );
@@ -2679,7 +2829,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 								children.append(
 									element(
 										'p',
-										'lforms-builder-group-empty',
+										'logical-forms-builder-group-empty',
 										strings.emptyGroup
 									)
 								);
@@ -2713,34 +2863,21 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		if ( Object.keys( state.fields ).length ) {
 			const wrapper = element(
 				'div',
-				'lforms-builder-submit' +
+				'logical-forms-builder-submit' +
 					( selectedSubmit ? ' is-selected' : '' )
 			);
 			wrapper.dataset.builderSubmit = '';
 			wrapper.dataset.alignment = state.settings.button_alignment;
+			wrapper.classList.toggle( 'is-full-width', state.settings.button_span === 12 );
 			const button = element(
 				'button',
-				'lforms-builder-submit-preview',
+				'logical-forms-builder-submit-preview',
 				state.settings.submit_label
 			);
 			button.type = 'button';
 			button.dataset.builderSubmitSelect = '';
 			button.setAttribute( 'aria-label', strings.editSubmit );
-			const slot = element( 'span', 'lforms-builder-submit-slot' );
-			slot.dataset.submitSlot = '';
-
-			if ( state.settings.button_span ) {
-				slot.style.width = submitWidth( state.settings.button_span );
-			}
-			slot.append(
-				button,
-				resizeHandle( 'submit', {
-					minimum: 3,
-					maximum: 12,
-					current: state.settings.button_span || 3,
-				} )
-			);
-			wrapper.append( slot );
+			wrapper.append( button );
 			board.append( wrapper );
 			emit( 'submit.rendered', {
 				settings: copy( buttonSettings( state ) ),
@@ -2751,7 +2888,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		}
 
 		if ( ! state.layout.rows.length ) {
-			const empty = element( 'div', 'lforms-drag-empty' );
+			const empty = element( 'div', 'logical-forms-drag-empty' );
 			empty.append(
 				element( 'h2', '', strings.empty ),
 				element( 'p', '', strings.emptyHelp )
@@ -2799,56 +2936,24 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	 * @return {HTMLElement}
 	 */
 	const resizeHandle = ( id, bounds ) => {
-		const handle = element( 'span', 'lforms-builder-resize' );
+		const handle = element( 'span', 'logical-forms-builder-resize' );
 		handle.dataset.resize = id;
 		handle.tabIndex = 0;
 		handle.setAttribute( 'role', 'slider' );
 		handle.setAttribute(
 			'aria-label',
-			id === 'submit'
-				? strings.resizeSubmit
-				: strings.resizeField + ' ' + describe( id )
+			strings.resizeField + ' ' + describe( id )
 		);
 		handle.setAttribute( 'aria-orientation', 'horizontal' );
 		handle.setAttribute( 'aria-valuemin', bounds.minimum );
 		handle.setAttribute( 'aria-valuemax', bounds.maximum );
 		handle.setAttribute( 'aria-valuenow', bounds.current );
 
-		if ( id === 'submit' && ! state.settings.button_span ) {
-			handle.setAttribute( 'aria-valuetext', strings.automaticWidth );
-		}
 		handle.title = strings.resizeHelp;
 		handle.addEventListener( 'lostpointercapture', () =>
 			finishResize( true )
 		);
 		return handle;
-	};
-
-	/**
-	 * Return a proposed field or submit width without mutating the original draft.
-	 *
-	 * @param {Object} original Original form draft.
-	 * @param {string|number} id Field identity.
-	 * @param {number} span Requested grid span.
-	 * @return {Object}
-	 */
-	const resizedDocument = ( original, id, span ) => {
-		if ( id !== 'submit' ) {
-			return resizeField( original, id, span );
-		}
-
-		if (
-			! Number.isInteger( span ) ||
-			( span !== 0 && ( span < 3 || span > 12 ) ) ||
-			! Object.keys( original.fields ).length
-		) {
-			return original;
-		}
-
-		return {
-			...original,
-			settings: { ...original.settings, button_span: span },
-		};
 	};
 
 	/**
@@ -2869,7 +2974,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			return false;
 		}
 
-		const next = resizedDocument( state, id, span );
+		const next = resizeField( state, id, span );
 
 		if (
 			JSON.stringify( next ) === JSON.stringify( state ) ||
@@ -2881,15 +2986,6 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		announce( strings.resized );
 		return true;
 	};
-
-	/**
-	 * Translate a submit span into the existing builder width expression.
-	 *
-	 * @param {number} span Requested grid span.
-	 * @return {string}
-	 */
-	const submitWidth = ( span ) =>
-		`calc((100% + var(--lforms-grid-gap) + var(--lforms-grid-inset)) * ${ span } / 12 - var(--lforms-grid-gap) - var(--lforms-grid-inset))`;
 
 	/**
 	 * Apply temporary width geometry without entering draft history.
@@ -2904,14 +3000,6 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 					`[data-drag-key="${ id }"]`
 				).style.gridColumn = 'span ' + rowSpans( row )[ id ];
 			}
-		}
-
-		const slot = board.querySelector( '[data-submit-slot]' );
-
-		if ( slot ) {
-			slot.style.width = document.settings.button_span
-				? submitWidth( document.settings.button_span )
-				: '';
 		}
 	};
 
@@ -2959,45 +3047,20 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		event.preventDefault();
 		event.stopPropagation();
 		const id = handle.dataset.resize;
-		const row =
-			handle.closest( '[data-drag-row]' ) ||
-			handle.closest( '[data-builder-submit]' );
+		const row = handle.closest( '[data-drag-row]' );
 		const rect = row.getBoundingClientRect();
 		const computed = getComputedStyle( row );
-		const gap =
-			id === 'submit'
-				? parseFloat( computed.getPropertyValue( '--lforms-grid-gap' ) )
-				: parseFloat( computed.columnGap );
-		const direction =
-			id === 'submit'
-				? state.settings.button_alignment === 'right'
-					? -1
-					: state.settings.button_alignment === 'center'
-					? 2
-					: 1
-				: computed.direction === 'rtl'
-				? -1
-				: 1;
-		const width = rect.width;
-		const current =
-			id === 'submit'
-				? state.settings.button_span ||
-				  Math.max(
-						3,
-						Math.round(
-							handle.parentElement.getBoundingClientRect().width /
-								( ( width + 14 ) / 12 )
-						)
-				  )
-				: resizeBounds( state, id ).current;
+		const gap = parseFloat( computed.columnGap );
+		const direction = computed.direction === 'rtl' ? -1 : 1;
+		const current = resizeBounds( state, id ).current;
 		resizing = {
 			id,
 			start: event.clientX,
 			current,
-			span: id === 'submit' ? state.settings.button_span : current,
+			span: current,
 			moved: false,
 			direction,
-			pitch: ( width + gap ) / 12,
+			pitch: ( rect.width + gap ) / 12,
 			original: state,
 			pointer: event.pointerId,
 		};
@@ -3023,17 +3086,8 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				( ( event.clientX - resizing.start ) * resizing.direction ) /
 					resizing.pitch
 			);
-		const next = resizedDocument(
-			resizing.original,
-			resizing.id,
-			resizing.id === 'submit'
-				? Math.max( 3, Math.min( 12, requested ) )
-				: requested
-		);
-		resizing.span =
-			resizing.id === 'submit'
-				? next.settings.button_span
-				: resizeBounds( next, resizing.id ).current;
+		const next = resizeField( resizing.original, resizing.id, requested );
+		resizing.span = resizeBounds( next, resizing.id ).current;
 		previewWidths( next );
 	} );
 	document.addEventListener( 'pointerup', ( event ) => {
@@ -3051,14 +3105,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		}
 
 		const id = handle.dataset.resize;
-		const bounds =
-			id === 'submit'
-				? {
-						minimum: 3,
-						maximum: 12,
-						current: state.settings.button_span || 3,
-				  }
-				: resizeBounds( state, id );
+		const bounds = resizeBounds( state, id );
 		const span =
 			event.key === 'ArrowRight'
 				? bounds.current + 1
@@ -3068,9 +3115,6 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				? bounds.minimum
 				: event.key === 'End'
 				? bounds.maximum
-				: id === 'submit' &&
-				  [ 'Backspace', 'Delete' ].includes( event.key )
-				? 0
 				: null;
 
 		if ( span === null ) {
@@ -3382,9 +3426,10 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			}
 
 			const key = buttonControl.dataset.buttonSetting;
+			const value = key === 'button_span' ? Number( buttonControl.value ) : buttonControl.value;
 			const next = {
 				...state,
-				settings: { ...state.settings, [ key ]: buttonControl.value },
+				settings: { ...state.settings, [ key ]: value },
 			};
 
 			if (
@@ -3398,11 +3443,12 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				renderOptions();
 				return;
 			}
+
 			settingsErrors = {};
 			notice.hidden = true;
 
 			for ( const node of options.querySelectorAll(
-				'.lforms-builder-option-error'
+				'.logical-forms-builder-option-error'
 			) ) {
 				node.remove();
 			}
@@ -3430,7 +3476,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		notice.hidden = true;
 
 		for ( const node of options.querySelectorAll(
-			'.lforms-builder-option-error'
+			'.logical-forms-builder-option-error'
 		) ) {
 			node.remove();
 		}
@@ -3491,6 +3537,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		updateTemporalSettings( options, state.fields[ selectedKey ] );
 		updateImageChoiceSettings( options, state.fields[ selectedKey ] );
 		updatePrefillSettings( state.fields[ selectedKey ] );
+		calculationEditor?.update( state.fields[ selectedKey ].settings.calculation_enabled === true );
 		updateLabelHint( state.fields[ selectedKey ] );
 		const conditionsHost = options.querySelector(
 			'[data-condition-target="field"]'
@@ -3525,7 +3572,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		settingsErrors = {};
 		notice.hidden = true;
 		updateSaveState();
-		root.querySelector( '.lforms-drag-workspace' ).inert = true;
+		root.querySelector( '.logical-forms-drag-workspace' ).inert = true;
 		title.disabled = true;
 
 		for ( const button of root.querySelectorAll(
@@ -3617,7 +3664,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			emit( 'form.saved', { version, definition: wire( state ) } );
 		} catch ( error ) {
 			emit( 'form.save_failed', { message: error.message } );
-			notice.textContent = error.message || strings.failed;
+			noticeText.textContent = error.message || strings.failed;
 			notice.hidden = false;
 			const invalid = Object.keys( errors )[ 0 ];
 
@@ -3631,11 +3678,10 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 
 			if ( invalid ) {
 				select( invalid );
-				options.querySelector( '[aria-invalid=true]' )?.focus();
 			}
 		} finally {
 			saving = false;
-			root.querySelector( '.lforms-drag-workspace' ).inert = false;
+			root.querySelector( '.logical-forms-drag-workspace' ).inert = false;
 			title.disabled = false;
 			root.querySelector( '[data-drag-undo]' ).disabled =
 				! history.length;
@@ -3648,7 +3694,9 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				Object.keys( errors ).length ||
 				Object.keys( settingsErrors ).length
 			) {
-				options.querySelector( '[aria-invalid=true]' )?.focus();
+				if ( ! calculationEditor?.focusError() ) {
+					options.querySelector( '[aria-invalid=true]' )?.focus();
+				}
 			}
 		}
 	} );
@@ -3709,7 +3757,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		if ( event.persisted ) {
 			return;
 		}
-		document.documentElement.classList.remove( 'lforms-builder-document' );
+		document.documentElement.classList.remove( 'logical-forms-builder-document' );
 		for ( const sortable of paletteSortables ) {
 			sortable.destroy();
 		}
@@ -3922,14 +3970,6 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		 * @return {boolean}
 		 */
 		resizeField: ( id, span ) => commitResize( String( id ), span, 'api' ),
-
-		/**
-		 * Propose a form-owned submit span through the shared resize command.
-		 *
-		 * @param {number} span Requested grid span.
-		 * @return {boolean}
-		 */
-		resizeSubmit: ( span ) => commitResize( 'submit', span, 'api' ),
 
 		/**
 		 * Read an independent copy of the form-owned submit settings.

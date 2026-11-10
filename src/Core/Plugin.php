@@ -8,19 +8,37 @@
 
 namespace LogicalForms\Core;
 
-use LogicalForms\Fields\Registry;
+use LogicalForms\Actions\Dispatcher;
+use LogicalForms\Actions\FormActions;
+use LogicalForms\Actions\Planner;
+use LogicalForms\Actions\Registry as ActionRegistry;
+use LogicalForms\Actions\Runner;
+use LogicalForms\Actions\Runs;
+use LogicalForms\Admin\ConditionsEditor;
+use LogicalForms\Admin\Dashboard;
+use LogicalForms\Admin\Entries\ActionRuns;
+use LogicalForms\Admin\Entries\Display as EntryDisplay;
+use LogicalForms\Admin\Entries\Screen as EntriesScreen;
+use LogicalForms\Admin\Forms\Builder\FormBuilder;
+use LogicalForms\Admin\Forms\Embed;
+use LogicalForms\Admin\Forms\NewForm;
+use LogicalForms\Admin\Forms\Screen as FormsScreen;
+use LogicalForms\Admin\SettingControls;
+use LogicalForms\Admin\Tools;
+use LogicalForms\Database\Installer;
+use LogicalForms\Entries;
+use LogicalForms\Fields;
 use LogicalForms\Forms;
 use LogicalForms\Forms\Definition;
-use LogicalForms\Database\Installer;
-use LogicalForms\Http\Routes;
-use LogicalForms\Admin\Entries\ActionRuns;
-use LogicalForms\Admin\Forms\Screen as FormsScreen;
-use LogicalForms\Admin\Forms\Builder\FormBuilder;
-use LogicalForms\Fields\Text;
-use LogicalForms\Fields\Email;
-use LogicalForms\Fields\Paragraph;
-use LogicalForms\Frontend\Renderer;
+use LogicalForms\Forms\SettingsRegistry;
 use LogicalForms\Frontend\Controller as FrontendController;
+use LogicalForms\Frontend\Downloads;
+use LogicalForms\Frontend\Renderer;
+use LogicalForms\Http\Routes;
+use LogicalForms\MergeTags\Registry as MergeTagRegistry;
+use LogicalForms\MergeTags\Resolver as MergeTagResolver;
+use LogicalForms\Submissions;
+use LogicalForms\Uploads;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -57,32 +75,32 @@ final class Plugin {
 	/**
 	 * Explicit provider registry.
 	 *
-	 * @var Registry
+	 * @var Fields\Registry
 	 */
-	private Registry $fields;
+	private Fields\Registry $fields;
 
 	/**
 	 * Shared picker and template tag definitions.
 	 *
-	 * @var \LogicalForms\MergeTags\Registry|null
+	 * @var MergeTagRegistry|null
 	 */
-	private ?\LogicalForms\MergeTags\Registry $merge_tags = null;
+	private ?MergeTagRegistry $merge_tags = null;
 
 	/**
 	 * Access registered merge tags.
 	 *
-	 * @return \LogicalForms\MergeTags\Registry|null Ready tag catalog.
+	 * @return MergeTagRegistry|null Ready tag catalog.
 	 */
-	public function merge_tags(): ?\LogicalForms\MergeTags\Registry {
+	public function merge_tags(): ?MergeTagRegistry {
 		return $this->merge_tags;
 	}
 
 	/**
 	 * Access registered providers for shared value formatting after initialization.
 	 *
-	 * @return Registry|null Ready provider catalog.
+	 * @return Fields\Registry|null Ready provider catalog.
 	 */
-	public function fields(): ?Registry {
+	public function fields(): ?Fields\Registry {
 		return $this->fields_registered ? $this->fields : null;
 	}
 
@@ -96,46 +114,46 @@ final class Plugin {
 	/**
 	 * Shared configurable action providers.
 	 *
-	 * @var \LogicalForms\Actions\Registry
+	 * @var ActionRegistry
 	 */
-	private \LogicalForms\Actions\Registry $action_registry;
+	private ActionRegistry $action_registry;
 
 	/**
 	 * Protected action-instance operations.
 	 *
-	 * @var \LogicalForms\Actions\FormActions|null
+	 * @var FormActions|null
 	 */
-	private ?\LogicalForms\Actions\FormActions $actions = null;
+	private ?FormActions $actions = null;
 
 	/**
 	 * Shared worker catalog used by cron, immediate requests and synchronous email.
 	 *
-	 * @var \LogicalForms\Actions\Runner|null
+	 * @var Runner|null
 	 */
-	private ?\LogicalForms\Actions\Runner $runner = null;
+	private ?Runner $runner = null;
 
 	/**
 	 * Access the composed worker after provider registration.
 	 *
-	 * @return \LogicalForms\Actions\Runner|null Ready worker.
+	 * @return Runner|null Ready worker.
 	 */
-	public function runner(): ?\LogicalForms\Actions\Runner {
+	public function runner(): ?Runner {
 		return $this->fields_registered ? $this->runner : null;
 	}
 
 	/**
 	 * Protected task run commands.
 	 *
-	 * @var \LogicalForms\Actions\Runs|null
+	 * @var Runs|null
 	 */
-	private ?\LogicalForms\Actions\Runs $runs = null;
+	private ?Runs $runs = null;
 
 	/**
 	 * Access run management after provider registration.
 	 *
-	 * @return \LogicalForms\Actions\Runs|null Ready service.
+	 * @return Runs|null Ready service.
 	 */
-	public function runs(): ?\LogicalForms\Actions\Runs {
+	public function runs(): ?Runs {
 		return $this->fields_registered ? $this->runs : null;
 	}
 
@@ -143,18 +161,18 @@ final class Plugin {
 	/**
 	 * Access the ready action configuration service.
 	 *
-	 * @return \LogicalForms\Actions\FormActions|null Shared service.
+	 * @return FormActions|null Shared service.
 	 */
-	public function actions(): ?\LogicalForms\Actions\FormActions {
+	public function actions(): ?FormActions {
 		return $this->fields_registered ? $this->actions : null;
 	}
 
 	/**
 	 * Access registered action types for configuration transfer validation.
 	 *
-	 * @return \LogicalForms\Actions\Registry|null Initialized providers.
+	 * @return ActionRegistry|null Initialized providers.
 	 */
-	public function action_types(): ?\LogicalForms\Actions\Registry {
+	public function action_types(): ?ActionRegistry {
 		return $this->fields_registered ? $this->action_registry : null;
 	}
 
@@ -162,32 +180,32 @@ final class Plugin {
 	/**
 	 * Entry persistence shares the form service and field registry.
 	 *
-	 * @var \LogicalForms\Entries|null
+	 * @var Entries|null
 	 */
-	private ?\LogicalForms\Entries $entries = null;
+	private ?Entries $entries = null;
 
 	/**
 	 * Expose entry operations after providers have registered.
 	 *
-	 * @return \LogicalForms\Entries|null Ready entry service.
+	 * @return Entries|null Ready entry service.
 	 */
-	public function entries(): ?\LogicalForms\Entries {
+	public function entries(): ?Entries {
 		return $this->fields_registered ? $this->entries : null;
 	}
 
 	/**
 	 * Browser-verified submission workflow.
 	 *
-	 * @var \LogicalForms\Submissions|null
+	 * @var Submissions|null
 	 */
-	private ?\LogicalForms\Submissions $submissions = null;
+	private ?Submissions $submissions = null;
 
 	/**
 	 * Expose the verified workflow after providers register.
 	 *
-	 * @return \LogicalForms\Submissions|null Ready submission service.
+	 * @return Submissions|null Ready submission service.
 	 */
-	public function submissions(): ?\LogicalForms\Submissions {
+	public function submissions(): ?Submissions {
 		return $this->fields_registered ? $this->submissions : null;
 	}
 
@@ -227,39 +245,27 @@ final class Plugin {
 		}
 
 		$this->registered      = true;
-		$this->fields          = new Registry();
-		$this->action_registry = new \LogicalForms\Actions\Registry();
+		$this->fields          = new Fields\Registry();
+		$this->action_registry = new ActionRegistry();
 		$this->forms           = new Forms( new Definition( $this->fields, $this->action_registry ), $this->fields, $this->action_registry );
-		$this->actions         = new \LogicalForms\Actions\FormActions( $this->forms, $this->action_registry );
-		$this->runs            = new \LogicalForms\Actions\Runs( $this->forms, $this->action_registry );
-		$this->runner          = new \LogicalForms\Actions\Runner( $this->action_registry );
+		$this->actions         = new FormActions( $this->forms, $this->action_registry );
+		$this->runs            = new Runs( $this->forms, $this->action_registry );
+		$this->runner          = new Runner( $this->action_registry );
 		$this->runner->register();
-		\LogicalForms\Uploads::register();
-		( new \LogicalForms\Frontend\Downloads() )->register();
-		$this->entries     = new \LogicalForms\Entries( $this->forms, $this->fields );
+		Uploads::register();
+		( new Downloads() )->register();
+		$this->entries     = new Entries( $this->forms, $this->fields );
 		$this->renderer    = new Renderer( $this->forms );
-		$this->submissions = new \LogicalForms\Submissions( $this->forms, $this->fields, new \LogicalForms\Actions\Dispatcher( $this->action_registry ), new \LogicalForms\Actions\Planner( $this->action_registry ) );
+		$this->submissions = new Submissions( $this->forms, $this->fields, new Dispatcher( $this->action_registry ), new Planner( $this->action_registry ) );
 		( new FrontendController( $this->renderer, $this->submissions ) )->register();
 		( new Routes( $this->forms, $this->fields, $this->runner->background(), $this->submissions, $this->renderer ) )->register();
-		add_action(
-			'admin_init',
-			[
-				Installer::class,
-				'maybe_install',
-			]
-		);
+
+		add_action( 'admin_init', [ Installer::class, 'maybe_install' ] );
 
 		if ( did_action( 'init' ) ) {
-			$this->register_fields();
+			$this->register_features();
 		} else {
-			add_action(
-				'init',
-				[
-					$this,
-					'register_fields',
-				],
-				10
-			);
+			add_action( 'init', [ $this, 'register_features' ], 10 );
 		}
 
 		if ( is_admin() ) {
@@ -280,11 +286,11 @@ final class Plugin {
 		$forms_screen = new FormsScreen( $this->forms );
 		$forms_screen->register();
 		( new ActionRuns() )->register();
-		( new \LogicalForms\Admin\Tools() )->register();
-		( new \LogicalForms\Admin\Forms\Embed( $this->forms ) )->register();
-		$entries_screen = new \LogicalForms\Admin\Entries\Screen( new \LogicalForms\Admin\Entries\Display( $this->fields ) );
+		( new Tools() )->register();
+		( new Embed( $this->forms ) )->register();
+		$entries_screen = new EntriesScreen( new EntryDisplay( $this->fields ) );
 		$entries_screen->register();
-		$dashboard = new \LogicalForms\Admin\Dashboard( $forms_screen, new FormBuilder( $this->fields, $this->forms ), $entries_screen, new \LogicalForms\Admin\Forms\NewForm( $this->forms ) );
+		$dashboard = new Dashboard( $forms_screen, new FormBuilder( $this->fields, $this->forms ), $entries_screen, new NewForm( $this->forms ) );
 		$result    = $dashboard->register();
 
 		if ( is_wp_error( $result ) ) {
@@ -307,51 +313,29 @@ final class Plugin {
 	}
 
 	/**
-	 * Register core types and then let external extensions contribute providers.
+	 * Register core features and run the provider and settings extension hooks.
 	 *
 	 * @return void
 	 */
-	public function register_fields(): void {
+	public function register_features(): void {
 		if ( $this->fields_registered ) {
 			return;
 		}
 
 		$this->fields_registered = true;
-		\LogicalForms\Fields\Name::register_control();
-		\LogicalForms\Fields\Address::register_control();
-		\LogicalForms\Fields\FileUpload::register_control();
-		\LogicalForms\Admin\SettingControls::register( 'next_button_logic', [ \LogicalForms\Admin\ConditionsEditor::class, 'render_next_setting' ], [ \LogicalForms\Admin\ConditionsEditor::class, 'submitted_next' ] );
+		Fields\Name::register_control();
+		Fields\Address::register_control();
+		Fields\FileUpload::register_control();
+		SettingControls::register(
+			'next_button_logic',
+			[ ConditionsEditor::class, 'render_next_setting' ],
+			[ ConditionsEditor::class, 'submitted_next' ]
+		);
 		do_action( 'logical_forms_register_setting_controls' );
 		$this->action_registry->register_core();
-
-		$this->fields->register( new Text() );
-		$this->fields->register( new \LogicalForms\Fields\Captcha() );
-		$this->fields->register( new \LogicalForms\Fields\Content() );
-		$this->fields->register( new \LogicalForms\Fields\Section() );
-		$this->fields->register( new \LogicalForms\Fields\Repeater() );
-		$this->fields->register( new \LogicalForms\Fields\PageBreak() );
-		$this->fields->register( new \LogicalForms\Fields\Hidden() );
-		$this->fields->register( new \LogicalForms\Fields\Consent() );
-		$this->fields->register( new Email() );
-		$this->fields->register( new \LogicalForms\Fields\Phone() );
-		$this->fields->register( new \LogicalForms\Fields\Url() );
-		$this->fields->register( new \LogicalForms\Fields\Number() );
-		$this->fields->register( new \LogicalForms\Fields\Slider() );
-		$this->fields->register( new \LogicalForms\Fields\Rating() );
-		$this->fields->register( new \LogicalForms\Fields\Date() );
-		$this->fields->register( new \LogicalForms\Fields\Time() );
-		$this->fields->register( new Paragraph() );
-		$this->fields->register( new \LogicalForms\Fields\RichText() );
-		$this->fields->register( new \LogicalForms\Fields\FileUpload() );
-		$this->fields->register( new \LogicalForms\Fields\Name() );
-		$this->fields->register( new \LogicalForms\Fields\Address() );
-		$this->fields->register( new \LogicalForms\Fields\Select() );
-		$this->fields->register( new \LogicalForms\Fields\Radio() );
-		$this->fields->register( new \LogicalForms\Fields\Checkboxes() );
-		$this->fields->register( new \LogicalForms\Fields\ImageChoices() );
-		$this->fields->register( new \LogicalForms\Fields\MultiSelect() );
-		$this->merge_tags = new \LogicalForms\MergeTags\Registry();
-		\LogicalForms\MergeTags\Resolver::register_core( $this->merge_tags );
+		$this->register_field_types();
+		$this->merge_tags = new MergeTagRegistry();
+		MergeTagResolver::register_core( $this->merge_tags );
 		do_action( 'logical_forms_register_fields', $this->fields );
 		do_action( 'logical_forms_register_merge_tags', $this->merge_tags );
 		do_action( 'logical_forms_register_actions', $this->action_registry );
@@ -361,7 +345,41 @@ final class Plugin {
 		 */
 		do_action( 'logical_forms_register_addons' );
 		do_action( 'logical_forms_register_form_settings' );
-		\LogicalForms\Forms\SettingsRegistry::register_contributions();
+		SettingsRegistry::register_contributions();
 		do_action( 'logical_forms_register_site_settings_tabs' );
+	}
+
+	/**
+	 * Register the built-in field types in catalog order.
+	 *
+	 * @return void
+	 */
+	private function register_field_types(): void {
+		$this->fields->register( new Fields\Text() );
+		$this->fields->register( new Fields\Captcha() );
+		$this->fields->register( new Fields\Content() );
+		$this->fields->register( new Fields\Section() );
+		$this->fields->register( new Fields\Repeater() );
+		$this->fields->register( new Fields\PageBreak() );
+		$this->fields->register( new Fields\Hidden() );
+		$this->fields->register( new Fields\Consent() );
+		$this->fields->register( new Fields\Email() );
+		$this->fields->register( new Fields\Phone() );
+		$this->fields->register( new Fields\Url() );
+		$this->fields->register( new Fields\Number() );
+		$this->fields->register( new Fields\Slider() );
+		$this->fields->register( new Fields\Rating() );
+		$this->fields->register( new Fields\Date() );
+		$this->fields->register( new Fields\Time() );
+		$this->fields->register( new Fields\Paragraph() );
+		$this->fields->register( new Fields\RichText() );
+		$this->fields->register( new Fields\FileUpload() );
+		$this->fields->register( new Fields\Name() );
+		$this->fields->register( new Fields\Address() );
+		$this->fields->register( new Fields\Select() );
+		$this->fields->register( new Fields\Radio() );
+		$this->fields->register( new Fields\Checkboxes() );
+		$this->fields->register( new Fields\ImageChoices() );
+		$this->fields->register( new Fields\MultiSelect() );
 	}
 }

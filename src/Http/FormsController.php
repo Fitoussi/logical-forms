@@ -126,8 +126,9 @@ final class FormsController {
 		);
 
 		$callbacks = [
-			'fields' => 'new_field',
-			'render' => 'render_field',
+			'fields'      => 'new_field',
+			'render'      => 'render_field',
+			'calculation' => 'validate_calculation',
 		];
 
 		foreach ( $callbacks as $path => $callback ) {
@@ -219,13 +220,9 @@ final class FormsController {
 			return $this->bad_body();
 		}
 
-		$version      = $body['version'];
-		$save_options = [
-			'confirm_delete_fields' => true,
-			'reset_confirmations'   => true,
-		];
-		$options      = array_intersect_key( $body, $save_options );
-		unset( $body['version'], $body['confirm_delete_fields'], $body['reset_confirmations'] );
+		$version = $body['version'];
+		$options = array_intersect_key( $body, [ 'confirm_delete_fields' => true ] );
+		unset( $body['version'], $body['confirm_delete_fields'] );
 		return $this->response( $this->forms->update( (int) $request['id'], $body, $version, $options ) );
 	}
 
@@ -238,6 +235,32 @@ final class FormsController {
 	 */
 	public function new_field( \WP_REST_Request $request ) {
 		return $this->field_command( $request, true );
+	}
+
+	/**
+	 * Validate a formula and its references in the builder's unsaved draft.
+	 *
+	 * @param \WP_REST_Request $request Native JSON command.
+	 *
+	 * @return \WP_REST_Response|\WP_Error Validation result.
+	 */
+	public function validate_calculation( \WP_REST_Request $request ) {
+		$body = $request->get_json_params();
+
+		if (
+			! is_array( $body )
+			|| strlen( $request->get_body() ) > 1048576
+			|| ! is_int( $body['version'] ?? null )
+			|| $body['version'] < 1
+			|| ! is_int( $body['field_id'] ?? null )
+			|| $body['field_id'] < 1
+			|| ! is_array( $body['definition'] ?? null )
+		) {
+			return $this->bad_body();
+		}
+
+		$result = $this->forms->validate_calculation( (int) $request['id'], $body['version'], $body['field_id'], $body['definition'] );
+		return is_wp_error( $result ) ? $result : new \WP_REST_Response( [ 'valid' => true ] );
 	}
 
 	/**

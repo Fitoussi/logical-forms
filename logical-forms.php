@@ -34,10 +34,10 @@ define( 'LFORMS_URL', plugin_dir_url( __FILE__ ) );
 $lforms_autoload = LFORMS_PATH . 'vendor/autoload.php';
 
 if ( ! is_readable( $lforms_autoload ) ) {
-	require_once __DIR__ . '/src/Core/Bootstrap.php';
+	require_once __DIR__ . '/src/Core/DependencyNotice.php';
 	add_action(
 		'admin_notices',
-		[ \LogicalForms\Core\Bootstrap::class, 'dependency_notice' ]
+		[ \LogicalForms\Core\DependencyNotice::class, 'dependency_notice' ]
 	);
 
 	return;

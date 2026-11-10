@@ -8,7 +8,7 @@ applies even when a compatibility reader would rewrite data on the next save.
 
 New form uses a dedicated PHP chooser at logical-forms-new, reached from Add form
 and the New form submenu immediately below Forms. Blank is initially selected;
-Fourteen starters use ordinary native definitions and tailored submit text,
+Fifteen starters use ordinary native definitions and tailored submit text,
 confirmation messages and notification subjects, with no saved template dependency.
 RSVP uses native conditions; Client intake uses two pages. Local search/categories
 filter PHP cards while keeping Blank available and retaining selection/name.
@@ -103,7 +103,7 @@ Upload access hardening is implemented; see docs/developers/file-upload.md. New
 files stay in durable outside-web-root storage, temporary URLs are empty, and
 committed files use opaque public-by-link GET/HEAD downloads. Keep fresh claim
 and retained-reference checks in Uploads, streaming in Frontend/Downloads, and
-owned Media discovery scoped to non-managers. Preserve legacy public files/URLs,
+owned Media discovery scoped to non-managers. Keep ordinary Media Library URLs,
 attachment IDs, claim/cleanup hooks and unsupported Repeater-upload behavior.
 LFORMS_UPLOAD_PRIVATE_DIR is deployment configuration, not a portable setting.
 The unreleased public-directory-map filter is retired; do not add an adapter or
@@ -600,6 +600,10 @@ must be regenerated through the build. Keep native submit/custom-event, pointer/
 capture and library callback semantics. Use practical jQuery with declared
 dependencies for routine admin UI work. See the canonical JavaScript source
 standard and js-readability-2026-10-29 report. Preserve Logical Profiles and data.
+
+For SCSS and hand-authored CSS, follow the workspace
+[readable stylesheet source standard](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/CODING-GUIDELINES.md#readable-stylesheet-source>).
+Regenerate expanded and minified stylesheets through the build.
 
 Standard builder field settings now update locally in JavaScript, including
 choices/defaults and ordered Name inputs. Keep REST for field creation/duplication,

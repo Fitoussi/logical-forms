@@ -7,6 +7,10 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Admin\Dashboard\UI\Controls as UI;
+use LogicalForms\Calculations\Formula;
+use LogicalForms\Messages;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -15,6 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Reuse the native text lifecycle while keeping numeric behavior in the field.
  */
 class Number extends Text {
+
+	/**
+	 * Builder controls displayed in the Calculation dialog.
+	 *
+	 * @var string[]
+	 */
+	private const CALCULATION_SETTINGS = [ 'calculation_enabled', 'formula', 'calculation_places' ];
 
 	/**
 	 * This provider uses format-specific constraints instead of text character limits.
@@ -82,7 +93,78 @@ class Number extends Text {
 		}
 
 		$settings['step']['tooltip'] = __( 'Use any for unrestricted decimals, 1 for whole-number increments, or a positive decimal such as 0.01.', 'logical-forms' );
+
+		if ( 'number' === $this->type ) {
+			$settings['calculation_enabled'] = $this->toggle_setting(
+				[
+					'label' => __( 'Enable calculation', 'logical-forms' ),
+					'group' => 'advanced',
+				]
+			);
+			$settings['formula']             = $this->textarea_setting(
+				[
+					'label'       => __( 'Formula', 'logical-forms' ),
+					'description' => __( 'Use Number fields, decimals, percentages like 15%, arithmetic operators and parentheses.', 'logical-forms' ),
+					'group'       => 'advanced',
+					'attributes'  => [
+						'maxlength' => 512,
+						'rows'      => 3,
+					],
+					'rules'       => [ 'max_length' => 512 ],
+					'sanitize'    => false,
+				]
+			);
+			$settings['calculation_places']  = $this->text_setting(
+				[
+					'type'        => 'number',
+					'value_type'  => 'integer',
+					'label'       => __( 'Round to', 'logical-forms' ),
+					'description' => __( 'Decimal places, from 0 to 30.', 'logical-forms' ),
+					'group'       => 'advanced',
+					'default'     => 2,
+					'attributes'  => [
+						'min'  => 0,
+						'max'  => 30,
+						'step' => 1,
+					],
+				]
+			);
+		}
+
 		return $settings;
+	}
+
+	/**
+	 * Keep Calculation controls out of the inline Builder groups.
+	 *
+	 * @return array Inline setting declarations.
+	 */
+	protected function get_builder_settings_fields(): array {
+		return array_diff_key( parent::get_builder_settings_fields(), array_flip( self::CALCULATION_SETTINGS ) );
+	}
+
+	/**
+	 * Render Number options followed by the Calculation dialog.
+	 *
+	 * @param UI    $ui Scoped presentation helpers.
+	 * @param array $errors Keyed server messages.
+	 *
+	 * @return void
+	 */
+	public function render_builder_settings( UI $ui, array $errors = [] ): void {
+		parent::render_builder_settings( $ui, $errors );
+
+		if ( 'number' !== $this->type ) {
+			return;
+		}
+
+		$schema = parent::get_builder_settings_fields();
+
+		if ( array_diff( self::CALCULATION_SETTINGS, array_keys( $schema ) ) ) {
+			return;
+		}
+
+		include LFORMS_PATH . 'templates/admin/calculation-editor.php';
 	}
 
 	/**
@@ -132,6 +214,13 @@ class Number extends Text {
 	 * @return true|\WP_Error Configuration result.
 	 */
 	public function validate_settings( array $settings ) {
+		$places = $settings['calculation_places'] ?? 2;
+
+		if ( $places < 0 || $places > 30 ) {
+			$message = __( 'Choose between 0 and 30 decimal places.', 'logical-forms' );
+			return new \WP_Error( 'logical_forms_calculation_places', $message, [ 'fields' => [ 'calculation_places' => $message ] ] );
+		}
+
 		$keys = [ 'default', 'min', 'max' ];
 
 		foreach ( $keys as $key ) {
@@ -150,7 +239,7 @@ class Number extends Text {
 			return new \WP_Error( 'logical_forms_number_range', __( 'Minimum cannot be greater than maximum.', 'logical-forms' ) );
 		}
 
-		return $this->validate_limits( $settings['default'], $settings );
+		return ! empty( $settings['calculation_enabled'] ) ? true : $this->validate_limits( $settings['default'], $settings );
 	}
 
 	/**
@@ -159,7 +248,16 @@ class Number extends Text {
 	 * @return string Canonical decimal or blank.
 	 */
 	public function default_value() {
-		return $this->get_setting( 'default', '' );
+		return $this->is_calculated() ? '' : $this->get_setting( 'default', '' );
+	}
+
+	/**
+	 * Identify calculated Number fields without enabling the option on subclasses.
+	 *
+	 * @return bool Whether the saved formula supplies this field's value.
+	 */
+	public function is_calculated(): bool {
+		return 'number' === $this->type && $this->get_setting( 'calculation_enabled', false );
 	}
 
 	/**
@@ -183,7 +281,13 @@ class Number extends Text {
 	 * @return true|\WP_Error Validation outcome.
 	 */
 	public function validate( $value, array $form ) {
-		return $this->validate_limits( $value, $this->get_settings() );
+		$settings = $this->get_settings();
+
+		if ( $this->is_calculated() ) {
+			$settings['step'] = 'any';
+		}
+
+		return $this->validate_limits( $value, $settings );
 	}
 
 	/**
@@ -198,6 +302,24 @@ class Number extends Text {
 	public function render_input( $value, array $attributes, array $context = [] ): string {
 		$attributes['step']                = $this->get_setting( 'step', 'any' );
 		$attributes['data-number-default'] = $this->default_value();
+
+		if ( $this->is_calculated() ) {
+			$attributes['step']     = 'any';
+			$attributes['readonly'] = true;
+			$surface                = $context['surface'] ?? 'frontend';
+
+			if ( 'frontend' === $surface || 'preview' === $surface ) {
+				unset( $attributes['name'] );
+				$program = array_key_exists( 'calculation_program', $context )
+					? $context['calculation_program']
+					: Formula::compile( $this->get_setting( 'formula' ) );
+
+				if ( null !== $program ) {
+					$attributes['data-calculation']        = wp_json_encode( $program );
+					$attributes['data-calculation-places'] = (string) $this->get_setting( 'calculation_places' );
+				}
+			}
+		}
 
 		if ( ! empty( $context['initial_value_resolved'] ) ) {
 			$attributes['data-number-reset'] = $value;
@@ -257,11 +379,11 @@ class Number extends Text {
 		}
 
 		if ( '' !== $settings['min'] && Decimal::compare( $value, $settings['min'] ) < 0 ) {
-			return new \WP_Error( 'logical_forms_number_min', \LogicalForms\Messages::get( 'number_min', sprintf( /* translators: %s: Minimum number. */ __( 'Enter a number greater than or equal to %s.', 'logical-forms' ), $settings['min'] ), [ '{min}' => $settings['min'] ] ) );
+			return new \WP_Error( 'logical_forms_number_min', Messages::get( 'number_min', sprintf( /* translators: %s: Minimum number. */ __( 'Enter a number greater than or equal to %s.', 'logical-forms' ), $settings['min'] ), [ '{min}' => $settings['min'] ] ) );
 		}
 
 		if ( '' !== $settings['max'] && Decimal::compare( $value, $settings['max'] ) > 0 ) {
-			return new \WP_Error( 'logical_forms_number_max', \LogicalForms\Messages::get( 'number_max', sprintf( /* translators: %s: Maximum number. */ __( 'Enter a number less than or equal to %s.', 'logical-forms' ), $settings['max'] ), [ '{max}' => $settings['max'] ] ) );
+			return new \WP_Error( 'logical_forms_number_max', Messages::get( 'number_max', sprintf( /* translators: %s: Maximum number. */ __( 'Enter a number less than or equal to %s.', 'logical-forms' ), $settings['max'] ), [ '{max}' => $settings['max'] ] ) );
 		}
 
 		$base = '' !== $settings['min'] ? $settings['min'] : ( '' !== $settings['default'] ? $settings['default'] : '0' );
@@ -269,7 +391,7 @@ class Number extends Text {
 		if ( 'any' !== $settings['step'] && ! Decimal::on_step( $value, $settings['step'], $base ) ) {
 			return new \WP_Error(
 				'logical_forms_number_step',
-				\LogicalForms\Messages::get(
+				Messages::get(
 					'number_step',
 					sprintf( /* translators: 1: Step, 2: Step base. */ __( 'Enter a number in increments of %1$s from %2$s.', 'logical-forms' ), $settings['step'], $base ),
 					[
@@ -289,7 +411,7 @@ class Number extends Text {
 	 * @return \WP_Error Numeric input error.
 	 */
 	protected function invalid_number(): \WP_Error {
-		return new \WP_Error( 'logical_forms_number_invalid', \LogicalForms\Messages::get( 'number_invalid', __( 'Enter a decimal using digits and a decimal point, with at most 35 integer digits and 30 decimal places. Do not include separators or an exponent.', 'logical-forms' ) ) );
+		return new \WP_Error( 'logical_forms_number_invalid', Messages::get( 'number_invalid', __( 'Enter a decimal using digits and a decimal point, with at most 35 integer digits and 30 decimal places. Do not include separators or an exponent.', 'logical-forms' ) ) );
 	}
 
 	/**
@@ -302,10 +424,10 @@ class Number extends Text {
 		$settings = $this->get_settings();
 		$base     = '' !== $settings['min'] ? $settings['min'] : ( '' !== $settings['default'] ? $settings['default'] : '0' );
 		/* translators: %s: Minimum number. */
-		$options['number_min_message'] = \LogicalForms\Messages::get( 'number_min', sprintf( __( 'Enter a number greater than or equal to %s.', 'logical-forms' ), $settings['min'] ), [ '{min}' => $settings['min'] ] );
+		$options['number_min_message'] = Messages::get( 'number_min', sprintf( __( 'Enter a number greater than or equal to %s.', 'logical-forms' ), $settings['min'] ), [ '{min}' => $settings['min'] ] );
 		/* translators: %s: Maximum number. */
-		$options['number_max_message']  = \LogicalForms\Messages::get( 'number_max', sprintf( __( 'Enter a number less than or equal to %s.', 'logical-forms' ), $settings['max'] ), [ '{max}' => $settings['max'] ] );
-		$options['number_step_message'] = \LogicalForms\Messages::get(
+		$options['number_max_message']  = Messages::get( 'number_max', sprintf( __( 'Enter a number less than or equal to %s.', 'logical-forms' ), $settings['max'] ), [ '{max}' => $settings['max'] ] );
+		$options['number_step_message'] = Messages::get(
 			'number_step',
 			/* translators: 1: Step, 2: Step base. */
 			sprintf( __( 'Enter a number in increments of %1$s from %2$s.', 'logical-forms' ), $settings['step'], $base ),

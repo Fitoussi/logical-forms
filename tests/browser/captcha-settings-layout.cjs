@@ -34,7 +34,7 @@ function check( condition, label ) {
 	await page.setJavaScriptEnabled( false );
 	try {
 		await page.goto( 'https://gmwdev.local/wp-admin/admin.php?page=logical-forms-settings&lforms_tab=captcha', { waitUntil: 'networkidle0' } );
-		const contract = await page.$eval( '.lforms-plugin-settings', ( root ) => ( {
+		const contract = await page.$eval( '.logical-forms-plugin-settings', ( root ) => ( {
 			forms: Array.from( root.querySelectorAll( 'form' ) ).map( ( form ) => ( {
 				method: form.method,
 				action: form.action,
@@ -47,16 +47,16 @@ function check( condition, label ) {
 			const baseline = JSON.parse( fs.readFileSync( baselinePath ) );
 			check( crypto.createHash( 'sha256' ).update( JSON.stringify( contract ) ).digest( 'hex' ) === baseline.digest, 'Native form, controls, values and public widget options match the pre-edit digest' );
 		}
-		check( await page.$$eval( '.lforms-captcha-settings .lforms-plugin-section', ( nodes ) => nodes.length === 2 && nodes.every( ( node ) => node.querySelector( 'h2' ).id === node.getAttribute( 'aria-labelledby' ) ) ), 'Configuration and Verification have accessible section headings' );
-		check( await page.$eval( '.lforms-captcha-settings', ( node ) => node.querySelectorAll( 'form' ).length === 1 && ! node.querySelector( 'form form' ) && ! node.querySelector( 'form [data-captcha-test]' ) ), 'Verification stays outside the native credentials form' );
+		check( await page.$$eval( '.logical-forms-captcha-settings .logical-forms-plugin-section', ( nodes ) => nodes.length === 2 && nodes.every( ( node ) => node.querySelector( 'h2' ).id === node.getAttribute( 'aria-labelledby' ) ) ), 'Configuration and Verification have accessible section headings' );
+		check( await page.$eval( '.logical-forms-captcha-settings', ( node ) => node.querySelectorAll( 'form' ).length === 1 && ! node.querySelector( 'form form' ) && ! node.querySelector( 'form [data-captcha-test]' ) ), 'Verification stays outside the native credentials form' );
 		check( await page.$eval( '[name="captcha_settings[secret_key]"]', ( node ) => node.type === 'password' && node.value === '' ), 'Saved secret is never rendered into its password control' );
 		check( await page.$( '[name=_captcha_nonce]' ) && await page.$( '[name="captcha_settings[clear_secret]"]' ), 'Native nonce and explicit secret-removal control are retained' );
-		check( await page.$eval( '.lforms-captcha-settings > .lforms-plugin-title', ( node ) => node.textContent === 'Captcha' && getComputedStyle( node ).fontSize === '27px' && getComputedStyle( node ).fontWeight === '650' ), 'Captcha title is restored with General typography' );
+		check( await page.$eval( '.logical-forms-captcha-settings > .logical-forms-plugin-title', ( node ) => node.textContent === 'Captcha' && getComputedStyle( node ).fontSize === '27px' && getComputedStyle( node ).fontWeight === '650' ), 'Captcha title is restored with General typography' );
 		for ( const width of [ 1800, 1200, 1024, 1000, 768, 390 ] ) {
 			await page.setViewport( { width, height: 1050 } );
-			const layout = await page.$eval( '.lforms-captcha-settings', ( root ) => {
-				const sections = Array.from( root.querySelectorAll( '.lforms-plugin-section' ) );
-				const controls = Array.from( root.querySelectorAll( '.lforms-settings-field' ) );
+			const layout = await page.$eval( '.logical-forms-captcha-settings', ( root ) => {
+				const sections = Array.from( root.querySelectorAll( '.logical-forms-plugin-section' ) );
+				const controls = Array.from( root.querySelectorAll( '.logical-forms-settings-field' ) );
 				const content = sections[ 0 ].querySelector( ':scope > div' ).getBoundingClientRect();
 				const verification = sections[ 1 ].querySelector( ':scope > div' ).getBoundingClientRect();
 				const save = root.querySelector( 'button[type=submit]' ).getBoundingClientRect();

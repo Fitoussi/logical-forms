@@ -145,7 +145,7 @@ function check(valid, message) {
 				fixture.forms.ajax.form,
 			{ waitUntil: 'networkidle0' }
 		);
-		await page.click('[data-drag-key="1"] .lforms-drag-field-preview');
+		await page.click('[data-drag-key="1"] .logical-forms-drag-field-preview');
 		await page.waitForSelector(
 			'[data-builder-options] textarea[data-builder-editor]'
 		);
@@ -241,7 +241,7 @@ function check(valid, message) {
 			'Builder: explicit Save succeeds with Code content'
 		);
 		await page.reload({ waitUntil: 'networkidle0' });
-		await page.click('[data-drag-key="1"] .lforms-drag-field-preview');
+		await page.click('[data-drag-key="1"] .logical-forms-drag-field-preview');
 		await page.waitForSelector(
 			'[data-builder-options] textarea[data-builder-editor]'
 		);

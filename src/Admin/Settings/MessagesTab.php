@@ -72,10 +72,10 @@ final class MessagesTab {
 	public static function render( array $view, Controls $ui ): void {
 		$group = '';
 		$title = Messages::groups()[ $view['route']['tabs'][1] ];
-		echo '<section class="lforms-plugin-settings lforms-messages-settings" aria-label="' . esc_attr__( 'Messages', 'logical-forms' ) . '">';
-		echo '<h2 class="lforms-plugin-title">' . esc_html( $title ) . '</h2>';
+		echo '<section class="logical-forms-plugin-settings logical-forms-messages-settings" aria-label="' . esc_attr__( 'Messages', 'logical-forms' ) . '">';
+		echo '<h2 class="logical-forms-plugin-title">' . esc_html( $title ) . '</h2>';
 		echo '<p>' . esc_html__( 'Set validation messages for every form on this site. Leave blank to use the translated default. A field’s custom message takes priority.', 'logical-forms' ) . '</p>';
-		echo '<div class="lforms-plugin-sections">';
+		echo '<div class="logical-forms-plugin-sections">';
 
 		foreach ( Messages::group_fields( $view['route']['tabs'][1] ) as $key => $field ) {
 			if ( $group !== $field['group'] ) {
@@ -86,7 +86,7 @@ final class MessagesTab {
 				$group         = $field['group'];
 				$group_id      = $ui->id( 'message-group-' . $key );
 				$heading_class = 'file-upload' === $field['section'] ? 'screen-reader-text' : '';
-				echo '<section class="lforms-plugin-section" aria-labelledby="' . esc_attr( $group_id ) . '"><h3 class="' . esc_attr( $heading_class ) . '" id="' . esc_attr( $group_id ) . '">' . esc_html( $group ) . '</h3><div>';
+				echo '<section class="logical-forms-plugin-section" aria-labelledby="' . esc_attr( $group_id ) . '"><h3 class="' . esc_attr( $heading_class ) . '" id="' . esc_attr( $group_id ) . '">' . esc_html( $group ) . '</h3><div>';
 			}
 
 			$ui->input(

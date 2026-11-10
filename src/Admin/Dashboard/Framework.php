@@ -7,6 +7,7 @@
 
 namespace LogicalForms\Admin\Dashboard;
 
+use LogicalForms\Admin\Dashboard\UI\Assets;
 use LogicalForms\Admin\Dashboard\UI\Controls;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -103,7 +104,7 @@ abstract class Framework {
 				return $navigation;
 			}
 
-			$this->controls   = new Controls( $navigation->config );
+			$this->controls   = new Controls( [ 'prefix' => $navigation->config['ui_prefix'] ] + $navigation->config );
 			$this->navigation = $navigation;
 
 			$registered = new \SplObjectStorage();
@@ -270,6 +271,43 @@ abstract class Framework {
 	}
 
 	/**
+	 * Load the Dashboard shell after the shared controls for this screen.
+	 *
+	 * @param array $config Validated host configuration.
+	 *
+	 * @return void
+	 */
+	private function enqueue_screen_assets( array $config ): void {
+		$assets   = $config['assets'];
+		$prefix   = $config['ui_prefix'];
+		$instance = $config['instance'];
+		$theme    = $config['theme'];
+		$file     = trailingslashit( $assets['path'] ) . 'css/settings.min.css';
+
+		if ( ! is_readable( $file ) || ! Assets::enqueue( $prefix, $instance, $assets, $theme ) ) {
+			return;
+		}
+
+		$owner  = $prefix . '-' . $instance;
+		$handle = $owner . '-settings-shell';
+
+		if ( ! wp_style_is( $handle, 'registered' ) ) {
+			$version = $assets['version'] . '-' . Assets::VERSION . '-' . filemtime( $file );
+			wp_register_style( $handle, false, [ $owner . '-settings' ], $version );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Read only the configured local build file.
+			$css = str_replace( 'olsettingsprefix', $prefix, file_get_contents( $file ) );
+
+			if ( $theme ) {
+				$css .= 'body.' . $owner . '-settings-screen{' . Assets::theme_declarations( $prefix, $theme ) . '}';
+			}
+
+			wp_add_inline_style( $handle, $css );
+		}
+
+		wp_enqueue_style( $handle );
+	}
+
+	/**
 	 * Prepare only the page associated with the current registered screen hook.
 	 *
 	 * @internal
@@ -289,8 +327,8 @@ abstract class Framework {
 		if ( is_wp_error( $selected ) ) {
 			$config     = $this->navigation->config;
 			$this->view = $this->empty_view( $selected );
-			( new Screen( $config['prefix'], $config['notice_callbacks'], $config['instance'], 'filtered' === $config['notice_policy'] ) )->register();
-			$this->controls->enqueue( $config['assets'] );
+			( new Screen( $config['ui_prefix'], $config['notice_callbacks'], $config['instance'], 'filtered' === $config['notice_policy'] ) )->register();
+			$this->enqueue_screen_assets( $config );
 			status_header( 403 );
 		} else {
 			$this->prepare_page( $selected );
@@ -315,10 +353,10 @@ abstract class Framework {
 
 		$this->prepared_page = $page;
 		$config              = $this->navigation->config;
-		( new Screen( $config['prefix'], $config['notice_callbacks'], $config['instance'], 'filtered' === $config['notice_policy'] ) )->register();
+		( new Screen( $config['ui_prefix'], $config['notice_callbacks'], $config['instance'], 'filtered' === $config['notice_policy'] ) )->register();
 		// phpcs:ignore WordPress.Security.NonceVerification -- Inert routing; managed commands verify their own route-bound nonce.
 		$this->prepare( $page, wp_unslash( $_GET ), wp_unslash( $_POST ), sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) );
-		$this->controls->enqueue( $config['assets'] );
+		$this->enqueue_screen_assets( $config );
 
 		if ( $this->redirect ) {
 			wp_safe_redirect( $this->redirect );

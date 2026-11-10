@@ -44,21 +44,21 @@ function check( condition, label ) {
 		for ( const [ name, route ] of routes ) {
 			await page.setViewport( { width: 1800, height: 1050 } );
 			await page.goto( 'https://gmwdev.local/wp-admin/admin.php?page=' + route, { waitUntil: 'networkidle0' } );
-			check( await page.$eval( '.lforms-settings-content', ( node ) => { const style = getComputedStyle( node ); return style.padding === '24px' && style.borderRadius === '4px' && style.borderTopColor === 'rgb(222, 219, 211)' && style.backgroundColor === 'rgb(255, 255, 255)'; } ), name + ' uses the General panel inset, corners and warm border' );
-			check( await page.$eval( '.lforms-content', ( node ) => Math.round( node.getBoundingClientRect().width ) === 1110 ), name + ' retains the 1110px layout and reserved sidebar alignment' );
-			check( await page.$$eval( '.lforms-settings-field > input:not([type=hidden]):not([type=checkbox]), .lforms-settings-field > select:not([multiple])', ( nodes ) => nodes.filter( ( node ) => node.getBoundingClientRect().height > 0 ).every( ( node ) => getComputedStyle( node ).height === '38px' && getComputedStyle( node ).borderRadius === '4px' ) ), name + ' shares ordinary control sizing' );
-			check( await page.$$eval( '.lforms-settings-field > label:not(.lforms-config-check), .lforms-settings-label-row > label', ( nodes ) => nodes.every( ( node ) => getComputedStyle( node ).fontWeight === '500' ) ), name + ' keeps consistent setting-label weight' );
-			check( await page.$$eval( '.lforms-button, .lforms-save .button', ( nodes ) => nodes.filter( ( node ) => node.getBoundingClientRect().height > 0 ).every( ( node ) => Math.round( node.getBoundingClientRect().height ) === 38 && getComputedStyle( node ).borderRadius === '4px' ) ), name + ' uses matching native action button dimensions' );
+			check( await page.$eval( '.logical-forms-settings-content', ( node ) => { const style = getComputedStyle( node ); return style.padding === '24px' && style.borderRadius === '4px' && style.borderTopColor === 'rgb(222, 219, 211)' && style.backgroundColor === 'rgb(255, 255, 255)'; } ), name + ' uses the General panel inset, corners and warm border' );
+			check( await page.$eval( '.logical-forms-content', ( node ) => Math.round( node.getBoundingClientRect().width ) === 1110 ), name + ' retains the 1110px layout and reserved sidebar alignment' );
+			check( await page.$$eval( '.logical-forms-settings-field > input:not([type=hidden]):not([type=checkbox]), .logical-forms-settings-field > select:not([multiple])', ( nodes ) => nodes.filter( ( node ) => node.getBoundingClientRect().height > 0 ).every( ( node ) => getComputedStyle( node ).height === '38px' && getComputedStyle( node ).borderRadius === '4px' ) ), name + ' shares ordinary control sizing' );
+			check( await page.$$eval( '.logical-forms-settings-field > label:not(.logical-forms-config-check), .logical-forms-settings-label-row > label', ( nodes ) => nodes.every( ( node ) => getComputedStyle( node ).fontWeight === '500' ) ), name + ' keeps consistent setting-label weight' );
+			check( await page.$$eval( '.logical-forms-button, .logical-forms-save .button', ( nodes ) => nodes.filter( ( node ) => node.getBoundingClientRect().height > 0 ).every( ( node ) => Math.round( node.getBoundingClientRect().height ) === 38 && getComputedStyle( node ).borderRadius === '4px' ) ), name + ' uses matching native action button dimensions' );
 			check( await page.evaluate( () => ! document.querySelector( 'form form' ) ), name + ' retains native forms without nesting' );
 			if ( name === 'Captcha' || name === 'Email' || name.startsWith( 'Messages-' ) ) {
-				check( await page.$eval( '.lforms-plugin-settings > .lforms-plugin-title', ( node ) => { const style = getComputedStyle( node ); return node.textContent.length > 0 && ! node.classList.contains( 'screen-reader-text' ) && style.fontSize === '27px' && style.fontWeight === '650' && style.margin === '0px'; } ), name + ' has a visible title matching General typography' );
-				check( await page.$eval( '.lforms-plugin-title + p', ( node ) => getComputedStyle( node ).fontSize === '13px' && getComputedStyle( node ).marginTop === '7px' && getComputedStyle( node ).marginBottom === '22px' ), name + ' uses shared title-description spacing' );
+				check( await page.$eval( '.logical-forms-plugin-settings > .logical-forms-plugin-title', ( node ) => { const style = getComputedStyle( node ); return node.textContent.length > 0 && ! node.classList.contains( 'screen-reader-text' ) && style.fontSize === '27px' && style.fontWeight === '650' && style.margin === '0px'; } ), name + ' has a visible title matching General typography' );
+				check( await page.$eval( '.logical-forms-plugin-title + p', ( node ) => getComputedStyle( node ).fontSize === '13px' && getComputedStyle( node ).marginTop === '7px' && getComputedStyle( node ).marginBottom === '22px' ), name + ' uses shared title-description spacing' );
 			}
 			if ( name.startsWith( 'Messages-' ) ) {
-				check( await page.$eval( '.lforms-settings-field', ( node ) => node.getBoundingClientRect().width <= 640 ) && await page.$eval( '.lforms-save', ( node ) => getComputedStyle( node ).justifyContent === 'flex-start' ), name + ' retains the 640px controls and left-aligned Save' );
+				check( await page.$eval( '.logical-forms-settings-field', ( node ) => node.getBoundingClientRect().width <= 640 ) && await page.$eval( '.logical-forms-save', ( node ) => getComputedStyle( node ).justifyContent === 'flex-start' ), name + ' retains the 640px controls and left-aligned Save' );
 			}
 			if ( name.startsWith( 'Export-' ) || name === 'Import' ) {
-				check( await page.$eval( '.lforms-transfer h2', ( node ) => { const style = getComputedStyle( node ); return style.fontSize === '27px' && style.fontWeight === '650' && style.letterSpacing === 'normal'; } ), name + ' title matches the General typography' );
+				check( await page.$eval( '.logical-forms-transfer h2', ( node ) => { const style = getComputedStyle( node ); return style.fontSize === '27px' && style.fontWeight === '650' && style.letterSpacing === 'normal'; } ), name + ' title matches the General typography' );
 				check( await page.$( '[name=nonce]' ) && await page.$( '[name=command]' ), name + ' keeps the existing protected native command' );
 			}
 			await page.screenshot( { path: path.join( directory, name + '-desktop.png' ), fullPage: true } );
@@ -66,7 +66,7 @@ function check( condition, label ) {
 				await page.setViewport( { width, height: 950 } );
 				check( await page.evaluate( () => document.documentElement.scrollWidth <= innerWidth ), name + ' fits ' + width + 'px without horizontal overflow' );
 			}
-			check( await page.$eval( '.lforms-settings-content', ( node ) => getComputedStyle( node ).padding === '20px' ), name + ' retains the shared mobile inset' );
+			check( await page.$eval( '.logical-forms-settings-content', ( node ) => getComputedStyle( node ).padding === '20px' ), name + ' retains the shared mobile inset' );
 			await page.screenshot( { path: path.join( directory, name + '-mobile.png' ), fullPage: true } );
 		}
 	} catch ( error ) {

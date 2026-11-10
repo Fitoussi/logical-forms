@@ -5,7 +5,7 @@ same compact shell. See [configuration transfer](configuration-transfer.md) for
 the complete settings snapshot and native import/export workflow. The feature
 owners still validate and save their own settings; Tools adds no settings options.
 Tools now opts into the Form Settings-style pale canvas/white working panel under
-its own `lforms-tools-screen` class. Export uses existing child navigation for
+its own `logical-forms-tools-screen` class. Export uses existing child navigation for
 Forms, Entries and Site settings.
 
 Open **Logical Forms → Settings**. The compact header contains **Captcha** and
@@ -69,7 +69,7 @@ no settings declaration, controller, credential, persistence or framework change
 accompany the CSS adjustment.
 
 Captcha now has General-style Configuration / Verification section rows under
-its own `lforms-captcha-settings` scope. Section labels sit left of one aligned,
+its own `logical-forms-captcha-settings` scope. Section labels sit left of one aligned,
 640px-capped controls column; Save and the flexible widget share that column.
 Labels stack above controls at narrower widths. The generic Settings renderer
 and native CAPTCHA operations are unchanged. See [CAPTCHA](captcha.md).
@@ -87,7 +87,7 @@ values, examples, token hints, error associations and category-only save guards
 remain unchanged. Only the display group labels changed in the Messages declarations;
 message keys, sidebar category IDs and values did not change.
 
-Email uses the same section layout under its `lforms-email-settings` scope: a
+Email uses the same section layout under its `logical-forms-email-settings` scope: a
 Delivery heading on the left and the existing Sending mode form on the right.
 Its native Save sits below the control in the same capped column. Notices stay
 above the section; unavailable settings retain their error without a form.

@@ -292,7 +292,7 @@ final class Notifications {
 		SettingControls::enqueue();
 		\LogicalForms\UI\Icons::enqueue();
 		wp_enqueue_script(
-			'lforms-notifications',
+			'logical-forms-notifications',
 			LFORMS_URL . 'build/js/notifications.min.js',
 			[
 				'editor',
@@ -316,7 +316,7 @@ final class Notifications {
 	 * @return string Classes with the form-settings presentation scope.
 	 */
 	public function body_class( $classes ): string {
-		return $classes . ' lforms-form-settings-screen';
+		return $classes . ' logical-forms-form-settings-screen';
 	}
 
 	/**

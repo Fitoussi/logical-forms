@@ -3,7 +3,7 @@
 ## Initial configuration and PHP templates
 
 The editor root has a small `data-builder-config` key. Its data is attached to
-the enqueued `lforms-form-builder` script with `wp_add_inline_script( …, 'before' )`
+the enqueued `logical-forms-form-builder` script with `wp_add_inline_script( …, 'before' )`
 under `window.logicalFormsBuilderConfig[key]`. This is structured configuration,
 not only translated strings; `wp_localize_script()` is not needed for this shape.
 JSON escapes script/HTML boundaries. Each editor receives its own key.
@@ -354,11 +354,7 @@ The saved builder resolves implicit equal widths without writing them on read.
   maximum. It adjusts only the immediate next neighbor, or spare space for a final
   field. Returns true on an accepted change, false on no-op, veto, missing field,
   invalid type or busy editor.
-- `builder.resizeSubmit(columns)` accepts native integers 3–12, or zero to restore
-  natural width. Returns the same boolean change result. It keeps the submit
-  component form-owned and fixed at the form end.
-- Both commands participate in Undo and normal explicit Save. They do not create
-  field IDs, refresh providers or send requests.
+- The command participates in Undo and normal explicit Save.
 
 `field.before_resize` is cancelable and includes `fieldId`, `field`, `previous`,
 `previousSpan`, `span`, `source`, plus the usual builder/formId. Both affected
@@ -369,8 +365,8 @@ duplicate or remove as appropriate. Ordinary insertion/removal can resize neighb
 and emits the same events for those fields. Width changes do not emit field.updated;
 that event still describes field configuration changes.
 
-Submit settings snapshots now include `button_span`. Existing submit.before_update
-and submit.updated cover resizing, and options rendering remains component: submit
+Submit settings snapshots include `button_span`. The `submit.before_update`
+and `submit.updated` events cover width changes, and options rendering remains component: submit
 without a fieldId. Rendering may repeat during preview/selection; render hooks are
 not persistence events. During an active pointer resize, getForm() remains the
 pre-gesture document until release. `whenIdle()` drains render/create requests; it

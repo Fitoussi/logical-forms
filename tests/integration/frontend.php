@@ -188,7 +188,7 @@ try {
 	$assert( str_contains( $html, 'logical-forms-fields' ) && substr_count( $html, 'logical-forms-span-6' ) === 2 && substr_count( $html, 'logical-forms-span-12' ) === 2 && ! str_contains( $html, 'logical-forms-cell' ), 'Saved widths belong to direct grid-item fields without cell wrappers' );
 	$assert( str_contains( $html, 'type="email"' ) && str_contains( $html, '<textarea ' ) && str_contains( $html, ' rows="5"' ) && str_contains( $html, 'Your message' ) && str_contains( $html, 'Tell us more.' ), 'Native field types and saved Paragraph options reach frontend markup' );
 	$assert( str_contains( $html, 'Send message' ) && str_contains( $html, 'type="submit"' ) && str_contains( $html, 'method="post"' ) && str_contains( $html, 'logical_forms[token]' ), 'Public rendering has a signed native POST form and enabled submission button' );
-	$assert( wp_style_is( 'logical-forms-frontend', 'enqueued' ) && ! wp_style_is( 'lforms-main-settings', 'enqueued' ), 'Frontend assets are separate from the reusable admin Settings UI' );
+	$assert( wp_style_is( 'logical-forms-frontend', 'enqueued' ) && ! wp_style_is( 'logical-forms-main-settings', 'enqueued' ), 'Frontend assets are separate from the reusable admin Settings UI' );
 	$shortcode = do_shortcode( '[logical_forms id="' . $id . '"]' );
 	$assert( str_contains( $shortcode, 'Contact email' ) && str_contains( $shortcode, '<textarea' ), 'Registered shortcode uses the same frontend renderer' );
 	$assert( 1 === count( array_filter( wp_styles()->queue, static fn( $handle ) => 'logical-forms-frontend' === $handle ) ), 'Repeated instances enqueue the frontend stylesheet once' );
@@ -206,7 +206,7 @@ try {
 	wp_set_current_user( $user );
 	$assert( $form == API::get_form( $id ), 'Rendering and shortcode reads never mutate the saved form or version' );
 	$preview   = LogicalForms\Loader::renderer()->preview( $id );
-	$normalize = static fn( $value ) => preg_replace( '/lforms-form-\d+/', 'same-instance', $value );
+	$normalize = static fn( $value ) => preg_replace( '/logical-forms-form-\d+/', 'same-instance', $value );
 	$assert( str_contains( $preview, 'type="submit"' ) && str_contains( $preview, '<form ' ) && str_contains( $preview, 'name="logical_forms[token]"' ) && str_contains( $preview, 'Your name' ) && str_contains( $preview, 'Your message' ), 'Active saved Preview shares the field markup and uses ordinary submission controls' );
 	$url       = LogicalForms\Frontend\Controller::preview_url( $id );
 	parse_str( wp_parse_url( $url, PHP_URL_QUERY ), $query );

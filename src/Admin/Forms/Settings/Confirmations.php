@@ -346,7 +346,7 @@ final class Confirmations {
 		SettingControls::enqueue();
 		\LogicalForms\UI\Icons::enqueue();
 		wp_enqueue_script(
-			'lforms-confirmations',
+			'logical-forms-confirmations',
 			LFORMS_URL . 'build/js/confirmations.min.js',
 			[
 				'editor',
@@ -373,7 +373,7 @@ final class Confirmations {
 	 * @return string Classes with the form-settings presentation scope.
 	 */
 	public function body_class( $classes ): string {
-		return $classes . ' lforms-form-settings-screen';
+		return $classes . ' logical-forms-form-settings-screen';
 	}
 
 	/**

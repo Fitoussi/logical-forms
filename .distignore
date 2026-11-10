@@ -11,6 +11,7 @@
 /assets/js/
 /assets/scss/
 /src/Admin/Dashboard/assets/
+/src/Admin/Dashboard/UI/assets/
 /artifacts/
 /dist/
 .gitignore

@@ -5,7 +5,7 @@
   "description": "Logical Forms asset development tools.",
   "scripts": {
     "build": "node build.js",
-    "watch": "chokidar 'assets/js/**/*.js' 'assets/scss/**/*.scss' 'assets/icons.svg' 'src/Admin/Dashboard/assets/**/*' -c 'npm run build' --initial",
+    "watch": "chokidar 'assets/js/**/*.js' 'assets/scss/**/*.scss' 'assets/icons.svg' 'src/Admin/Dashboard/assets/**/*' 'src/Admin/Dashboard/UI/assets/**/*' -c 'npm run build' --initial",
     "test:builder": "node tests/js/builder-state.cjs"
   },
   "devDependencies": {

@@ -112,13 +112,13 @@ function check( valid, message ) {
 		await page.$eval( '[data-form-builder]', ( node ) => node.logicalFormsBuilder.selectField( 1 ) );
 		check( await page.$eval( setting, ( input ) => input.checked ), 'Save and reload persist the admin preference' );
 		await page.$eval( '[data-form-builder]', ( node ) => node.logicalFormsBuilder.selectField( 5 ) );
-		check( await page.$eval( setting, ( input ) => ! input.checked && ! input.closest( '.lforms-settings-field' ).hidden ), 'Single Image Choices exposes the default-off General checkbox' );
+		check( await page.$eval( setting, ( input ) => ! input.checked && ! input.closest( '.logical-forms-settings-field' ).hidden ), 'Single Image Choices exposes the default-off General checkbox' );
 		await page.click( setting );
 		check( !! await page.$( '[data-drag-key="5"] [data-clear-choice]' ), 'Image Choices previews the clearing preference locally' );
 		await page.select( '[data-setting-key=selection_mode]', 'multiple' );
-		check( await page.$eval( setting, ( input ) => input.checked && input.closest( '.lforms-settings-field' ).hidden ) && ! await page.$( '[data-drag-key="5"] [data-clear-choice]' ), 'Multiple mode hides the setting and control while retaining the preference' );
+		check( await page.$eval( setting, ( input ) => input.checked && input.closest( '.logical-forms-settings-field' ).hidden ) && ! await page.$( '[data-drag-key="5"] [data-clear-choice]' ), 'Multiple mode hides the setting and control while retaining the preference' );
 		await page.select( '[data-setting-key=selection_mode]', 'single' );
-		check( await page.$eval( setting, ( input ) => input.checked && ! input.closest( '.lforms-settings-field' ).hidden ) && !! await page.$( '[data-drag-key="5"] [data-clear-choice]' ), 'Returning to single mode restores the preference and preview' );
+		check( await page.$eval( setting, ( input ) => input.checked && ! input.closest( '.logical-forms-settings-field' ).hidden ) && !! await page.$( '[data-drag-key="5"] [data-clear-choice]' ), 'Returning to single mode restores the preference and preview' );
 		await page.click( '[data-builder-save]' );
 		await page.waitForFunction( () => document.querySelector( '[data-builder-save-state]' )?.textContent === 'Changes saved' );
 		await page.reload( { waitUntil: 'networkidle0' } );

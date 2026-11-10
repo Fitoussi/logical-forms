@@ -113,6 +113,39 @@ final class Templates {
 					__( 'New quote request: {form_title}', 'logical-forms' )
 				),
 			],
+			'estimate'     => [
+				'category'    => 'business',
+				'title'       => __( 'Instant estimate', 'logical-forms' ),
+				'name'        => __( 'Instant estimate', 'logical-forms' ),
+				'description' => __( 'Show an estimated total based on quantity. Edit the sample rate of 25 in the Estimated total formula.', 'logical-forms' ),
+				'definition'  => self::definition(
+					[
+						1 => self::field( 'name', __( 'Name', 'logical-forms' ), $required ),
+						2 => self::field( 'email', __( 'Email', 'logical-forms' ), $required ),
+						3 => self::field(
+							'number',
+							__( 'Quantity', 'logical-forms' ),
+							[
+								'required' => true,
+								'min'      => '1',
+								'step'     => '1',
+								'default'  => '1',
+							]
+						),
+						4 => self::field(
+							'number',
+							__( 'Estimated total', 'logical-forms' ),
+							[
+								'calculation_enabled' => true,
+								'formula'             => '{field:3} * 25',
+							]
+						),
+					],
+					__( 'Request estimate', 'logical-forms' ),
+					__( 'Your estimated total is {field:4}. We have received your request.', 'logical-forms' ),
+					__( 'New estimate request: {form_title}', 'logical-forms' )
+				),
+			],
 			'feedback'     => [
 				'category'    => 'feedback',
 				'title'       => __( 'Feedback', 'logical-forms' ),

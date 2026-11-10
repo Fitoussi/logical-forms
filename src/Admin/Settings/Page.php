@@ -198,6 +198,6 @@ final class Page extends DashboardPage {
 	 * @return string Administration classes.
 	 */
 	public static function body_class( string $classes ): string {
-		return $classes . ' lforms-plugin-settings-screen';
+		return $classes . ' logical-forms-plugin-settings-screen';
 	}
 }

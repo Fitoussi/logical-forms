@@ -250,7 +250,10 @@ $bad['nonce'] = wp_create_nonce( 'lforms_general:' . ( $id + 1 ) );
 $assert( is_wp_error( $screen->process( $bad, $id ) ), 'Nonce cannot be moved to another form' );
 $user = get_current_user_id();
 wp_set_current_user( 0 );
-$assert( is_wp_error( API::get_form_settings( $id ) ) && is_wp_error( API::update_form_settings( $id, [], $form['version'] ) ) && is_wp_error( $screen->process( $input, $id ) ), 'Management APIs and native POST retain capability checks' );
+$api_denied    = API::update_form_settings( $id, [], $form['version'] );
+$screen_denied = $screen->process( $input, $id );
+$assert( is_wp_error( $api_denied ) && 403 === $api_denied->get_error_data()['status'], 'Anonymous PHP cannot save form settings through the API' );
+$assert( is_wp_error( $screen_denied ) && 'logical_forms_settings_forbidden' === $screen_denied->get_error_code(), 'Anonymous requests cannot save form settings through the native POST handler' );
 wp_set_current_user( $user );
 
 // Optional settings use their shared defaults without rewriting stored records.
@@ -269,9 +272,11 @@ $wpdb->update(
 	]
 );
 $before = $wpdb->get_var( $wpdb->prepare( 'SELECT definition FROM %i WHERE id=%d', Installer::table(), $id ) );
+wp_set_current_user( 0 );
 $defaulted = $ok( API::get_form_settings( $id ) );
 $assert( 'Incomplete stored settings' === $defaulted['settings']['submit_label'] && 'ajax' === $defaulted['settings']['submission_method'], 'Omitted optional settings use shared defaults while retaining saved values' );
 $assert( $before === $wpdb->get_var( $wpdb->prepare( 'SELECT definition FROM %i WHERE id=%d', Installer::table(), $id ) ), 'Defaulted reads leave stored settings untouched' );
+wp_set_current_user( $user );
 $wpdb->update(
 	Installer::table(),
 	[

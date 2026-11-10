@@ -18,7 +18,7 @@ removed; these are ordinary Settings navigation routes, not a new JS tab system.
 
 Tools uses the same pale canvas/white bordered working panel as Form Settings,
 with the reserved sidebar alignment on Import. Product styling is scoped to
-`body.lforms-tools-screen` in plugin-settings.scss. The November 4 review aligns
+`body.logical-forms-tools-screen` in plugin-settings.scss. The November 4 review aligns
 Tools with General's 24px panel padding, warm borders, 4px corners, 27px/650 page
 titles and 38px native controls/buttons. Plugin Settings uses the same product
 baseline. The shared Settings renderer, builder, frontend and Logical Profiles

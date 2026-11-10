@@ -24,6 +24,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class RunStorage {
 
 	/**
+	 * Maximum byte size of a JSON-encoded action payload.
+	 */
+	public const MAX_PAYLOAD_BYTES = 262144;
+
+	/**
 	 * Commit-delayed cancellation markers, without payload data.
 	 *
 	 * @var array
@@ -219,7 +224,7 @@ final class RunStorage {
 		global $wpdb;
 		$json = null === $payload ? null : wp_json_encode( $payload );
 
-		if ( false === $json || ( is_string( $json ) && strlen( $json ) > 262144 ) ) {
+		if ( false === $json || ( is_string( $json ) && strlen( $json ) > self::MAX_PAYLOAD_BYTES ) ) {
 			return Storage::error();
 		}
 

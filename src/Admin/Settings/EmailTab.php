@@ -140,8 +140,8 @@ final class EmailTab {
 	 */
 	public static function render( array $view, Controls $ui ): void {
 		$data = $view['data'];
-		echo '<section class="lforms-plugin-settings lforms-email-settings" aria-label="' . esc_attr__( 'Email', 'logical-forms' ) . '">';
-		echo '<h2 class="lforms-plugin-title">' . esc_html__( 'Email', 'logical-forms' ) . '</h2>';
+		echo '<section class="logical-forms-plugin-settings logical-forms-email-settings" aria-label="' . esc_attr__( 'Email', 'logical-forms' ) . '">';
+		echo '<h2 class="logical-forms-plugin-title">' . esc_html__( 'Email', 'logical-forms' ) . '</h2>';
 		echo '<p>' . esc_html__( 'Applies to notifications from every form on this site. Changing this setting does not send existing queued emails.', 'logical-forms' ) . '</p>';
 
 		if ( $data['error'] ) {
@@ -157,7 +157,7 @@ final class EmailTab {
 		}
 
 		if ( $data['settings'] ) {
-			echo '<div class="lforms-plugin-sections"><section class="lforms-plugin-section" aria-labelledby="lforms-email-delivery-title"><h3 id="lforms-email-delivery-title">' . esc_html__( 'Delivery', 'logical-forms' ) . '</h3><div>';
+			echo '<div class="logical-forms-plugin-sections"><section class="logical-forms-plugin-section" aria-labelledby="logical-forms-email-delivery-title"><h3 id="logical-forms-email-delivery-title">' . esc_html__( 'Delivery', 'logical-forms' ) . '</h3><div>';
 			echo '<form method="post" action="' . esc_url( self::url() ) . '" data-email-delivery data-saved="' . ( $data['saved'] ? 'true' : 'false' ) . '" data-has-error="' . ( $data['error'] ? 'true' : 'false' ) . '">';
 
 			$key_values = [
@@ -173,7 +173,7 @@ final class EmailTab {
 			wp_nonce_field( 'lforms_email_delivery', 'nonce', false );
 			$ui->select(
 				[
-					'id'          => 'lforms-email-delivery-mode',
+					'id'          => 'logical-forms-email-delivery-mode',
 					'name'        => 'mode',
 					'label'       => __( 'Sending mode', 'logical-forms' ),
 					'value'       => $data['settings']['mode'],
@@ -184,7 +184,7 @@ final class EmailTab {
 					'description' => __( 'Background starts a separate request immediately and uses cron for recovery. During submission attempts email before showing the confirmation, which can make submission slower.', 'logical-forms' ),
 				]
 			);
-			echo '<div class="lforms-save"><button type="submit" class="button lforms-button">' . esc_html__( 'Save sending settings', 'logical-forms' ) . '</button></div></form>';
+			echo '<div class="logical-forms-save"><button type="submit" class="button logical-forms-button">' . esc_html__( 'Save sending settings', 'logical-forms' ) . '</button></div></form>';
 			echo '</div></section></div>';
 		}
 

@@ -100,7 +100,7 @@ final class Detail {
 			}
 
 			add_meta_box(
-				'lforms-entry-' . $id,
+				'logical-forms-entry-' . $id,
 				esc_html( $box['title'] ),
 				static function () use ( $box, $entry, $form, $context ) {
 					call_user_func( $box['callback'], $entry, $form, $context );
@@ -112,9 +112,9 @@ final class Detail {
 		}
 
 		Display::action( 'logical_forms_entry_detail_before', $form['id'], $entry, $form, $context );
-		echo '<div class="lforms-entry-heading"><a class="lforms-entry-back" href="' . esc_url( Screen::url( $data['state'] ) ) . '">← ' . esc_html__( 'Back to entries', 'logical-forms' ) . '</a><div class="lforms-entry-title-row"><h2>' . esc_html( '#' . $entry['id'] . ' · ' . $form['title'] ) . '</h2>';
+		echo '<div class="logical-forms-entry-heading"><a class="logical-forms-entry-back" href="' . esc_url( Screen::url( $data['state'] ) ) . '">← ' . esc_html__( 'Back to entries', 'logical-forms' ) . '</a><div class="logical-forms-entry-title-row"><h2>' . esc_html( '#' . $entry['id'] . ' · ' . $form['title'] ) . '</h2>';
 		$this->navigation( $data );
-		echo '</div></div><div class="lforms-entry-detail"><div>';
+		echo '</div></div><div class="logical-forms-entry-detail"><div>';
 		do_meta_boxes( $screen, 'normal', null );
 		echo '</div><aside>';
 		do_meta_boxes( $screen, 'side', null );
@@ -143,16 +143,16 @@ final class Detail {
 			-1 => __( 'Previous entry', 'logical-forms' ),
 			1  => __( 'Next entry', 'logical-forms' ),
 		];
-		echo '<nav class="lforms-entry-pagination" aria-label="' . esc_attr__( 'Entry navigation', 'logical-forms' ) . '"><span class="lforms-entry-position">';
+		echo '<nav class="logical-forms-entry-pagination" aria-label="' . esc_attr__( 'Entry navigation', 'logical-forms' ) . '"><span class="logical-forms-entry-position">';
 		/* translators: 1: Current entry position, 2: Total entries in the filtered list. */
 		echo esc_html( sprintf( __( 'Entry %1$s of %2$s', 'logical-forms' ), number_format_i18n( $position ), number_format_i18n( $total ) ) );
-		echo '</span><span class="lforms-entry-steps">';
+		echo '</span><span class="logical-forms-entry-steps">';
 
 		foreach ( $step_labels as $step => $label ) {
 			$neighbor = $items[ $index + $step ] ?? null;
 			$state    = $data['state'];
 			$has_step = $position + $step > 0 && $position + $step <= $total;
-			$class    = 'lforms-entry-step ' . ( -1 === $step ? 'is-previous' : 'is-next' );
+			$class    = 'logical-forms-entry-step ' . ( -1 === $step ? 'is-previous' : 'is-next' );
 
 			if ( ! $neighbor && $has_step ) {
 				$state['paged'] += $step;
@@ -184,7 +184,7 @@ final class Detail {
 	 * @return void
 	 */
 	public function render_field_values( array $entry, array $form, array $context ): void {
-		echo '<label class="lforms-entry-empty-toggle"><input type="checkbox" data-hide-empty> ' . esc_html__( 'Hide empty values', 'logical-forms' ) . '</label><dl class="lforms-entry-values">';
+		echo '<label class="logical-forms-entry-empty-toggle"><input type="checkbox" data-hide-empty> ' . esc_html__( 'Hide empty values', 'logical-forms' ) . '</label><dl class="logical-forms-entry-values">';
 		$ids = [];
 
 		foreach ( $form['definition']['layout']['rows'] as $row ) {
@@ -206,10 +206,10 @@ final class Detail {
 			$present = array_key_exists( $id, $entry['field_values'] );
 			$value   = $entry['field_values'][ $id ] ?? '';
 			$empty   = ! $present || $this->display->is_empty( $value, $field, $form, (int) $id );
-			echo '<div class="lforms-entry-value"' . ( $empty ? ' data-empty-value' : '' ) . '><dt>' . esc_html( $this->display->label( $field, '#' . $id ) ) . '</dt><dd>';
+			echo '<div class="logical-forms-entry-value"' . ( $empty ? ' data-empty-value' : '' ) . '><dt>' . esc_html( $this->display->label( $field, '#' . $id ) ) . '</dt><dd>';
 
 			if ( $empty ) {
-				echo '<span class="lforms-entry-muted">' . esc_html( $present ? __( 'Empty value', 'logical-forms' ) : __( 'No value stored', 'logical-forms' ) ) . '</span>';
+				echo '<span class="logical-forms-entry-muted">' . esc_html( $present ? __( 'Empty value', 'logical-forms' ) : __( 'No value stored', 'logical-forms' ) ) . '</span>';
 			} else {
 				echo $this->display->value( $value, $field, $entry, $form, array_replace( $context, [ 'field_id' => $id ] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Passive HTML allowlist in shared formatter.
 			}
@@ -239,7 +239,7 @@ final class Detail {
 			__( 'Account', 'logical-forms' )    => $user ? $user->display_name : __( 'Visitor', 'logical-forms' ),
 			__( 'Origin', 'logical-forms' )     => $entry['origin'],
 		];
-		echo '<dl class="lforms-entry-information">';
+		echo '<dl class="logical-forms-entry-information">';
 
 		foreach ( $values as $label => $value ) {
 			echo '<dt>' . esc_html( $label ) . '</dt><dd>' . esc_html( $value ) . '</dd>';
@@ -275,9 +275,9 @@ final class Detail {
 		}
 
 		if ( 'trash' === $entry['status'] ) {
-			echo '<label class="lforms-entry-confirm"><input type="checkbox" name="confirm_delete" value="yes"> ' . esc_html__( 'I confirm permanent deletion. This cannot be undone.', 'logical-forms' ) . '</label>';
+			echo '<label class="logical-forms-entry-confirm"><input type="checkbox" name="confirm_delete" value="yes"> ' . esc_html__( 'I confirm permanent deletion. This cannot be undone.', 'logical-forms' ) . '</label>';
 		}
 
-		echo '</form><details class="lforms-entry-pro"><summary>' . esc_html__( 'Edit values · Pro', 'logical-forms' ) . '</summary><p>' . esc_html__( 'Editing submitted values in the dashboard and frontend is reserved for Logical Forms Pro.', 'logical-forms' ) . '</p></details>';
+		echo '</form><details class="logical-forms-entry-pro"><summary>' . esc_html__( 'Edit values · Pro', 'logical-forms' ) . '</summary><p>' . esc_html__( 'Editing submitted values in the dashboard and frontend is reserved for Logical Forms Pro.', 'logical-forms' ) . '</p></details>';
 	}
 }

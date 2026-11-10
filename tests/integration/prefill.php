@@ -271,7 +271,7 @@ try {
 	$assert( str_contains( $ok( $field->render( '' ) ), 'value=""' ), 'Recovered blank is not replaced by defaults' );
 	ob_start();
 	$field->render_builder_settings( new \LogicalForms\Admin\Dashboard\UI\Controls( [
-		'prefix'   => 'lforms',
+		'prefix'   => LFORMS_SLUG,
 		'instance' => 'prefill-test',
 	] ) );
 	$html = ob_get_clean();

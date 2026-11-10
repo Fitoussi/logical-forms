@@ -271,7 +271,7 @@ $future = $ok( $registry->create( 12, [
 		'min'         => '2500-01-01'
 	]
 ] ) );
-$assert( str_contains( $future->render(), 'value="2500"' ), 'A distant minimum still produces a nonempty year range' );
+$assert( str_contains( $future->render( '2500-01-01' ), 'inputmode="numeric" placeholder="Year" value="2500"' ), 'A distant minimum uses a year input that displays the minimum year' );
 
 $path = LFORMS_PATH . '.cache/choices/fixtures.json';
 $fixture = json_decode( file_get_contents( $path ), true );

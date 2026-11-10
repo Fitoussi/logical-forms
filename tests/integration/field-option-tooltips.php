@@ -22,7 +22,7 @@ $assert = static function ( $valid, $message ) use ( &$checks ): void {
 	$checks[] = $message;
 };
 $ui = new Controls( [
-	'prefix'   => 'lforms',
+	'prefix'   => LFORMS_SLUG,
 	'instance' => 'field-help-test'
 ] );
 $registry = Loader::fields();
@@ -35,7 +35,7 @@ foreach ( $definitions as $type => $definition ) {
 	ob_start();
 	$field->render_builder_settings( $ui );
 	$html = ob_get_clean();
-	$assert( ! str_contains( $html, 'class="lforms-config-help"' ), $type . ' has no inline setting descriptions' );
+	$assert( ! str_contains( $html, 'class="logical-forms-config-help"' ), $type . ' has no inline setting descriptions' );
 	$assert( $before === $field->to_array(), $type . ' retains its configured values after rendering' );
 	$assert( ! array_filter( array_column( $definition['settings'], 'description' ) ), $type . ' declares optional help explicitly as tooltip metadata' );
 
@@ -78,7 +78,7 @@ SettingControls::render( $ui, $args, $option, [
 	'action'  => []
 ] );
 $action_html = ob_get_clean();
-$assert( str_contains( $action_html, 'class="lforms-config-help"' ) && ! str_contains( $action_html, 'data-settings-tooltip' ), 'Action and other settings retain their existing presentation' );
+$assert( str_contains( $action_html, 'class="logical-forms-config-help"' ) && ! str_contains( $action_html, 'data-settings-tooltip' ), 'Action and other settings retain their existing presentation' );
 $field = $registry->create( 12, [
 	'type'     => 'text',
 	'settings' => [ 'help' => 'Visitor-facing description.' ]

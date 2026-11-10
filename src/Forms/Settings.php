@@ -266,13 +266,20 @@ final class Settings {
 	}
 
 	/**
-	 * Share the closed button layout choices across both settings surfaces.
+	 * Return the choices shown by the settings controls.
 	 *
 	 * @param string $key Native setting name.
 	 *
 	 * @return array Value-to-label choices, or empty for free text.
 	 */
 	public static function choices( string $key ): array {
+		if ( 'button_span' === $key ) {
+			return [
+				0  => __( 'Auto', 'logical-forms' ),
+				12 => __( 'Full width', 'logical-forms' ),
+			];
+		}
+
 		if ( 'button_alignment' === $key ) {
 			return [
 				'left'   => __( 'Left', 'logical-forms' ),
@@ -337,8 +344,8 @@ final class Settings {
 			}
 
 			if ( 'button_span' === $key ) {
-				if ( ! is_int( $value ) || ( 0 !== $value && ( $value < 3 || $value > 12 ) ) ) {
-					$errors[ $key ] = __( 'Use automatic width or 3 to 12 whole columns.', 'logical-forms' );
+				if ( 0 !== $value && 12 !== $value ) {
+					$errors[ $key ] = __( 'Choose Auto or Full width.', 'logical-forms' );
 				}
 
 				continue;

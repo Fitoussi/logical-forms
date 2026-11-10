@@ -56,7 +56,7 @@ try {
 		$assert( ! is_wp_error( $field ), $type . ' configured field is available' );
 		$ui = new Controls(
 			[
-				'prefix'   => 'lforms',
+				'prefix'   => LFORMS_SLUG,
 				'instance' => 'compound-qa-' . $type,
 			]
 		);
@@ -66,7 +66,7 @@ try {
 		file_put_contents( LFORMS_PATH . 'artifacts/compound-settings/' . $type . '-settings.html', $html );
 		$assert( substr_count( $html, 'data-' . $type . '-input-row=' ) === $count, $type . ' rows exist in PHP output before JavaScript runs' );
 		$assert( substr_count( $html, 'data-' . $type . '-input-setting=' ) === $count * 5, $type . ' renders all five controls per input through PHP' );
-		$assert( str_contains( $html, 'lforms-settings-field--textarea' ) && str_contains( $html, 'lforms-config-check' ), $type . ' uses shared textarea and checkbox markup' );
+		$assert( str_contains( $html, 'logical-forms-settings-field--textarea' ) && str_contains( $html, 'logical-forms-config-check' ), $type . ' uses shared textarea and checkbox markup' );
 		$assert( substr_count( $html, 'data-setting-key="inputs"' ) === 1 && ! str_contains( $html, 'name="settings[101][inputs][' ), $type . ' retains one JSON transport independent of editor control names' );
 		$assert( str_contains( $html, 'data-' . $type . '-input-title' ) && str_contains( $html, 'logical-forms-icon-settings' ), $type . ' retains expandable row chrome and settings icons' );
 

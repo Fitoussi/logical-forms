@@ -60,15 +60,15 @@ final class CaptchaTab {
 	public static function render( array $view, Controls $ui ): void {
 		$settings = Settings::get();
 		$provider = Settings::provider();
-		echo '<section class="lforms-plugin-settings lforms-captcha-settings" aria-label="' . esc_attr__( 'Captcha', 'logical-forms' ) . '">';
-		echo '<h2 class="lforms-plugin-title">' . esc_html__( 'Captcha', 'logical-forms' ) . '</h2>';
-		echo '<p class="lforms-plugin-intro">' . esc_html__( 'Configure Cloudflare Turnstile, then add a CAPTCHA field to each form you want to protect.', 'logical-forms' ) . ' <a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Get Turnstile keys', 'logical-forms' ) . '</a></p>';
+		echo '<section class="logical-forms-plugin-settings logical-forms-captcha-settings" aria-label="' . esc_attr__( 'Captcha', 'logical-forms' ) . '">';
+		echo '<h2 class="logical-forms-plugin-title">' . esc_html__( 'Captcha', 'logical-forms' ) . '</h2>';
+		echo '<p class="logical-forms-plugin-intro">' . esc_html__( 'Configure Cloudflare Turnstile, then add a CAPTCHA field to each form you want to protect.', 'logical-forms' ) . ' <a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Get Turnstile keys', 'logical-forms' ) . '</a></p>';
 
 		if ( ! empty( $view['data']['message'] ) ) {
 			echo '<div role="status">' . esc_html( $view['data']['message'] ) . '</div>';
 		}
 
-		echo '<div class="lforms-plugin-sections"><section class="lforms-plugin-section" aria-labelledby="lforms-captcha-configuration"><h2 id="lforms-captcha-configuration">' . esc_html__( 'Configuration', 'logical-forms' ) . '</h2><div><form method="post">';
+		echo '<div class="logical-forms-plugin-sections"><section class="logical-forms-plugin-section" aria-labelledby="logical-forms-captcha-configuration"><h2 id="logical-forms-captcha-configuration">' . esc_html__( 'Configuration', 'logical-forms' ) . '</h2><div><form method="post">';
 		wp_nonce_field( 'logical_forms_captcha_settings', '_captcha_nonce' );
 		$ui->select(
 			[
@@ -120,15 +120,15 @@ final class CaptchaTab {
 				],
 			]
 		);
-		echo '<div class="lforms-save"><button type="submit" class="button button-primary lforms-button">' . esc_html__( 'Save keys', 'logical-forms' ) . '</button></div></form></div></section>';
-		echo '<section class="lforms-plugin-section" aria-labelledby="lforms-captcha-verification"><h2 id="lforms-captcha-verification">' . esc_html__( 'Verification', 'logical-forms' ) . '</h2><div>';
+		echo '<div class="logical-forms-save"><button type="submit" class="button button-primary logical-forms-button">' . esc_html__( 'Save keys', 'logical-forms' ) . '</button></div></form></div></section>';
+		echo '<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-captcha-verification"><h2 id="logical-forms-captcha-verification">' . esc_html__( 'Verification', 'logical-forms' ) . '</h2><div>';
 
 		if ( is_wp_error( $provider ) ) {
 			echo '<p>' . esc_html__( 'Save both keys to test verification.', 'logical-forms' ) . '</p>';
 		} else {
 			Captcha::enqueue( true );
 			$options = $provider->public_options( [ 'action' => 'logical_forms_setup' ] );
-			echo '<div data-captcha data-captcha-test data-captcha-options="' . esc_attr( wp_json_encode( $options ) ) . '" data-test-url="' . esc_url( \LogicalForms\Http\Routes::url( 'captcha/test' ) ) . '" data-test-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '"><div data-captcha-widget></div><input type="hidden" data-captcha-token value=""><div data-captcha-status role="status" aria-live="polite"></div><button type="button" class="button lforms-button" data-captcha-test-button>' . esc_html__( 'Test configuration', 'logical-forms' ) . '</button></div>';
+			echo '<div data-captcha data-captcha-test data-captcha-options="' . esc_attr( wp_json_encode( $options ) ) . '" data-test-url="' . esc_url( \LogicalForms\Http\Routes::url( 'captcha/test' ) ) . '" data-test-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '"><div data-captcha-widget></div><input type="hidden" data-captcha-token value=""><div data-captcha-status role="status" aria-live="polite"></div><button type="button" class="button logical-forms-button" data-captcha-test-button>' . esc_html__( 'Test configuration', 'logical-forms' ) . '</button></div>';
 		}
 
 		echo '</div></section></div></section>';

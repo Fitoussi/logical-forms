@@ -68,14 +68,14 @@ function setMode( mode ) {
 		async function save() {
 			await Promise.all( [
 				page.waitForNavigation( { waitUntil: 'networkidle0' } ),
-				page.click( '.lforms-general-save[type=submit]' ),
+				page.click( '.logical-forms-general-save[type=submit]' ),
 			] );
 		}
 
 		await open( notifications );
 		check(
 			await page.$eval(
-				'.lforms-action-row .logical-forms-icon',
+				'.logical-forms-action-row .logical-forms-icon',
 				function ( icon ) {
 					return (
 						getComputedStyle( icon, '::before' ).maskImage !==
@@ -86,16 +86,16 @@ function setMode( mode ) {
 			'Notification action icons load their shared masks and visible size'
 		);
 		check(
-			await page.$eval( 'a.lforms-general-save', function ( button ) {
+			await page.$eval( 'a.logical-forms-general-save', function ( button ) {
 				return (
 					getComputedStyle( button ).color === 'rgb(255, 255, 255)'
 				);
 			} ),
 			'Add button text is white'
 		);
-		await page.hover( 'a.lforms-general-save' );
+		await page.hover( 'a.logical-forms-general-save' );
 		check(
-			await page.$eval( 'a.lforms-general-save', function ( button ) {
+			await page.$eval( 'a.logical-forms-general-save', function ( button ) {
 				return (
 					getComputedStyle( button ).color === 'rgb(255, 255, 255)'
 				);
@@ -103,7 +103,7 @@ function setMode( mode ) {
 			'Add button remains white on hover'
 		);
 		check(
-			!! ( await page.$( '.lforms-form-header a.lforms-general-save' ) ),
+			!! ( await page.$( '.logical-forms-form-header a.logical-forms-general-save' ) ),
 			'Add notification remains in the shared header'
 		);
 		await page.screenshot( {
@@ -113,17 +113,17 @@ function setMode( mode ) {
 		await open( confirmations );
 		check(
 			!! ( await page.$(
-				'.lforms-form-header a.lforms-general-save'
+				'.logical-forms-form-header a.logical-forms-general-save'
 			) ),
 			'Add confirmation uses the same shared-header position'
 		);
 		check(
-			( await page.$$( '.lforms-action-row' ) ).length === 4,
+			( await page.$$( '.logical-forms-action-row' ) ).length === 4,
 			'Confirmations show multiple compact rows'
 		);
 		check(
 			await page.$eval(
-				'.lforms-action-row:last-child',
+				'.logical-forms-action-row:last-child',
 				function ( row ) {
 					return (
 						row.dataset.actionRow === '1' &&
@@ -141,7 +141,7 @@ function setMode( mode ) {
 		await open( confirmations + '&confirmation=' + fixture.one );
 		check(
 			!! ( await page.$(
-				'.lforms-settings-heading-actions [name=enabled]'
+				'.logical-forms-settings-heading-actions [name=enabled]'
 			) ),
 			'Confirmation enable toggle sits beside the editor title'
 		);
@@ -295,7 +295,7 @@ function setMode( mode ) {
 		await open( notifications + '&notification=2' );
 		check(
 			!! ( await page.$(
-				'.lforms-settings-heading-actions [name=enabled]'
+				'.logical-forms-settings-heading-actions [name=enabled]'
 			) ),
 			'Notification enable toggle sits beside the editor title'
 		);

@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $original = get_option( Messages::OPTION );
 $settings = Messages::settings();
-$ui       = new Controls( [ 'prefix' => LFORMS_PREFIX ] );
+$ui       = new Controls( [ 'prefix' => LFORMS_SLUG ] );
 $checks   = 0;
 $assert   = static function ( bool $condition, string $label ) use ( &$checks ): void {
 	if ( ! $condition ) {
@@ -60,7 +60,7 @@ foreach ( Messages::groups() as $route => $title ) {
 	}
 
 	$assert( $names === array_keys( $fields ) && $intact, $route . ': native field order, values and placeholders are retained' );
-	$assert( 1 === substr_count( $html, 'class="lforms-plugin-title"' ) && str_contains( $html, esc_html( $title ) ), $route . ': visible category title is retained' );
+	$assert( 1 === substr_count( $html, 'class="logical-forms-plugin-title"' ) && str_contains( $html, esc_html( $title ) ), $route . ': visible category title is retained' );
 	$assert( ! str_contains( $html, '<form' ), $route . ': product content adds no nested form' );
 	$assert( ! str_contains( $html, '<message>' ), $route . ': draft values remain escaped' );
 	$invalid = $xpath->query( '//input[@aria-invalid="true"]' )->item( 0 );
@@ -72,7 +72,7 @@ foreach ( Messages::groups() as $route => $title ) {
 	}
 
 	$assert( $linked, $route . ': field-level errors retain their input association' );
-	$sections = $xpath->query( '//section[contains(concat(" ",normalize-space(@class)," ")," lforms-plugin-section ")]' );
+	$sections = $xpath->query( '//section[contains(concat(" ",normalize-space(@class)," ")," logical-forms-plugin-section ")]' );
 	$grouped  = true;
 	$headings = [];
 

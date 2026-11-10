@@ -107,7 +107,7 @@ $('[data-appearance-settings]').each(function () {
 		document.head.append(sheet);
 		const chrome = document.createElement('style');
 		chrome.textContent =
-			'body.lforms-preview-page .lforms-preview-header{display:none}body.lforms-preview-page .lforms-preview-canvas{margin:0;max-width:none;padding:16px;border:0;background:transparent}body.lforms-preview-page{background:#fff}';
+			'body.logical-forms-preview-page .logical-forms-preview-header{display:none}body.logical-forms-preview-page .logical-forms-preview-canvas{margin:0;max-width:none;padding:16px;border:0;background:transparent}body.logical-forms-preview-page{background:#fff}';
 		document.head.append(chrome);
 		frame.dataset.ready = 'true';
 		update();
@@ -121,7 +121,7 @@ $('[data-appearance-settings]').each(function () {
 	 * @return {void}
 	 */
 	function revealInvalidGroup(event) {
-		const group = event.target.closest('.lforms-appearance-group');
+		const group = event.target.closest('.logical-forms-appearance-group');
 		if (group) {
 			group.open = true;
 		}

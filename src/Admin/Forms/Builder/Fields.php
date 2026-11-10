@@ -164,7 +164,7 @@ final class Fields {
 		$preview                                = is_wp_error( $instance ) ? $instance : $instance->render(
 			'',
 			[
-				'id_prefix' => 'lforms-builder-' . $form_id,
+				'id_prefix' => 'logical-forms-builder-' . $form_id,
 				'surface'   => 'builder_preview',
 				'initial'   => true,
 				'form'      => $context,
@@ -183,7 +183,7 @@ final class Fields {
 
 		$ui = new Controls(
 			[
-				'prefix'   => LFORMS_PREFIX,
+				'prefix'   => LFORMS_SLUG,
 				'instance' => 'builder-field-' . $id,
 				/* translators: %s: Setting label. */
 				'strings'  => [ 'help_for' => __( 'Help for %s', 'logical-forms' ) ],

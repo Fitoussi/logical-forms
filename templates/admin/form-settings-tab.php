@@ -33,7 +33,7 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 	$control_errors['title'] = $settings_error->get_error_message();
 }
 ?>
-<form class="lforms-general" method="post" action="<?php echo esc_url( $url ); ?>" data-settings-section="<?php echo esc_attr( $tab_slug ); ?>" data-general-settings data-form-id="<?php echo esc_attr( (string) $form['id'] ); ?>" data-saved="<?php echo $data['saved'] ? 'true' : 'false'; ?>" data-has-error="<?php echo $settings_error ? 'true' : 'false'; ?>" data-strings="<?php echo esc_attr( wp_json_encode( $strings ) ); ?>">
+<form class="logical-forms-general" method="post" action="<?php echo esc_url( $url ); ?>" data-settings-section="<?php echo esc_attr( $tab_slug ); ?>" data-general-settings data-form-id="<?php echo esc_attr( (string) $form['id'] ); ?>" data-saved="<?php echo $data['saved'] ? 'true' : 'false'; ?>" data-has-error="<?php echo $settings_error ? 'true' : 'false'; ?>" data-strings="<?php echo esc_attr( wp_json_encode( $strings ) ); ?>">
 	<input type="hidden" name="section" value="<?php echo esc_attr( $tab_slug ); ?>">
 	<input type="hidden" name="form_id" value="<?php echo esc_attr( (string) $form['id'] ); ?>">
 	<input type="hidden" name="version" value="<?php echo esc_attr( (string) $data['held_version'] ); ?>">
@@ -44,7 +44,7 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 		'settings',
 		static function () use ( $settings_error, $form, $data ): void {
 			?>
-			<div class="lforms-general-actions">
+			<div class="logical-forms-general-actions">
 				<?php FormHeader::save_status( $data['saved'], (bool) $settings_error ); ?>
 				<?php FormHeader::publishing_actions( $form ); ?>
 				<?php FormHeader::save_button(); ?>
@@ -54,9 +54,9 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 		$tab_slug
 	);
 	?>
-	<div class="lforms-general-layout">
+	<div class="logical-forms-general-layout">
 		<?php FormSettings::sidebar( $form['id'], $tab_slug ); ?>
-		<div class="lforms-general-main">
+		<div class="logical-forms-general-main">
 			<?php
 			$heading = [
 				'title'       => $tab_details['heading'] ?? $tab_details['title'],
@@ -73,11 +73,11 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 				do_action( 'logical_forms_form_settings_before', $form, $ui );
 			}
 			?>
-			<div class="lforms-general-sections">
+			<div class="logical-forms-general-sections">
 				<?php
 				foreach ( $data['sections'] as $group => $section ) {
 					$heading_id = $ui->id( $tab_slug . '-section-' . $group );
-					echo '<section class="lforms-general-section" aria-labelledby="' . esc_attr( $heading_id ) . '"><h2 id="' . esc_attr( $heading_id ) . '">' . esc_html( $section['title'] ) . '</h2><div>';
+					echo '<section class="logical-forms-general-section" aria-labelledby="' . esc_attr( $heading_id ) . '"><h2 id="' . esc_attr( $heading_id ) . '">' . esc_html( $section['title'] ) . '</h2><div>';
 
 					if ( 'general' === $tab_slug ) {
 						do_action( 'logical_forms_form_settings_section_before', $group, $form, $ui );

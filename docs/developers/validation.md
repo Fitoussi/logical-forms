@@ -96,6 +96,11 @@ rejected when saving settings. Blank defaults may coexist with Required/minimum.
 Values are rejected rather than truncated. There are no native `maxlength` or
 `minlength` attributes, whose UTF-16 counts can differ from PHP for emoji.
 
+Name and Address apply a fixed 255-code-point limit to each normalized text
+component. The browser checks each enabled text input independently and focuses
+the first overlong input when the user tries to continue or submit. PHP applies
+the same bound when JavaScript is unavailable. Address Country remains a choice.
+
 ## Processing and API behavior
 
 The existing Field lifecycle remains the owner:

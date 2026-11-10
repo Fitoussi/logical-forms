@@ -14,10 +14,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $filter_count = (int) ( '' !== $state['after'] ) + (int) ( '' !== $state['before'] ) + (int) ( 20 !== $state['per_page'] ) + (int) ( 0 !== $state['field'] ) + (int) ( 'contains' !== $state['compare'] ) + (int) ( '' !== $state['search'] );
 ?>
-<div class="lforms-entry-list-heading">
-<h1 class="lforms-entry-list-title"><?php esc_html_e( 'Entries', 'logical-forms' ); ?></h1>
+<div class="logical-forms-entry-list-heading">
+<h1 class="logical-forms-entry-list-title"><?php esc_html_e( 'Entries', 'logical-forms' ); ?></h1>
 <?php if ( ! $form ) : ?>
-<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="lforms-entry-form-picker">
+<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="logical-forms-entry-form-picker">
 	<input type="hidden" name="page" value="logical-forms-entries">
 	<label class="screen-reader-text" for="entry-form"><?php esc_html_e( 'Form', 'logical-forms' ); ?></label>
 	<select name="form_id" id="entry-form"><option value="0"><?php esc_html_e( 'All forms', 'logical-forms' ); ?></option>
@@ -49,12 +49,12 @@ $filter_count = (int) ( '' !== $state['after'] ) + (int) ( '' !== $state['before
 		echo '<option value="' . esc_attr( (string) $form['id'] ) . '" selected>' . esc_html( $form['title'] ) . '</option>';
 	}
 	?>
-	</select><noscript><button class="button lforms-button" type="submit"><?php esc_html_e( 'Choose form', 'logical-forms' ); ?></button></noscript>
+	</select><noscript><button class="button logical-forms-button" type="submit"><?php esc_html_e( 'Choose form', 'logical-forms' ); ?></button></noscript>
 </form>
 <?php endif; ?>
 </div>
-<div class="lforms-entry-navigation">
-<nav class="lforms-entry-views" aria-label="<?php esc_attr_e( 'Entry views', 'logical-forms' ); ?>">
+<div class="logical-forms-entry-navigation">
+<nav class="logical-forms-entry-views" aria-label="<?php esc_attr_e( 'Entry views', 'logical-forms' ); ?>">
 	<?php
 	$view_labels  = [
 		'inbox'  => __( 'Inbox', 'logical-forms' ),
@@ -81,21 +81,21 @@ $filter_count = (int) ( '' !== $state['after'] ) + (int) ( '' !== $state['before
 	}
 	?>
 </nav>
-<div class="lforms-entry-navigation-tools">
-<details class="lforms-entry-tool lforms-entry-filter-more" name="lforms-entry-tools"<?php echo $filters_open ? ' open' : ''; ?>>
+<div class="logical-forms-entry-navigation-tools">
+<details class="logical-forms-entry-tool logical-forms-entry-filter-more" name="logical-forms-entry-tools"<?php echo $filters_open ? ' open' : ''; ?>>
 			<summary><?php esc_html_e( 'Filters', 'logical-forms' ); ?>
 			<?php
 			if ( $filter_count ) :
 				?>
-				<span class="lforms-entry-filter-count"><?php echo esc_html( (string) $filter_count ); ?></span><?php endif; ?></summary>
-			<form id="lforms-entry-filter-form" method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="lforms-entry-tool-panel">
+				<span class="logical-forms-entry-filter-count"><?php echo esc_html( (string) $filter_count ); ?></span><?php endif; ?></summary>
+			<form id="logical-forms-entry-filter-form" method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="logical-forms-entry-tool-panel">
 				<input type="hidden" name="page" value="logical-forms-entries">
 				<input type="hidden" name="form_id" value="<?php echo esc_attr( (string) $state['form_id'] ); ?>">
 				<input type="hidden" name="view" value="<?php echo esc_attr( $state['view'] ); ?>">
 				<?php if ( 'form' === $state['context'] ) : ?>
 				<input type="hidden" name="context" value="form">
 				<?php endif; ?>
-				<div class="lforms-entry-filter-fields">
+				<div class="logical-forms-entry-filter-fields">
 					<?php if ( $form ) : ?>
 					<label for="entry-field"><?php esc_html_e( 'Search field', 'logical-forms' ); ?>
 						<select name="field" id="entry-field"><option value="0"><?php esc_html_e( 'Summary fields', 'logical-forms' ); ?></option>
@@ -125,12 +125,12 @@ $filter_count = (int) ( '' !== $state['after'] ) + (int) ( '' !== $state['before
 						?>
 						</select>
 					</label>
-					<noscript class="lforms-entry-filter-value">
+					<noscript class="logical-forms-entry-filter-value">
 						<p><?php esc_html_e( 'After changing Search field or Match, update the controls to load available choices. Choose Custom value to search a saved value that is not listed.', 'logical-forms' ); ?></p>
-						<button class="button lforms-button" type="submit" name="refresh_filters" value="1"><?php esc_html_e( 'Update controls', 'logical-forms' ); ?></button>
+						<button class="button logical-forms-button" type="submit" name="refresh_filters" value="1"><?php esc_html_e( 'Update controls', 'logical-forms' ); ?></button>
 					</noscript>
-					<div class="lforms-entry-filter-value" data-entry-filter-value>
-						<label for="entry-choice" class="lforms-entry-value-control" data-entry-choice-control<?php echo $value_choices ? '' : ' hidden'; ?>><?php esc_html_e( 'Value', 'logical-forms' ); ?>
+					<div class="logical-forms-entry-filter-value" data-entry-filter-value>
+						<label for="entry-choice" class="logical-forms-entry-value-control" data-entry-choice-control<?php echo $value_choices ? '' : ' hidden'; ?>><?php esc_html_e( 'Value', 'logical-forms' ); ?>
 							<select name="search_choice" id="entry-choice"<?php disabled( ! $value_choices ); ?>>
 								<option value=""><?php esc_html_e( 'Choose a value', 'logical-forms' ); ?></option>
 								<?php foreach ( $value_choices as $choice ) : ?>
@@ -140,7 +140,7 @@ $filter_count = (int) ( '' !== $state['after'] ) + (int) ( '' !== $state['before
 							</select>
 						</label>
 						<input type="hidden" name="choice_field" value="<?php echo esc_attr( (string) $state['field'] ); ?>"<?php disabled( ! $value_choices ); ?>>
-						<label for="entry-search" class="lforms-entry-value-control" data-entry-text-control>
+						<label for="entry-search" class="logical-forms-entry-value-control" data-entry-text-control>
 							<span data-entry-value-label data-value-label="<?php esc_attr_e( 'Value', 'logical-forms' ); ?>" data-custom-label="<?php esc_attr_e( 'Custom value', 'logical-forms' ); ?>"><?php echo esc_html( $value_choices ? __( 'Custom value', 'logical-forms' ) : __( 'Value', 'logical-forms' ) ); ?></span>
 							<input id="entry-search" name="search" type="search" value="<?php echo esc_attr( $state['search'] ); ?>" maxlength="500" placeholder="<?php esc_attr_e( 'Enter a saved value…', 'logical-forms' ); ?>">
 						</label>
@@ -159,9 +159,9 @@ $filter_count = (int) ( '' !== $state['after'] ) + (int) ( '' !== $state['before
 					<label for="entry-before"><?php esc_html_e( 'Through', 'logical-forms' ); ?><input id="entry-before" type="date" name="before" value="<?php echo esc_attr( $state['before'] ); ?>"></label>
 					<label for="entry-size"><?php esc_html_e( 'Per page', 'logical-forms' ); ?><input id="entry-size" name="per_page" type="number" min="1" max="100" value="<?php echo esc_attr( (string) $state['per_page'] ); ?>"></label>
 				</div>
-				<div class="lforms-entry-tool-footer">
-					<button class="button lforms-button" type="submit"><?php esc_html_e( 'Apply filters', 'logical-forms' ); ?></button>
-					<a class="lforms-entry-reset" href="
+				<div class="logical-forms-entry-tool-footer">
+					<button class="button logical-forms-button" type="submit"><?php esc_html_e( 'Apply filters', 'logical-forms' ); ?></button>
+					<a class="logical-forms-entry-reset" href="
 					<?php
 					echo esc_url(
 						Screen::url(
@@ -177,13 +177,13 @@ $filter_count = (int) ( '' !== $state['after'] ) + (int) ( '' !== $state['before
 			</form>
 		</details>
 <?php if ( $form ) : ?>
-<a class="button lforms-button" href="<?php echo esc_url( \LogicalForms\Admin\Tools::entry_url( $state, $form ) ); ?>"><?php esc_html_e( 'Export entries', 'logical-forms' ); ?></a>
+<a class="button logical-forms-button" href="<?php echo esc_url( \LogicalForms\Admin\Tools::entry_url( $state, $form ) ); ?>"><?php esc_html_e( 'Export entries', 'logical-forms' ); ?></a>
 <?php endif; ?>
 </div>
 </div>
-<section class="lforms-entry-list-panel">
+<section class="logical-forms-entry-list-panel">
 <?php if ( $form ) : ?>
-<form id="lforms-entry-columns-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+<form id="logical-forms-entry-columns-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 	<?php
 	// Table toolbar controls target this separate form to avoid nesting bulk POSTs.
 	Screen::hidden( $state );
@@ -198,7 +198,7 @@ $filter_count = (int) ( '' !== $state['after'] ) + (int) ( '' !== $state['before
 	wp_nonce_field( 'lforms_entries_bulk' );
 	?>
 	<?php if ( 'trash' === $state['view'] ) : ?>
-	<label class="lforms-entry-confirm"><input type="checkbox" name="confirm_delete" value="yes"> <?php esc_html_e( 'I confirm permanent deletion of selected entries. This cannot be undone.', 'logical-forms' ); ?></label>
+	<label class="logical-forms-entry-confirm"><input type="checkbox" name="confirm_delete" value="yes"> <?php esc_html_e( 'I confirm permanent deletion of selected entries. This cannot be undone.', 'logical-forms' ); ?></label>
 	<?php endif; ?>
 	<?php $this->display(); ?>
 </form>

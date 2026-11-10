@@ -46,12 +46,7 @@ class Radio extends Choice {
 	 */
 	public function get_settings_fields(): array {
 		$settings                         = parent::get_settings_fields();
-		$settings['show_clear_selection'] = $this->checkbox_setting(
-			[
-				'label'   => __( 'Show clear selection', 'logical-forms' ),
-				'tooltip' => __( 'Offer a Clear selection button when this optional field has a selected choice. Required fields do not show it.', 'logical-forms' ),
-			]
-		);
+		$settings['show_clear_selection'] = $this->clear_selection_setting();
 		return $settings;
 	}
 
@@ -95,10 +90,6 @@ class Radio extends Choice {
 			$html            .= '<label class="logical-forms-radio-choice" for="' . esc_attr( $input['id'] ) . '"><input' . $this->attributes( $input ) . '><span>' . esc_html( $choice['label'] ) . '</span></label>';
 		}
 
-		if ( $this->get_setting( 'show_clear_selection', false ) && ! $this->get_setting( 'required' ) ) {
-			$html .= '<button type="button" class="logical-forms-clear-choice" data-clear-choice' . ( ! empty( $attributes['disabled'] ) ? ' disabled' : ' hidden' ) . '>' . esc_html__( 'Clear selection', 'logical-forms' ) . '</button>';
-		}
-
-		return $html . $this->render_choices_summary( $context );
+		return $html . $this->render_clear_selection( $attributes ) . $this->render_choices_summary( $context );
 	}
 }

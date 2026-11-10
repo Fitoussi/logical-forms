@@ -1,6 +1,6 @@
 <?php
 /**
- * Dependency-free bootstrap failure presentation.
+ * Admin notice for missing runtime dependencies.
  *
  * @package LogicalForms\Core
  */
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @internal
  */
-final class Bootstrap {
+final class DependencyNotice {
 
 	/**
 	 * Explain missing dependencies only to users who can activate plugins.

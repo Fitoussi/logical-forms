@@ -7,6 +7,7 @@ import { enhanceFieldValidation } from './_validation.js';
 import { enhancePages } from './_pages.js';
 import { enhanceSubmission } from './_submission.js';
 import { enhanceRepeaters } from './_repeater.js';
+import { enhanceCalculations } from './_calculations.js';
 
 for ( const root of document.querySelectorAll(
 	'.logical-forms[data-logical-form]'
@@ -97,6 +98,8 @@ for ( const form of document.querySelectorAll(
 			);
 		}
 	}
+
+	enhanceCalculations( form );
 
 	for ( const clear of form.querySelectorAll( '[data-clear-choice]' ) ) {
 		clear.hidden = false;

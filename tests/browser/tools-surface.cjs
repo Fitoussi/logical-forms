@@ -30,12 +30,12 @@ function check( valid, message ) {
 				const query = section === 'import' ? '' : '&lforms_tab=export&lforms_subtab=' + section;
 				await page.goto( root + query, { waitUntil: 'networkidle0' } );
 				const state = await page.evaluate( () => {
-					const panel = document.querySelector( '.lforms-settings-content' );
-					const sidebar = document.querySelector( '.lforms-settings-sidebar' );
+					const panel = document.querySelector( '.logical-forms-settings-content' );
+					const sidebar = document.querySelector( '.logical-forms-settings-sidebar' );
 					const style = getComputedStyle( panel );
 					return {
-						bodyClass: document.body.classList.contains( 'lforms-tools-screen' ),
-						canvas: getComputedStyle( document.querySelector( '.lforms-app' ) ).backgroundColor,
+						bodyClass: document.body.classList.contains( 'logical-forms-tools-screen' ),
+						canvas: getComputedStyle( document.querySelector( '.logical-forms-app' ) ).backgroundColor,
 						panel: style.backgroundColor,
 						border: style.borderTopWidth,
 						radius: style.borderRadius,
@@ -44,10 +44,10 @@ function check( valid, message ) {
 						sidebarLeft: sidebar?.getBoundingClientRect().left,
 						labels: sidebar ? Array.from( sidebar.children, ( link ) => link.textContent.trim() ) : [],
 						current: sidebar?.querySelector( '[aria-current]' )?.textContent.trim(),
-						inlineNav: !!document.querySelector( '.lforms-transfer nav' ),
+						inlineNav: !!document.querySelector( '.logical-forms-transfer nav' ),
 						overflow: document.documentElement.scrollWidth > window.innerWidth,
 						forms: !!document.querySelector( 'input[value=export_forms]' ),
-						entries: !!document.querySelector( '#lforms-export-form' ),
+						entries: !!document.querySelector( '#logical-forms-export-form' ),
 						settings: !!document.querySelector( 'input[value=export_settings]' ),
 						import: !!document.querySelector( 'input[type=file][name=configuration]' ),
 					};
@@ -68,10 +68,10 @@ function check( valid, message ) {
 		await page.goto( root + '&lforms_tab=export', { waitUntil: 'networkidle0' } );
 		check( await page.$( 'input[value=export_forms]' ), 'Export defaults to Forms through registered navigation' );
 		await page.setJavaScriptEnabled( false );
-		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '.lforms-settings-sidebar a:nth-child(2)' ) ] );
-		check( await page.$( '#lforms-export-form' ), 'Export sidebar works without JavaScript' );
+		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '.logical-forms-settings-sidebar a:nth-child(2)' ) ] );
+		check( await page.$( '#logical-forms-export-form' ), 'Export sidebar works without JavaScript' );
 		await page.goto( 'https://gmwdev.local/wp-admin/admin.php?page=logical-forms-settings&lforms_tab=email', { waitUntil: 'networkidle0' } );
-		check( await page.evaluate( () => !document.body.classList.contains( 'lforms-tools-screen' ) && getComputedStyle( document.querySelector( '.lforms-app' ) ).backgroundColor === 'rgb(247, 247, 244)' ), 'Plugin Settings shares the approved pale working surface without adopting Tools routes' );
+		check( await page.evaluate( () => !document.body.classList.contains( 'logical-forms-tools-screen' ) && getComputedStyle( document.querySelector( '.logical-forms-app' ) ).backgroundColor === 'rgb(247, 247, 244)' ), 'Plugin Settings shares the approved pale working surface without adopting Tools routes' );
 		check( errors.length === 0, 'Tools navigation has no JavaScript errors' );
 		fs.writeFileSync( '.cache/entry-csv/tools-checks.json', JSON.stringify( checks, null, 2 ) );
 	} finally {

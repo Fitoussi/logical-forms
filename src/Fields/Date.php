@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Messages;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -15,6 +17,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Collect a date without inventing a time, timestamp or timezone.
  */
 class Date extends Text {
+
+	/**
+	 * Largest inclusive year range presented as a dropdown.
+	 *
+	 * @var int
+	 */
+	private const YEAR_DROPDOWN_LIMIT = 200;
 
 	/**
 	 * This provider uses format-specific constraints instead of text character limits.
@@ -414,12 +423,13 @@ class Date extends Text {
 		$attributes['data-temporal-labels']     = wp_json_encode( $this->input_labels() );
 		$attributes['data-temporal-year-start'] = (string) max( 1, $year - 100 );
 		$attributes['data-temporal-year-end']   = (string) min( 9999, $year + 20 );
+		$attributes['data-temporal-year-limit'] = (string) self::YEAR_DROPDOWN_LIMIT;
 		$attributes['data-temporal-type']       = 'date';
 		$attributes['data-temporal-default']    = $this->format_value( ! empty( $context['initial_value_resolved'] ) ? $value : $this->default_value() );
 		$attributes['data-temporal-format']     = $this->get_setting( 'format' );
 		$attributes['data-temporal-min']        = $this->get_setting( 'min' );
 		$attributes['data-temporal-max']        = $this->get_setting( 'max' );
-		$attributes['data-temporal-error']      = \LogicalForms\Messages::get( 'date_invalid', __( 'Enter a complete, valid date.', 'logical-forms' ) );
+		$attributes['data-temporal-error']      = Messages::get( 'date_invalid', __( 'Enter a complete, valid date.', 'logical-forms' ) );
 		$attributes['data-temporal-errors']     = wp_json_encode( $this->validation_messages( $this->get_settings() ) );
 		$attributes['data-temporal-enhanced']   = 'picker' === $this->get_setting( 'input_style' ) && 'hidden' !== $this->get_visibility() ? 'true' : 'false';
 		$options                                = apply_filters( 'logical_forms_datepicker_options', $this->picker_options(), $this, $context['form'] ?? [], $context );
@@ -435,7 +445,7 @@ class Date extends Text {
 	}
 
 	/**
-	 * Render ordered native dropdowns, retaining partial or rejected selections.
+	 * Render ordered native date parts, retaining partial or rejected values.
 	 *
 	 * @param mixed $value Canonical string or raw part map.
 	 * @param array $attributes Shared identity and validation attributes.
@@ -450,22 +460,19 @@ class Date extends Text {
 			$values = array_combine( $keys, explode( '-', $value ) );
 		}
 
-		$year  = (int) wp_date( 'Y' );
-		$range = [
-			'start' => $this->get_setting( 'min' ) ? (int) substr( $this->get_setting( 'min' ), 0, 4 ) : max( 1, $year - 100 ),
-			'end'   => $this->get_setting( 'max' ) ? (int) substr( $this->get_setting( 'max' ), 0, 4 ) : min( 9999, $year + 20 ),
-		];
+		$min        = $this->get_setting( 'min' );
+		$max        = $this->get_setting( 'max' );
+		$first_year = (int) $attributes['data-temporal-year-start'];
+		$last_year  = (int) $attributes['data-temporal-year-end'];
 
-		if ( ! $this->get_setting( 'min' ) ) {
-			$range['start'] = min( $range['start'], $range['end'] );
+		if ( '' !== $min || '' !== $max ) {
+			$first_year = '' === $min ? 1 : (int) substr( $min, 0, 4 );
+			$last_year  = '' === $max ? 9999 : (int) substr( $max, 0, 4 );
 		}
 
-		if ( ! $this->get_setting( 'max' ) ) {
-			$range['end'] = max( $range['start'], $range['end'] );
-		}
-
-		$labels = $this->input_labels();
-		$order  = [ 'year', 'month', 'day' ];
+		$use_year_input = $last_year - $first_year + 1 > self::YEAR_DROPDOWN_LIMIT;
+		$labels         = $this->input_labels();
+		$order          = [ 'year', 'month', 'day' ];
 
 		if ( 'm/d/Y' === $this->get_setting( 'format' ) ) {
 			$order = [ 'month', 'day', 'year' ];
@@ -475,12 +482,10 @@ class Date extends Text {
 
 		$group = $attributes;
 		unset( $group['id'], $group['name'], $group['required'], $group['disabled'], $group['autocomplete'], $group['aria-invalid'], $group['aria-describedby'] );
-		$group['class']                    = 'logical-forms-temporal-parts';
-		$group['data-temporal-parts']      = 'date';
-		$group['data-temporal-required']   = $attributes['required'] ? 'true' : 'false';
-		$group['data-temporal-year-start'] = (string) $range['start'];
-		$group['data-temporal-year-end']   = (string) $range['end'];
-		$html                              = '<div' . $this->attributes( $group ) . '>';
+		$group['class']                  = 'logical-forms-temporal-parts';
+		$group['data-temporal-parts']    = 'date';
+		$group['data-temporal-required'] = $attributes['required'] ? 'true' : 'false';
+		$html                            = '<div' . $this->attributes( $group ) . '>';
 
 		foreach ( $order as $key ) {
 			$input                       = $attributes;
@@ -489,11 +494,22 @@ class Date extends Text {
 			$input['data-temporal-part'] = $key;
 			$input['aria-label']         = $labels[ $key ];
 			unset( $input['data-temporal-type'], $input['data-temporal-enhanced'] );
-			$start    = 'year' === $key ? $range['start'] : 1;
-			$end      = 'year' === $key ? $range['end'] : ( 'month' === $key ? 12 : 31 );
 			$current  = $values[ $key ] ?? '';
 			$selected = '' !== $current && ctype_digit( $current ) ? (string) (int) $current : $current;
-			$html    .= '<div><select' . $this->attributes( $input ) . '><option value="">' . esc_html( $this->get_setting( $key . '_placeholder' ) ) . '</option>';
+			$prompt   = $this->get_setting( $key . '_placeholder' );
+
+			if ( 'year' === $key && $use_year_input ) {
+				$input['type']        = 'text';
+				$input['inputmode']   = 'numeric';
+				$input['placeholder'] = $prompt;
+				$input['value']       = is_array( $value ) ? $current : $selected;
+				$html                .= '<div><input' . $this->attributes( $input ) . '></div>';
+				continue;
+			}
+
+			$start = 'year' === $key ? $first_year : 1;
+			$end   = 'year' === $key ? $last_year : ( 'month' === $key ? 12 : 31 );
+			$html .= '<div><select' . $this->attributes( $input ) . '><option value="">' . esc_html( $prompt ) . '</option>';
 
 			if ( '' !== $selected && ( ! ctype_digit( $selected ) || (int) $selected < $start || (int) $selected > $end ) ) {
 				$html .= '<option value="' . esc_attr( $current ) . '" selected>' . esc_html( $current ) . '</option>';
@@ -567,7 +583,7 @@ class Date extends Text {
 	 * @return \WP_Error Syntax failure.
 	 */
 	protected function invalid(): \WP_Error {
-		return new \WP_Error( 'logical_forms_date_invalid', \LogicalForms\Messages::get( 'date_invalid', __( 'Enter a complete, valid date.', 'logical-forms' ) ) );
+		return new \WP_Error( 'logical_forms_date_invalid', Messages::get( 'date_invalid', __( 'Enter a complete, valid date.', 'logical-forms' ) ) );
 	}
 
 	/**
@@ -579,12 +595,12 @@ class Date extends Text {
 	 */
 	protected function validation_messages( array $settings ): array {
 		return [
-			'invalid'  => \LogicalForms\Messages::get( 'date_invalid', __( 'Enter a complete, valid date.', 'logical-forms' ) ),
-			'required' => \LogicalForms\Messages::get( 'required', __( 'This field is required.', 'logical-forms' ) ),
+			'invalid'  => Messages::get( 'date_invalid', __( 'Enter a complete, valid date.', 'logical-forms' ) ),
+			'required' => Messages::get( 'required', __( 'This field is required.', 'logical-forms' ) ),
 			/* translators: %s: canonical minimum date. */
-			'min'      => \LogicalForms\Messages::get( 'date_min', sprintf( __( 'Enter a date on or after %s.', 'logical-forms' ), $settings['min'] ), [ '{min}' => $settings['min'] ] ),
+			'min'      => Messages::get( 'date_min', sprintf( __( 'Enter a date on or after %s.', 'logical-forms' ), $settings['min'] ), [ '{min}' => $settings['min'] ] ),
 			/* translators: %s: canonical maximum date. */
-			'max'      => \LogicalForms\Messages::get( 'date_max', sprintf( __( 'Enter a date on or before %s.', 'logical-forms' ), $settings['max'] ), [ '{max}' => $settings['max'] ] ),
+			'max'      => Messages::get( 'date_max', sprintf( __( 'Enter a date on or before %s.', 'logical-forms' ), $settings['max'] ), [ '{max}' => $settings['max'] ] ),
 		];
 	}
 }

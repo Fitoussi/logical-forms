@@ -7,8 +7,8 @@
 
 namespace LogicalForms\Fields;
 
-use LogicalForms\Fields\Support\InputMask;
 use LogicalForms\Admin\Dashboard\UI\Controls as UI;
+use LogicalForms\Messages;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -25,7 +25,19 @@ class Text extends Field {
 	 * @return bool Whether this provider can repeat.
 	 */
 	public function supports_repeater(): bool {
-		$types = [ 'text', 'paragraph', 'email', 'phone', 'url', 'number', 'slider', 'rating', 'date', 'time', 'hidden' ];
+		$types = [
+			'text',
+			'paragraph',
+			'email',
+			'phone',
+			'url',
+			'number',
+			'slider',
+			'rating',
+			'date',
+			'time',
+			'hidden',
+		];
 
 		return in_array( $this->type, $types, true );
 	}
@@ -76,23 +88,6 @@ class Text extends Field {
 	}
 
 	/**
-	 * Preserve URL path/query case while using normal text equality elsewhere.
-	 *
-	 * @param string $value Canonical scalar value.
-	 *
-	 * @return array Indexed equality description.
-	 */
-	public function get_duplicate_comparison( string $value ): array {
-		$comparison = parent::get_duplicate_comparison( $value );
-
-		if ( 'url' === $this->type ) {
-			$comparison['kind'] = 'exact';
-		}
-
-		return $comparison;
-	}
-
-	/**
 	 * Plain text providers may expose character limits; formatted types opt out.
 	 *
 	 * @var bool
@@ -130,21 +125,13 @@ class Text extends Field {
 	public function get_settings_fields(): array {
 		$settings                 = parent::get_settings_fields();
 		$settings['placeholder']  = $this->placeholder_setting();
-		$settings['default']      = $this->textarea_setting(
+		$settings['default']      = $this->text_setting(
 			[
 				'label' => __( 'Default value', 'logical-forms' ),
-				'type'  => 'paragraph' === $this->type ? 'textarea' : 'text',
 				'group' => 'advanced',
 			]
 		);
-		$settings['autocomplete'] = $this->text_setting(
-			[
-				'label'   => __( 'Autocomplete', 'logical-forms' ),
-				'default' => 'email' === $this->type ? 'email' : '',
-				'group'   => 'advanced',
-				'tooltip' => __( 'Use a browser autocomplete token, such as email, organization or off. Leave blank for browser defaults.', 'logical-forms' ),
-			]
-		);
+		$settings['autocomplete'] = $this->autocomplete_setting();
 
 		if ( $this->character_limits ) {
 			$labels = [
@@ -246,7 +233,7 @@ class Text extends Field {
 		$pattern = $this->get_setting( $key, '' );
 		$options = [ '' => __( 'None', 'logical-forms' ) ];
 
-		foreach ( InputMask::presets( $this ) as $preset ) {
+		foreach ( Support\InputMask::presets( $this ) as $preset ) {
 			$options[ $preset['pattern'] ] = $preset['label'];
 		}
 
@@ -282,7 +269,7 @@ class Text extends Field {
 	 */
 	public function validate_settings( array $settings ) {
 		if ( $this->supports_input_mask() ) {
-			$compiled = InputMask::compile( $settings['input_mask'] );
+			$compiled = Support\InputMask::compile( $settings['input_mask'] );
 
 			if ( is_wp_error( $compiled ) ) {
 				return $compiled;
@@ -290,7 +277,7 @@ class Text extends Field {
 
 			$value = $this->normalize_value( $settings['default'] );
 
-			if ( is_string( $value ) && ! InputMask::valid( $compiled, $value ) ) {
+			if ( is_string( $value ) && ! Support\InputMask::valid( $compiled, $value ) ) {
 				$message = $this->mask_message( $compiled );
 				return new \WP_Error( 'logical_forms_settings_invalid', $message, [ 'fields' => [ 'default' => $message ] ] );
 			}
@@ -345,13 +332,13 @@ class Text extends Field {
 	 */
 	public function validate( $value, array $form ) {
 		if ( $this->supports_input_mask() ) {
-			$compiled = InputMask::compile( $this->get_setting( 'input_mask', '' ) );
+			$compiled = Support\InputMask::compile( $this->get_setting( 'input_mask', '' ) );
 
 			if ( is_wp_error( $compiled ) ) {
 				return $compiled;
 			}
 
-			if ( ! InputMask::valid( $compiled, $value ) ) {
+			if ( ! Support\InputMask::valid( $compiled, $value ) ) {
 				return new \WP_Error( 'logical_forms_input_mask', $this->mask_message( $compiled ) );
 			}
 		}
@@ -368,7 +355,7 @@ class Text extends Field {
 	 */
 	protected function mask_message( array $compiled ): string {
 		/* translators: %s: formatted example, such as 000-00-0000. */
-		return \LogicalForms\Messages::get( 'input_mask', sprintf( __( 'Use this format: %s.', 'logical-forms' ), $compiled['example'] ), [ '{format}' => $compiled['example'] ] );
+		return Messages::get( 'input_mask', sprintf( __( 'Use this format: %s.', 'logical-forms' ), $compiled['example'] ), [ '{format}' => $compiled['example'] ] );
 	}
 
 	/**
@@ -388,12 +375,12 @@ class Text extends Field {
 
 		if ( '' !== $settings['min_length'] && $length < (int) $settings['min_length'] ) {
 			/* translators: %d: minimum character count. */
-			return new \WP_Error( 'logical_forms_min_length', \LogicalForms\Messages::get( 'min_length', sprintf( __( 'Use at least %d characters.', 'logical-forms' ), (int) $settings['min_length'] ), [ '{min}' => $settings['min_length'] ] ) );
+			return new \WP_Error( 'logical_forms_min_length', Messages::get( 'min_length', sprintf( __( 'Use at least %d characters.', 'logical-forms' ), (int) $settings['min_length'] ), [ '{min}' => $settings['min_length'] ] ) );
 		}
 
 		if ( '' !== $settings['max_length'] && $length > (int) $settings['max_length'] ) {
 			/* translators: %d: maximum character count. */
-			return new \WP_Error( 'logical_forms_max_length', \LogicalForms\Messages::get( 'max_length', sprintf( __( 'Use at most %d characters.', 'logical-forms' ), (int) $settings['max_length'] ), [ '{max}' => $settings['max_length'] ] ) );
+			return new \WP_Error( 'logical_forms_max_length', Messages::get( 'max_length', sprintf( __( 'Use at most %d characters.', 'logical-forms' ), (int) $settings['max_length'] ), [ '{max}' => $settings['max_length'] ] ) );
 		}
 
 		return true;
@@ -408,7 +395,7 @@ class Text extends Field {
 		$options = parent::get_validation_options();
 
 		if ( $this->supports_input_mask() && '' !== $this->get_setting( 'input_mask', '' ) ) {
-			$compiled = InputMask::compile( $this->get_setting( 'input_mask' ) );
+			$compiled = Support\InputMask::compile( $this->get_setting( 'input_mask' ) );
 
 			if ( ! is_wp_error( $compiled ) ) {
 				$options['input_mask']   = $compiled;
@@ -420,9 +407,9 @@ class Text extends Field {
 			$options['min_length'] = $this->get_setting( 'min_length' );
 			$options['max_length'] = $this->get_setting( 'max_length' );
 			/* translators: %d: minimum character count. */
-			$options['min_message'] = \LogicalForms\Messages::get( 'min_length', sprintf( __( 'Use at least %d characters.', 'logical-forms' ), (int) $options['min_length'] ), [ '{min}' => $options['min_length'] ] );
+			$options['min_message'] = Messages::get( 'min_length', sprintf( __( 'Use at least %d characters.', 'logical-forms' ), (int) $options['min_length'] ), [ '{min}' => $options['min_length'] ] );
 			/* translators: %d: maximum character count. */
-			$options['max_message'] = \LogicalForms\Messages::get( 'max_length', sprintf( __( 'Use at most %d characters.', 'logical-forms' ), (int) $options['max_length'] ), [ '{max}' => $options['max_length'] ] );
+			$options['max_message'] = Messages::get( 'max_length', sprintf( __( 'Use at most %d characters.', 'logical-forms' ), (int) $options['max_length'] ), [ '{max}' => $options['max_length'] ] );
 		}
 
 		return $options;
@@ -477,7 +464,7 @@ class Text extends Field {
 		$example                   = '';
 
 		if ( $this->supports_input_mask() ) {
-			$compiled = InputMask::compile( $this->get_setting( 'input_mask', '' ) );
+			$compiled = Support\InputMask::compile( $this->get_setting( 'input_mask', '' ) );
 
 			if ( ! is_wp_error( $compiled ) ) {
 				$id      = $attributes['id'] . '-mask-format';

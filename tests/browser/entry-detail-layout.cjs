@@ -47,39 +47,39 @@ function check( condition, message ) {
 
 	/** Follow the native detail link, including when JavaScript is disabled. */
 	async function next( direction ) {
-		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '.lforms-entry-step.is-' + direction + '[href]' ) ] );
+		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle0' } ), page.click( '.logical-forms-entry-step.is-' + direction + '[href]' ) ] );
 	}
 
 	/** Return the localized fixture's entry position text. */
 	async function position() {
-		return page.$eval( '.lforms-entry-position', ( node ) => node.textContent );
+		return page.$eval( '.logical-forms-entry-position', ( node ) => node.textContent );
 	}
 
 	try {
 		const descending = await ids( url );
 		check( descending.length === 4, 'Fixture list supplies four entries in its existing order' );
 		await go( url + '&entry_id=' + descending[ 0 ] );
-		check( await page.$( 'body.lforms-entries-detail-screen .lforms-entry-detail' ), 'Details opt into their own presentation scope' );
-		check( await page.$eval( '.lforms-entry-content', ( node ) => Math.round( node.getBoundingClientRect().width ) === 1110 ), 'Details match the Forms and Entries 1110px width' );
-		check( await page.evaluate( () => Math.abs( document.querySelector( '.lforms-form-header-brand' ).getBoundingClientRect().left - document.querySelector( '.lforms-entry-back' ).getBoundingClientRect().left ) < 1 ), 'Detail content aligns with the shared form header' );
+		check( await page.$( 'body.logical-forms-entries-detail-screen .logical-forms-entry-detail' ), 'Details opt into their own presentation scope' );
+		check( await page.$eval( '.logical-forms-entry-content', ( node ) => Math.round( node.getBoundingClientRect().width ) === 1110 ), 'Details match the Forms and Entries 1110px width' );
+		check( await page.evaluate( () => Math.abs( document.querySelector( '.logical-forms-form-header-brand' ).getBoundingClientRect().left - document.querySelector( '.logical-forms-entry-back' ).getBoundingClientRect().left ) < 1 ), 'Detail content aligns with the shared form header' );
 		check( await page.evaluate( () => {
-			const title = document.querySelector( '.lforms-entry-title-row h2' ).getBoundingClientRect();
-			const navigation = document.querySelector( '.lforms-entry-pagination' ).getBoundingClientRect();
-			const row = document.querySelector( '.lforms-entry-title-row' ).getBoundingClientRect();
+			const title = document.querySelector( '.logical-forms-entry-title-row h2' ).getBoundingClientRect();
+			const navigation = document.querySelector( '.logical-forms-entry-pagination' ).getBoundingClientRect();
+			const row = document.querySelector( '.logical-forms-entry-title-row' ).getBoundingClientRect();
 			return title.right < navigation.left && Math.abs( title.top + title.height / 2 - navigation.top - navigation.height / 2 ) < 1 && Math.abs( navigation.right - row.right ) < 1;
 		} ), 'Entry navigation aligns with the title at the far right' );
 		check( await page.evaluate( () => getComputedStyle( document.body ).backgroundColor === 'rgb(247, 247, 244)' && [ ...document.querySelectorAll( '.postbox' ) ].every( ( node ) => {
 			const style = getComputedStyle( node );
 			return style.backgroundColor === 'rgb(255, 255, 255)' && style.borderTopColor === 'rgb(222, 219, 211)' && style.borderRadius === '4px';
 		} ) ), 'Details use the approved pale canvas, white panels and warm 4px borders' );
-		check( await page.$$eval( '.lforms-entry-detail button.button', ( nodes ) => nodes.filter( ( node ) => node.getBoundingClientRect().height > 0 ).every( ( node ) => Math.round( node.getBoundingClientRect().height ) === 38 && getComputedStyle( node ).borderRadius === '4px' ) ), 'Visible standard buttons use the matching 38px and 4px controls' );
+		check( await page.$$eval( '.logical-forms-entry-detail button.button', ( nodes ) => nodes.filter( ( node ) => node.getBoundingClientRect().height > 0 ).every( ( node ) => Math.round( node.getBoundingClientRect().height ) === 38 && getComputedStyle( node ).borderRadius === '4px' ) ), 'Visible standard buttons use the matching 38px and 4px controls' );
 		check( await page.$$eval( '.postbox .hndle', ( nodes ) => nodes.every( ( node ) => getComputedStyle( node ).marginBlockStart === '0px' && getComputedStyle( node ).marginBlockEnd === '0px' ) ), 'Panel titles have no inherited heading margins' );
-		check( await page.$eval( '.lforms-entry-detail [data-entry-command]', ( node ) => getComputedStyle( node ).display === 'flex' && node.querySelectorAll( 'button[name=single]' ).length === 3 ), 'Management keeps the existing protected direct actions in a compact row' );
-		check( await page.$( '.lforms-entry-value' ) && ! await page.$( '.lforms-entry-value input, .lforms-entry-value textarea' ), 'Submitted values remain read-only' );
-		check( ! await page.$( 'details.lforms-entry-empty-toggle' ) && await page.evaluate( () => {
-			const title = document.querySelector( '#lforms-entry-field_values .postbox-header' ).getBoundingClientRect();
-			const toggle = document.querySelector( '.lforms-entry-empty-toggle' ).getBoundingClientRect();
-			const values = document.querySelector( '.lforms-entry-values' ).getBoundingClientRect();
+		check( await page.$eval( '.logical-forms-entry-detail [data-entry-command]', ( node ) => getComputedStyle( node ).display === 'flex' && node.querySelectorAll( 'button[name=single]' ).length === 3 ), 'Management keeps the existing protected direct actions in a compact row' );
+		check( await page.$( '.logical-forms-entry-value' ) && ! await page.$( '.logical-forms-entry-value input, .logical-forms-entry-value textarea' ), 'Submitted values remain read-only' );
+		check( ! await page.$( 'details.logical-forms-entry-empty-toggle' ) && await page.evaluate( () => {
+			const title = document.querySelector( '#logical-forms-entry-field_values .postbox-header' ).getBoundingClientRect();
+			const toggle = document.querySelector( '.logical-forms-entry-empty-toggle' ).getBoundingClientRect();
+			const values = document.querySelector( '.logical-forms-entry-values' ).getBoundingClientRect();
 			return title.right < toggle.left && Math.abs( title.top + title.height / 2 - toggle.top - toggle.height / 2 ) < 1 && Math.abs( toggle.right - values.right ) < 1;
 		} ), 'Hide empty values sits beside the panel title at the far right without a disclosure' );
 		await page.click( '[data-hide-empty]' );
@@ -117,13 +117,13 @@ function check( condition, message ) {
 		const current = new URL( page.url() ).searchParams;
 		check( current.get( 'entry_id' ) === String( filtered[ 1 ] ) && current.get( 'context' ) === 'form' && current.get( 'field' ) === '1' && current.get( 'search' ) === 'a' && current.get( 'compare' ) === 'contains', 'Navigation keeps form, context and field filters together' );
 		check( await position() === 'Entry 2 of ' + filtered.length, 'Position counts only the filtered results' );
-		const back = new URL( await page.$eval( '.lforms-entry-back', ( node ) => node.href ) );
+		const back = new URL( await page.$eval( '.logical-forms-entry-back', ( node ) => node.href ) );
 		check( back.searchParams.get( 'search' ) === 'a' && ! back.searchParams.has( 'entry_id' ), 'Back to entries returns to the same filtered list' );
 		const single = await ids( url + '&field=1&search=Grace' );
 		await go( url + '&field=1&search=Grace&entry_id=' + single[ 0 ] );
-		check( await position() === 'Entry 1 of 1' && await page.$$eval( '.lforms-entry-step[aria-disabled=true]', ( nodes ) => nodes.length === 2 ), 'A single matching entry has no active neighbor links' );
+		check( await position() === 'Entry 1 of 1' && await page.$$eval( '.logical-forms-entry-step[aria-disabled=true]', ( nodes ) => nodes.length === 2 ), 'A single matching entry has no active neighbor links' );
 		await go( url + '&field=1&search=Grace&entry_id=' + descending.find( ( id ) => id !== single[ 0 ] ) );
-		check( ! await page.$( '.lforms-entry-pagination' ), 'An entry outside the filtered result has no misleading position or neighbor' );
+		check( ! await page.$( '.logical-forms-entry-pagination' ), 'An entry outside the filtered result has no misleading position or neighbor' );
 
 		for ( const width of [ 1280, 1024, 768, 390 ] ) {
 			await page.setViewport( { width, height: 950 } );

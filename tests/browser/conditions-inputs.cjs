@@ -133,7 +133,7 @@ function assert( valid, message ) {
 		);
 		assert(
 			( await page
-				.locator( '[data-conditions-editor] .lforms-condition-warning' )
+				.locator( '[data-conditions-editor] .logical-forms-condition-warning' )
 				.count() ) === 1,
 			'Deleted sources remain visibly marked without replacing rules'
 		);

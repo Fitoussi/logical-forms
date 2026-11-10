@@ -25,12 +25,13 @@ Run `tests/integration/entries-admin-fixtures.php` with
 `LFORMS_ENTRIES_QA_MODE=setup` through local WP-CLI, then run
 `tests/integration/new-form.php` as administrator and
 `node tests/browser/new-form.cjs`. They track every created form in the existing
-private ledger. PHP covers all fifteen native definitions, tailored actions,
+private ledger. PHP covers all sixteen native definitions, tailored actions,
 RSVP conditions, two-page Client intake, date/upload/consent validation, naming
 defaults, provider validation, extension catalog, escaped failed drafts, permissions and nonces.
 Chrome covers both entry points, keyboard cards, name suggestions/user edits,
 responsive layout, combined local search/categories, retained filtered selection,
-Blank/empty results, search Enter, native JS/no-JS creation, failure retention and denied access.
+Blank/empty results, search Enter, native JS/no-JS creation, failure retention,
+denied access and the Instant estimate calculation and Preview confirmation.
 Finish with `LFORMS_ENTRIES_QA_MODE=cleanup` using the same fixture script; it
 removes only tracked records/sessions and compares existing form/entry/index rows.
 Do not overlap another fixture run or restore owner records to an old snapshot.
@@ -104,12 +105,31 @@ native lifecycle. Cleanup removes only ledger fixtures and compares preexisting
 form/entry/index rows; results are in `artifacts/entries-admin/preservation.json`.
 November 4 acceptance: 38 + 20 + 106 + 92 + 61 = 317 checks passed.
 
+## Number calculations
+
+With the plugin active on gmwdev.local, use a disposable quote fixture:
+
+```bash
+bash tools/wp-local --user=1 eval-file tests/integration/calculations.php
+node tests/browser/calculations.cjs
+LF_CALCULATIONS_QA=verify bash tools/wp-local --user=1 eval-file tests/integration/calculations.php
+LF_CALCULATIONS_QA=cleanup bash tools/wp-local --user=1 eval-file tests/integration/calculations.php
+```
+
+Setup checks percentage shorthand, direct formula validation, whole-form
+dependency checks on Save and protected entry writes. Chrome checks the Calculation dialog, picker and
+operators, validation against unsaved fields, rounding and Save. It also checks
+the public quote, native fallback and private Preview. Verification
+compares stored values with CSV and the prepared notification payload, with
+notification sending disabled on the fixture. Run cleanup even after failure.
+
 ## Native Forms list
 
 On gmwdev.local, run sequentially:
 
 ```bash
 LF_FORMS_QA=setup bash tools/wp-local --user=1 eval-file tests/integration/forms-page.php
+bash tools/wp-local --user=1 eval-file tests/integration/forms-deletion.php
 node tests/browser/forms-page.cjs
 LF_FORMS_QA=cleanup bash tools/wp-local --user=1 eval-file tests/integration/forms-page.php
 ```
@@ -118,9 +138,11 @@ The self-contained setup fingerprints owner/Profiles tables and product options,
 then creates ledger-owned forms, one entry and an isolated admin session under
 ignored .cache/forms-list. It exercises bulk permissions/nonces, malformed
 selection, stale/fresh partial outcomes, retained entries, bounded queries,
-pagination and the existing row-action filter. Chrome checks real native bulk/
-single actions, select-all, pagination, search, creation/duplication and no-JS
-mobile behavior. Cleanup verifies titles before deleting only ledger records and
+pagination and the existing row-action filter. The deletion suite uses separate
+disposable forms and verifies all entry statuses, action history, owned
+attachments, queued file cleanup, stale confirmations and per-form bulk results.
+Chrome checks the keyboard switch, bulk status actions, both permanent-deletion
+confirmations, select-all, pagination, search, creation and mobile no-JS behavior. Cleanup verifies titles before deleting only ledger records and
 its session, checks original fingerprints and removes the credential-bearing
 fixture. Do not overwrite an existing fixture or run setup twice without cleanup.
 
@@ -1083,7 +1105,8 @@ API, MySQL persistence and independent WordPress processes.
 ## Native frontend submissions
 
 Run `tests/integration/submissions.php` through the authorized local WP-CLI loader
-used above. It owns and removes disposable forms/entries, testing guest/logged-in
+used above with the standalone Logical Forms Reference extension loaded before
+Logical Forms. It owns and removes disposable forms/entries, testing guest/logged-in
 verification, expiry, Field API parity, input/business/spam/confirmation hooks,
 retries, version races, rollback and protected API separation.
 
@@ -1252,8 +1275,13 @@ save/reopen, General Settings parity, stale editors, inline errors, retry, field
 selection recovery, saved Preview and narrow layout. It changes only its fixture;
 it exports no owner screenshots. Evidence goes under artifacts/submit-button/.
 
+Run `node tests/browser/submit-width.cjs` with a fresh copy of the same
+fixture to verify Auto and Full width on the
+public form and private Preview. It covers the final page with Previous,
+narrow viewports and native navigation with JavaScript disabled.
+
 Finally run the integration script with `LFORMS_BUTTON_QA_MODE=cleanup`. Ownership
-checks guard the exact fixture deletion; it destroys only its own temporary session
+checks guard deletion of the fixture form and page. Cleanup also destroys the fixture session
 and compares all preexisting form/entry/index rows byte-for-byte. Do not reset site
 state to resolve a preservation mismatch. Existing Forms, General Settings, frontend
 and submissions integration suites supply shared-path regression coverage.
@@ -1270,7 +1298,7 @@ settings preservation, held versions and PHP field add/delete parity.
 
 Then run `tests/browser/grid.cjs` with the standard PLAYWRIGHT_MODULE and
 CHROME_EXECUTABLE. It changes only that fixture and covers actual edge drags, clamp
-behavior, keyboard, Undo, Escape, hooks/veto, partial rows, submit sizing/reset,
+behavior, keyboard, Undo, Escape, hooks/veto, partial rows, Submit Width,
 save/reopen, General Settings, stale editors, retries, duplicate/move/delete, Preview
 and mobile stacking. Use fresh fixtures for full reruns. Evidence is under
 artifacts/grid/. General Settings fixtures submit only page-owned controls, matching native browser

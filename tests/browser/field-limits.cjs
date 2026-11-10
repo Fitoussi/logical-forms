@@ -59,6 +59,11 @@ async function open( page, name ) {
 		} );
 		check( added.id > 4 && added.last && added.standalone, 'A first-page target creates a full-row CAPTCHA at the end of the final page' );
 		check( added.message.includes( 'final page' ), 'Automatic placement is explained beside the field controls' );
+		check( await page.$eval( '[data-builder-field-message]', ( notice ) =>
+			! notice.hidden && notice.matches( '.logical-forms-notice.logical-forms-notice--info' ) &&
+			notice.getAttribute( 'role' ) === 'status' && notice.querySelector( 'p' ).textContent.includes( 'final page' ) &&
+			notice.previousElementSibling.matches( '[role="tablist"]' ) && getComputedStyle( notice ).marginBottom === '16px'
+		), 'Automatic placement uses the shared info notice beside the sidebar tabs' );
 		check( allocations === 1, 'Successful creation reserves one field ID' );
 		await page.screenshot( { path: 'artifacts/field-limits/added-final.png', fullPage: true } );
 		await page.evaluate( () => {
@@ -66,7 +71,13 @@ async function open( page, name ) {
 			document.querySelector( '[data-drag-type=captcha]' ).scrollIntoView( { block: 'center' } );
 		} );
 		await page.click( '[data-drag-type=captcha]' );
-		await page.waitForFunction( () => document.querySelector( '[data-builder-field-message]' ).classList.contains( 'is-error' ) );
+		await page.waitForSelector( '[data-builder-field-message].logical-forms-notice--error:not([hidden])' );
+		check( await page.$eval( '[data-builder-field-message]', ( notice ) => {
+			const style = getComputedStyle( notice );
+			return notice.matches( '.logical-forms-notice.logical-forms-notice--error:not(.logical-forms-notice--info)' ) &&
+				notice.getAttribute( 'role' ) === 'alert' && notice.getAttribute( 'aria-live' ) === 'polite' &&
+				style.borderInlineStartWidth === '4px' && style.paddingBlockStart === '12px';
+		} ), 'Rejected operations switch the same sidebar notice to the shared error style and alert role' );
 		check( allocations === 1, 'Clicking an existing single-instance type is rejected before REST allocation' );
 		check( await page.$eval( '[data-builder-field-message]', el => !el.hidden && el.textContent.includes( 'Only one CAPTCHA' ) && el.getBoundingClientRect().top >= 0 && el.getBoundingClientRect().bottom <= innerHeight ), 'The limit alert is visible in the sidebar without scrolling the whole form' );
 		check( !! await page.$( '[data-drag-key].is-limit-highlight' ), 'The existing field is highlighted' );
