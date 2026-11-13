@@ -217,6 +217,7 @@ final class FormActions {
 			'type',
 			'name',
 			'enabled',
+			'event',
 			'settings',
 			'conditional_logic',
 		];
@@ -234,7 +235,7 @@ final class FormActions {
 			'area'     => $metadata['area'],
 			'name'     => $configuration['name'] ?? $metadata['label'],
 			'enabled'  => $configuration['enabled'] ?? true,
-			'event'    => 'submission.accepted',
+			'event'    => $configuration['event'] ?? Events::SUBMISSION,
 			'settings' => array_replace( $provider->defaults(), $configuration['settings'] ?? [] ),
 		];
 

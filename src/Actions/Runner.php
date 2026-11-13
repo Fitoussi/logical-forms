@@ -471,6 +471,7 @@ final class Runner {
 			}
 		}
 
-		$wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE status NOT IN ('queued','running') AND finished_at<%s LIMIT 100", RunStorage::table(), gmdate( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS ) ) );
+		// Keep event run metadata as the receipt for the occurrence.
+		$wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE reason<>'event' AND status NOT IN ('queued','running') AND finished_at<%s LIMIT 100", RunStorage::table(), gmdate( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS ) ) );
 	}
 }

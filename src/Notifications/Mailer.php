@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Notifications;
 
+use LogicalForms\Uploads;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -15,6 +17,16 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Leave SMTP transport to WordPress and its configured mail plugins.
  */
 final class Mailer {
+
+	/**
+	 * Maximum raw file size in one message, before mail transport encoding.
+	 */
+	private const MAX_ATTACHMENT_BYTES = 10000000;
+
+	/**
+	 * Maximum number of files handed off in one message.
+	 */
+	private const MAX_ATTACHMENTS = 50;
 
 	/**
 	 * Validated sender name for this handoff.
@@ -76,13 +88,14 @@ final class Mailer {
 
 		$sender    = new self( $message['from_name'] );
 		$from_name = [ $sender, 'filter_from_name' ];
+		$files     = self::attachments( $message['attachment_ids'] ?? [], $context );
 
 		if ( $message['from_name'] ) {
 			add_filter( 'wp_mail_from_name', $from_name );
 		}
 
 		try {
-			$sent = wp_mail( $message['to'], $message['subject'], $message['message'], $headers );
+			$sent = wp_mail( $message['to'], $message['subject'], $message['message'], $headers, $files );
 		} finally {
 			if ( $message['from_name'] ) {
 				remove_filter( 'wp_mail_from_name', $from_name );
@@ -93,5 +106,50 @@ final class Mailer {
 			'status' => $sent ? 'sent' : 'failed',
 			'code'   => $sent ? '' : 'mail_handoff_failed',
 		];
+	}
+
+	/**
+	 * Resolve still-owned files for WordPress mail using their submitted names.
+	 *
+	 * @param int[] $ids Attachment IDs from the prepared email.
+	 * @param array $context Run identity.
+	 *
+	 * @return array Display filenames mapped to local paths.
+	 */
+	private static function attachments( array $ids, array $context ): array {
+		$files     = [];
+		$remaining = self::MAX_ATTACHMENT_BYTES;
+
+		foreach ( array_unique( $ids ) as $id ) {
+			if ( count( $files ) >= self::MAX_ATTACHMENTS || $remaining <= 0 ) {
+				break;
+			}
+
+			$file = Uploads::entry_file( $id, $context['entry_id'], $context['form_id'] );
+
+			if ( ! $file ) {
+				continue;
+			}
+
+			// The file can be removed after the ownership and readability checks.
+			$size = @filesize( $file['path'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A vanished attachment is skipped.
+
+			if ( false === $size || $size < 1 || $size > $remaining ) {
+				continue;
+			}
+
+			$name = $file['name'];
+			$stem = pathinfo( $name, PATHINFO_FILENAME );
+			$ext  = pathinfo( $name, PATHINFO_EXTENSION );
+
+			for ( $suffix = 2; isset( $files[ $name ] ); ++$suffix ) {
+				$name = $stem . '-' . $suffix . '.' . $ext;
+			}
+
+			$files[ $name ] = $file['path'];
+			$remaining     -= $size;
+		}
+
+		return $files;
 	}
 }

@@ -436,6 +436,10 @@ final class Runs {
 				return self::arguments();
 			}
 
+			if ( Events::SUBMISSION !== $action['event'] ) {
+				return Storage::error( 'logical_forms_run_event_required', __( 'This notification runs when its configured event occurs. Retry a failed attempt from its run history.', 'logical-forms' ), 400 );
+			}
+
 			$running = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE entry_id=%d AND action_id=%d AND status='running' LIMIT 1", RunStorage::table(), $entry_id, $action_id ) );
 
 			if ( $running ) {

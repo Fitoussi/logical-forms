@@ -35,6 +35,18 @@ notifications.
 
 == Changelog ==
 
+= 0.1.0-beta.21 =
+* Choose the event that triggers a notification. Form submission remains the default.
+* Let add-ons publish notification events and prevent repeat delivery when the same event is replayed.
+
+= 0.1.0-beta.20 =
+* Choose which File Upload fields to attach to each email notification.
+* Move Reply-To below From email in notification settings.
+* Retire the one-time database upgrade after beta.19.
+
+= 0.1.0-beta.19 =
+* Automatically add entry Activity storage when updating from database schema 7.
+
 = 0.1.0-beta.18 =
 * Share the form action editor across Confirmations, Notifications and compatible add-ons.
 * Record entry activity, mark entries read when opened and hide empty fields by default.

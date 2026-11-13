@@ -339,6 +339,7 @@ final class Plugin {
 		do_action( 'logical_forms_register_fields', $this->fields );
 		do_action( 'logical_forms_register_merge_tags', $this->merge_tags );
 		do_action( 'logical_forms_register_actions', $this->action_registry );
+		do_action( 'logical_forms_register_notification_events' );
 
 		/**
 		 * Register add-on settings after field providers and settings controls are available.

@@ -114,7 +114,6 @@ try {
 		'3',
 		'4',
 		'6',
-		'7',
 		'999',
 		'invalid',
 	];
@@ -128,7 +127,14 @@ try {
 	$held = $qa_prefix . 'held_activity';
 	$wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', Activity::table(), $held ) );
 	$assert( is_wp_error( Installer::install() ) && 0 === $exists( Activity::table() ), 'Missing installed Activity storage is not replaced by an empty table' );
+
+	update_option( $version_key, '7', false );
+	$result = Installer::maybe_install();
+	$assert( is_wp_error( $result ) && 'logical_forms_storage_version' === $result->get_error_code(), 'The admin installation check refuses schema 7' );
+	$assert( '7' === get_option( $version_key ) && 0 === $exists( Activity::table() ) && $before === $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id', Installer::table() ), ARRAY_A ), 'Schema 7 refusal preserves the version, tables and rows' );
+
 	$wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', $held, Activity::table() ) );
+	update_option( $version_key, Installer::VERSION, false );
 	$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i ENGINE=MyISAM', Installer::index_table() ) );
 	$assert( is_wp_error( Installer::install() ), 'Nontransactional storage is refused without conversion' );
 	$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i ENGINE=InnoDB', Installer::index_table() ) );

@@ -286,7 +286,7 @@ final class RunStorage {
 		} elseif ( 'provider_execution_unknown' === $code ) {
 			return __( 'The integration may already have completed this action. Check the connected service before retrying.', 'logical-forms' );
 		} elseif ( 'payload_expired' === $code ) {
-			return __( 'The prepared payload expired. Use Resend to compose current data.', 'logical-forms' );
+			return __( 'The prepared message expired before it could be sent.', 'logical-forms' );
 		} elseif ( 'owner_changed' === $code ) {
 			return __( 'Canceled because the owning entry, form or action changed.', 'logical-forms' );
 		} elseif ( 'execution_veto' === $code ) {

@@ -6,6 +6,7 @@
  */
 
 use LogicalForms\Actions\Action;
+use LogicalForms\Actions\Events;
 use LogicalForms\Admin\ConditionsEditor;
 use LogicalForms\Admin\Forms\Settings\ActionList;
 use LogicalForms\Admin\Forms\Settings\ActionSettings;
@@ -48,6 +49,11 @@ if ( ! $item ) {
 		$rule_count    = count( $conditions['rules'] );
 		/* translators: %s: number of conditional rules. */
 		$summary = $conditions['enabled'] ? sprintf( _n( 'Conditional · %s rule', 'Conditional · %s rules', $rule_count, 'logical-forms' ), number_format_i18n( $rule_count ) ) : __( 'Always', 'logical-forms' );
+
+		if ( $notifications && Events::SUBMISSION !== $listed_action['event'] ) {
+			$event_label = Events::choices()[ $listed_action['event'] ] ?? __( 'Event unavailable', 'logical-forms' );
+			$summary     = $conditions['enabled'] ? $event_label . ' · ' . $summary : $event_label;
+		}
 
 		if ( $default ) {
 			$summary = __( 'Default · Used when no alternative matches', 'logical-forms' );
@@ -170,6 +176,25 @@ $groups += [ 'general' => __( 'Settings', 'logical-forms' ) ];
 								'attributes' => $built_in ? [ 'aria-required' => 'true' ] : [ 'required' => true ],
 							]
 						);
+
+						if ( $notifications ) {
+							$event_choices = Events::choices();
+
+							if ( ! isset( $event_choices[ $item['event'] ] ) ) {
+								/* translators: %s: Saved event key. */
+								$event_choices[ $item['event'] ] = sprintf( __( '%s (unavailable)', 'logical-forms' ), $item['event'] );
+							}
+
+							$ui->select(
+								[
+									'id'      => $ui->id( 'notification-event' ),
+									'name'    => 'event',
+									'label'   => __( 'Event', 'logical-forms' ),
+									'value'   => $item['event'],
+									'options' => $event_choices,
+								]
+							);
+						}
 
 						if ( $default ) {
 							echo '<input type="hidden" name="enabled" value="1"><p class="logical-forms-action-help">' . esc_html__( 'The default confirmation is always enabled and has no conditions.', 'logical-forms' ) . '</p>';

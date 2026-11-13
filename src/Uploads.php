@@ -919,13 +919,47 @@ final class Uploads {
 	public static function download( int $id, string $token ): ?array {
 		$meta = self::metadata( $id, false, true );
 
+		if ( ! is_string( $meta['token'] ?? null ) || ! hash_equals( $meta['token'], $token ) ) {
+			return null;
+		}
+
+		return self::committed_file( $id, $meta );
+	}
+
+	/**
+	 * Resolve a committed file for a server-side operation on its owning entry.
+	 *
+	 * @internal
+	 *
+	 * @param int $id Attachment identity.
+	 * @param int $entry_id Owning entry identity.
+	 * @param int $form_id Owning form identity.
+	 *
+	 * @return array|null Internal path and original name, or a missing resource.
+	 */
+	public static function entry_file( int $id, int $entry_id, int $form_id ): ?array {
+		$meta = self::metadata( $id, false, true );
+
+		if ( ! $meta || $entry_id !== $meta['entry_id'] || $form_id !== $meta['form_id'] ) {
+			return null;
+		}
+
+		return self::committed_file( $id, $meta );
+	}
+
+	/**
+	 * Check retained ownership and the configured storage location.
+	 *
+	 * @param int   $id Attachment identity.
+	 * @param array $meta Fresh ownership record.
+	 *
+	 * @return array|null Internal path and original name, or a missing resource.
+	 */
+	private static function committed_file( int $id, array $meta ): ?array {
 		if (
-			! $meta
-			|| ! in_array( $meta['storage'] ?? '', self::STORAGE_MODES, true )
+			! in_array( $meta['storage'] ?? '', self::STORAGE_MODES, true )
 			|| ! $meta['entry_id']
 			|| ! empty( $meta['deleting'] )
-			|| ! is_string( $meta['token'] ?? null )
-			|| ! hash_equals( $meta['token'], $token )
 			|| ! is_string( $meta['root'] ?? null )
 			|| ! is_string( $meta['file'] ?? null )
 			|| basename( $meta['file'] ) !== $meta['file']
@@ -936,11 +970,13 @@ final class Uploads {
 		global $wpdb;
 		$entry  = $wpdb->get_var( $wpdb->prepare( 'SELECT field_values FROM %i WHERE id=%d AND form_id=%d', Installer::entries_table(), $meta['entry_id'], $meta['form_id'] ) );
 		$values = is_string( $entry ) ? json_decode( $entry, true ) : [];
+		$ids    = $values[ $meta['field_id'] ] ?? [];
 		$root   = realpath( $meta['root'] );
 		$path   = $root ? realpath( $root . '/' . $meta['file'] ) : false;
 
 		if (
-			! in_array( (string) $id, $values[ $meta['field_id'] ] ?? [], true )
+			! is_array( $ids )
+			|| ! in_array( (string) $id, $ids, true )
 			|| ! $root
 			|| ( 'private' === $meta['storage'] ? ! self::safe_root( $root ) : self::uploads_directory() !== wp_normalize_path( $root ) )
 			|| ! $path

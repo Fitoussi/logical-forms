@@ -127,7 +127,8 @@ final class Configuration {
 					|| ! Schema::valid_key( $item['type'] ?? null )
 					|| ( $item['area'] ?? null ) !== $area
 					|| ! is_bool( $item['enabled'] ?? null )
-					|| 'submission.accepted' !== ( $item['event'] ?? null )
+					|| ! Events::valid_key( $item['event'] ?? null )
+					|| ( 'notifications' !== $area && Events::SUBMISSION !== $item['event'] )
 					|| ! is_array( $item['settings'] ?? null )
 					|| false === wp_json_encode( $item['settings'] )
 				) {
@@ -245,6 +246,10 @@ final class Configuration {
 			}
 
 			$saved = $old ?? ( $source['items'][ $id ] ?? null );
+
+			if ( ! $portable && ( $saved['event'] ?? null ) !== $item['event'] && ! isset( Events::choices()[ $item['event'] ] ) ) {
+				return Storage::error( 'logical_forms_event_missing', __( 'Choose an available notification event.', 'logical-forms' ), 400 );
+			}
 
 			if ( ( $saved['type'] ?? null ) === $item['type'] ) {
 				$valid = $instance->prepare_updated_settings( $form, $saved['settings'] );

@@ -9,6 +9,7 @@ namespace LogicalForms\Admin\Forms\Settings;
 
 use LogicalForms\API;
 use LogicalForms\Actions\Action;
+use LogicalForms\Actions\Events;
 use LogicalForms\Admin\Dashboard\UI\Controls;
 use LogicalForms\Admin\SettingControls;
 use LogicalForms\Entries\Storage;
@@ -194,6 +195,7 @@ final class ActionSettings {
 				'area'              => $area,
 				'name'              => $provider->get_title(),
 				'enabled'           => ! $data['default_id'],
+				'event'             => Events::SUBMISSION,
 				'settings'          => $data['defaults'],
 				'conditional_logic' => Action::condition_defaults(),
 			];
@@ -320,6 +322,10 @@ final class ActionSettings {
 			'complete',
 			'conditional_logic',
 		];
+
+		if ( 'notifications' === $data['area'] && 'save' === $command ) {
+			$allowed_keys[] = 'event';
+		}
 
 		if (
 			! current_user_can( $data['tab']['capability'] )
@@ -465,6 +471,14 @@ final class ActionSettings {
 			'conditional_logic' => $conditions,
 			'settings'          => $settings,
 		];
+
+		if ( 'notifications' === $data['area'] ) {
+			$patch['event'] = $post['event'] ?? $item['event'];
+
+			if ( ! Events::valid_key( $patch['event'] ) ) {
+				return Schema::error( __( 'Choose an available notification event.', 'logical-forms' ) );
+			}
+		}
 
 		$data['item']             = array_replace( $item, $patch );
 		$data['item']['settings'] = $item['settings'];

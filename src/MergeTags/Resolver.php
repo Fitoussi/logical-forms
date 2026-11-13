@@ -227,12 +227,13 @@ final class Resolver {
 	 * @param array  $form Accepted form.
 	 * @param string $surface Template destination.
 	 * @param bool   $html Whether the destination accepts HTML.
+	 * @param array  $context Optional event context for registered merge tags.
 	 *
 	 * @return \Generator<int, string> Literal content and resolved merge tags in order.
 	 */
-	public static function chunks( string $template, array $entry, array $form, string $surface, bool $html ): \Generator {
+	public static function chunks( string $template, array $entry, array $form, string $surface, bool $html, array $context = [] ): \Generator {
 		$summary = self::supports_summary( $surface ) && str_contains( $template, '{all_fields}' );
-		$context = [ 'surface' => $surface ];
+		$context = [ 'surface' => $surface ] + $context;
 
 		// WordPress splits HTML into alternating text and markup. Only text can receive a table.
 		$parts = $html && $summary ? wp_html_split( $template ) : [ $template ];

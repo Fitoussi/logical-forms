@@ -8,6 +8,7 @@
 namespace LogicalForms\Admin\Entries;
 
 use LogicalForms\API;
+use LogicalForms\Actions\Events;
 use LogicalForms\Entries\Storage;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -302,9 +303,10 @@ final class ActionRuns {
 		}
 
 		foreach ( $groups as $action_id => $runs ) {
-			$action  = $actions[ $action_id ] ?? null;
-			$latest  = array_shift( $runs );
-			$enabled = $action && 'notifications' === $action['area'] && $action['enabled'];
+			$action     = $actions[ $action_id ] ?? null;
+			$latest     = array_shift( $runs );
+			$enabled    = $action && 'notifications' === $action['area'] && $action['enabled'];
+			$can_resend = $enabled && Events::SUBMISSION === $action['event'];
 			/* translators: %s: action ID. */
 			$name    = $action['name'] ?? sprintf( __( 'Action #%s', 'logical-forms' ), number_format_i18n( $action_id ) );
 			$heading = 'logical-forms-entry-notification-' . $action_id;
@@ -312,13 +314,16 @@ final class ActionRuns {
 
 			if ( $latest ) {
 				self::render_run( $latest, $entry, $form );
+			} elseif ( $enabled && ! $can_resend ) {
+				$event_label = Events::choices()[ $action['event'] ] ?? __( 'Event unavailable', 'logical-forms' );
+				echo '<p class="logical-forms-entry-muted">' . esc_html( $event_label ) . '</p>';
 			} else {
 				echo '<p class="logical-forms-entry-muted">' . esc_html__( 'No attempts yet.', 'logical-forms' ) . '</p>';
 			}
 
 			echo '</div>';
 
-			if ( $enabled && $can_send ) {
+			if ( $can_resend && $can_send ) {
 				$duplicate_risk  = 'logical_forms_run_duplicate_risk' === ( $receipt_result['code'] ?? '' )
 					&& 'resend' === $receipt_result['operation']
 					&& $action_id === $receipt_result['action_id'];
@@ -326,7 +331,7 @@ final class ActionRuns {
 				$acknowledgement = $duplicate_risk ? __( 'I acknowledge this may send a duplicate email.', 'logical-forms' ) : '';
 				self::render_command( 'resend', $label, $entry, $form, $action_id, $latest, $acknowledgement );
 				$has_resend = $has_resend || null !== $latest;
-			} elseif ( $enabled && $latest && 'accepted' !== $entry['status'] && 'trash' !== $form['status'] ) {
+			} elseif ( $can_resend && $latest && 'accepted' !== $entry['status'] && 'trash' !== $form['status'] ) {
 				echo '<div class="logical-forms-entry-notification-unavailable"><button type="button" class="button" disabled>' . esc_html__( 'Resend', 'logical-forms' ) . '</button>';
 				echo '<p class="logical-forms-entry-muted">' . esc_html__( 'Move this entry to Inbox to resend.', 'logical-forms' ) . '</p></div>';
 			}

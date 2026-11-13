@@ -8,7 +8,7 @@ Implemented October 28, 2026. Notifications is a separate form settings page ove
 [shared Actions](actions.md), alongside General and Confirmations. Multiple basic
 email notifications and entry-level recovery are Free. Value editing UI remains
 Pro. [Shared action predicates](actions.md#conditional-actions-and-confirmation-priority)
-now select each notification independently. Attachments, SMTP service, bulk resend
+now select each notification independently. An SMTP service, bulk resend
 and a global run dashboard remain deferred.
 
 The Notifications list uses compact bordered rows with the enable switch before
@@ -29,14 +29,18 @@ Content. CC/BCC remain ordinary optional controls under Recipients, without an
 Advanced disclosure. Filtered provider settings not in these known groups render
 once in Additional settings using their existing declarations. Grouping is a
 view concern, not a new provider API. Each recipient and sender input and the
-Subject input has a merge tag picker. Reply-To appears first under Sender.
+Subject input has a merge tag picker. Reply-To appears below From email.
 Message uses the Visual/Code editor. Native Save checks the form version and
 retains invalid drafts for correction. The tag lists remain copyable without JS.
+When the form has File Upload fields, Content also shows an Attachments picker.
+Choose the fields independently for each notification. New notifications start
+with no files selected.
 
 Name/structured values use the existing frozen-payload flow. Whole-field tags
 format the complete Name; `{field:ID.first}` and other declared inputs work in
-subject/body, and `{all_fields}` includes one formatted Name row. Execution does
-not reload the entry or provider. See [structured values and Name](name.md).
+subject/body, and `{all_fields}` includes one formatted Name row. Delivery uses
+the frozen merge-tag output and rechecks ownership of any attachments. See
+[structured values and Name](name.md).
 
 New forms receive required Confirmation #1 and enabled Admin notification #2,
 with Send to set to `{admin_email}`. The initial `next_id` is 3.
@@ -81,6 +85,15 @@ The saved value becomes available to the add-on when it registers the control ag
 | `from_email` | Optional single address template. Blank uses WordPress or SMTP defaults. |
 | `subject` | `New submission: {form_title}`, maximum 255 bytes after expansion. |
 | `message` | `{all_fields}`; Visual/Code HTML editor, maximum 64 KiB configured text. |
+| `attachment_fields` | Optional list of File Upload field IDs as strings. Defaults to an empty list when upload fields are available. |
+
+Preparation records the selected fields’ submitted attachment IDs in
+`attachment_ids` when there are files. Both background and synchronous delivery
+resolve those IDs against the owning entry and pass committed local files to
+WordPress mail with their original filenames. A duplicate filename gets a
+numeric suffix. A message can attach up to 50 files and 10 MB of raw file data.
+Files that are missing, exceed the remaining limit or no longer belong to the
+entry are skipped. Resend uses the current field selection and entry values.
 
 Use a From email allowed by your mail service and put the visitor’s address in
 Reply-To. A literal email or a merge tag from any field can provide an address.
@@ -339,8 +352,9 @@ Forms/Entries/index rows retained byte-for-byte.
 
 Sent/canceled/skipped/expired payloads are purged immediately. Other retained payloads
 expire after seven days; queued/blocked work becomes Expired rather than sending
-late. Safe terminal metadata expires after 30 days during maintenance. This is a
-bounded operational envelope, not a historical field-definition archive.
+late. Safe terminal metadata expires after 30 days during maintenance, except
+for custom event runs. Their metadata stays with the entry so a replay cannot
+send again after maintenance. The same payload retention rules apply to all runs.
 
 Saved field-value cleanup cancels pending work and purges retained envelopes for
 affected entries in the same transaction. Entry spam/trash, disabled/deleted actions
@@ -348,6 +362,46 @@ and form trash also cancel/purge owned work. Permanent entry deletion erases own
 runs. Restore never resurrects canceled sends. Inactive forms may finish work
 accepted while active. In-flight transports may already hold an envelope in memory;
 cleanup cannot erase an email already handed to the mail service.
+
+## Notification events
+
+The **Event** setting defaults to **Form is submitted**. An add-on can offer
+another trigger by registering its key and label on
+`logical_forms_register_notification_events`. A notification saved with an
+unavailable event keeps its selection while the add-on is inactive. Confirmations
+and integration feeds continue to run on submission.
+
+```php
+use LogicalForms\Actions\Events;
+
+function my_addon_register_notification_events(): void {
+	Events::register( 'my_addon.review_completed', __( 'Review completed', 'my-addon' ) );
+}
+
+add_action( 'logical_forms_register_notification_events', 'my_addon_register_notification_events' );
+```
+
+Publish from trusted PHP after the operation succeeds and its result is saved.
+Call outside an open database transaction and use the same occurrence ID every
+time the same operation is retried.
+
+```php
+$result = Events::publish(
+	'my_addon.review_completed',
+	$form_id,
+	$entry_id,
+	(string) $review_id,
+	[ 'review_number' => $review_number ]
+);
+```
+
+Logical Forms uses the saved entry and the notification's conditions and
+recipient limits. The call returns the number of runs recorded, zero on replay,
+or a `WP_Error`. If publishing fails, retry with the same ID. An occurrence
+with no enabled subscriber creates no run. The optional data is available as
+`event_data` in notification filters and merge-tag resolver context alongside
+the `event` key. An eligible failed notification can retry its prepared email
+from the entry screen.
 
 ## PHP hooks
 

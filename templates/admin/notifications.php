@@ -32,14 +32,15 @@ $groups       = [
 	],
 ];
 $field_groups = [
-	'to'         => 'recipients',
-	'cc'         => 'recipients',
-	'bcc'        => 'recipients',
-	'reply_to'   => 'sender',
-	'from_name'  => 'sender',
-	'from_email' => 'sender',
-	'subject'    => 'content',
-	'message'    => 'content',
+	'to'                => 'recipients',
+	'cc'                => 'recipients',
+	'bcc'               => 'recipients',
+	'reply_to'          => 'sender',
+	'from_name'         => 'sender',
+	'from_email'        => 'sender',
+	'subject'           => 'content',
+	'message'           => 'content',
+	'attachment_fields' => 'content',
 ];
 
 // Group presentation only; retain every filtered provider control exactly once.

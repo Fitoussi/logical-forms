@@ -10,6 +10,8 @@ namespace LogicalForms\Actions\Providers;
 use LogicalForms\Actions\RunStorage;
 use LogicalForms\Actions\TaskAction;
 use LogicalForms\Entries\Storage;
+use LogicalForms\Fields\FileUpload;
+use LogicalForms\Loader;
 use LogicalForms\MergeTags\Resolver;
 use LogicalForms\Notifications\Mailer;
 
@@ -31,6 +33,11 @@ final class Email extends TaskAction {
 	 * Byte budget for address and sender name templates.
 	 */
 	private const MAX_HEADER_BYTES = 4000;
+
+	/**
+	 * Bound the number of file references retained in a queued email.
+	 */
+	private const MAX_ATTACHMENT_IDS = 1000;
 
 	/**
 	 * Headers that can deliver a copy of the message.
@@ -77,9 +84,9 @@ final class Email extends TaskAction {
 			'to'         => '{admin_email}',
 			'cc'         => '',
 			'bcc'        => '',
-			'reply_to'   => '',
 			'from_name'  => '',
 			'from_email' => '',
+			'reply_to'   => '',
 			'subject'    => __( 'New submission: {form_title}', 'logical-forms' ),
 			'message'    => '{all_fields}',
 		];
@@ -92,14 +99,14 @@ final class Email extends TaskAction {
 	 *
 	 * @return array Control declarations.
 	 */
-	public function settings_fields( array $form ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Shared provider context.
+	public function settings_fields( array $form ): array {
 		$labels          = [
 			'to'         => __( 'Send to', 'logical-forms' ),
 			'cc'         => __( 'CC', 'logical-forms' ),
 			'bcc'        => __( 'BCC', 'logical-forms' ),
-			'reply_to'   => __( 'Reply-To', 'logical-forms' ),
 			'from_name'  => __( 'From name', 'logical-forms' ),
 			'from_email' => __( 'From email', 'logical-forms' ),
+			'reply_to'   => __( 'Reply-To', 'logical-forms' ),
 			'subject'    => __( 'Subject', 'logical-forms' ),
 			'message'    => __( 'Message', 'logical-forms' ),
 		];
@@ -127,7 +134,97 @@ final class Email extends TaskAction {
 		$fields['reply_to']['description']   = __( 'Enter one email address or insert a merge tag. Leave blank to use the mailer’s default.', 'logical-forms' );
 		$fields['from_email']['description'] = __( 'Use a sender allowed by your mail service. Leave blank to use WordPress or SMTP defaults.', 'logical-forms' );
 
+		$uploads = self::upload_choices( $form );
+
+		if ( $uploads ) {
+			$fields['attachment_fields'] = [
+				'label'       => __( 'Attachments', 'logical-forms' ),
+				'description' => __( 'Choose which File Upload fields to attach. Each email can include up to 50 files and 10 MB total. Missing files and files over these limits are skipped.', 'logical-forms' ),
+				'type'        => 'checkboxes',
+				'value_type'  => 'string_list',
+				'default'     => [],
+				'options'     => $uploads,
+			];
+		}
+
 		return $fields;
+	}
+
+	/**
+	 * List upload fields that can provide files for this notification.
+	 *
+	 * @param array $form Current form.
+	 *
+	 * @return array Field IDs and display labels.
+	 */
+	private static function upload_choices( array $form ): array {
+		$choices = [];
+
+		foreach ( $form['definition']['fields'] ?? [] as $id => $configuration ) {
+			if ( 'file_upload' !== $configuration['type'] ) {
+				continue;
+			}
+
+			$field = Loader::fields()->create_from_saved( $id, $configuration );
+
+			if ( $field instanceof FileUpload && 'internal' !== $field->get_visibility() ) {
+				$choices[ $id ] = $field->get_admin_label() . ' (#' . $id . ')';
+			}
+		}
+
+		return $choices;
+	}
+
+	/**
+	 * Keep a saved notification deliverable when selected upload fields are removed.
+	 *
+	 * @param array $form Current form.
+	 *
+	 * @return true|\WP_Error Validation result.
+	 */
+	public function validate( array $form ) {
+		$selected = $this->get_setting( 'attachment_fields', [] );
+
+		if ( ! is_array( $selected ) || ! array_is_list( $selected ) || ! $selected || array_filter( $selected, 'is_string' ) !== $selected ) {
+			return parent::validate( $form );
+		}
+
+		$available = $this->selected_upload_fields( $form );
+
+		if ( $selected === $available ) {
+			return parent::validate( $form );
+		}
+
+		$candidate                                = clone $this;
+		$candidate->settings['attachment_fields'] = $available;
+		$result                                   = $candidate->validated_settings( $form );
+		return is_wp_error( $result ) ? $result : true;
+	}
+
+	/**
+	 * Return the saved selection that can still supply files.
+	 *
+	 * @param array $form Current form.
+	 *
+	 * @return string[] Selected field IDs.
+	 */
+	private function selected_upload_fields( array $form ): array {
+		$fields = $this->get_setting( 'attachment_fields', [] );
+
+		if ( ! is_array( $fields ) || ! $fields ) {
+			return [];
+		}
+
+		$choices  = self::upload_choices( $form );
+		$selected = [];
+
+		foreach ( $fields as $field ) {
+			if ( is_string( $field ) && isset( $choices[ $field ] ) ) {
+				$selected[] = $field;
+			}
+		}
+
+		return $selected;
 	}
 
 	/**
@@ -253,10 +350,11 @@ final class Email extends TaskAction {
 	 *
 	 * @param array $entry Accepted entry.
 	 * @param array $form Accepted private form context.
+	 * @param array $context Optional notification event context.
 	 *
 	 * @return array|\WP_Error Prepared email.
 	 */
-	public function prepare( array $entry, array $form ) {
+	public function prepare( array $entry, array $form, array $context = [] ) {
 		$settings = $this->get_settings();
 		$message  = [];
 		$headers  = [
@@ -271,7 +369,7 @@ final class Email extends TaskAction {
 		foreach ( $headers as $key ) {
 			$value = '';
 
-			foreach ( Resolver::chunks( $settings[ $key ], $entry, $form, 'email_' . $key, false ) as $chunk ) {
+			foreach ( Resolver::chunks( $settings[ $key ], $entry, $form, 'email_' . $key, false, $context ) as $chunk ) {
 				if ( strlen( $value ) + strlen( $chunk ) > self::MAX_HEADER_BYTES || preg_match( '/[\r\n\x00]/', $chunk ) ) {
 					return self::invalid();
 				}
@@ -283,10 +381,16 @@ final class Email extends TaskAction {
 			$message[ $key ] = in_array( $key, self::RECIPIENTS, true ) ? ( '' === $value ? [] : self::addresses( $value ) ) : $value;
 		}
 
-		$message['subject'] = self::subject( $settings['subject'], $entry, $form );
-		$message['message'] = self::body( $settings['message'], $entry, $form );
-		$body               = $message['message'];
-		$encoded            = wp_json_encode( $message );
+		$message['subject'] = self::subject( $settings['subject'], $entry, $form, $context );
+		$message['message'] = self::body( $settings['message'], $entry, $form, $context );
+		$attachment_ids     = $this->attachment_ids( $entry, $form );
+
+		if ( $attachment_ids ) {
+			$message['attachment_ids'] = $attachment_ids;
+		}
+
+		$body    = $message['message'];
+		$encoded = wp_json_encode( $message );
 
 		if ( null === $body || ( false !== $encoded && strlen( $encoded ) > RunStorage::MAX_PAYLOAD_BYTES ) ) {
 			/* translators: %d: Entry ID. */
@@ -298,6 +402,30 @@ final class Email extends TaskAction {
 
 		$valid = $this->validate_payload( $message );
 		return true === $valid ? $message : $valid;
+	}
+
+	/**
+	 * Freeze file IDs from the selected fields of the accepted entry.
+	 *
+	 * @param array $entry Accepted entry.
+	 * @param array $form Accepted form.
+	 *
+	 * @return int[] Attachment IDs.
+	 */
+	private function attachment_ids( array $entry, array $form ): array {
+		$ids = [];
+
+		foreach ( $this->selected_upload_fields( $form ) as $field ) {
+			foreach ( $entry['field_values'][ $field ] ?? [] as $id ) {
+				$ids[ $id ] = (int) $id;
+
+				if ( count( $ids ) >= self::MAX_ATTACHMENT_IDS ) {
+					return array_values( $ids );
+				}
+			}
+		}
+
+		return array_values( $ids );
 	}
 
 	/**
@@ -336,13 +464,14 @@ final class Email extends TaskAction {
 	 * @param string $template Saved subject template.
 	 * @param array  $entry Accepted entry.
 	 * @param array  $form Accepted form.
+	 * @param array  $context Notification event context.
 	 *
 	 * @return string Safe subject within the byte limit.
 	 */
-	private static function subject( string $template, array $entry, array $form ): string {
+	private static function subject( string $template, array $entry, array $form, array $context ): string {
 		$subject = '';
 
-		foreach ( Resolver::chunks( $template, $entry, $form, 'email_subject', false ) as $chunk ) {
+		foreach ( Resolver::chunks( $template, $entry, $form, 'email_subject', false, $context ) as $chunk ) {
 			$chunk     = preg_replace( '/[\p{Cc}\p{Zl}\p{Zp}]+/u', ' ', $chunk ) ?? '';
 			$remaining = self::MAX_SUBJECT_BYTES - strlen( $subject );
 
@@ -369,13 +498,14 @@ final class Email extends TaskAction {
 	 * @param string $template Saved message template.
 	 * @param array  $entry Accepted entry.
 	 * @param array  $form Accepted form.
+	 * @param array  $context Notification event context.
 	 *
 	 * @return string|null Sanitized body or null when over budget.
 	 */
-	private static function body( string $template, array $entry, array $form ): ?string {
+	private static function body( string $template, array $entry, array $form, array $context ): ?string {
 		$body = '';
 
-		foreach ( Resolver::chunks( $template, $entry, $form, 'email_body', true ) as $chunk ) {
+		foreach ( Resolver::chunks( $template, $entry, $form, 'email_body', true, $context ) as $chunk ) {
 			if ( strlen( $body ) + strlen( $chunk ) > RunStorage::MAX_PAYLOAD_BYTES ) {
 				return null;
 			}
@@ -394,18 +524,31 @@ final class Email extends TaskAction {
 	 * @return true|\WP_Error Validation result.
 	 */
 	public function validate_payload( array $payload ) {
-		$keys = [
-			'to',
-			'from_name',
-			'from_email',
-			'reply_to',
-			'cc',
-			'bcc',
-			'subject',
-			'message',
-		];
+		$ids = array_key_exists( 'attachment_ids', $payload ) ? $payload['attachment_ids'] : [];
 
-		if ( count( $payload ) !== count( $keys ) || array_diff( array_keys( $payload ), $keys ) ) {
+		if ( ! is_array( $ids ) || ! array_is_list( $ids ) || count( $ids ) > self::MAX_ATTACHMENT_IDS ) {
+			return self::invalid();
+		}
+
+		foreach ( $ids as $id ) {
+			if ( ! is_int( $id ) || $id < 1 ) {
+				return self::invalid();
+			}
+		}
+
+		$required = [
+			'to'         => true,
+			'from_name'  => true,
+			'from_email' => true,
+			'reply_to'   => true,
+			'cc'         => true,
+			'bcc'        => true,
+			'subject'    => true,
+			'message'    => true,
+		];
+		$allowed  = $required + [ 'attachment_ids' => true ];
+
+		if ( array_diff_key( $required, $payload ) || array_diff_key( $payload, $allowed ) ) {
 			return self::invalid();
 		}
 

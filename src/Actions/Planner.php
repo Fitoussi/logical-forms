@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Plan only newly accepted submissions or explicit protected resend commands.
+ * Plan tasks for accepted submissions, confirmed events or explicit resends.
  */
 final class Planner {
 
@@ -47,12 +47,14 @@ final class Planner {
 	 * @return array|\WP_Error Persisted runs or storage error.
 	 */
 	public function save( array $entry, array $form, array $trigger, array $context, ?int $only = null ) {
-		$runs   = [];
-		$fields = null;
-		$values = [];
+		$runs          = [];
+		$fields        = null;
+		$values        = [];
+		$event         = $trigger['event'] ?? Events::SUBMISSION;
+		$event_context = 'event' === $trigger['reason'] ? $context : [];
 
 		foreach ( $form['definition']['actions']['items'] as $action ) {
-			if ( 'confirmations' === $action['area'] || ! $action['enabled'] || ( null !== $only && $only !== $action['id'] ) ) {
+			if ( 'confirmations' === $action['area'] || ! $action['enabled'] || $event !== $action['event'] || ( null !== $only && $only !== $action['id'] ) ) {
 				continue;
 			}
 
@@ -87,7 +89,7 @@ final class Planner {
 						$status = 'failed';
 						$code   = 'preparation_failed';
 					} else {
-						$prepared = $provider->prepare( $entry, $form );
+						$prepared = $provider instanceof Providers\Email ? $provider->prepare( $entry, $form, $event_context ) : $provider->prepare( $entry, $form );
 
 						if ( $provider instanceof Providers\Email && is_array( $prepared ) ) {
 							$prepared = Hooks::filter( 'logical_forms_email_message', $prepared, $form['id'], $action, $entry, $form, $context );
@@ -104,7 +106,7 @@ final class Planner {
 							$status = 'failed';
 							$code   = 'preparation_failed';
 						} else {
-							if ( 'submission' === $trigger['reason'] && $provider instanceof Providers\Email ) {
+							if ( 'resend' !== $trigger['reason'] && $provider instanceof Providers\Email ) {
 								$recipients = $provider->submission_recipients( $prepared );
 
 								if ( $recipients ) {
