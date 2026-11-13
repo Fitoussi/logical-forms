@@ -410,7 +410,7 @@ final class Controls {
 	/**
 	 * Render a shared label and optional plain or explicitly sanitized help.
 	 *
-	 * @param array $args Control ID, label, optional tooltip/tooltip_html policy and label presentation.
+	 * @param array $args Control ID, label, attributes and optional tooltip/tooltip_html policy.
 	 *
 	 * @return void
 	 */
@@ -433,6 +433,25 @@ final class Controls {
 		$control['label_mode']   = 'group' === $control['label_mode'] ? 'group' : 'control';
 		$shared_templates        = __DIR__ . '/templates/shared';
 		require $shared_templates . '/label.php';
+	}
+
+	/**
+	 * Print label text and mark native or ARIA required controls.
+	 *
+	 * @param array $control Prepared label or control arguments.
+	 *
+	 * @return void
+	 */
+	private function label_text( array $control ): void {
+		$attributes = $control['attributes'] ?? [];
+		$native     = 'checkboxes' !== ( $control['type'] ?? '' ) && true === ( $attributes['required'] ?? false );
+		$aria       = $attributes['aria-required'] ?? false;
+
+		echo esc_html( $control['label'] );
+
+		if ( $native || true === $aria || 'true' === $aria ) {
+			echo ' <span class="' . esc_attr( $this->css_class( 'field-required' ) ) . '">' . esc_html( $this->strings['required'] ) . '</span>';
+		}
 	}
 
 	/**

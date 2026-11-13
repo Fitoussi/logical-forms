@@ -509,7 +509,7 @@ class Repeater extends Group {
 			foreach ( $groups as $conditions ) {
 				foreach ( $conditions['rules'] ?? [] as $rule ) {
 					if ( isset( $repeated[ $rule['field'] ] ) && ! empty( $conditions['enabled'] ) ) {
-						return new \WP_Error( 'logical_forms_repeater_source', __( 'Repeating child fields cannot be condition sources in this milestone.', 'logical-forms' ) );
+						return new \WP_Error( 'logical_forms_repeater_source', __( 'Fields inside a Repeater cannot be used in conditional logic. Choose a field outside the Repeater.', 'logical-forms' ) );
 					}
 				}
 			}

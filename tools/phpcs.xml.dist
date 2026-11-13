@@ -13,9 +13,9 @@
     <exclude-pattern>/vendor/*</exclude-pattern>
     <exclude-pattern>/tools/vendor/*</exclude-pattern>
     <exclude-pattern>/node_modules/*</exclude-pattern>
-    <config name="php_version" value="80300"/>
+    <config name="php_version" value="70400"/>
     <config name="minimum_supported_wp_version" value="6.5"/>
-    <config name="testVersion" value="8.3-"/>
+    <config name="testVersion" value="7.4-"/>
     <rule ref="./phpcs-formatting.xml.dist"/>
     <rule ref="WordPress">
         <exclude name="WordPress.Files.FileName.InvalidClassFileName"/>

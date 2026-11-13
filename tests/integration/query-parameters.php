@@ -6,6 +6,10 @@
  */
 
 use LogicalForms\API;
+use LogicalForms\Actions\Action;
+use LogicalForms\Admin\Forms\Settings\ActionSettings;
+use LogicalForms\Admin\Forms\Settings\Confirmations;
+use LogicalForms\Admin\Forms\Settings\Notifications;
 use LogicalForms\Loader;
 use LogicalForms\Actions\Providers\Confirmation;
 use LogicalForms\Actions\QueryParameters;
@@ -70,7 +74,7 @@ try {
 	$qa_form    = $qa_ok( $qa_update( $qa_message ) )['form'];
 	$qa_assert( $qa_message === $qa_form['definition']['actions']['items'][1]['settings'], 'Unknown message placeholders save unchanged through the shared API' );
 	$qa_rendered = $qa_ok( ( new Confirmation( [ 'settings' => $qa_message ] ) )->prepare( $qa_entry, $qa_form ) );
-	$qa_assert( str_contains( $qa_rendered['message'], '{custom_tag}' ) && str_contains( $qa_rendered['message'], '<table>' ) && str_contains( $qa_rendered['message'], '{field:01}' ) && ! str_contains( $qa_rendered['message'], '{field:999}' ) && str_contains( $qa_rendered['message'], esc_html( $qa_entry['field_values'][1] ) ), 'Confirmation expands the summary, retains unknown tags and escapes known values' );
+	$qa_assert( str_contains( $qa_rendered['message'], '{custom_tag}' ) && str_contains( $qa_rendered['message'], '<table ' ) && str_contains( $qa_rendered['message'], '{field:01}' ) && ! str_contains( $qa_rendered['message'], '{field:999}' ) && str_contains( $qa_rendered['message'], esc_html( $qa_entry['field_values'][1] ) ), 'Confirmation expands the summary, retains unknown tags and escapes known values' );
 	$qa_email                     = new \LogicalForms\Actions\Providers\Email();
 	$qa_email_settings            = $qa_email->defaults();
 	$qa_email_settings['subject'] = '{custom_subject} {entry_id}';
@@ -87,24 +91,32 @@ try {
 	)['form'];
 	$qa_assert( $qa_form['definition']['actions']['items'][2]['settings'] === $qa_email_settings, 'Email all_fields and unknown body/subject tags save without a tag whitelist' );
 	$qa_mail = $qa_ok( ( new \LogicalForms\Actions\Providers\Email( [ 'settings' => $qa_email_settings ] ) )->prepare( $qa_entry, $qa_form ) );
-	$qa_assert( str_contains( $qa_mail['message'], '<table>' ) && str_contains( $qa_mail['message'], esc_html( $qa_entry['field_values'][1] ) ) && ! str_contains( $qa_mail['message'], '{all_fields}' ), 'Email all_fields expands to escaped current labels and canonical values without sending mail' );
+	$qa_assert( str_contains( $qa_mail['message'], '<table ' ) && str_contains( $qa_mail['message'], esc_html( $qa_entry['field_values'][1] ) ) && ! str_contains( $qa_mail['message'], '{all_fields}' ), 'Email all_fields expands to escaped current labels and canonical values without sending mail' );
 	$qa_assert( str_contains( $qa_mail['message'], '{custom_tag} {field:01}' ) && '{custom_subject} ' . $qa_entry['id'] === $qa_mail['subject'], 'Unknown email body and subject tags survive for extension filters' );
-	$qa_native_email               = new \LogicalForms\Admin\Forms\Settings\Notifications();
+	$qa_native_email                = new ActionSettings();
+	$qa_data                        = $qa_native_email->prepare(
+		[
+			'form'    => $qa_form,
+			'tab'     => Notifications::screen(),
+			'section' => 'notifications',
+		],
+		'2'
+	);
 	$qa_native_settings            = array_map( 'strval', $qa_email_settings );
 	$qa_native_settings['message'] = '{all_fields} <p>{custom_native}</p>';
 	$qa_native_result              = $qa_ok(
 		$qa_native_email->process(
 			[
-				'nonce'     => wp_create_nonce( 'lforms_notification:' . $qa_id . ':2:update' ),
-				'form_id'   => (string) $qa_id,
-				'action_id' => '2',
-				'version'   => (string) $qa_form['version'],
-				'command'   => 'update',
-				'name'      => 'QA disabled notification',
-				'settings'  => $qa_native_settings,
-				'complete'  => '1',
+				'_wpnonce'          => wp_create_nonce( 'lforms_action_settings:' . $qa_id . ':notifications:2:save' ),
+				'action_id'         => '2',
+				'version'           => (string) $qa_form['version'],
+				'command'           => 'save',
+				'name'              => 'QA disabled notification',
+				'settings'          => $qa_native_settings,
+				'conditional_logic' => wp_json_encode( $qa_data['item']['conditional_logic'] ?? Action::condition_defaults() ),
+				'complete'          => '1',
 			],
-			$qa_id
+			$qa_data
 		)
 	);
 	$qa_assert( $qa_native_result['form']['definition']['actions']['items'][2]['settings']['message'] === $qa_native_settings['message'] && ! $qa_native_result['form']['definition']['actions']['items'][2]['enabled'], 'Native notification save accepts all_fields/custom content while retaining the disabled test action' );
@@ -270,24 +282,35 @@ try {
 			]
 		)
 	)['form'];
-	$qa_controller = new \LogicalForms\Admin\Forms\Settings\Confirmations();
+	$qa_controller = new ActionSettings();
+	$qa_data       = $qa_controller->prepare(
+		[
+			'form'    => $qa_form,
+			'section' => 'confirmations',
+			'tab'     => Confirmations::screen(),
+		],
+		'1'
+	);
 	$qa_input      = [
-		'form_id'   => (string) $qa_id,
 		'action_id' => '1',
 		'version'   => (string) $qa_form['version'],
 		'complete'  => '1',
-		'nonce'     => wp_create_nonce( 'lforms_confirmation:' . $qa_id . ':1' ),
+		'_wpnonce'  => wp_create_nonce( 'lforms_action_settings:' . $qa_id . ':confirmations:1:save' ),
+		'command'   => 'save',
+		'name'      => $qa_data['item']['name'],
+		'enabled'   => '1',
 		'settings'  => [
 			'mode'             => 'redirect',
 			'url'              => $qa_fixture['target_url'],
 			'query_parameters' => 'source=native&reference={entry_id}',
 		],
 	];
-	$qa_saved      = $qa_ok( $qa_controller->process( $qa_input, $qa_id, 1 ) );
+	$qa_saved      = $qa_ok( $qa_controller->process( $qa_input, $qa_data ) );
 	$qa_assert( 'source=native&reference={entry_id}' === $qa_saved['form']['definition']['actions']['items'][1]['settings']['query_parameters'], 'Native/no-JS query input uses the shared Action settings writer' );
-	$qa_assert( is_wp_error( $qa_controller->process( $qa_input, $qa_id, 1 ) ), 'Native query editor retains held-version conflict protection' );
-	$qa_input['nonce'] = 'invalid';
-	$qa_assert( is_wp_error( $qa_controller->process( $qa_input, $qa_id, 1 ) ), 'Forged native query save is rejected' );
+	$qa_data['form'] = $qa_saved['form'];
+	$qa_assert( is_wp_error( $qa_controller->process( $qa_input, $qa_data ) ), 'Native query editor retains held-version conflict protection' );
+	$qa_input['_wpnonce'] = 'invalid';
+	$qa_assert( is_wp_error( $qa_controller->process( $qa_input, $qa_data ) ), 'Forged native query save is rejected' );
 	$qa_form                    = $qa_ok(
 		$qa_update(
 			[

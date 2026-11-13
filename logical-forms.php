@@ -4,10 +4,11 @@
  *
  * Plugin Name:       Logical Forms
  * Description:       Build forms, collect entries and manage confirmations and notifications.
- * Version:           0.1.0-dev
- * Author:            Eyal Fitoussi
+ * Version:           0.1.0-beta.18
+ * Author:            Oddly Logical
+ * Author URI:        https://oddlylogical.com/
  * Requires at least: 6.5
- * Requires PHP:      8.3
+ * Requires PHP:      7.4
  * Text Domain:       logical-forms
  * Domain Path:       /languages
  * License:           GPL-3.0-or-later
@@ -18,11 +19,17 @@
  * @since 0.1.0
  */
 
+use LogicalForms\Actions\Runner;
+use LogicalForms\Core\DependencyNotice;
+use LogicalForms\Database\Installer;
+use LogicalForms\Loader;
+use LogicalForms\Uploads;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LFORMS_VERSION', '0.1.0-dev' );
+define( 'LFORMS_VERSION', '0.1.0-beta.18' );
 define( 'LFORMS_PLUGIN_FILE', __FILE__ );
 define( 'LFORMS_BASENAME', plugin_basename( __FILE__ ) );
 define( 'LFORMS_PLUGIN_NAME', 'Logical Forms' );
@@ -37,7 +44,7 @@ if ( ! is_readable( $lforms_autoload ) ) {
 	require_once __DIR__ . '/src/Core/DependencyNotice.php';
 	add_action(
 		'admin_notices',
-		[ \LogicalForms\Core\DependencyNotice::class, 'dependency_notice' ]
+		[ DependencyNotice::class, 'dependency_notice' ]
 	);
 
 	return;
@@ -49,7 +56,7 @@ unset( $lforms_autoload );
 register_activation_hook(
 	__FILE__,
 	[
-		\LogicalForms\Database\Installer::class,
+		Installer::class,
 		'install',
 	]
 );
@@ -57,19 +64,19 @@ register_activation_hook(
 register_deactivation_hook(
 	__FILE__,
 	[
-		\LogicalForms\Actions\Runner::class,
+		Runner::class,
 		'unschedule',
 	]
 );
-register_deactivation_hook( __FILE__, [ \LogicalForms\Uploads::class, 'unschedule' ] );
+register_deactivation_hook( __FILE__, [ Uploads::class, 'unschedule' ] );
 
 if ( did_action( 'plugins_loaded' ) ) {
-	\LogicalForms\Loader::load();
+	Loader::load();
 } else {
 	add_action(
 		'plugins_loaded',
 		[
-			\LogicalForms\Loader::class,
+			Loader::class,
 			'load',
 		]
 	);

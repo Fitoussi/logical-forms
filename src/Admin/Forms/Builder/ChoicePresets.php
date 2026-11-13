@@ -9,6 +9,7 @@ namespace LogicalForms\Admin\Forms\Builder;
 
 use LogicalForms\Fields\Choices;
 use LogicalForms\Settings\Schema;
+use LogicalForms\Data\Countries;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -116,7 +117,7 @@ final class ChoicePresets {
 			],
 			'countries' => [
 				'label'   => __( 'Countries and territories', 'logical-forms' ),
-				'choices' => \LogicalForms\Data\Countries::all(),
+				'choices' => Countries::all(),
 			],
 			'us_states' => [
 				'label'   => __( 'US states and Washington, DC', 'logical-forms' ),

@@ -6,6 +6,8 @@
  */
 
 use LogicalForms\API;
+use LogicalForms\Admin\Forms\Settings\ActionSettings;
+use LogicalForms\Admin\Forms\Settings\Notifications;
 use LogicalForms\Loader;
 use LogicalForms\Actions\Registry;
 use LogicalForms\Actions\Runner;
@@ -69,8 +71,7 @@ try {
 				'name'     => 'Visitor receipt',
 				'enabled'  => false,
 				'settings' => [
-					'to_source'   => 'field',
-					'to_field_id' => 2,
+					'to' => '{field:2}',
 				],
 			],
 			$form['version']
@@ -107,16 +108,14 @@ try {
 		$update(
 			[
 				'settings' => [
-					'to_source'      => 'static',
-					'to_emails'      => 'first@example.test,second@example.test',
-					'reply_source'   => 'field',
-					'reply_field_id' => 2,
-					'from_name'      => 'QA Sender',
-					'from_email'     => 'sender@example.test',
-					'cc'             => 'cc@example.test',
-					'bcc'            => 'private@example.test',
-					'subject'        => 'Hello {field:1} #{entry_id}',
-					'message'        => '<h2>Thanks {field:1}</h2>{all_fields}',
+					'to'         => 'first@example.test,second@example.test',
+					'reply_to'   => '{field:2}',
+					'from_name'  => 'QA Sender',
+					'from_email' => 'sender@example.test',
+					'cc'         => 'cc@example.test',
+					'bcc'        => 'private@example.test',
+					'subject'    => 'Hello {field:1} #{entry_id}',
+					'message'    => '<h2>Thanks {field:1}</h2>{all_fields}',
 				],
 			]
 		)
@@ -124,17 +123,16 @@ try {
 
 	$bads = [
 		[
-			'to_emails' => "first@example.test\nBcc: injected@example.test",
+			'to' => "first@example.test\nBcc: injected@example.test",
 		],
 		[
 			'subject' => "Hello\r\nInjected",
 		],
 		[
-			'reply_source'   => 'field',
-			'reply_field_id' => 1,
+			'reply_to' => 'one@example.test,{field:2}',
 		],
 		[
-			'to_emails' => 'good@example.test,invalid',
+			'to' => 'good@example.test,invalid',
 		],
 		[
 			'from_email' => 'one@example.test,two@example.test',
@@ -439,7 +437,16 @@ try {
 	wp_set_current_user( 0 );
 	$assert( is_wp_error( API::query_action_runs() ) && is_wp_error( API::get_action_run( $run['id'] ) ) && is_wp_error( API::process_pending_actions() ), 'Anonymous callers cannot query or execute protected action runs' );
 	wp_set_current_user( $user );
-	$assert( is_wp_error( ( new \LogicalForms\Admin\Forms\Settings\Notifications() )->process( [], $qa_id ) ), 'Native notification POST rejects missing nonce/target/version' );
+	$editor = new ActionSettings();
+	$data   = $editor->prepare(
+		[
+			'form'    => API::get_form( $qa_id ),
+			'tab'     => Notifications::screen(),
+			'section' => 'notifications',
+		],
+		'2'
+	);
+	$assert( is_wp_error( $editor->process( [], $data ) ), 'Native notification POST rejects missing nonce/target/version' );
 } catch ( Throwable $error ) {
 	$failures = $error->getMessage();
 } finally {

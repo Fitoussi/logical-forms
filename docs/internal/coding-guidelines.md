@@ -4,9 +4,9 @@ The workspace [AGENTS.md](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/A
 owns shared PHP formatting. The [skeleton guide](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/PLUGIN-DEVELOPMENT-SKELETON.md>)
 owns the common file structure, bootstrap, tools and editor setup.
 
-The owner confirmed PHP 8.3 remains the minimum supported runtime. Keep the plugin
-header, Composer platform/requirement and compatibility checks aligned with 8.3.
-The readability changes below do not authorize lowering PHP support to 7.4.
+The beta runtime requires PHP 7.4+ and WordPress 6.5+. Keep the plugin header,
+packaged readme, runtime Composer settings and compatibility checks aligned.
+The separate Composer development tools use PHP 8.3+.
 
 Use PHP imports for cross-namespace plugin classes in signatures, PHPDoc and
 method calls. Prefer individual class imports. Import a namespace such as

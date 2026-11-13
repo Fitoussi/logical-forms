@@ -69,6 +69,7 @@ final class Configuration {
 		$keys   = [
 			'header_style',
 			'render_heading',
+			'show_footer',
 			'navigation',
 			'width',
 		];
@@ -80,6 +81,7 @@ final class Configuration {
 		return is_array( $presentation ) && ! array_diff( array_keys( $presentation ), $keys )
 			&& ( ! array_key_exists( 'header_style', $presentation ) || self::header_style( $presentation['header_style'] ) )
 			&& ( ! array_key_exists( 'render_heading', $presentation ) || is_bool( $presentation['render_heading'] ) )
+			&& ( ! array_key_exists( 'show_footer', $presentation ) || is_bool( $presentation['show_footer'] ) )
 			&& ( ! array_key_exists( 'navigation', $presentation ) || self::navigation( $presentation['navigation'] ) )
 			&& ( ! array_key_exists( 'width', $presentation ) || in_array( $presentation['width'], $widths, true ) );
 	}
@@ -111,6 +113,72 @@ final class Configuration {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Validate host-supplied credit and navigation for the optional footer.
+	 *
+	 * @param mixed $footer Trusted footer declaration.
+	 *
+	 * @return bool Whether the footer declaration is supported.
+	 */
+	private static function footer( $footer ): bool {
+		$keys = [
+			'credit',
+			'links',
+			'new_tab',
+		];
+
+		if ( ! is_array( $footer ) || array_diff( array_keys( $footer ), $keys ) || ( array_key_exists( 'new_tab', $footer ) && ! is_bool( $footer['new_tab'] ) ) ) {
+			return false;
+		}
+
+		if ( array_key_exists( 'credit', $footer ) && ! self::footer_link( $footer['credit'], true ) ) {
+			return false;
+		}
+
+		if ( array_key_exists( 'links', $footer ) ) {
+			if ( ! is_array( $footer['links'] ) || ! array_is_list( $footer['links'] ) ) {
+				return false;
+			}
+
+			foreach ( $footer['links'] as $link ) {
+				if ( ! self::footer_link( $link ) ) {
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Validate one footer destination and its optional presentation.
+	 *
+	 * @param mixed $link Link declaration.
+	 * @param bool  $credit Whether to allow a logo on the link.
+	 *
+	 * @return bool Whether the destination can be rendered safely.
+	 */
+	private static function footer_link( $link, bool $credit = false ): bool {
+		$keys = [
+			'label',
+			'url',
+		];
+
+		if ( $credit ) {
+			$keys[] = 'logo_url';
+		} else {
+			$keys[] = 'icon_class';
+			$keys[] = 'aria_label';
+		}
+
+		return is_array( $link ) && ! array_diff( array_keys( $link ), $keys )
+			&& is_string( $link['label'] ?? null ) && '' !== trim( $link['label'] )
+			&& is_string( $link['url'] ?? null ) && '' !== esc_url( $link['url'] )
+			&& ( ! array_key_exists( 'icon_class', $link ) || ( is_string( $link['icon_class'] ) && '' !== trim( $link['icon_class'] ) ) )
+			&& ( ! array_key_exists( 'aria_label', $link ) || ( is_string( $link['aria_label'] ) && '' !== trim( $link['aria_label'] ) ) )
+			&& ( ! array_key_exists( 'logo_url', $link ) || ( is_string( $link['logo_url'] ) && '' !== esc_url( $link['logo_url'] ) ) );
 	}
 
 	/**
@@ -151,6 +219,7 @@ final class Configuration {
 			! in_array( $config['notice_policy'], $policies, true )
 			|| ! is_array( $config['branding'] )
 			|| array_diff( array_keys( $config['branding'] ), $branding_keys )
+			|| ! self::footer( $config['footer'] )
 			|| ! is_array( $config['routing'] )
 			|| array_diff( array_keys( $config['routing'] ), $routing_keys )
 		) {

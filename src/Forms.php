@@ -13,6 +13,7 @@ use LogicalForms\Actions\RunStorage;
 use LogicalForms\Calculations\Fields as Calculations;
 use LogicalForms\Database\Installer;
 use LogicalForms\Database\Transaction;
+use LogicalForms\Entries\Activity;
 use LogicalForms\Entries\Storage;
 use LogicalForms\Forms\Definition;
 use LogicalForms\Forms\FieldIds;
@@ -162,7 +163,7 @@ final class Forms {
 			return $form;
 		}
 
-		$settings = Settings::prepare( $form['definition']['settings'] );
+		$settings = Settings::prepare_saved( $form['definition']['settings'] );
 		return is_wp_error( $settings ) ? $settings : [
 			'id'       => $form['id'],
 			'version'  => $form['version'],
@@ -211,13 +212,14 @@ final class Forms {
 			return Storage::error( 'logical_forms_settings_invalid', __( 'Invalid General Settings command. Restore trashed forms before editing.', 'logical-forms' ), 400 );
 		}
 
-		$current = Settings::prepare( $form['definition']['settings'] );
+		$saved_settings = $form['definition']['settings'];
+		$current        = Settings::prepare_saved( $saved_settings );
 
 		if ( is_wp_error( $current ) ) {
 			return $current;
 		}
 
-		$settings = Settings::prepare( array_replace( $current, $patch['settings'] ?? [] ) );
+		$settings = Settings::prepare( array_replace( $current, $patch['settings'] ?? [] ), $saved_settings );
 
 		if ( is_wp_error( $settings ) ) {
 			return $settings;
@@ -468,11 +470,45 @@ final class Forms {
 	 * Create a form only on an explicit authorized operation.
 	 *
 	 * @param array $args Optional title, status and definition.
-	 * @param bool  $portable Retain unavailable options when importing or copying a definition.
+	 * @param bool  $portable Retain portable settings with unavailable declarations on import.
 	 *
 	 * @return array|\WP_Error Saved record at version one.
 	 */
 	public function create( array $args = [], bool $portable = false ) {
+		return $this->create_record( $args, $portable );
+	}
+
+	/**
+	 * Duplicate a saved form as an inactive record.
+	 *
+	 * @internal
+	 *
+	 * @param array $form Saved source record verified by the Forms screen.
+	 *
+	 * @return array|\WP_Error Created form or failure.
+	 */
+	public function duplicate( array $form ) {
+		return $this->create_record(
+			[
+				'title'      => mb_substr( $form['title'], 0, 240 ) . __( ' (copy)', 'logical-forms' ),
+				'status'     => 'inactive',
+				'definition' => $form['definition'],
+			],
+			false,
+			$form['definition']
+		);
+	}
+
+	/**
+	 * Validate and insert a new form through the shared creation lifecycle.
+	 *
+	 * @param array      $args Form metadata and definition.
+	 * @param bool       $portable Retain portable settings with unavailable declarations on import.
+	 * @param array|null $source Saved definition used when duplicating.
+	 *
+	 * @return array|\WP_Error Saved record at version one.
+	 */
+	private function create_record( array $args, bool $portable, ?array $source = null ) {
 		$ready = $this->ready();
 
 		if ( is_wp_error( $ready ) ) {
@@ -490,7 +526,7 @@ final class Forms {
 			],
 		];
 		$candidate     = array_replace( $form_defaults, $args );
-		$prepared      = $this->prepare( $candidate, null, $portable );
+		$prepared      = $this->prepare( $candidate, null, $portable, $source );
 
 		if ( is_wp_error( $prepared ) ) {
 			return $prepared;
@@ -543,7 +579,7 @@ final class Forms {
 			array_diff( array_keys( $options ), $allowed_options_keys )
 			|| ! is_array( $confirmed )
 			|| ! array_is_list( $confirmed )
-			|| count( array_filter( $confirmed, FieldIds::valid( ... ) ) ) !== count( $confirmed )
+			|| count( array_filter( $confirmed, [ FieldIds::class, 'valid' ] ) ) !== count( $confirmed )
 			|| count( array_unique( $confirmed ) ) !== count( $confirmed )
 			|| ( array_key_exists( 'confirm_delete_fields', $options ) && null === $options['confirm_delete_fields'] )
 		) {
@@ -755,7 +791,9 @@ final class Forms {
 			}
 
 			if (
-				false === $wpdb->delete( Installer::index_table(), [ 'form_id' => $id ] )
+				false === $wpdb->delete( Installer::notes_table(), [ 'form_id' => $id ] )
+				|| false === $wpdb->delete( Activity::table(), [ 'form_id' => $id ] )
+				|| false === $wpdb->delete( Installer::index_table(), [ 'form_id' => $id ] )
 				|| false === $wpdb->delete( Installer::entries_table(), [ 'form_id' => $id ] )
 				|| 1 !== $wpdb->delete( Installer::table(), [ 'id' => $id ] )
 			) {
@@ -775,6 +813,7 @@ final class Forms {
 			}
 		}
 
+		Storage::notify( 'logical_forms_form_deleted', [ 'id' => $id ] );
 		return [ 'uploads_pending' => Uploads::finish_form_deletion( $uploads ) ];
 	}
 
@@ -859,11 +898,12 @@ final class Forms {
 	 *
 	 * @param array      $candidate Title, status and definition.
 	 * @param array|null $previous  Previous record, or null during creation.
-	 * @param bool       $portable Retain unavailable options when importing or copying a definition.
+	 * @param bool       $portable Retain portable settings with unavailable declarations on import.
+	 * @param array|null $source    Saved definition used when duplicating.
 	 *
 	 * @return array|\WP_Error Canonical candidate.
 	 */
-	private function prepare( array $candidate, ?array $previous, bool $portable = false ) {
+	private function prepare( array $candidate, ?array $previous, bool $portable = false, ?array $source = null ) {
 		try {
 			$candidate = apply_filters( 'logical_forms_form_before_save', $candidate, $previous );
 		} catch ( \Throwable $error ) {
@@ -919,7 +959,8 @@ final class Forms {
 				$candidate,
 				[ 'id' => $previous['id'] ?? 0 ]
 			),
-			$portable
+			$portable,
+			$source
 		);
 		return is_wp_error( $definition ) ? $definition : [
 			'title'      => $title,

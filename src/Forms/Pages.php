@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Forms;
 
+use LogicalForms\Conditions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -133,7 +135,7 @@ final class Pages {
 			'next_label'        => $settings['next_label'],
 			'previous_label'    => $settings['previous_label'],
 			'css_class'         => '',
-			'next_button_logic' => \LogicalForms\Conditions::defaults(),
+			'next_button_logic' => Conditions::defaults(),
 		];
 
 		foreach ( $layout['rows'] ?? [] as $row ) {
@@ -143,7 +145,7 @@ final class Pages {
 				if ( $field && 'page_break' === $field->get_type() ) {
 					// The boundary's Next button ends the preceding page.
 					$pages[ $current ]['next_label']        = '' !== $field->get_setting( 'next_label' ) ? $field->get_setting( 'next_label' ) : $settings['next_label'];
-					$pages[ $current ]['next_button_logic'] = $field->get_setting( 'next_button_logic', \LogicalForms\Conditions::defaults() );
+					$pages[ $current ]['next_button_logic'] = $field->get_setting( 'next_button_logic', Conditions::defaults() );
 					$current                                = $id;
 					$pages[ $id ]                           = [
 						'id'                => $id,
@@ -154,7 +156,7 @@ final class Pages {
 						'next_label'        => $settings['next_label'],
 						'previous_label'    => '' !== $field->get_setting( 'previous_label' ) ? $field->get_setting( 'previous_label' ) : $settings['previous_label'],
 						'css_class'         => $field->get_setting( 'css_class', '' ),
-						'next_button_logic' => \LogicalForms\Conditions::defaults(),
+						'next_button_logic' => Conditions::defaults(),
 					];
 				}
 
@@ -207,7 +209,7 @@ final class Pages {
 
 		foreach ( $pages as $page ) {
 			$group = $page['next_button_logic'];
-			$valid = \LogicalForms\Conditions::validate_rules( $group, $fields );
+			$valid = Conditions::validate_rules( $group, $fields );
 
 			if ( is_wp_error( $valid ) ) {
 				return $valid;

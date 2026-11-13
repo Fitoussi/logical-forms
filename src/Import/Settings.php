@@ -11,6 +11,7 @@ use LogicalForms\Export;
 use LogicalForms\Notifications\Delivery;
 use LogicalForms\Captcha\Settings as CaptchaSettings;
 use LogicalForms\Settings\SiteTabs;
+use LogicalForms\Messages;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -40,7 +41,7 @@ final class Settings {
 		}
 
 		$captcha  = CaptchaSettings::prepare( $settings['captcha'] );
-		$messages = \LogicalForms\Messages::prepare( $settings['messages'] );
+		$messages = Messages::prepare( $settings['messages'] );
 
 		if ( is_wp_error( $captcha ) ) {
 			return $captcha;
@@ -124,8 +125,8 @@ final class Settings {
 			return new \WP_Error( $saved->get_error_code(), __( 'Email settings were applied, but CAPTCHA settings could not be saved.', 'logical-forms' ), [ 'applied' => [ 'email' ] ] );
 		}
 
-		$current_messages = \LogicalForms\Messages::settings();
-		$saved            = is_wp_error( $current_messages ) ? $current_messages : \LogicalForms\Messages::save( $settings['messages'], $current_messages['version'] );
+		$current_messages = Messages::settings();
+		$saved            = is_wp_error( $current_messages ) ? $current_messages : Messages::save( $settings['messages'], $current_messages['version'] );
 
 		if ( is_wp_error( $saved ) ) {
 			return new \WP_Error( $saved->get_error_code(), __( 'Email and CAPTCHA settings were applied, but validation messages could not be saved.', 'logical-forms' ), [ 'applied' => [ 'email', 'captcha' ] ] );

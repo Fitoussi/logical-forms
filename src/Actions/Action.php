@@ -9,6 +9,9 @@ namespace LogicalForms\Actions;
 
 use LogicalForms\Entries\Storage;
 use LogicalForms\Settings\Schema;
+use LogicalForms\Conditions;
+use LogicalForms\Forms\Layout;
+use LogicalForms\Loader;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -88,6 +91,13 @@ abstract class Action {
 	 * @var array
 	 */
 	protected array $settings = [];
+
+	/**
+	 * Whether saved options without active declarations can be retained.
+	 *
+	 * @var bool
+	 */
+	protected bool $retain_unavailable_settings = false;
 
 	/**
 	 * Optional configured predicate; null preserves an unconfigured saved item.
@@ -239,7 +249,7 @@ abstract class Action {
 			return Storage::error( 'logical_forms_action_conditions', __( 'Complete the action conditions.', 'logical-forms' ), 400 );
 		}
 
-		$prepared = \LogicalForms\Conditions::prepare( $group + [ 'action' => 'show' ] );
+		$prepared = Conditions::prepare( $group + [ 'action' => 'show' ] );
 
 		if ( ! is_wp_error( $prepared ) ) {
 			unset( $prepared['action'] );
@@ -257,7 +267,7 @@ abstract class Action {
 	 */
 	public function validate_conditions( array $fields ) {
 		$group = self::prepare_conditions( $this->get_conditional_logic() );
-		return is_wp_error( $group ) ? $group : \LogicalForms\Conditions::validate_rules( $group, $fields );
+		return is_wp_error( $group ) ? $group : Conditions::validate_rules( $group, $fields );
 	}
 
 	/**
@@ -270,7 +280,7 @@ abstract class Action {
 	 * @return bool Whether this action is eligible.
 	 */
 	public function matches_conditions( array $field_values, array $fields, array $form = [] ): bool {
-		return \LogicalForms\Conditions::matches( $this->get_conditional_logic(), $field_values, $fields, $form );
+		return Conditions::matches( $this->get_conditional_logic(), $field_values, $fields, $form );
 	}
 
 	/**
@@ -282,10 +292,10 @@ abstract class Action {
 	 */
 	public static function condition_fields( array $form ): array {
 		$fields   = [];
-		$registry = \LogicalForms\Loader::fields();
+		$registry = Loader::fields();
 
 		foreach ( $form['definition']['fields'] as $id => $configuration ) {
-			$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], (int) $id );
+			$parent = Layout::parent( $form['definition']['layout'], (int) $id );
 
 			if ( null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type'] ) {
 				continue;
@@ -351,15 +361,79 @@ abstract class Action {
 	 * @return array|\WP_Error Canonical settings or retained-data error.
 	 */
 	public function prepare_settings( array $form ) {
+		return $this->prepare_settings_values( $form );
+	}
+
+	/**
+	 * Prepare an existing action using the stored values to verify unavailable settings.
+	 *
+	 * @internal
+	 *
+	 * @param array $form Current form context.
+	 * @param array $previous Settings from the saved action.
+	 *
+	 * @return array|\WP_Error Canonical settings or validation error.
+	 */
+	public function prepare_updated_settings( array $form, array $previous ) {
+		return $this->retain_unavailable_settings ? $this->prepare_settings_values( $form, $previous ) : $this->prepare_settings( $form );
+	}
+
+	/**
+	 * Prepare an imported action with bounded data for unavailable settings.
+	 *
+	 * @internal
+	 *
+	 * @param array $form Current form context.
+	 *
+	 * @return array|\WP_Error Canonical settings or validation error.
+	 */
+	public function prepare_imported_settings( array $form ) {
+		return $this->retain_unavailable_settings ? $this->prepare_settings_values( $form, null, true ) : $this->prepare_settings( $form );
+	}
+
+	/**
+	 * Validate active settings and retain unavailable values when allowed.
+	 *
+	 * @param array      $form Current form context.
+	 * @param array|null $previous Saved settings when retention applies.
+	 * @param bool       $portable Retain bounded unavailable values from an import.
+	 *
+	 * @return array|\WP_Error Canonical settings or validation error.
+	 */
+	private function prepare_settings_values( array $form, ?array $previous = null, bool $portable = false ) {
 		try {
 			$settings = $this->normalize_settings( $this->settings, $form );
 			$fields   = $this->get_settings_fields( $form );
+			$retained = [];
 
 			if ( is_wp_error( $fields ) ) {
 				return $fields;
 			}
 
-			$settings = Schema::values( $settings, $fields );
+			if ( $portable ) {
+				$retained = array_diff_key( $settings, $fields );
+
+				if ( ! Schema::json_value( $retained ) ) {
+					return Schema::error( __( 'Invalid unavailable action settings.', 'logical-forms' ) );
+				}
+
+				foreach ( array_keys( $retained ) as $key ) {
+					if ( ! Schema::valid_key( $key ) ) {
+						return Schema::error( __( 'Invalid unavailable action settings.', 'logical-forms' ) );
+					}
+				}
+			} elseif ( null !== $previous ) {
+				$retained    = array_diff_key( $previous, $fields );
+				$unavailable = array_diff_key( $settings, $fields );
+
+				foreach ( $unavailable as $key => $value ) {
+					if ( ! array_key_exists( $key, $retained ) || $retained[ $key ] !== $value ) {
+						return Schema::error( __( 'An unavailable action setting cannot be added or changed.', 'logical-forms' ) );
+					}
+				}
+			}
+
+			$settings = Schema::values( array_diff_key( $settings, $retained ), $fields );
 
 			if ( is_wp_error( $settings ) ) {
 				return $settings;
@@ -371,35 +445,53 @@ abstract class Action {
 				return is_wp_error( $valid ) ? $valid : Storage::error( 'logical_forms_action_settings', __( 'Invalid provider validation result.', 'logical-forms' ), 400 );
 			}
 
-			$this->settings = $settings;
-			return $settings;
+			$this->settings = $settings + $retained;
+			return $this->settings;
 		} catch ( \Throwable $failure ) {
 			return Storage::error( 'logical_forms_action_settings', __( 'The provider could not prepare its settings. Nothing was saved.', 'logical-forms' ), 400 );
 		}
 	}
 
 	/**
-	 * Validate saved settings without normalizing or filling them again.
+	 * Validate the settings of a saved action.
 	 *
 	 * @param array $form Current form context.
 	 *
 	 * @return true|\WP_Error Validation outcome.
 	 */
 	public function validate( array $form ) {
+		$settings = $this->validated_settings( $form );
+		return is_wp_error( $settings ) ? $settings : true;
+	}
+
+	/**
+	 * Return validated settings for use without changing the stored action.
+	 *
+	 * @param array $form Current form context.
+	 *
+	 * @return array|\WP_Error Valid settings or validation error.
+	 */
+	protected function validated_settings( array $form ) {
 		$fields = $this->get_settings_fields( $form );
 
 		if ( is_wp_error( $fields ) ) {
 			return $fields;
 		}
 
-		$settings = Schema::values( $this->settings, $fields );
+		$settings = $this->retain_unavailable_settings ? array_intersect_key( $this->settings, $fields ) : $this->settings;
+		$settings = Schema::values( $settings, $fields );
 
 		if ( is_wp_error( $settings ) ) {
 			return $settings;
 		}
 
 		$result = $this->validate_settings( $settings, $form );
-		return true === $result || is_wp_error( $result ) ? $result : Storage::error( 'logical_forms_action_settings', __( 'Invalid provider validation result.', 'logical-forms' ), 400 );
+
+		if ( true === $result ) {
+			return $settings;
+		}
+
+		return is_wp_error( $result ) ? $result : Storage::error( 'logical_forms_action_settings', __( 'Invalid provider validation result.', 'logical-forms' ), 400 );
 	}
 
 	/**

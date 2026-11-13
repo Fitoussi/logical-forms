@@ -16,7 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <header class="logical-forms-form-header" data-form-header>
 	<div class="logical-forms-form-header-identity">
-		<a class="logical-forms-form-header-brand" href="<?php echo esc_url( FormsScreen::list_url() ); ?>" aria-label="<?php esc_attr_e( 'Logical Forms — back to forms', 'logical-forms' ); ?>"><img src="<?php echo esc_url( LFORMS_URL . 'build/images/settings-symbol.svg' ); ?>" width="25" height="25" alt=""><span><?php esc_html_e( 'Logical Forms', 'logical-forms' ); ?></span></a>
+		<a class="logical-forms-form-header-brand" href="<?php echo esc_url( FormsScreen::list_url() ); ?>" aria-label="<?php esc_attr_e( 'Logical Forms — back to forms', 'logical-forms' ); ?>">
+			<img src="<?php echo esc_url( LFORMS_URL . 'assets/images/logical-forms-full-charcoal.png' ); ?>" width="160" height="37" alt="">
+		</a>
 		<?php if ( 'build' === $page ) : ?>
 			<label class="logical-forms-form-header-name" for="logical-forms-builder-name">
 				<span class="screen-reader-text"><?php esc_html_e( 'Form name', 'logical-forms' ); ?></span>

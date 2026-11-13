@@ -45,12 +45,21 @@ body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app {
   margin: 0;
   min-height: calc(100vh - var(--wp-admin--admin-bar--height, 32px));
 }
-body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app:has(> .olsettingsprefix-workspace--sidebar) {
+body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app:has(> .olsettingsprefix-workspace--sidebar, > .olsettingsprefix-dashboard-footer) {
   display: flex;
   flex-direction: column;
 }
-body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app:has(> .olsettingsprefix-workspace--sidebar) > .olsettingsprefix-workspace--sidebar {
+body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app:has(> .olsettingsprefix-workspace--sidebar, > .olsettingsprefix-dashboard-footer) > .olsettingsprefix-workspace--sidebar {
   flex: 1;
+}
+body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app:has(> .olsettingsprefix-dashboard-footer) {
+  min-height: calc(100dvh - var(--wp-admin--admin-bar--height, 32px));
+}
+body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app:has(> .olsettingsprefix-dashboard-footer) > .olsettingsprefix-content {
+  width: 100%;
+}
+body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app:has(> .olsettingsprefix-dashboard-footer) > .olsettingsprefix-dashboard-footer {
+  margin-block-start: auto;
 }
 
 .olsettingsprefix-app {
@@ -168,6 +177,52 @@ body.olsettingsprefix-settings-screen .wrap.olsettingsprefix-app:has(> .olsettin
 }
 .olsettingsprefix-app .olsettingsprefix-content--wide {
   --olsettingsprefix-content-width: 1600px;
+}
+.olsettingsprefix-app .olsettingsprefix-dashboard-footer {
+  border-top: 1px solid var(--olsettingsprefix-admin-border);
+  background: var(--olsettingsprefix-admin-surface);
+  font-size: 13px;
+}
+.olsettingsprefix-app .olsettingsprefix-dashboard-footer a {
+  color: var(--olsettingsprefix-admin-link);
+  text-decoration: none;
+}
+.olsettingsprefix-app .olsettingsprefix-dashboard-footer a:hover, .olsettingsprefix-app .olsettingsprefix-dashboard-footer a:focus-visible {
+  text-decoration: underline;
+}
+.olsettingsprefix-app .olsettingsprefix-dashboard-footer--wide {
+  --olsettingsprefix-content-width: 1600px;
+}
+.olsettingsprefix-app .olsettingsprefix-dashboard-footer-inner {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  max-width: calc(var(--olsettingsprefix-content-width) + var(--olsettingsprefix-content-gutter) * 2);
+  margin-inline: auto;
+  padding: 16px var(--olsettingsprefix-content-gutter) 20px;
+}
+.olsettingsprefix-app .olsettingsprefix-dashboard-footer-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.olsettingsprefix-app .olsettingsprefix-dashboard-footer-credit img {
+  flex: none;
+  object-fit: contain;
+}
+.olsettingsprefix-app .olsettingsprefix-dashboard-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  margin-inline-start: auto;
+  padding: 0;
+  list-style: none;
+}
+.olsettingsprefix-app .olsettingsprefix-dashboard-footer-links li {
+  margin: 0;
 }
 .olsettingsprefix-app .olsettingsprefix-introduction {
   margin: 0 0 24px;

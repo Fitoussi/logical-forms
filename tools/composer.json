@@ -25,8 +25,8 @@
   "scripts": {
     "phpcs": "@php format.php --check",
     "phpcbf": "@php format.php",
-    "phpcompat": "phpcs -p --standard=PHPCompatibilityWP --extensions=php --runtime-set testVersion 8.3- ../src ../templates ../examples ../logical-forms.php ../uninstall.php",
-    "test": "phpunit --configuration=../phpunit.xml.dist",
+    "phpcompat": "phpcs -p --standard=PHPCompatibilityWP --extensions=php --runtime-set testVersion 7.4- ../src ../templates ../examples ../logical-forms.php ../uninstall.php",
+    "test": "@php ../tests/run-unit.php",
     "format-tests": "@php ../tests/unit/formatting.php"
   }
 }

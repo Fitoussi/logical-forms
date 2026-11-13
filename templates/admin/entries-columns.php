@@ -5,6 +5,8 @@
  * @package LogicalForms\Admin\Entries
  */
 
+use LogicalForms\Loader;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -15,8 +17,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<p><?php esc_html_e( 'Choose up to three summary fields. These preferences apply only to your account.', 'logical-forms' ); ?></p>
 		<div class="logical-forms-entry-column-options">
 		<?php
+		$registry = Loader::fields();
+
 		foreach ( $form['definition']['fields'] as $field_id => $field ) {
-			if ( \LogicalForms\Loader::fields()?->get( $field['type'] )?->is_display_only() ) {
+			$provider = null !== $registry ? $registry->get( $field['type'] ) : null;
+
+			if ( null !== $provider && $provider->is_display_only() ) {
 				continue;
 			}
 

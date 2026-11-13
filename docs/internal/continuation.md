@@ -284,8 +284,8 @@ Logical Profiles and the earlier upload work remain unchanged.
 ## Upload access design — November 3
 
 Upload protection is implemented; developers/file-upload.md owns its current
-contract and links the workspace report. New uploads stay outside public roots;
-temporary descriptors have empty URLs and committed retained files use stable
+contract and links the workspace report. Beta.17 defaults to the site's WordPress
+uploads directory under logical-forms. Temporary descriptors have empty URLs and committed retained files use stable
 public-by-link native GET/HEAD downloads. Preserve attachment IDs, existing public
 files/links and claim/cleanup hooks. Frontend/Downloads owns streaming only; Uploads
 owns paths, metadata, discovery filtering and lifecycle. No new table/framework or

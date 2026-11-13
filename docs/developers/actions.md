@@ -9,7 +9,8 @@ Confirmations, Notifications and Integrations share one catalog and configuratio
 service. Core implements one required enabled default, multiple Confirmation alternatives and multiple Email
 notifications. General, Confirmations and Notifications have separate pages.
 [Notifications and task runs](notifications.md) owns the task execution, mail,
-retention and recovery contract. The Integrations editor remains deferred.
+retention and recovery contract. Integration providers can register dedicated
+tabs through the shared action settings editor.
 
 ## Conditional actions and confirmation priority
 
@@ -58,8 +59,11 @@ the existing JS dynamic rule rows. Rules change locally until native Save. No-JS
 Save preserves rules; editing them requires JS. The full field builder is not loaded.
 
 Confirmation editors use Details and Response sections with General's panel,
-heading and control styles. The redirect-query merge tag picker sits beside its
-label with JS. Message/Page/Redirect controls, enabled/default protections,
+heading and control styles. The redirect-query merge tag button sits beside its
+input with JavaScript. The Page selector searches eligible pages by title with Tom
+Select and uses the native dropdown when JavaScript is unavailable. Enabled
+conditional logic shows a green dot alongside the rule count in Confirmations
+and Notifications. Message/Page/Redirect controls, enabled/default protections,
 conditional trigger, native no-JS fields, validation and Save behavior retain
 their existing contracts. No action settings or storage keys changed.
 
@@ -112,6 +116,15 @@ ResponseAction supplies `response`; TaskAction supplies `background` plus
 `$payload_version` (default 1). `definition()` collects those properties and
 `get_title()` into the existing native metadata array. Override `get_title()` for
 translated titles; configured `$name` remains independent of the type title.
+
+Task providers can opt in to manual retries of uncertain outcomes with
+`$retry_uncertain`. The command always requires acknowledgement for an
+uncertain run and requeues the retained payload on the same run. The default
+also requires acknowledgement for a failed run that started execution.
+Providers that distinguish an explicit rejection from an uncertain outcome
+can override `retry_requires_acknowledgement()` for known failures. Entry cards
+can use `can_retry()` to check the run metadata and
+`Admin\Entries\ActionRuns::render_command()` for the protected Retry form.
 
 The inherited constructor binds `$id`, `$name`, `$enabled`, `$event` and `$settings`
 from a native configuration array. It performs no normalization, hooks, database
@@ -205,7 +218,8 @@ enabled Admin notification ID 2, `next_id: 3`, and notification order `[2]`.
 Existing local forms keep their saved collection. Callers cannot change an existing
 instance identity/type/area or the required default. Shared Action creation
 allocates numeric task IDs on the server; deletion retains the counter. All
-mutations use the held form version. Additional Confirmations remain unavailable.
+mutations use the held form version. Add confirmation alternatives through the
+Confirmations tab.
 
 New forms store this complete collection automatically. All stored forms must use
 schema 5 with a structurally valid collection. There is no schema-2 read adapter,
@@ -292,6 +306,67 @@ Saving configuration never dispatches a response, submits an entry or sends emai
 There is no Actions configuration REST route or general anonymous dispatch API.
 The protected internal worker route is declared by Http/ActionWorkerController
 through the [central REST bootstrap](rest.md); it accepts only server-issued tickets.
+
+## Integration settings editor
+
+Register a task provider in the `integrations` area on
+`logical_forms_register_actions`. On `logical_forms_register_form_settings`,
+call `SettingsRegistry::register_action_screen( $slug, $type, $screen )` with
+the provider's registered type. The declaration accepts a `title` and optional
+`description`, `position`, `capability` and `header_actions`. The shared
+editor supplies the per-form cards and switches, **Add new** and **Save
+changes** in the header, the provider's settings controls, conditional logic,
+and delete. **Duplicate** opens a disabled draft with the source action's
+settings and conditions. **Save changes** opens the saved action's editor,
+including after the first save of a new or duplicated action. Use the back
+link to return to the list. The shared header shows progress during the save
+and confirms a successful save after the redirect. All writes use the
+existing capability checks and form version. The built-in
+Notifications and Confirmations use the same list and save handler with
+their provider-specific controls. Confirmation alternatives start disabled
+and can move up or down. The required default stays enabled, unconditional
+and last. A duplicate of the default opens as an ordinary disabled alternative.
+
+Controls come from the provider's `settings_fields( $form )`. For a choice
+list that depends on a remote service or the current form, set `selects` on
+the screen declaration. Each entry is keyed by a provider setting and takes a
+`choices` callable, a `placeholder` label and optional `required` flag. The
+callable receives the saved form and setting key and returns an array of
+option values and labels, or `WP_Error`. Declare the empty value as `''` for a
+string or `0` for an integer in the provider's settings. The shared editor
+checks a changed selection against the current choices and can retain an
+unchanged saved selection when choices are unavailable. The provider's
+`validate_settings()` still runs on every save and should check the domain
+rules. Choice callbacks run only in the editor.
+
+Use each field's `group` to organize the editor. `details` places a control
+with the action name. Declare other group keys and their translated headings in
+the screen's `groups` map, in display order. Fields without a declared group
+appear under **Settings**. The shared editor puts its enable switch beside
+the title.
+
+The screen's `merge_tags` map pairs a setting key with a merge-tag surface.
+The shared editor adds a picker to mapped `text` and `editor` controls.
+The provider resolves the saved template for that surface when preparing its
+action payload.
+
+An optional `before_render` callable can add content above the list and editor,
+such as a setup notice. It receives the prepared screen data and `Controls`
+instance. On a shared edit screen the callback runs inside the action form.
+An optional `render` callable replaces the list and editor body. It receives
+the prepared screen data and `Controls` instance. The data includes `form`,
+`section`, `selection`, `list_url`, ordered `items`, the selected `item`,
+and resolved `fields`. The shell supplies the title, notices and **Add new**
+button. Custom templates supply their own Save control. To use the shared
+save path from a custom template, post to the
+current action editor URL and call
+`ActionSettings::command_fields( $data, $item['id'] )` inside the form.
+Submit `name`, `enabled` (0 or 1), `settings[key]` controls, the
+`conditional_logic` JSON value and `command=save`. Place a hidden
+`complete=1` after the settings inputs. Delete uses `command=delete` on the
+editor route. A list switch posts `command=toggle` to `list_url` with the
+same command fields and completion marker for that row. A screen that
+handles its own writes can still use `SettingsRegistry::register_screen()`.
 
 ## Confirmation settings and responses
 
@@ -453,8 +528,8 @@ Declare type/title/area properties and implement these methods on `ResponseActio
   Description defaults to an empty string and attributes to an empty map. The
   common Action validates them after filters; the same presentation attributes and
   identity protections as [field settings](fields.md#setting-declarations) apply.
-  They do not change provider validation or saved values. The core native action
-  pages remain dedicated editors of core provider settings.
+  They do not change provider validation or saved values. The shared action
+  editor can include dedicated controls for a core provider.
 - `defaults(): array`: complete initial native settings. Core collection creation
   uses its own default provider; an opt-in custom default must supply its defaults
   explicitly in the new form's collection.

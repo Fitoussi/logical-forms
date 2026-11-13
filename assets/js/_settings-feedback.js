@@ -4,11 +4,16 @@
  *
  * @param {HTMLFormElement} form Page-owned native settings form.
  * @param {Object} strings Translated saved, unsaved and saving labels.
+ * @param {HTMLButtonElement} [button] The Save button when it is outside the form.
+ * @param {HTMLElement} [status] The status element when it is outside the form.
  * @return {Object} Display-only update, start and reset methods.
  */
-export function createSaveFeedback( form, strings ) {
-	const status = form.querySelector( '[data-general-save-state]' );
-	const button = form.querySelector( '.logical-forms-general-save[type=submit]' );
+export function createSaveFeedback(
+	form,
+	strings,
+	button = form.querySelector( '.logical-forms-general-save[type=submit]' ),
+	status = form.querySelector( '[data-general-save-state]' )
+) {
 	const label = button.querySelector( '[data-general-save-label]' );
 	const initialLabel = label.textContent;
 	const initialDisabled = button.disabled;
@@ -41,12 +46,15 @@ export function createSaveFeedback( form, strings ) {
 	 * listener cancels, without changing the editor's native submission path.
 	 *
 	 * @param {SubmitEvent} event The original native submit event.
-	 * @param {Function} canceled Restore the editor's flag if a later listener vetoed.
+	 * @param {Function} [canceled] Restore the editor's flag if a later listener vetoed.
 	 * @return {void}
 	 */
 	function start( event, canceled ) {
 		saving = true;
-		button.disabled = true;
+		// A named submitter must stay enabled so its command reaches PHP.
+		if ( ! button.name ) {
+			button.disabled = true;
+		}
 		button.setAttribute( 'aria-busy', 'true' );
 		form.setAttribute( 'aria-busy', 'true' );
 		label.textContent = strings.saving;
@@ -56,7 +64,7 @@ export function createSaveFeedback( form, strings ) {
 			pendingSave = undefined;
 
 			if ( event.defaultPrevented ) {
-				canceled();
+				canceled?.();
 				reset();
 			}
 		}, 0 );

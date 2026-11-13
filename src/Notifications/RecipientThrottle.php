@@ -1,6 +1,6 @@
 <?php
 /**
- * Admission limits for notifications addressed by a submitted field.
+ * Admission limits for notifications with variable recipients.
  *
  * @package LogicalForms\Notifications
  */
@@ -26,13 +26,13 @@ final class RecipientThrottle {
 	private const PREFIX = 'lforms_notification_quota_';
 
 	/**
-	 * Charge the final To addresses after validation, inside the entry transaction.
+	 * Charge variable recipients after validation, inside the entry transaction.
 	 *
 	 * The site row serializes reservations across forms and stays locked until
 	 * the entry and its runs commit or roll back.
 	 *
 	 * @param int   $form_id Accepted form identity.
-	 * @param array $addresses Validated To addresses.
+	 * @param array $addresses Validated variable recipients.
 	 *
 	 * @return string Empty on success or a safe skipped-run reason.
 	 */

@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Actions;
 
+use LogicalForms\Conditions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -17,11 +19,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Dispatcher {
 
 	/**
+	 * Available providers.
+	 *
+	 * @var Registry
+	 */
+	private Registry $registry;
+
+	/**
 	 * Receive the same registry used by configuration validation.
 	 *
 	 * @param Registry $registry Available providers.
 	 */
-	public function __construct( private Registry $registry ) {
+	public function __construct( Registry $registry ) {
+		$this->registry = $registry;
 	}
 
 	/**
@@ -58,7 +68,7 @@ final class Dispatcher {
 
 					if ( $provider->get_conditional_logic()['enabled'] && null === $fields ) {
 						$fields   = Action::condition_fields( $form );
-						$resolved = \LogicalForms\Conditions::resolve( $fields, $entry['field_values'], $form, false );
+						$resolved = Conditions::resolve( $fields, $entry['field_values'], $form, false );
 						$values   = is_wp_error( $resolved ) ? [] : $resolved['field_values'];
 					}
 

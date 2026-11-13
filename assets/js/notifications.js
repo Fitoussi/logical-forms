@@ -70,25 +70,11 @@ for ( const form of document.querySelectorAll( '[data-notification-settings]' ) 
 	const changed = () => form.dataset.hasError === 'true' || snapshot() !== baseline;
 
 	/**
-	 * Refresh this surface’s current preview, visibility and edit feedback.
+	 * Refresh this surface’s edit feedback.
 	 *
 	 * @return {void}
 	 */
 	const update = () => {
-		for ( const [ key, source ] of [
-			[ 'to_emails', 'to_source' ],
-			[ 'to_field_id', 'to_source' ],
-			[ 'reply_email', 'reply_source' ],
-			[ 'reply_field_id', 'reply_source' ],
-		] ) {
-			const field = form.querySelector( `[name="settings[${ key }]"]` );
-
-			if ( field ) {
-				field.closest( '.logical-forms-settings-field' ).hidden =
-					form.querySelector( `[name="settings[${ source }]"]` ).value !==
-					( key.endsWith( '_id' ) ? 'field' : 'static' );
-			}
-		}
 		feedback.update( changed() );
 	};
 

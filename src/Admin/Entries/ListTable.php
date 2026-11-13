@@ -8,6 +8,9 @@
 namespace LogicalForms\Admin\Entries;
 
 use LogicalForms\API;
+use LogicalForms\Forms\Layout;
+use LogicalForms\Loader;
+use LogicalForms\MergeTags\Resolver;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -366,9 +369,9 @@ final class ListTable extends \WP_List_Table {
 
 			if ( isset( $form['definition']['fields'][ $id ] ) ) {
 				$field  = $form['definition']['fields'][ $id ];
-				$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], $id );
+				$parent = Layout::parent( $form['definition']['layout'], $id );
 				$value  = null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type']
-					? esc_html( \LogicalForms\MergeTags\Resolver::value( 'field:' . $id, $item, $form ) )
+					? esc_html( Resolver::value( 'field:' . $id, $item, $form ) )
 					: $this->formatter->value( $item['field_values'][ $id ] ?? '', $field, $item, $form, array_replace( $this->data['context'], [ 'field_id' => $id ] ) );
 				$html   = esc_html( wp_html_excerpt( wp_strip_all_tags( $value ), 160, '…' ) );
 			}
@@ -433,15 +436,16 @@ final class ListTable extends \WP_List_Table {
 	 * @return array Choice labels and saved identities keyed by field ID.
 	 */
 	private function filter_choices(): array {
-		$form    = $this->data['form'];
-		$choices = [];
-		$types   = [
+		$form     = $this->data['form'];
+		$choices  = [];
+		$registry = Loader::fields();
+		$types    = [
 			'choice',
 			'multiple',
 		];
 
 		foreach ( $form['definition']['fields'] ?? [] as $id => $field ) {
-			$provider = \LogicalForms\Loader::fields()?->create( $id, $field, $form );
+			$provider = null !== $registry ? $registry->create( $id, $field, $form ) : null;
 
 			if ( ! $provider || is_wp_error( $provider ) ) {
 				continue;

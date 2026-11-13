@@ -6,7 +6,7 @@ import { formulaSources } from './_calculations.js';
 import { mountCalculationEditor } from './_calculation-editor.js';
 import { updateFieldTextLayout } from './_field-layout.js';
 import { updateTemporalSettings } from './_temporal-preview.js';
-import { conditionOrder, emptyConditions } from './_conditions.js';
+import { conditionDependents, conditionOrder, emptyConditions } from './_conditions.js';
 import {
 	mountConditions,
 	builderConditionSources,
@@ -243,12 +243,37 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		}
 		return result;
 	}
+
+	/**
+	 * Describe draft dependencies for the rule picker and validation.
+	 *
+	 * @param {Object} document Current or proposed builder draft.
+	 * @param {Object} membership Field-ID to page-boundary ID map.
+	 * @return {Object} ID-keyed field manifest.
+	 */
+	function conditionGraph( document, membership ) {
+		return Object.fromEntries(
+			Object.entries( document.fields ).map( ( [ id, field ] ) => {
+				const internal = field.settings.visibility === 'internal';
+				return [
+					id,
+					{
+						page_id: internal || Number( id ) === membership[ id ] ? 0 : membership[ id ],
+						logic: internal ? emptyConditions() : field.conditional_logic || emptyConditions(),
+						group_id: internal ? null : fieldParent( document, id ),
+					},
+				];
+			} )
+		);
+	}
+
 	const buttonKeys = [
 		'submit_label',
 		'processing_label',
 		'button_alignment',
 		'button_class',
 		'button_span',
+		'submit_button_logic',
 	];
 
 	/**
@@ -471,6 +496,25 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 					control.closest( '.logical-forms-settings-field' ).append( error );
 				}
 			}
+			conditionsCleanup = mountConditions(
+				options.querySelector( '[data-condition-target="submit"]' ),
+				{
+					fieldId: 0,
+					targetLabel: () => strings.submitButton,
+					getGroup: () => copy( state.settings.submit_button_logic ),
+					sources: () => builderConditionSources( state, types, renderCache ),
+					operators: conditionOperators,
+					text: conditionStrings,
+					error: settingsErrors.submit_button_logic,
+					change( group ) {
+						const next = normalize( copy( state ) );
+						next.settings.submit_button_logic = copy( group );
+						if ( ! remember( next, 'settings' ) ) return false;
+						render( false );
+						return true;
+					},
+				}
+			);
 			emit( 'options.rendered', {
 				component: 'submit',
 				settings: copy( buttonSettings( state ) ),
@@ -634,6 +678,8 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		if ( conditionsHost ) {
 			conditionsCleanup = mountConditions( conditionsHost, {
 				fieldId: Number( selectedKey ),
+				targetLabel: field.type === 'page_break' ? null : () => describe( selectedKey ),
+				section: field.type === 'section',
 				getGroup: () =>
 					copy(
 						state.fields[ selectedKey ].conditional_logic ||
@@ -645,8 +691,17 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 						types,
 						renderCache
 					);
-					if ( field.type !== 'page_break' ) return sources;
 					const membership = pageMembership( state );
+					const graph = conditionGraph( state, membership );
+					for ( const id of conditionDependents( graph, selectedKey ) ) {
+						if ( sources[ id ] ) {
+							sources[ id ].disabledReason =
+								graph[ id ].group_id === selectedKey
+									? conditionStrings.childNote
+									: conditionStrings.cycleNote;
+						}
+					}
+					if ( field.type !== 'page_break' ) return sources;
 					const order = [
 						0,
 						...state.layout.rows
@@ -667,8 +722,8 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				},
 				operators: conditionOperators,
 				text: conditionStrings,
-				change: ( group ) =>
-					setConditionalLogic( selectedKey, group, 'settings' ),
+				change: ( group, reportCycle ) =>
+					setConditionalLogic( selectedKey, group, 'settings', reportCycle ),
 			} );
 		}
 		if ( field.type === 'page_break' )
@@ -975,13 +1030,15 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	 * @param {Object|string} [source] Operation source or drag source.
 	 * @param {boolean} [record] Whether to create a history entry.
 	 * @param {string} [choiceOperation] Existing choice operation name.
+	 * @param {Function} [reportCycle] Report a circular dependency inside the rule dialog.
 	 * @return {boolean}
 	 */
 	const remember = (
 		next,
 		source = 'user',
 		record = true,
-		choiceOperation = 'replace'
+		choiceOperation = 'replace',
+		reportCycle
 	) => {
 		showFieldMessage( '' );
 		if ( checkInstanceLimit( next ) ) return false;
@@ -1052,30 +1109,14 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				return false;
 			}
 		}
-		const graph = Object.fromEntries(
-			Object.entries( next.fields ).map( ( [ id, field ] ) => [
-				id,
-				{
-					page_id:
-						Number( id ) === membership[ id ] ||
-						field.settings.visibility === 'internal'
-							? 0
-							: membership[ id ],
-					logic:
-						field.settings.visibility === 'internal'
-							? emptyConditions()
-							: field.conditional_logic || emptyConditions(),
-					group_id:
-						field.settings.visibility === 'internal'
-							? null
-							: fieldParent( next, id ),
-				},
-			] )
-		);
 		try {
-			conditionOrder( graph );
+			conditionOrder( conditionGraph( next, membership ) );
 		} catch ( error ) {
-			announce( error.message, true );
+			if ( reportCycle ) {
+				reportCycle( conditionStrings.circular );
+			} else {
+				announce( error.message, true );
+			}
 			return false;
 		}
 		const removedGroups = Object.keys( state.layout.groups || {} )
@@ -1694,9 +1735,10 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	 * @param {string|number} id Field identity.
 	 * @param {Object} group Complete conditional group; PHP validates on Save.
 	 * @param {string} source Event source.
+	 * @param {Function} [reportCycle] Report a circular dependency inside the rule dialog.
 	 * @return {boolean} Whether the draft accepted this change.
 	 */
-	function setConditionalLogic( id, group, source = 'api' ) {
+	function setConditionalLogic( id, group, source = 'api', reportCycle ) {
 		id = String( id );
 		if (
 			saving ||
@@ -1709,7 +1751,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			return false;
 		const next = normalize( copy( state ) );
 		next.fields[ id ].conditional_logic = copy( group );
-		if ( ! remember( next, source ) ) return false;
+		if ( ! remember( next, source, true, 'replace', reportCycle ) ) return false;
 		render( source !== 'settings' );
 		return true;
 	}

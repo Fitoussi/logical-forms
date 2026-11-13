@@ -95,7 +95,8 @@ final class Grid {
 	 *
 	 * @return array Row, possibly empty for its caller to discard.
 	 */
-	public static function remove( array $row, int|string $id ): array {
+	public static function remove( array $row, $id ): array {
+		$id    = Identifier::coerce( $id );
 		$spans = self::spans( $row );
 		unset( $spans[ $id ] );
 		$row['fields'] = array_values(

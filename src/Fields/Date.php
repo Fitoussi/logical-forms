@@ -101,7 +101,7 @@ class Date extends Text {
 		foreach ( $labels as $key => $label ) {
 			$settings[ $key . '_placeholder' ] = $this->text_setting(
 				[
-					/* translators: %s: date component name. */
+					/* translators: %s: Name of the date or time component. */
 					'label'   => sprintf( __( '%s placeholder', 'logical-forms' ), $label ),
 					'default' => $label,
 					'group'   => 'appearance',

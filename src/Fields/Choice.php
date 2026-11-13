@@ -196,7 +196,7 @@ abstract class Choice extends Field {
 		$attributes['data-choice-enhanced']   = $this->get_setting( 'enhanced' ) ? 'true' : null;
 		$attributes['data-choice-search']     = __( 'Search options…', 'logical-forms' );
 		$attributes['data-choice-no-results'] = __( 'No options match your search.', 'logical-forms' );
-		/* translators: %s: selected choice label. */
+		/* translators: %s: Label of the selected item. */
 		$attributes['data-choice-remove-label'] = __( 'Remove %s', 'logical-forms' );
 		return $attributes;
 	}
@@ -431,7 +431,7 @@ abstract class Choice extends Field {
 	 * Use current labels and retain visibility of unavailable saved field values.
 	 *
 	 * @param mixed  $value Saved field value, without revalidating it.
-	 * @param string $context Output destination.
+	 * @param string $context Output format, including html_list for multiple selections.
 	 *
 	 * @return string Escaped HTML or plain output text.
 	 */
@@ -455,6 +455,10 @@ abstract class Choice extends Field {
 
 			foreach ( $remaining as $missing ) {
 				$labels[] = $missing . ' (' . __( 'unavailable choice', 'logical-forms' ) . ')';
+			}
+
+			if ( 'html_list' === $context ) {
+				return $labels ? '<ul class="logical-forms-entry-choice-values"><li>' . implode( '</li><li>', array_map( 'esc_html', $labels ) ) . '</li></ul>' : '';
 			}
 
 			return 'html' === $context ? implode( '<br>', array_map( 'esc_html', $labels ) ) : implode( ', ', $labels );

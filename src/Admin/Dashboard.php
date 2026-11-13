@@ -7,12 +7,13 @@
 
 namespace LogicalForms\Admin;
 
-use LogicalForms\Admin\Forms\Builder\FormBuilder;
 use LogicalForms\Admin\Dashboard\Framework;
+use LogicalForms\Admin\Forms\Builder\FormBuilder;
 use LogicalForms\Admin\Forms\NewForm;
 use LogicalForms\Admin\Forms\Screen as FormsScreen;
 use LogicalForms\Admin\Forms\Workspace;
 use LogicalForms\Admin\Settings\Page as SettingsPage;
+use LogicalForms\UI\Icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -40,9 +41,9 @@ final class Dashboard extends Framework {
 	/**
 	 * Entries administration screen.
 	 *
-	 * @var \LogicalForms\Admin\Entries\Screen|null
+	 * @var Entries\Screen|null
 	 */
-	private ?\LogicalForms\Admin\Entries\Screen $entries_screen;
+	private ?Entries\Screen $entries_screen;
 
 	/**
 	 * Product site Settings page.
@@ -54,12 +55,12 @@ final class Dashboard extends Framework {
 	/**
 	 * Receive the host service before Framework reads configuration.
 	 *
-	 * @param FormsScreen|null                        $forms_screen Saved-form listing.
-	 * @param FormBuilder|null                        $form_builder Working saved-form editor.
-	 * @param \LogicalForms\Admin\Entries\Screen|null $entries_screen Entries administration.
-	 * @param NewForm|null                            $new_form New-form chooser.
+	 * @param FormsScreen|null    $forms_screen Saved-form listing.
+	 * @param FormBuilder|null    $form_builder Working saved-form editor.
+	 * @param Entries\Screen|null $entries_screen Entries administration.
+	 * @param NewForm|null        $new_form New-form chooser.
 	 */
-	public function __construct( ?FormsScreen $forms_screen = null, ?FormBuilder $form_builder = null, ?\LogicalForms\Admin\Entries\Screen $entries_screen = null, ?NewForm $new_form = null ) {
+	public function __construct( ?FormsScreen $forms_screen = null, ?FormBuilder $form_builder = null, ?Entries\Screen $entries_screen = null, ?NewForm $new_form = null ) {
 		$this->forms_workspace = new Workspace( $forms_screen, $form_builder );
 		$this->new_form        = $new_form;
 		$this->entries_screen  = $entries_screen;
@@ -84,9 +85,13 @@ final class Dashboard extends Framework {
 	 * @return void
 	 */
 	protected function enqueue_page_assets( array $route, array $data ): void {
+		$brand   = 'build/css/dashboard-brand.min.css';
 		$screen  = $route['page'];
 		$form_id = $data['form']['id'] ?? 0;
 		$section = $data['section'] ?? '';
+
+		wp_enqueue_style( 'logical-forms-dashboard-brand', LFORMS_URL . $brand, [], (string) filemtime( LFORMS_PATH . $brand ) );
+		Icons::enqueue();
 
 		if ( 'forms' === $screen && $form_id ) {
 			$screen = '' === $section ? 'builder' : 'form_settings';
@@ -127,12 +132,35 @@ final class Dashboard extends Framework {
 			'default_page'    => 'forms',
 			'show_navigation' => false,
 			'show_heading'    => false,
+			'show_footer'     => true,
 			'header_style'    => 'compact',
 			'navigation'      => [
 				'sections' => 'header',
 				'children' => 'sidebar',
 			],
-			'branding'        => [ 'logo_url' => $assets['url'] . 'images/settings-symbol.svg' ],
+			'branding'        => [ 'logo_url' => LFORMS_URL . 'assets/images/logical-forms-full-charcoal.png' ],
+			'footer'          => [
+				'new_tab' => true,
+				'credit'  => [
+					'label'    => __( 'By Oddly Logical', 'logical-forms' ),
+					'url'      => 'https://oddlylogical.com/',
+					'logo_url' => LFORMS_URL . 'assets/images/oddly-logical-symbol-charcoal.png',
+				],
+				'links'   => [
+					[
+						'label'      => __( 'Docs', 'logical-forms' ),
+						'url'        => LFORMS_URL . 'readme.txt',
+						'icon_class' => 'logical-forms-icon ' . Icons::EXTERNAL_LINK,
+						'aria_label' => __( 'Docs (opens in a new tab)', 'logical-forms' ),
+					],
+					[
+						'label'      => __( 'Support', 'logical-forms' ),
+						'url'        => 'https://oddlylogical.com/support/',
+						'icon_class' => 'logical-forms-icon ' . Icons::EXTERNAL_LINK,
+						'aria_label' => __( 'Support (opens in a new tab)', 'logical-forms' ),
+					],
+				],
+			],
 			'menu'            => [
 				'title'  => LFORMS_PLUGIN_NAME,
 				'parent' => null,
@@ -176,12 +204,12 @@ final class Dashboard extends Framework {
 					'menu_title'  => __( 'Tools', 'logical-forms' ),
 					'default_tab' => 'import',
 					'tabs'        => [
-						'import' => [
+						'import'      => [
 							'title'  => __( 'Import', 'logical-forms' ),
 							'load'   => [ $this, 'load_tools' ],
 							'render' => [ $this, 'render_tools' ],
 						],
-						'export' => [
+						'export'      => [
 							'title'         => __( 'Export', 'logical-forms' ),
 							'default_child' => 'forms',
 							'children'      => [
@@ -201,6 +229,11 @@ final class Dashboard extends Framework {
 									'render' => [ $this, 'render_tools' ],
 								],
 							],
+						],
+						'maintenance' => [
+							'title'  => __( 'Maintenance', 'logical-forms' ),
+							'load'   => [ $this, 'load_tools' ],
+							'render' => [ $this, 'render_tools' ],
 						],
 					],
 				],
@@ -240,7 +273,9 @@ final class Dashboard extends Framework {
 	 * @return void
 	 */
 	public function render_entries( array $view ): void {
-		$this->entries_screen?->render( $view );
+		if ( null !== $this->entries_screen ) {
+			$this->entries_screen->render( $view );
+		}
 	}
 
 	/**
@@ -260,7 +295,9 @@ final class Dashboard extends Framework {
 	 * @return void
 	 */
 	public function render_new_form( array $view ): void {
-		$this->new_form?->render( $view );
+		if ( null !== $this->new_form ) {
+			$this->new_form->render( $view );
+		}
 	}
 
 	/**
@@ -303,11 +340,12 @@ final class Dashboard extends Framework {
 			'no_results'    => __( 'No matching options', 'logical-forms' ),
 			'search'        => __( 'Search options', 'logical-forms' ),
 			'remove'        => __( 'Remove item', 'logical-forms' ),
-			/* translators: %s: Selected option label. */
+			/* translators: %s: Label of the selected item. */
 			'remove_item'   => __( 'Remove %s', 'logical-forms' ),
 			'maker_label'   => __( 'A product by', 'logical-forms' ),
 			/* translators: %s: Setting label. */
 			'help_for'      => __( 'Help for %s', 'logical-forms' ),
+			'required'      => __( '(required)', 'logical-forms' ),
 		];
 	}
 

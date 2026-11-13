@@ -16,11 +16,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<button type="button" class="logical-forms-condition-trigger" data-condition-manage aria-haspopup="dialog">
 		<?php echo Icons::render( 'logical-forms-icon-settings' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped shared icon markup. ?>
 		<span><?php echo esc_html( $strings['title'] ); ?></span>
-		<span class="logical-forms-condition-status" data-condition-status><?php echo esc_html( $summary ); ?></span>
+		<span class="logical-forms-condition-status" data-condition-status data-enabled="<?php echo $group['enabled'] ? 'true' : 'false'; ?>"><?php echo esc_html( $summary ); ?></span>
 	</button>
 	<dialog class="logical-forms-condition-dialog" data-condition-dialog aria-label="<?php echo esc_attr( $strings['title'] ); ?>">
 		<header class="logical-forms-condition-dialog-header">
-			<h2><?php echo esc_html( $strings['title'] ); ?></h2>
+			<h2 data-condition-title><?php echo esc_html( $strings['title'] ); ?></h2>
 			<button type="button" class="logical-forms-condition-dialog-button" data-condition-close><?php echo esc_html( $strings['close'] ); ?></button>
 		</header>
 		<div class="logical-forms-condition-dialog-body">
@@ -35,7 +35,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$key  = $predicate ? $target . '-' . $field_id : 'field-' . $field_id . ( 'next' === $target ? '-next' : '' );
 			$args = [
 				'id'              => $ui->id( $key . '-enabled' ),
-				'name'            => $predicate ? null : 'conditions[' . $field_id . '][enabled]',
+				'name'            => $predicate || 'submit' === $target ? null : 'conditions[' . $field_id . '][enabled]',
 				'label'           => $strings['enable'],
 				'checked'         => $group['enabled'],
 				'unchecked_value' => null,
@@ -48,6 +48,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				$ui->toggle( $args );
 			}
 			?>
+			<div data-condition-error role="alert"></div>
 			<div data-condition-settings<?php echo $group['enabled'] ? '' : ' hidden'; ?>>
 				<div class="logical-forms-condition-sentence">
 					<?php if ( ! $predicate ) { ?>

@@ -109,12 +109,19 @@ final class Header {
 	/**
 	 * Render identical native Save markup without owning its submission behavior.
 	 *
-	 * @param bool $disabled Preserve an unavailable provider's disabled Save control.
+	 * @param bool   $disabled Preserve an unavailable provider's disabled Save control.
+	 * @param string $form_id Action editor form to submit from outside the form.
 	 *
 	 * @return void
 	 */
-	public static function save_button( bool $disabled = false ): void {
-		echo '<button type="submit" class="logical-forms-general-save"' . disabled( $disabled, true, false ) . '><span class="logical-forms-general-save-spinner" aria-hidden="true"></span><span data-general-save-label>' . esc_html__( 'Save changes', 'logical-forms' ) . '</span></button>';
+	public static function save_button( bool $disabled = false, string $form_id = '' ): void {
+		?>
+		<button type="submit" class="logical-forms-general-save"<?php disabled( $disabled ); ?>
+			<?php if ( '' !== $form_id ) : ?>
+				form="<?php echo esc_attr( $form_id ); ?>" name="command" value="save"
+			<?php endif; ?>
+		><span class="logical-forms-general-save-spinner" aria-hidden="true"></span><span data-general-save-label><?php esc_html_e( 'Save changes', 'logical-forms' ); ?></span></button>
+		<?php
 	}
 
 	/**

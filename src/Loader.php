@@ -33,7 +33,7 @@ final class Loader {
 	 * @return Fields\Registry|null Ready field providers.
 	 */
 	public static function fields(): ?Fields\Registry {
-		return self::$plugin?->fields();
+		return null === self::$plugin ? null : self::$plugin->fields();
 	}
 
 	/**
@@ -42,7 +42,7 @@ final class Loader {
 	 * @return MergeTagRegistry|null Ready tag catalog.
 	 */
 	public static function merge_tags(): ?MergeTagRegistry {
-		return self::$plugin?->merge_tags();
+		return null === self::$plugin ? null : self::$plugin->merge_tags();
 	}
 
 	/**
@@ -58,7 +58,7 @@ final class Loader {
 	 * @return Forms|null Initialized service, or null before readiness.
 	 */
 	public static function forms(): ?Forms {
-		return self::$plugin?->forms();
+		return null === self::$plugin ? null : self::$plugin->forms();
 	}
 
 	/**
@@ -67,7 +67,7 @@ final class Loader {
 	 * @return FormActions|null Ready service.
 	 */
 	public static function actions(): ?FormActions {
-		return self::$plugin?->actions();
+		return null === self::$plugin ? null : self::$plugin->actions();
 	}
 
 	/**
@@ -76,7 +76,7 @@ final class Loader {
 	 * @return ActionRegistry|null Initialized provider registry.
 	 */
 	public static function action_types(): ?ActionRegistry {
-		return self::$plugin?->action_types();
+		return null === self::$plugin ? null : self::$plugin->action_types();
 	}
 
 	/**
@@ -87,7 +87,7 @@ final class Loader {
 	 * @return Runner|null Ready worker.
 	 */
 	public static function runner(): ?Runner {
-		return self::$plugin?->runner();
+		return null === self::$plugin ? null : self::$plugin->runner();
 	}
 
 	/**
@@ -96,7 +96,7 @@ final class Loader {
 	 * @return Runs|null Ready service.
 	 */
 	public static function runs(): ?Runs {
-		return self::$plugin?->runs();
+		return null === self::$plugin ? null : self::$plugin->runs();
 	}
 
 	/**
@@ -105,7 +105,7 @@ final class Loader {
 	 * @return Entries|null Ready service.
 	 */
 	public static function entries(): ?Entries {
-		return self::$plugin?->entries();
+		return null === self::$plugin ? null : self::$plugin->entries();
 	}
 
 	/**
@@ -114,7 +114,7 @@ final class Loader {
 	 * @return Submissions|null Ready workflow.
 	 */
 	public static function submissions(): ?Submissions {
-		return self::$plugin?->submissions();
+		return null === self::$plugin ? null : self::$plugin->submissions();
 	}
 
 	/**
@@ -123,7 +123,7 @@ final class Loader {
 	 * @return Renderer|null Initialized renderer.
 	 */
 	public static function renderer(): ?Renderer {
-		return self::$plugin?->renderer();
+		return null === self::$plugin ? null : self::$plugin->renderer();
 	}
 
 	/**

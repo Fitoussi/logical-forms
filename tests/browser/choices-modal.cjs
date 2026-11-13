@@ -85,6 +85,18 @@ function assert( valid, label ) {
 				( await dialog.locator( '[data-choice-default]' ).last().isChecked() ),
 			'Modal includes every choice and defaults beyond the canvas limit'
 		);
+		const firstRow = dialog.locator( '[data-choice-row]' ).first();
+		assert(
+			! ( await firstRow.locator( '[data-choice-value]' ).isVisible() ) &&
+				( await firstRow.evaluate( ( row ) => {
+					const label = row.querySelector( '[data-choice-label]' ).getBoundingClientRect();
+					return [ ...row.querySelectorAll( '[data-choice-insert], [data-choice-remove]' ) ].every( ( button ) => {
+						const box = button.getBoundingClientRect();
+						return box.left >= label.right && box.top >= label.top && box.bottom <= label.bottom;
+					} );
+				} ) ),
+			'With Show values unchecked, the value is hidden and both buttons fit beside the label'
+		);
 		await dialog.locator( '[data-choice-show-values]' ).check();
 		assert(
 			await dialog.locator( '[data-choice-value]' ).first().isVisible(),

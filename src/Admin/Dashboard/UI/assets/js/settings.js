@@ -126,12 +126,14 @@ function mount( root ) {
 			onItemAdd: labelRemoval,
 
 			/**
-			 * Restore search focus using the select library’s callback instance.
+			 * Return focus after removing a choice from a multi-select.
 			 *
 			 * @return {void}
 			 */
 			onItemRemove() {
-				this.focus();
+				if ( multiple ) {
+					this.focus();
+				}
 			},
 		} );
 		control.wrapper.classList.add( prefix + '-select' );

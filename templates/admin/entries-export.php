@@ -7,6 +7,7 @@
 
 use LogicalForms\API;
 use LogicalForms\Admin\Tools;
+use LogicalForms\Loader;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -120,7 +121,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$search_options = [ 0 => __( 'Search fields carried into this export', 'logical-forms' ) ];
 
 		foreach ( $request['form']['definition']['fields'] as $search_id => $field ) {
-			if ( ! \LogicalForms\Loader::fields()->get( $field['type'] )?->is_display_only() ) {
+			$provider = Loader::fields()->get( $field['type'] );
+
+			if ( null === $provider || ! $provider->is_display_only() ) {
 				$search_options[ $search_id ] = $field['settings']['label'] . ' (#' . $search_id . ')';
 			}
 		}
@@ -152,7 +155,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 			[
 				'id'              => 'logical-forms-csv-test',
 				'name'            => 'is_test',
-				'label'           => __( 'Test entries instead of live entries', 'logical-forms' ),
+				'label'           => __( 'Export only API-created test entries', 'logical-forms' ),
+				'description'     => __( 'Preview submissions count as regular entries.', 'logical-forms' ),
 				'value'           => '1',
 				'checked'         => $request['query']['is_test'],
 				'unchecked_value' => null,
@@ -162,7 +166,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="logical-forms-save"><button class="button logical-forms-button" type="submit"><?php esc_html_e( 'Update filters', 'logical-forms' ); ?></button></div>
 		</div></section>
 		<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-csv-columns-title"><h3 id="logical-forms-csv-columns-title"><?php esc_html_e( 'Columns', 'logical-forms' ); ?></h3><div>
-		<fieldset class="logical-forms-csv-column-selection"><legend class="screen-reader-text"><?php esc_html_e( 'Columns', 'logical-forms' ); ?></legend>
+		<fieldset class="logical-forms-csv-column-selection" data-export-columns><legend class="screen-reader-text"><?php esc_html_e( 'Columns', 'logical-forms' ); ?></legend>
 			<button class="button-link" name="selection" value="all" type="submit"><?php esc_html_e( 'Select all', 'logical-forms' ); ?></button> · <button class="button-link" name="selection" value="none" type="submit"><?php esc_html_e( 'Deselect all', 'logical-forms' ); ?></button>
 			<div class="logical-forms-csv-columns">
 			<?php

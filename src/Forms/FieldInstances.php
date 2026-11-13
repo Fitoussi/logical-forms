@@ -52,7 +52,8 @@ final class FieldInstances {
 	 *
 	 * @return array|\WP_Error Stored type/settings/conditional_logic or failure.
 	 */
-	public function get( int $form_id, int|string $key ) {
+	public function get( int $form_id, $key ) {
+		$key  = Identifier::coerce( $key );
 		$form = $this->forms->get_configuration( $form_id );
 		return is_wp_error( $form ) ? $form : $this->field( $form, $key );
 	}
@@ -169,7 +170,8 @@ final class FieldInstances {
 	 *
 	 * @return array|\WP_Error Affected field_id and complete saved form, or failure.
 	 */
-	public function update( int $form_id, int|string $key, array $changes, int $expected_version ) {
+	public function update( int $form_id, $key, array $changes, int $expected_version ) {
+		$key  = Identifier::coerce( $key );
 		$form = $this->editable( $form_id, $expected_version );
 
 		if ( is_wp_error( $form ) ) {
@@ -201,11 +203,12 @@ final class FieldInstances {
 	 * @param int        $form_id          Form identity.
 	 * @param int|string $key              Numeric field ID.
 	 * @param int        $expected_version Held form edit version.
+	 * @param array      $options          Explicit confirm_delete_fields IDs for field value erasure.
 	 *
 	 * @return array|\WP_Error Affected field_id and complete saved form, or failure.
-	 * @param array      $options Explicit confirm_delete_fields IDs for field value erasure.
 	 */
-	public function delete( int $form_id, int|string $key, int $expected_version, array $options = [] ) {
+	public function delete( int $form_id, $key, int $expected_version, array $options = [] ) {
+		$key  = Identifier::coerce( $key );
 		$form = $this->editable( $form_id, $expected_version );
 
 		if ( is_wp_error( $form ) ) {
@@ -261,7 +264,7 @@ final class FieldInstances {
 	 *
 	 * @return array|\WP_Error Stored field configuration or failure.
 	 */
-	private function field( array $form, int|string $key ) {
+	private function field( array $form, $key ) {
 		if ( ! ( FieldIds::valid( $key ) || ( is_string( $key ) && preg_match( '/^[1-9][0-9]*$/D', $key ) && (string) (int) $key === $key && FieldIds::valid( (int) $key ) ) ) ) {
 			return $this->error( __( 'Use a positive numeric field ID.', 'logical-forms' ) );
 		}
@@ -282,13 +285,12 @@ final class FieldInstances {
 	 * @param int|string $key              Affected field identity.
 	 * @param array      $document         Candidate complete definition.
 	 * @param int        $expected_version Held edit version.
-	 *
-	 * @param array      $tokens Server allocation proofs for new IDs.
+	 * @param array      $tokens           Server allocation proofs for new IDs.
+	 * @param array      $options          Explicit deletion confirmation.
 	 *
 	 * @return array|\WP_Error Operation identity and saved form, or shared failure.
-	 * @param array      $options Explicit deletion confirmation.
 	 */
-	private function save( int $form_id, int|string $key, array $document, int $expected_version, array $tokens = [], array $options = [] ) {
+	private function save( int $form_id, $key, array $document, int $expected_version, array $tokens = [], array $options = [] ) {
 		$form = $this->forms->update(
 			$form_id,
 			[

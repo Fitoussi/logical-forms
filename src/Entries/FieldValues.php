@@ -11,6 +11,10 @@ use LogicalForms\Calculations\Fields as Calculations;
 use LogicalForms\Conditions;
 use LogicalForms\Fields\Registry;
 use LogicalForms\Forms\FieldIds;
+use LogicalForms\Fields\Consent;
+use LogicalForms\Fields\Repeater;
+use LogicalForms\Fields\Values;
+use LogicalForms\Forms\Layout;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -52,7 +56,7 @@ final class FieldValues {
 		$field_values = array_diff_key( $field_values, $plan );
 
 		foreach ( $field_values as $id => $value ) {
-			$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], (int) $id );
+			$parent = Layout::parent( $form['definition']['layout'], (int) $id );
 
 			if ( null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type'] ) {
 				return self::arguments();
@@ -123,13 +127,15 @@ final class FieldValues {
 		$descriptors   = 0;
 
 		foreach ( $fields as $id => $field ) {
-			$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], $id );
+			$parent = Layout::parent( $form['definition']['layout'], $id );
 
 			if ( null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type'] ) {
 				continue;
 			}
 
-			if ( $registry->get( $field['type'] )?->is_display_only() ) {
+			$provider = $registry->get( $field['type'] );
+
+			if ( null !== $provider && $provider->is_display_only() ) {
 				continue;
 			}
 
@@ -186,15 +192,15 @@ final class FieldValues {
 			}
 
 			// An unchecked Consent still records which wording was presented.
-			if ( ! array_key_exists( $id, $provided ) && [] !== $result['value'] && ! ( $instance instanceof \LogicalForms\Fields\Consent ) ) {
+			if ( ! array_key_exists( $id, $provided ) && [] !== $result['value'] && ! ( $instance instanceof Consent ) ) {
 				continue;
 			}
 
 			$canonical[ $id ] = $result['value'];
 			$values[ $id ]    = $result['query_values'];
 
-			if ( $instance instanceof \LogicalForms\Fields\Repeater ) {
-				foreach ( \LogicalForms\Forms\Layout::ids( $form['definition']['layout'], $id, false ) as $child_id ) {
+			if ( $instance instanceof Repeater ) {
+				foreach ( Layout::ids( $form['definition']['layout'], $id, false ) as $child_id ) {
 					$values[ $child_id ] = $result['child_query_values'][ $child_id ] ?? [];
 				}
 			}
@@ -203,7 +209,7 @@ final class FieldValues {
 				$unique_fields[ $id ] = $instance;
 			}
 
-			$bytes += \LogicalForms\Fields\Values::bytes( $result['value'] );
+			$bytes += Values::bytes( $result['value'] );
 
 			$projected = $result['query_values'];
 
@@ -226,6 +232,16 @@ final class FieldValues {
 					'fields' => $errors,
 				]
 			);
+		}
+
+		if ( $submission && null === $scope ) {
+			$group   = $form['definition']['settings']['submit_button_logic'] ?? Conditions::defaults();
+			$matches = Conditions::matches( $group, $resolved['field_values'], $instances, $form );
+			$allowed = ! $group['enabled'] || ( 'show' === $group['action'] ? $matches : ! $matches );
+
+			if ( ! $allowed ) {
+				return Storage::error( 'logical_forms_submit_unavailable', __( 'The conditions for submitting this form have not been met.', 'logical-forms' ), 422 );
+			}
 		}
 
 		$json = wp_json_encode( (object) $canonical );

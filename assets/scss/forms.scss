@@ -1,5 +1,6 @@
 @use 'management-theme';
 @use 'new-form';
+@use 'forms-welcome';
 
 // Forms owns this surface; Entries and the reusable Settings module retain their styling.
 body.logical-forms-settings-screen:is(.logical-forms-forms-list-screen, .logical-forms-new-form-screen) {
@@ -264,7 +265,6 @@ body.logical-forms-settings-screen:is(.logical-forms-forms-list-screen, .logical
 		}
 		.logical-forms-forms-table th, .logical-forms-forms-table thead td, .logical-forms-forms-table tfoot td {
 			background: var(--logical-forms-management-table-heading);
-			font-weight: 600;
 		}
 		.logical-forms-forms-table thead th, .logical-forms-forms-table thead td {
 			border-bottom: 1px solid var(--logical-forms-admin-border);

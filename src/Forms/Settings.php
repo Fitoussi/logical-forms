@@ -7,6 +7,9 @@
 
 namespace LogicalForms\Forms;
 
+use LogicalForms\Conditions;
+use LogicalForms\Settings\Schema;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -119,7 +122,7 @@ final class Settings {
 						'value_type' => 'string',
 						'default'    => 'above',
 						'options'    => $positions,
-						'tooltip'    => $placement_help . ' ' . __( 'Time captions default to Below inputs; choose Inherit on the Time field to use this default.', 'logical-forms' ),
+						'tooltip'    => $placement_help . ' ' . __( 'The Time field defaults to Below inputs. Choose Inherit from form in its Appearance options to use this form setting.', 'logical-forms' ),
 						'priority'   => 30,
 					],
 				],
@@ -257,11 +260,12 @@ final class Settings {
 		}
 
 		return $defaults + [
-			'submit_label'     => __( 'Submit', 'logical-forms' ),
-			'processing_label' => __( 'Sending…', 'logical-forms' ),
-			'button_class'     => '',
-			'button_alignment' => 'left',
-			'button_span'      => 0,
+			'submit_label'        => __( 'Submit', 'logical-forms' ),
+			'processing_label'    => __( 'Sending…', 'logical-forms' ),
+			'button_class'        => '',
+			'button_alignment'    => 'left',
+			'button_span'         => 0,
+			'submit_button_logic' => Conditions::defaults(),
 		];
 	}
 
@@ -292,16 +296,96 @@ final class Settings {
 	}
 
 	/**
-	 * Validate native values, not browser strings or arbitrary CSS.
+	 * Identify the current controls in the nested presentation settings.
 	 *
-	 * @param array $input Complete or partial settings with defaults applied.
+	 * @return array Setting declarations by section.
+	 */
+	private static function presentation_fields(): array {
+		return [
+			'appearance' => Appearance::fields(),
+			'pagination' => Pages::controls(),
+		];
+	}
+
+	/**
+	 * Project the saved values used by visitors.
+	 *
+	 * @param array $settings Saved form settings.
+	 *
+	 * @return array Core settings with only current presentation keys.
+	 */
+	public static function public_values( array $settings ): array {
+		$values = array_intersect_key( $settings, self::core_keys() );
+
+		foreach ( self::presentation_fields() as $section => $fields ) {
+			if ( is_array( $values[ $section ] ?? null ) ) {
+				$values[ $section ] = array_intersect_key( $values[ $section ], $fields );
+			}
+		}
+
+		return $values;
+	}
+
+	/**
+	 * Validate saved settings while retaining their unused presentation values.
+	 *
+	 * @param array $settings Saved form settings.
 	 *
 	 * @return array|\WP_Error Canonical settings or keyed validation errors.
 	 */
-	public static function prepare( array $input ) {
+	public static function prepare_saved( array $settings ) {
+		return self::prepare( $settings, $settings );
+	}
+
+	/**
+	 * Validate native values and retain unused presentation settings on save or import.
+	 *
+	 * @param array $input    Complete or partial settings with defaults applied.
+	 * @param array $previous Previously saved settings for this form.
+	 * @param bool  $portable Retain bounded unused settings from a form import.
+	 *
+	 * @return array|\WP_Error Canonical settings or keyed validation errors.
+	 */
+	public static function prepare( array $input, array $previous = [], bool $portable = false ) {
 		$fields     = self::general_fields();
 		$defaults   = self::defaults_from( $fields );
 		$pagination = null;
+		$retained   = [];
+		$source     = $portable ? $input : $previous;
+
+		foreach ( self::presentation_fields() as $section => $section_fields ) {
+			$saved = $source[ $section ] ?? [];
+
+			if ( ! is_array( $saved ) ) {
+				continue;
+			}
+
+			$unused = array_diff_key( $saved, $section_fields );
+
+			if ( ! $unused ) {
+				continue;
+			}
+
+			if ( $portable && ( ! Schema::json_value( $unused ) || count( array_filter( array_keys( $unused ), [ Schema::class, 'valid_key' ] ) ) !== count( $unused ) ) ) {
+				return self::error( [], __( 'Invalid unused presentation settings.', 'logical-forms' ) );
+			}
+
+			$retained[ $section ] = $unused;
+
+			if ( ! array_key_exists( $section, $input ) ) {
+				$input[ $section ] = [];
+			}
+
+			if ( ! is_array( $input[ $section ] ) ) {
+				continue;
+			}
+
+			foreach ( $unused as $key => $value ) {
+				if ( array_key_exists( $key, $input[ $section ] ) && $input[ $section ][ $key ] === $value ) {
+					unset( $input[ $section ][ $key ] );
+				}
+			}
+		}
 
 		if ( array_key_exists( 'pagination', $input ) ) {
 			if ( ! is_array( $input['pagination'] ) ) {
@@ -339,7 +423,19 @@ final class Settings {
 					return $appearance ?? self::error( [], __( 'Invalid appearance settings.', 'logical-forms' ) );
 				}
 
-				$values[ $key ] = $appearance;
+				$values[ $key ] = $appearance + ( $retained[ $key ] ?? [] );
+				continue;
+			}
+
+			if ( 'submit_button_logic' === $key ) {
+				$logic = Conditions::prepare( $value );
+
+				if ( is_wp_error( $logic ) ) {
+					$errors[ $key ] = $logic->get_error_message();
+				} else {
+					$values[ $key ] = $logic;
+				}
+
 				continue;
 			}
 
@@ -393,7 +489,7 @@ final class Settings {
 		}
 
 		if ( null !== $pagination ) {
-			$values['pagination'] = $pagination;
+			$values['pagination'] = $pagination + ( $retained['pagination'] ?? [] );
 		}
 
 		return $errors ? self::error( $errors, __( 'Check the highlighted form settings.', 'logical-forms' ) ) : $values + $groups;

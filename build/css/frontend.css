@@ -310,6 +310,7 @@
 }
 .logical-forms-section .logical-forms-section-heading {
   margin: 0 0 8px;
+  color: inherit;
   font-size: 1.2em;
   line-height: 1.4;
 }
@@ -1138,7 +1139,7 @@
   line-height: 1.5;
   text-transform: none;
   letter-spacing: normal;
-  min-height: 36px;
+  min-height: max(var(--logical-forms-input-height), var(--logical-forms-font-size) * 1.5 + var(--logical-forms-input-padding-y) * 2 + var(--logical-forms-border-width) * 2);
   padding: var(--logical-forms-button-padding-y) var(--logical-forms-button-padding-x);
   border: 1px solid var(--logical-forms-border);
   border-radius: var(--logical-forms-radius);
@@ -1316,6 +1317,9 @@
   align-items: start;
   margin-bottom: 24px;
 }
+.logical-forms .logical-forms-section-fields {
+  margin-bottom: 0;
+}
 .logical-forms .logical-forms-span-3 {
   grid-column-end: span 3;
 }
@@ -1351,6 +1355,12 @@
 }
 .logical-forms .logical-forms-field {
   min-width: 0;
+}
+.logical-forms .logical-forms-field-content > :first-child {
+  margin-block-start: 0;
+}
+.logical-forms .logical-forms-field-content > :last-child {
+  margin-block-end: 0;
 }
 .logical-forms .logical-forms-control {
   min-width: 0;
@@ -1599,6 +1609,13 @@ body.logical-forms-preview-page {
   border-radius: 6px;
   background: #fff;
 }
+.logical-forms-preview-page .logical-forms-preview-canvas .logical-forms-field-content a[href] {
+  color: #b63f21;
+  text-decoration: underline;
+}
+.logical-forms-preview-page .logical-forms-preview-canvas .logical-forms > .logical-forms-availability {
+  margin-block-end: 16px;
+}
 @media (max-width: 640px) {
   .logical-forms-preview-page .logical-forms-preview-header-inner {
     column-gap: 14px;
@@ -1657,7 +1674,12 @@ body.logical-forms-preview-page::before, body.logical-forms-preview-page::after 
 }
 .logical-forms.logical-forms-confirmation p {
   margin: 0;
+}
+.logical-forms.logical-forms-confirmation--text p {
   white-space: pre-wrap;
+}
+.logical-forms.logical-forms-confirmation--html > p + p {
+  margin-block-start: 0.75em;
 }
 
 .logical-forms .logical-forms-name-inputs {

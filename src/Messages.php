@@ -292,13 +292,18 @@ final class Messages {
 	}
 
 	/**
-	 * Read preferences and a held digest for the existing Settings form lifecycle.
+	 * Read declared preferences and a digest of the full stored option.
 	 *
 	 * @return array|\WP_Error Values and version, or an unreadable-option error.
 	 */
 	public static function settings() {
-		$raw    = get_option( self::OPTION, [] );
-		$values = is_array( $raw ) ? self::prepare( $raw ) : new \WP_Error( 'logical_forms_messages_settings', __( 'Validation messages could not be read. Saved settings were retained.', 'logical-forms' ) );
+		$raw = get_option( self::OPTION, [] );
+
+		if ( ! is_array( $raw ) ) {
+			return new \WP_Error( 'logical_forms_messages_settings', __( 'Validation messages could not be read. Saved settings were retained.', 'logical-forms' ) );
+		}
+
+		$values = self::prepare( array_intersect_key( $raw, self::settings_fields() ) );
 
 		if ( is_wp_error( $values ) ) {
 			return $values;
@@ -311,7 +316,7 @@ final class Messages {
 	}
 
 	/**
-	 * Save a complete authorized edit without overwriting a newer preference.
+	 * Save declared preferences while retaining unused values and protecting newer edits.
 	 *
 	 * @param array  $values Complete message map.
 	 * @param string $version Held digest from settings().
@@ -334,8 +339,7 @@ final class Messages {
 			return new \WP_Error( 'logical_forms_messages_conflict', __( 'Validation messages changed or the request was incomplete. Reload before saving.', 'logical-forms' ) );
 		}
 
-		$next = array_filter( $prepared, 'strlen' );
-		$raw  = get_option( self::OPTION, null );
+		$raw = get_option( self::OPTION, null );
 
 		if ( ! hash_equals( $version, hash( 'sha256', maybe_serialize( null === $raw ? [] : $raw ) ) ) ) {
 			return new \WP_Error( 'logical_forms_messages_conflict', __( 'Validation messages changed. Reload before saving.', 'logical-forms' ) );
@@ -344,6 +348,8 @@ final class Messages {
 		if ( $prepared === $current['values'] ) {
 			return true;
 		}
+
+		$next = array_filter( $prepared, 'strlen' ) + array_diff_key( $raw ?? [], $prepared );
 
 		if ( null === $raw ) {
 			$written = add_option( self::OPTION, $next, '', false );

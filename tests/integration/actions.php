@@ -11,6 +11,8 @@ use LogicalForms\Actions\Registry;
 use LogicalForms\Actions\Responses;
 use LogicalForms\Actions\Dispatcher;
 use LogicalForms\Actions\Providers\Confirmation;
+use LogicalForms\Admin\Forms\Settings\ActionSettings;
+use LogicalForms\Admin\Forms\Settings\Confirmations;
 use LogicalForms\Database\Installer;
 use LogicalForms\Forms\Definition;
 use LogicalForms\Submissions\Browser;
@@ -358,23 +360,48 @@ $assert(
 	'Shared configuration validation filter can veto before commit'
 );
 remove_filter( 'logical_forms_action_settings_validation', $decline );
-$admin = new \LogicalForms\Admin\Forms\Settings\Confirmations();
-$post  = [
-	'form_id'   => (string) $id,
+$admin  = new ActionSettings();
+$screen = [
+	'form'    => $ok( $read() ),
+	'section' => 'confirmations',
+	'tab'     => Confirmations::screen(),
+];
+$data   = $admin->prepare( $screen, '1' );
+$post   = [
 	'action_id' => '1',
-	'version'   => (string) $read()['version'],
-	'nonce'     => wp_create_nonce( 'lforms_confirmation:' . $id . ':1' ),
+	'version'   => (string) $screen['form']['version'],
+	'_wpnonce'  => wp_create_nonce( 'lforms_action_settings:' . $id . ':confirmations:1:save' ),
+	'command'   => 'save',
+	'name'      => $data['item']['name'],
+	'enabled'   => '1',
 	'settings'  => $message( 'Native page update' ),
 	'complete'  => '1',
 ];
-$assert( ! is_wp_error( $admin->process( $post, $id, 1 ) ), 'Native editor uses the same shared writer' );
-$post['version'] = (string) $read()['version'];
-$assert( is_wp_error( $admin->process( $post, $id + 1, 1 ) ), 'Native target identity is bound independently of the POST' );
-$post['nonce'] = 'invalid';
-$assert( is_wp_error( $admin->process( $post, $id, 1 ) ), 'Native editor refuses invalid nonce' );
-$post['nonce'] = wp_create_nonce( 'lforms_confirmation:' . $id . ':1' );
-unset( $post['complete'] );
-$assert( is_wp_error( $admin->process( $post, $id, 1 ) ), 'Native incomplete input does not save' );
+$assert( ! is_wp_error( $admin->process( $post, $data ) ), 'Native editor uses the same shared writer' );
+$screen['form']      = $ok( $read() );
+$data                = $admin->prepare( $screen, '1' );
+$post['version']     = (string) $screen['form']['version'];
+$other               = $data;
+$other['form']['id'] = $id + 1;
+$assert( is_wp_error( $admin->process( $post, $other ) ), 'Native target identity is bound independently of the POST' );
+$assert( is_wp_error( $admin->process( array_replace( $post, [ '_wpnonce' => 'invalid' ] ), $data ) ), 'Native editor refuses invalid nonce' );
+$assert( is_wp_error( $admin->process( array_diff_key( $post, [ 'complete' => true ] ), $data ) ), 'Native incomplete input does not save' );
+$assert( is_wp_error( $admin->process( array_replace( $post, [ 'enabled' => '0' ] ), $data ) ), 'Native editor cannot disable the default through a forged save' );
+$list     = $admin->prepare( $screen, '' );
+$commands = [ 'toggle', 'delete', 'up', 'down' ];
+
+foreach ( $commands as $command ) {
+	$list_post = [
+		'action_id' => '1',
+		'version'   => $post['version'],
+		'_wpnonce'  => wp_create_nonce( 'lforms_action_settings:' . $id . ':confirmations:1:' . $command ),
+		'command'   => $command,
+		'complete'  => '1',
+	];
+	$assert( is_wp_error( $admin->process( $list_post, $list ) ), 'Native list protects the default from ' . $command );
+}
+
+$assert( $screen['form'] === $ok( $read() ), 'Rejected native commands leave the saved configuration identical' );
 wp_set_current_user( 0 );
 $assert( is_wp_error( API::get_form_actions( $id ) ) && is_wp_error( API::update_form_action( $id, 1, [], $form['version'] ) ), 'Anonymous action management remains protected' );
 wp_set_current_user( $user );

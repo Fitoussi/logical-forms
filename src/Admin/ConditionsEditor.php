@@ -7,6 +7,9 @@
 
 namespace LogicalForms\Admin;
 
+use LogicalForms\Actions\Action;
+use LogicalForms\Conditions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -23,18 +26,23 @@ final class ConditionsEditor {
 	 * @param array  $group Current conditional group; JavaScript hydrates draft changes.
 	 * @param bool   $hidden_value Whether conditions govern an intrinsically hidden value.
 	 * @param bool   $page Whether conditions govern the following page.
-	 * @param string $target Field or Next-button presentation.
+	 * @param string $target Field, navigation button or action presentation.
 	 *
 	 * @return void
 	 */
 	public static function render( int $field_id, array $group, bool $hidden_value = false, bool $page = false, string $target = 'field' ): void {
 		$strings           = self::strings();
-		$predicate_targets = [ 'confirmation', 'notification' ];
+		$predicate_targets = [ 'confirmation', 'notification', 'integration' ];
 		$predicate         = in_array( $target, $predicate_targets, true );
 
 		if ( $predicate ) {
 			$strings['disabled'] = __( 'Always', 'logical-forms' );
-			$strings['when']     = 'confirmation' === $target ? __( 'Use this confirmation when', 'logical-forms' ) : __( 'Run this notification when', 'logical-forms' );
+			$when                = [
+				'confirmation' => __( 'Use this confirmation when', 'logical-forms' ),
+				'notification' => __( 'Run this notification when', 'logical-forms' ),
+				'integration'  => __( 'Run this integration when', 'logical-forms' ),
+			];
+			$strings['when']     = $when[ $target ];
 			$strings['intro']    = __( 'Match submitted field values after the complete form has passed validation.', 'logical-forms' );
 			$strings['help']     = __( 'These rules select an action; they do not hide fields or clear values. Internal fields cannot be sources.', 'logical-forms' );
 		}
@@ -59,6 +67,12 @@ final class ConditionsEditor {
 			$strings['help']  = __( 'These rules only control Next. They do not skip pages, clear values or replace submission validation. Previous remains available.', 'logical-forms' );
 		}
 
+		if ( 'submit' === $target ) {
+			$strings['when']  = __( 'the Submit button when', 'logical-forms' );
+			$strings['intro'] = __( 'Choose when visitors can submit this form based on field values.', 'logical-forms' );
+			$strings['help']  = __( 'These rules control Submit without clearing field values. Submission is allowed only while the button’s conditions are met.', 'logical-forms' );
+		}
+
 		$count   = count( $group['rules'] );
 		$summary = $group['enabled'] ? $strings['enabled'] . ' · ' . sprintf( 1 === $count ? $strings['ruleOne'] : $strings['ruleMany'], number_format_i18n( $count ) ) : $strings['disabled'];
 		ob_start();
@@ -75,7 +89,7 @@ final class ConditionsEditor {
 		 * @param string $html Escaped trigger/dialog markup. Retain data-condition hooks.
 		 * @param int    $field_id Configured field identity.
 		 * @param array  $group Current conditional settings.
-		 * @param string $target Field, next, confirmation or notification target.
+		 * @param string $target Field, next, submit, confirmation or notification target.
 		 */
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped template and trusted presentation filter.
 		echo apply_filters( 'logical_forms_conditions_editor_html', $html, $field_id, $group, $target );
@@ -91,9 +105,9 @@ final class ConditionsEditor {
 	 */
 	public static function render_action( array $form, array $item ): void {
 		$sources = [];
-		$group   = $item['conditional_logic'] ?? \LogicalForms\Actions\Action::condition_defaults();
+		$group   = $item['conditional_logic'] ?? Action::condition_defaults();
 
-		foreach ( \LogicalForms\Actions\Action::condition_fields( $form ) as $id => $field ) {
+		foreach ( Action::condition_fields( $form ) as $id => $field ) {
 			$inputs = $field->get_condition_inputs();
 
 			if ( 'internal' !== $field->get_visibility() && ! $field->is_display_only() && $inputs ) {
@@ -110,12 +124,17 @@ final class ConditionsEditor {
 			'logicalFormsActionConditions',
 			[
 				'sources'   => $sources,
-				'operators' => \LogicalForms\Conditions::operators(),
+				'operators' => Conditions::operators(),
 				'strings'   => self::strings(),
 			]
 		);
-		echo '<div class="logical-forms-action-conditions" data-action-conditions><input type="hidden" name="conditional_logic" value="' . esc_attr( wp_json_encode( $group ) ) . '">';
-		self::render( $item['id'], $group, false, false, 'notifications' === $item['area'] ? 'notification' : 'confirmation' );
+		echo '<div class="logical-forms-action-conditions" data-action-conditions data-action-area="' . esc_attr( $item['area'] ) . '"><input type="hidden" name="conditional_logic" value="' . esc_attr( wp_json_encode( $group ) ) . '">';
+		$targets = [
+			'confirmations' => 'confirmation',
+			'notifications' => 'notification',
+			'integrations'  => 'integration',
+		];
+		self::render( $item['id'], $group, false, false, $targets[ $item['area'] ] );
 		echo '<noscript><p>' . esc_html__( 'Existing conditions are retained. Enable JavaScript to edit rules.', 'logical-forms' ) . '</p></noscript></div>';
 	}
 
@@ -173,6 +192,8 @@ final class ConditionsEditor {
 		return [
 			'always'     => __( 'Always', 'logical-forms' ),
 			'title'      => __( 'Conditional logic', 'logical-forms' ),
+			/* translators: %s: field or Section label. */
+			'titleFor'   => __( 'Conditional logic for %s', 'logical-forms' ),
 			'intro'      => __( 'Choose when this field appears based on other field values.', 'logical-forms' ),
 			'enabled'    => __( 'Enabled', 'logical-forms' ),
 			'disabled'   => __( 'Disabled', 'logical-forms' ),
@@ -197,6 +218,10 @@ final class ConditionsEditor {
 			'remove'     => __( 'Remove condition', 'logical-forms' ),
 			'value'      => __( 'Comparison value', 'logical-forms' ),
 			'comparison' => __( 'Comparison', 'logical-forms' ),
+			'childHint'  => __( 'Fields inside this section can’t control when it appears.', 'logical-forms' ),
+			'childNote'  => __( 'inside this section', 'logical-forms' ),
+			'cycleNote'  => __( 'already depends on this field', 'logical-forms' ),
+			'circular'   => __( 'This rule would create a circular dependency. Choose a field whose visibility doesn’t depend on this one.', 'logical-forms' ),
 			'help'       => __( 'Values made inactive by these conditions are cleared. Hidden visibility keeps values available; Internal fields cannot be sources.', 'logical-forms' ),
 		];
 	}

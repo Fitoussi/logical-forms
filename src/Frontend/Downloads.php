@@ -106,11 +106,12 @@ final class Downloads {
 	 *
 	 * @return never
 	 */
-	private function not_found(): never {
+	private function not_found(): void {
 		nocache_headers();
 		header( 'Cache-Control: private, no-store, max-age=0' );
 		header( 'X-Content-Type-Options: nosniff' );
 		header( 'X-Robots-Tag: noindex, nofollow' );
 		wp_die( esc_html__( 'File not found.', 'logical-forms' ), '', [ 'response' => 404 ] );
+		exit;
 	}
 }

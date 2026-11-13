@@ -7,6 +7,7 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Forms\Identifier;
 use LogicalForms\Forms\Layout;
 use LogicalForms\Settings\Schema;
 
@@ -238,7 +239,7 @@ final class Registry {
 	 *
 	 * @return Field|\WP_Error Independent configured field or error.
 	 */
-	public function create( int|string $id, array $field, array $form = [] ) {
+	public function create( $id, array $field, array $form = [] ) {
 		return $this->create_instance( $id, $field, $form, false );
 	}
 
@@ -251,7 +252,7 @@ final class Registry {
 	 *
 	 * @return Field|\WP_Error Independent configured field or error.
 	 */
-	public function create_from_saved( int|string $id, array $field, array $form = [] ) {
+	public function create_from_saved( $id, array $field, array $form = [] ) {
 		return $this->create_instance( $id, $field, $form, true );
 	}
 
@@ -265,7 +266,8 @@ final class Registry {
 	 *
 	 * @return Field|\WP_Error Independent configured field or error.
 	 */
-	private function create_instance( int|string $id, array $field, array $form, bool $saved ) {
+	private function create_instance( $id, array $field, array $form, bool $saved ) {
+		$id      = Identifier::coerce( $id );
 		$allowed = [ 'type', 'settings', 'conditional_logic' ];
 
 		if ( array_diff( array_keys( $field ), $allowed ) || ! is_string( $field['type'] ?? null ) || ( array_key_exists( 'settings', $field ) && ! is_array( $field['settings'] ) ) ) {
@@ -333,7 +335,8 @@ final class Registry {
 	 *
 	 * @return array|\WP_Error Configured instance and the complete field definition.
 	 */
-	public function prepare_configuration( int|string $id, array $field, array $stored_fields = [], bool $portable = false ) {
+	public function prepare_configuration( $id, array $field, array $stored_fields = [], bool $portable = false ) {
+		$id          = Identifier::coerce( $id );
 		$type        = $field['type'] ?? null;
 		$schema      = is_string( $type ) ? ( $this->definitions[ $type ]['settings'] ?? null ) : null;
 		$settings    = $field['settings'] ?? [];

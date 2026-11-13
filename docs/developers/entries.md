@@ -290,6 +290,10 @@ nonnegative `user_id`, native `is_read`, inclusive `created_after` and exclusive
 ASC or DESC, with ID as a deterministic tie-breaker. Page is 1–1,000,000 and page
 size 1–100. Unknown arguments are rejected.
 
+Entry detail navigation can pass a positive `include_read_entry` ID with
+`is_read => false` to keep the current entry in the navigation results after
+it is marked read. The other query filters still apply.
+
 Optional native nonnegative integer `id_after` (exclusive) and `id_through`
 (inclusive) constrain entry IDs. [CSV export](entry-export.md) combines them with
 ascending ID order for bounded traversal; they do not change ordinary list defaults.
@@ -412,7 +416,7 @@ The [database namespace guide](database.md) owns version-four rename/retry behav
 ## Entries administration
 
 The free [Entries screen and hooks](entries-admin.md) now use these APIs for
-read-only list/detail and basic management. It adds no field value-edit endpoint or
+list/detail display and basic management. It adds no field value-edit endpoint or
 new table. The shared `logical_forms_entry_query_args` filter runs only after
 service permission/readiness and before Query's final native validation; it accepts
 only an array of the documented query options. Presentation hooks cannot grant

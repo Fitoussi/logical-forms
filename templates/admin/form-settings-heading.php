@@ -1,6 +1,6 @@
 <?php
 /**
- * Shared Form Settings heading; the owning view supplies optional title actions.
+ * Shared Form Settings heading with optional back navigation and title actions.
  *
  * @var array $heading Plain text inputs and an optional trusted render callback.
  *
@@ -12,6 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <div class="logical-forms-settings-heading">
+	<?php if ( isset( $heading['back'] ) ) { ?>
+	<a class="logical-forms-settings-back" href="<?php echo esc_url( $heading['back']['url'] ); ?>"><span aria-hidden="true">←</span> <?php echo esc_html( $heading['back']['label'] ); ?></a>
+	<?php } ?>
 	<div class="logical-forms-settings-heading-row">
 		<h1><?php echo esc_html( $heading['title'] ); ?></h1>
 		<?php if ( isset( $heading['actions'] ) ) { ?>

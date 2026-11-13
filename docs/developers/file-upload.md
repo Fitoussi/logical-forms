@@ -106,8 +106,8 @@ belonging to that same entry can be retained during answer edits.
 
 ## Lifecycle and display
 
-Files stay in a durable directory outside the web-served roots, with randomized
-filenames and owner-only filesystem permissions. They retain ordinary WordPress
+Logical Forms stores files with randomized filenames and keeps the original
+filename for entry display and downloads. Files retain ordinary WordPress
 attachment IDs and private ownership metadata. Temporary descriptors have an empty
 `url`; no temporary download/preview endpoint is provided. When the entry commits,
 the descriptor exposes a stable opaque link such as
@@ -126,39 +126,37 @@ Owned attachment records are excluded from anonymous
 Media REST collections/individual records, attachment pages, attachment search
 queries and embeds. Administrators retain authorized Media/entry API access;
 ordinary Media Library attachments keep their WordPress URLs. Logical Forms
-uses private attachment posts and only exposes download URLs for claimed files
-in protected storage.
+uses private attachment posts and only exposes download URLs for claimed files.
 
 No attachment-by-email, remote fetching, cloud storage, chunking, range/resumable
 transfer or historical file conversion is included.
 
 ### Host configuration and backups
 
-By default, uploads create a site-specific folder under `.logical-forms-files`
-beside the actual HTTP document root. The plugin resolves canonical paths and
-rejects the known public directories, their ancestors and symlink escapes. It
-never assumes the parent of a WordPress subdirectory is private. If no safe
-writable directory exists, uploading fails with an explicit configuration message;
-there is no public fallback. Do not map this folder through another server alias.
+By default, the first upload creates `logical-forms` inside the site's WordPress
+uploads directory, typically `wp-content/uploads/logical-forms`. It uses the
+site's configured uploads base and standard WordPress filesystem permissions.
+On a web server that serves the directory, a known raw URL may grant direct file
+access. Keep directory listing disabled.
 
-Hosts can set an absolute durable path in `wp-config.php`:
+For storage outside the web root, set an absolute durable path in `wp-config.php`:
 
 ```php
 define( 'LFORMS_UPLOAD_PRIVATE_DIR', '/home/example/private/logical-forms' );
 ```
 
 The directory must be outside document roots, WordPress, content and uploads. An
-existing directory must already have owner-only permissions; the plugin only
-changes permissions on a directory it creates. Do not use an OS temporary folder.
-Each file retains its canonical root in private metadata so changing the constant
-does not orphan previous files or make cron depend on an HTTP document root.
+existing directory must already have owner-only permissions. The plugin sets
+owner-only permissions on new private directories and files. Keep the directory
+outside server aliases and OS temporary storage. An invalid configured path
+causes uploads to fail. Changing the constant affects new files. Existing files
+stay in their original directory and keep their download links.
 
-Include this folder in backups and site transfers. The path is host configuration,
-not a portable setting in Tools → Export. New links require the active plugin;
-deactivation retains bytes but cannot serve downloads. Use HTTPS and exclude
+Include every active or previously used storage directory in backups and site
+transfers. The private path is host configuration. Plugin download links require
+the active plugin. Use HTTPS and exclude
 `logical_forms_file` requests from page/CDN caches. Media offload/alternate storage
-extensions require a separate integration; they must not redirect protected bytes
-to a public directory. POSIX permissions are verified on the tested Mac/Unix host;
+extensions require a separate integration. POSIX private permissions were verified on the tested Mac/Unix host;
 other host permission models still need deployment acceptance.
 
 Trash/restore retains files. Permanent entry deletion, removed/replaced upload
@@ -180,9 +178,8 @@ conditional rule sources in this milestone.
 - `logical_forms_upload_validation`: true/WP_Error, safe file summary, field, form,
   context. Adds restrictions after core checks.
 - The former development `logical_forms_upload_directory` public URL-map filter
-  is retired for new uploads. Use the path-only `LFORMS_UPLOAD_PRIVATE_DIR`
-  deployment constant; a public directory map cannot bypass storage protection.
-  This unreleased API adjustment adds no permanent compatibility adapter.
+  is retired. Use the path-only `LFORMS_UPLOAD_PRIVATE_DIR` deployment constant
+  for storage outside the web root.
 - `logical_forms_upload_temporary_lifetime`: seconds, field, form (bounded).
 - `logical_forms_upload_staged`: descriptor, field, form, context after commit.
 - `logical_forms_upload_attached`: descriptor, entry, field, form after a new claim

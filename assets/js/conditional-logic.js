@@ -24,6 +24,8 @@ function initializeConditions() {
 		}
 		const configuration =
 			window.logicalFormsConditions[ root.dataset.logicalForm ];
+		const submitLogic = configuration.submit;
+		const submitButton = submitLogic && root.querySelector( '.logical-forms-actions button' );
 		// Expand omitted defaults into fresh per-instance metadata for hooks/state.
 		const fields = JSON.parse( JSON.stringify( configuration.fields ) );
 		for ( const [ id, field ] of Object.entries( fields ) ) {
@@ -195,10 +197,11 @@ function initializeConditions() {
 				// A range cannot represent blank; inactive controls are still disabled/omitted.
 				control.value = control.defaultValue;
 			} else if ( control.tagName === 'SELECT' ) {
-				for ( const option of control.options ) {
-					option.selected = false;
+				if ( control.multiple ) {
+					control.selectedIndex = -1;
+				} else {
+					control.value = '';
 				}
-				control.selectedIndex = -1;
 			} else {
 				control.value = '';
 			}
@@ -383,6 +386,10 @@ function initializeConditions() {
 				}
 				root.classList.add( 'logical-forms-conditions-ready' );
 				availableValues = available;
+				if ( submitButton ) {
+					const match = matchConditions( submitLogic, available, fields, filter );
+					submitButton.hidden = submitLogic.action === 'show' ? ! match : match;
+				}
 				emit( 'conditions.evaluated', {
 					visibility: { ...visibility },
 				} );

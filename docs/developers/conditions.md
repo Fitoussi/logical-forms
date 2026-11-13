@@ -23,6 +23,12 @@ Parent/descendant cycles, including indirect cycles, fail validation. Internal
 values retain server-owned behavior and are omitted from the public manifest.
 See [Section groups](section-groups.md).
 
+New builder rules start at **Choose a field**. An otherwise eligible source
+appears disabled with a reason when selecting it would create a cycle. This
+includes a Section's own fields and indirect dependencies through another
+rule, Section or page. The picker uses the same dependencies as draft
+validation, and the server checks the saved configuration.
+
 ## Stored configuration and API
 
 Form document schema **5** stores `conditional_logic` beside each field's type
@@ -57,8 +63,9 @@ whole group. Sources use a numeric `field` ID and optional stable `input` name,
 such as `first` or `country`. Choice operands are saved values, not labels or
 choice positions. Decimal operands are strings. Empty operators use `value: ''`.
 
-Disabled groups preserve their rules; new fields have disabled Show/All with no
-rules. Enabled groups require complete rows. Incompatible operators, malformed
+Disabled groups preserve their configured rules. Turning off a group in the
+editor discards rows without a source. New fields have disabled Show/All with
+no rules. Enabled groups require complete rows. Incompatible operators, malformed
 values, self-dependencies and cycles fail Save. Missing fields, disabled inputs
 and removed choices are retained/marked unavailable and never match a rule.
 They do not add deletion dialogs or block unrelated saves. A nonmatching Hide
@@ -134,7 +141,7 @@ confirmed field-deletion cleanup remains separate.
 
 ## Frontend behavior
 
-Only forms with enabled field/page or Next-button logic enqueue the condition
+Only forms with enabled field/page, Next-button or Submit-button logic enqueue the condition
 runtime. `data-conditions` is an empty activation marker, not a JSON payload.
 Renderer collects public configuration by numeric form ID and localizes one
 `window.logicalFormsConditions` map through `wp_localize_script()` immediately
@@ -171,6 +178,24 @@ public fields with conditions render, while PHP enforces applicability. Static
 Hidden controls stay hidden and Internal fields remain absent in either case.
 
 ## Builder editor
+
+Select Submit on the builder canvas to edit its conditional logic in the shared
+modal. The group is saved at `definition.settings.submit_button_logic`, with
+the same `enabled`, `action`, `relation` and `rules` structure as field logic.
+Sources can come from any page and from applicable Section children. Submit is
+a terminal consumer, so its rules add no field visibility dependencies.
+
+The renderer exposes the sanitized group as `manifest.submit`. The browser
+evaluates it after field applicability, and hides the Submit button when the
+group excludes it. Pagination separately controls when the final action row is
+shown. Previous and Next retain their own rules.
+
+PHP checks the group against applicable source values during complete browser
+submission preparation. A failing group returns `logical_forms_submit_unavailable`
+with status 422 before creating an entry or running configured actions. Page
+validation and direct entry management retain their existing contracts. With
+JavaScript disabled, Submit remains available and PHP checks its conditions on
+POST. Accepted retries retain the normal replay behavior.
 
 Conditional logic is a settings trigger beneath the ordinary field option groups,
 with the shared settings icon and Disabled / Enabled · N rules summary. It opens

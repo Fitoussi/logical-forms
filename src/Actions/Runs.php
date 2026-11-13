@@ -24,12 +24,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Runs {
 
 	/**
+	 * Protected forms API.
+	 *
+	 * @var Forms
+	 */
+	private Forms $forms;
+
+	/**
+	 * Task catalog.
+	 *
+	 * @var Registry
+	 */
+	private Registry $registry;
+
+	/**
 	 * Receive current owner services and providers.
 	 *
 	 * @param Forms    $forms Protected forms API.
 	 * @param Registry $registry Task catalog.
 	 */
-	public function __construct( private Forms $forms, private Registry $registry ) {
+	public function __construct( Forms $forms, Registry $registry ) {
+		$this->forms    = $forms;
+		$this->registry = $registry;
 	}
 
 	/**
@@ -44,7 +60,7 @@ final class Runs {
 	/**
 	 * Query bounded metadata, never addressing or message content.
 	 *
-	 * @param array $args Optional form_id, entry_id, status, page and per_page.
+	 * @param array $args Optional form_id, entry_id, status, order_by, page and per_page.
 	 *
 	 * @return array|\WP_Error Metadata page.
 	 */
@@ -59,6 +75,7 @@ final class Runs {
 			'form_id'  => 0,
 			'entry_id' => 0,
 			'status'   => 'all',
+			'order_by' => 'id',
 			'page'     => 1,
 			'per_page' => 20,
 		];
@@ -97,8 +114,12 @@ final class Runs {
 			'canceled',
 			'expired',
 		];
+		$order_columns  = [
+			'id',
+			'updated_at',
+		];
 
-		if ( $args['per_page'] > 100 || $args['page'] > 100000 || ! in_array( $args['status'], $allowed_status, true ) ) {
+		if ( $args['per_page'] > 100 || $args['page'] > 100000 || ! in_array( $args['status'], $allowed_status, true ) || ! in_array( $args['order_by'], $order_columns, true ) ) {
 			return self::arguments();
 		}
 
@@ -119,8 +140,9 @@ final class Runs {
 			$where .= $wpdb->prepare( ' AND status=%s', $args['status'] );
 		}
 
+		$order = 'updated_at' === $args['order_by'] ? ' ORDER BY updated_at DESC, id DESC' : ' ORDER BY id DESC';
 		$total = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE ', RunStorage::table() ) . $where ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared or fixed query clauses.
-		$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE ', RunStorage::table() ) . $where . $wpdb->prepare( ' ORDER BY id DESC LIMIT %d OFFSET %d', $args['per_page'], ( $args['page'] - 1 ) * $args['per_page'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared clauses.
+		$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE ', RunStorage::table() ) . $where . $order . $wpdb->prepare( ' LIMIT %d OFFSET %d', $args['per_page'], ( $args['page'] - 1 ) * $args['per_page'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared or fixed query clauses.
 
 		if ( $wpdb->last_error ) {
 			return Storage::error();
@@ -261,13 +283,10 @@ final class Runs {
 					'finished_at'        => $in_flight ? null : gmdate( 'Y-m-d H:i:s' ),
 				];
 			} else {
-				$document         = json_decode( $form['definition'], true );
-				$action           = $document['actions']['items'][ $run['action_id'] ] ?? null;
-				$provider         = $this->registry->get( $run['type'] );
-				$allowed_status_3 = [
-					'failed',
-					'blocked',
-				];
+				$document   = json_decode( $form['definition'], true );
+				$action     = $document['actions']['items'][ $run['action_id'] ] ?? null;
+				$provider   = $this->registry->get( $run['type'] );
+				$run_record = RunStorage::public_record( $run );
 
 				if (
 					'accepted' !== $entry['status']
@@ -275,22 +294,22 @@ final class Runs {
 					|| ! $action
 					|| ! $action['enabled']
 					|| $action['type'] !== $run['type']
-					|| $run['cancel_requested']
-					|| ! in_array( $run['status'], $allowed_status_3, true )
-					|| ! is_array( $run['payload'] )
-					|| $run['payload_expires_at'] <= gmdate( 'Y-m-d H:i:s' )
 					|| ! $provider instanceof TaskAction
-					|| ( $this->registry->all()[ $run['type'] ]['payload_version'] ?? 0 ) !== $run['payload_version']
+					|| ! $provider->can_retry( $run_record )
 					|| true !== $provider->validate_payload( $run['payload'] )
 				) {
 					return Storage::error( 'logical_forms_run_retry', __( 'This run cannot be retried. Review current settings and use Resend where appropriate.', 'logical-forms' ), 400 );
 				}
 
-				if ( $run['execution_started_at'] && empty( $options['acknowledge_possible_duplicate'] ) ) {
+				if ( empty( $options['acknowledge_possible_duplicate'] ) && 'unknown' === $run['status'] ) {
+					return Storage::error( 'logical_forms_run_duplicate_risk', __( 'Check whether the earlier attempt succeeded and acknowledge that retrying may create a duplicate.', 'logical-forms' ), 409 );
+				}
+
+				if ( empty( $options['acknowledge_possible_duplicate'] ) && $provider->retry_requires_acknowledgement( $run_record ) ) {
 					return self::duplicate_warning();
 				}
 
-				$allowed = Hooks::filter( 'logical_forms_action_retry_allowed', true, $run['form_id'], RunStorage::public_record( $run ), [] );
+				$allowed = Hooks::filter( 'logical_forms_action_retry_allowed', true, $run['form_id'], $run_record, [] );
 
 				if ( true !== $allowed ) {
 					return Storage::error( 'logical_forms_run_retry', __( 'An extension stopped this retry.', 'logical-forms' ), 400 );

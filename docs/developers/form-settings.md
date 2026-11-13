@@ -8,7 +8,8 @@ The first product settings page is available from each Forms row's **Settings**
 link and the saved builder's Settings link. Its URL is
 `admin.php?page=logical-forms-forms&form_id=ID&view=settings`. It currently contains
 General, [Appearance](appearance.md), [Confirmations](actions.md) and [Notifications](notifications.md)
-pages, backed by the shared Actions API. The Integrations editor remains deferred.
+pages, backed by the shared Actions API. An integration can register its own
+tab using the shared action settings editor.
 
 Confirmations now has an ordered alternatives list and protected default fallback;
 Notifications evaluates each enabled action independently. Both use bordered
@@ -246,6 +247,25 @@ Use a stable prefixed owner and unique, prefixed setting keys across the form
 settings registry. Keys use lowercase letters, digits and underscores, starting
 with a letter. Registration returns `true` or `WP_Error`.
 
+Use `SettingsRegistry::register_screen( $slug, $screen )` on the same hook
+when a tab edits a collection or needs its own commands. Pass a `title` and
+a `render` callable, with optional `description`, `position`,
+`header_actions` and `capability` (default `manage_options`). The renderer receives the saved
+form and shared Settings UI controls inside the regular Form Settings shell.
+It owns its forms, command permissions, nonces and save requests. Use the
+protected Actions API for integration actions. Screen tabs do not accept
+declarative field sections.
+
+The optional `header_actions` callable receives the saved form array and
+renders controls after Preview and Embed. For a primary link, use the
+`logical-forms-general-save` class and escape the URL and label. The callback
+decides which controls to render in the list and editor. Registering an action
+provider does not automatically add a button.
+
+For an integration action, use the [shared action settings editor](actions.md#integration-settings-editor).
+Register its tab explicitly to get the list, header button and editor. Use
+`register_screen()` for a screen that needs to own its commands and markup.
+
 To contribute controls through a filter, return tab declarations keyed by
 owner from `logical_forms_form_settings_declarations`. Core calls the filter
 once during `init` after direct registration. Its optional second argument
@@ -286,8 +306,10 @@ The standalone Geolocation example adds a control and a section to General
 through the filter and registers its dedicated tab through `register()`.
 The shared tab template renders the fields with SettingsUI and
 saves through the versioned form writer with a tab-specific nonce. General uses
-the same renderer. Appearance, Confirmations and Notifications use dedicated
-editors. The owner capability defaults to `manage_options` and gates access to
+the same renderer. Appearance uses a dedicated editor.
+Confirmations and Notifications use the shared action settings editor with
+their response and email controls.
+The owner capability defaults to `manage_options` and gates access to
 the owner's controls, newly registered tabs, and writes. The Forms management
 capability still governs access to complete definitions and exports.
 

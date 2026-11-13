@@ -11,6 +11,8 @@ use LogicalForms\Database\Installer;
 use LogicalForms\Fields\Decimal;
 use LogicalForms\Forms\FieldIds;
 use LogicalForms\Settings\Schema;
+use LogicalForms\Fields\Date;
+use LogicalForms\Fields\Time;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -38,22 +40,23 @@ final class Query {
 	 */
 	public function run( array $args ) {
 		$defaults = [
-			'form_id'        => null,
-			'id_after'       => null,
-			'id_through'     => null,
-			'status'         => 'accepted',
-			'is_test'        => false,
-			'is_read'        => null,
-			'user_id'        => null,
-			'created_after'  => null,
-			'created_before' => null,
-			'field_query'    => [],
-			'case_sensitive' => false,
-			'orderby'        => 'created_at',
-			'order'          => 'DESC',
-			'page'           => 1,
-			'per_page'       => 20,
-			'include'        => 'summary',
+			'form_id'            => null,
+			'id_after'           => null,
+			'id_through'         => null,
+			'status'             => 'accepted',
+			'is_test'            => false,
+			'is_read'            => null,
+			'include_read_entry' => null,
+			'user_id'            => null,
+			'created_after'      => null,
+			'created_before'     => null,
+			'field_query'        => [],
+			'case_sensitive'     => false,
+			'orderby'            => 'created_at',
+			'order'              => 'DESC',
+			'page'               => 1,
+			'per_page'           => 20,
+			'include'            => 'summary',
 		];
 
 		if ( array_diff_key( $args, $defaults ) ) {
@@ -91,6 +94,7 @@ final class Query {
 			|| ! is_bool( $args['is_test'] )
 			|| ! is_bool( $args['case_sensitive'] )
 			|| ( null !== $args['is_read'] && ! is_bool( $args['is_read'] ) )
+			|| ( null !== $args['include_read_entry'] && ( false !== $args['is_read'] || ! is_int( $args['include_read_entry'] ) || $args['include_read_entry'] < 1 ) )
 			|| ! in_array( $args['status'], $allowed_status, true )
 			|| ! in_array( $args['orderby'], $allowed_order_fields, true )
 			|| ! in_array( $args['order'], $allowed_orders, true )
@@ -141,7 +145,9 @@ final class Query {
 			$where[] = $wpdb->prepare( 'e.status=%s', $args['status'] );
 		}
 
-		if ( null !== $args['is_read'] ) {
+		if ( null !== $args['include_read_entry'] ) {
+			$where[] = $wpdb->prepare( '(e.is_read=0 OR e.id=%d)', $args['include_read_entry'] );
+		} elseif ( null !== $args['is_read'] ) {
 			$where[] = $wpdb->prepare( 'e.is_read=%d', (int) $args['is_read'] );
 		}
 
@@ -330,7 +336,7 @@ final class Query {
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Operator is selected from the fixed numeric operator list above; only the bound operand is cast.
 				$filter .= $wpdb->prepare( " AND i.value_kind='number' AND i.value_number {$compare} CAST(%s AS DECIMAL(65,30))", $value );
 			} elseif ( $temporal ) {
-				$canonical = 'date' === $clause['type'] ? \LogicalForms\Fields\Date::canonical( $value ) : \LogicalForms\Fields\Time::canonical( $value );
+				$canonical = 'date' === $clause['type'] ? Date::canonical( $value ) : Time::canonical( $value );
 
 				if ( '' === $value || $canonical !== $value ) {
 					return $this->invalid();

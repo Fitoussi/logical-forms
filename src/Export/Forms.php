@@ -9,6 +9,7 @@ namespace LogicalForms\Export;
 
 use LogicalForms\Forms as FormService;
 use LogicalForms\Forms\Definition;
+use LogicalForms\Export;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -17,14 +18,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Preserve form-local identities without exporting entries or global settings.
  */
-final class Forms extends \LogicalForms\Export {
+final class Forms extends Export {
+
+	/**
+	 * Existing form service.
+	 *
+	 * @var FormService
+	 */
+	private FormService $forms;
 
 	/**
 	 * Receive the current protected form reader.
 	 *
 	 * @param FormService $forms Existing form service.
 	 */
-	public function __construct( private FormService $forms ) {
+	public function __construct( FormService $forms ) {
+		$this->forms = $forms;
 	}
 
 	/**

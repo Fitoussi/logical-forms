@@ -7,6 +7,8 @@
 
 use LogicalForms\Admin\Entries\Screen;
 use LogicalForms\API;
+use LogicalForms\Admin\Tools;
+use LogicalForms\Loader;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -100,8 +102,12 @@ $filter_count = (int) ( '' !== $state['after'] ) + (int) ( '' !== $state['before
 					<label for="entry-field"><?php esc_html_e( 'Search field', 'logical-forms' ); ?>
 						<select name="field" id="entry-field"><option value="0"><?php esc_html_e( 'Summary fields', 'logical-forms' ); ?></option>
 						<?php
+						$registry = Loader::fields();
+
 						foreach ( $form['definition']['fields'] as $field_id => $field ) {
-							if ( \LogicalForms\Loader::fields()?->get( $field['type'] )?->is_display_only() ) {
+							$provider = null !== $registry ? $registry->get( $field['type'] ) : null;
+
+							if ( null !== $provider && $provider->is_display_only() ) {
 								continue;
 							}
 
@@ -177,7 +183,7 @@ $filter_count = (int) ( '' !== $state['after'] ) + (int) ( '' !== $state['before
 			</form>
 		</details>
 <?php if ( $form ) : ?>
-<a class="button logical-forms-button" href="<?php echo esc_url( \LogicalForms\Admin\Tools::entry_url( $state, $form ) ); ?>"><?php esc_html_e( 'Export entries', 'logical-forms' ); ?></a>
+<a class="button logical-forms-button" href="<?php echo esc_url( Tools::entry_url( $state, $form ) ); ?>"><?php esc_html_e( 'Export entries', 'logical-forms' ); ?></a>
 <?php endif; ?>
 </div>
 </div>

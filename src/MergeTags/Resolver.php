@@ -7,9 +7,11 @@
 
 namespace LogicalForms\MergeTags;
 
+use LogicalForms\Admin\Entries\Screen as EntriesScreen;
+use LogicalForms\Fields\Repeater;
+use LogicalForms\Fields\Values;
 use LogicalForms\Forms\FieldIds;
 use LogicalForms\Forms\Layout;
-use LogicalForms\Fields\Values;
 use LogicalForms\Loader;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -22,6 +24,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @internal
  */
 final class Resolver {
+
+	/**
+	 * Match a brace-delimited merge tag and capture its name.
+	 */
+	public const TOKEN_PATTERN = '/\{([^{}]+)\}/';
 
 	/**
 	 * Register core plain-value tags before extensions.
@@ -52,7 +59,7 @@ final class Resolver {
 				$definition = [
 					'label'   => $label,
 					'group'   => $group,
-					'resolve' => self::core_value( ... ),
+					'resolve' => \Closure::fromCallable( [ self::class, 'core_value' ] ),
 				];
 
 				if ( 'entry_admin_url' === $name ) {
@@ -88,7 +95,7 @@ final class Resolver {
 			$created = $entry['created_at'] ?? '';
 			return '' === $created ? '' : get_date_from_gmt( $created, get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) );
 		} elseif ( 'entry_admin_url' === $tag ) {
-			return empty( $entry['id'] ) ? '' : \LogicalForms\Admin\Entries\Screen::url( [ 'form_id' => $form['id'] ], (int) $entry['id'] );
+			return empty( $entry['id'] ) ? '' : EntriesScreen::url( [ 'form_id' => $form['id'] ], (int) $entry['id'] );
 		} elseif ( 'site_name' === $tag ) {
 			return wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		} elseif ( 'site_url' === $tag ) {
@@ -127,7 +134,9 @@ final class Resolver {
 	 * @return string Plain text for one destination-owned escaping pass.
 	 */
 	public static function value( string $tag, array $entry, array $form, array $context = [] ): string {
-		$value     = Loader::merge_tags()?->value( $tag, $form, $entry, $context ) ?? '{' . $tag . '}';
+		$tags      = Loader::merge_tags();
+		$value     = null !== $tags ? $tags->value( $tag, $form, $entry, $context ) : null;
+		$value     = $value ?? '{' . $tag . '}';
 		$reference = self::field_reference( $tag );
 
 		if ( null !== $reference ) {
@@ -135,7 +144,7 @@ final class Resolver {
 			$field    = $form['definition']['fields'][ $id ] ?? null;
 			$saved    = $entry['field_values'][ $id ] ?? '';
 			$registry = Loader::fields();
-			$type     = $field ? $registry?->get( $field['type'] ) : null;
+			$type     = $field && null !== $registry ? $registry->get( $field['type'] ) : null;
 			$parent   = $field ? Layout::parent( $form['definition']['layout'], $id ) : null;
 
 			if ( null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type'] ) {
@@ -152,10 +161,10 @@ final class Resolver {
 				return implode( ', ', $parts );
 			}
 
-			if ( ! $field || $type?->is_display_only() ) {
+			if ( ! $field || ( null !== $type && $type->is_display_only() ) ) {
 				$value = '';
 			} elseif ( '' === $reference['input'] ) {
-				$value = $registry?->format( $saved, $field, 'text', $form, $id ) ?? Values::text( $saved );
+				$value = null !== $registry ? $registry->format( $saved, $field, 'text', $form, $id ) : Values::text( $saved );
 			} elseif ( $type ) {
 				$class    = get_class( $type );
 				$instance = new $class( $id, $field );
@@ -177,7 +186,17 @@ final class Resolver {
 	 * @return bool Whether the destination accepts a summary.
 	 */
 	public static function supports_summary( string $surface ): bool {
-		return 'email_body' === $surface || 'confirmation' === $surface;
+		if ( 'email_body' === $surface || 'confirmation' === $surface ) {
+			return true;
+		}
+
+		/**
+		 * Allow an additional template destination to accept the submission summary.
+		 *
+		 * @param bool   $supported Whether the destination accepts the summary.
+		 * @param string $surface Template destination.
+		 */
+		return true === apply_filters( 'logical_forms_merge_tags_supports_summary', false, $surface );
 	}
 
 	/**
@@ -222,7 +241,7 @@ final class Resolver {
 			$allow_summary = $summary && 0 === $index % 2;
 			$offset        = 0;
 
-			while ( preg_match( '/\{([^{}]+)\}/', $part, $token, PREG_OFFSET_CAPTURE, $offset ) ) {
+			while ( preg_match( self::TOKEN_PATTERN, $part, $token, PREG_OFFSET_CAPTURE, $offset ) ) {
 				yield substr( $part, $offset, $token[0][1] - $offset );
 
 				$tag    = $token[1][0];
@@ -250,11 +269,13 @@ final class Resolver {
 	 * @return string Formatted summary.
 	 */
 	private static function summary( array $entry, array $form, string $surface, bool $html ): string {
-		$fields   = $form['definition']['fields'];
-		$layout   = $form['definition']['layout'];
-		$registry = Loader::fields();
-		$public   = 'confirmation' === $surface;
-		$rows     = [];
+		$fields      = $form['definition']['fields'];
+		$layout      = $form['definition']['layout'];
+		$registry    = Loader::fields();
+		$public      = 'confirmation' === $surface;
+		$rows        = [];
+		$label_style = 'background-color:#f7f5f0;color:#252724;padding:8px 12px;text-align:left;font-weight:600;';
+		$value_style = 'padding:10px 12px 14px;vertical-align:top;';
 
 		foreach ( $fields as $id => $field ) {
 			$parent = Layout::parent( $layout, (int) $id );
@@ -263,11 +284,21 @@ final class Resolver {
 				continue;
 			}
 
-			if ( ! self::summary_field( $field, $public ) || $registry?->get( $field['type'] )?->is_display_only() ) {
+			if ( ! self::summary_field( $field, $public ) ) {
 				continue;
 			}
 
-			$saved = $entry['field_values'][ $id ] ?? ( 'file_upload' === $field['type'] ? [] : '' );
+			$provider = null !== $registry ? $registry->get( $field['type'] ) : null;
+
+			if ( null !== $provider && $provider->is_display_only() ) {
+				continue;
+			}
+
+			$saved = $entry['field_values'][ $id ] ?? null;
+
+			if ( null === $saved || '' === $saved || [] === $saved ) {
+				continue;
+			}
 
 			if ( $public && 'repeater' === $field['type'] ) {
 				foreach ( $saved['rows'] ?? [] as $index => $row ) {
@@ -279,19 +310,34 @@ final class Resolver {
 				}
 			}
 
+			$instance = null !== $registry ? $registry->for_saved_value( (int) $id, $field, $form ) : null;
+
+			if ( $instance instanceof Repeater && $instance->is_empty( $saved ) ) {
+				continue;
+			}
+
 			$rich  = $html && ( 'rich_text' === $field['type'] || 'file_upload' === $field['type'] );
-			$value = $registry?->format( $saved, $field, $rich ? 'html' : 'text', $form, (int) $id ) ?? Values::text( $saved );
+			$value = null !== $instance ? $instance->format_value( $saved, $rich ? 'html' : 'text' ) : Values::text( $saved );
 			$label = $field['settings']['label'] ?? '';
+
+			if ( '' === trim( $value ) ) {
+				continue;
+			}
 
 			if ( $html ) {
 				$display = $rich ? wp_kses_post( $value ) : nl2br( esc_html( $value ) );
-				$rows[]  = '<tr><th>' . esc_html( $label ) . '</th><td>' . $display . '</td></tr>';
+				$rows[]  = '<tbody><tr><th scope="rowgroup" style="' . $label_style . '">' . esc_html( $label ) .
+					'</th></tr><tr><td style="' . $value_style . '">' . $display . '</td></tr></tbody>';
 			} else {
 				$rows[] = $label . ': ' . $value;
 			}
 		}
 
-		return $html ? '<table>' . implode( '', $rows ) . '</table>' : implode( "\n", $rows );
+		if ( $html && $rows ) {
+			return '<table style="width:100%;border-collapse:collapse;">' . implode( '', $rows ) . '</table>';
+		}
+
+		return implode( "\n", $rows );
 	}
 
 	/**

@@ -5,15 +5,14 @@
  * @package LogicalForms\Tests
  */
 
-use LogicalForms\Admin\Forms\Settings\Confirmations;
 use LogicalForms\Admin\Forms\Settings\FormSettings;
-use LogicalForms\Admin\Forms\Settings\Notifications;
 use LogicalForms\Admin\Forms\Workspace;
 use LogicalForms\Admin\Dashboard\UI\Controls;
 use LogicalForms\API;
 use LogicalForms\Database\Installer;
 use LogicalForms\Forms\Settings;
 use LogicalForms\Forms\SettingsRegistry;
+use LogicalForms\Settings\Schema;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;
@@ -282,8 +281,8 @@ try {
 			$assert( $saved['definition']['fields'][ $geocoder ] === $ok( API::get_field( $id, $geocoder ) ), 'Frontend PHP can read the configured Geocoder field.' );
 			$screens = [
 				new FormSettings(),
-				new Confirmations(),
-				new Notifications(),
+				new FormSettings( 'confirmations' ),
+				new FormSettings( 'notifications' ),
 			];
 
 			foreach ( $screens as $screen ) {
@@ -333,6 +332,60 @@ try {
 		$saved = $ok( $editor->process( $input, $id ) );
 		$assert( 0 === $ok( SettingsRegistry::values( $slug, $saved ) )[ $geocoder_setting ], 'Clearing the removed selection works even when the choice list is empty.' );
 		$assert( [] === $ok( SettingsRegistry::values( $slug, $saved ) )['geo_example_map_layers'], 'A native POST with only the empty marker clears every selected layer.' );
+	} elseif ( 'setting_removed' === $phase ) {
+		$tab    = SettingsRegistry::get( $slug );
+		$form   = $ok( API::get_form( $id ) );
+		$stored = $form['definition']['settings'][ $slug ];
+		$assert( is_array( $tab ) && ! isset( $tab['sections']['map']['fields']['provider'] ), 'The active add-on omits the old setting declaration.' );
+		$assert( 'google' === $stored['provider'], 'The old setting already has a saved value.' );
+		$values = $ok( SettingsRegistry::values( $slug, $form ) );
+		$assert( ! array_key_exists( 'provider', $values ) && [] === $values['geo_example_map_layers'], 'The validated reader exposes current settings with the old key still in storage.' );
+
+		$editor = new FormSettings( $slug );
+		$input  = [
+			'form_id'  => (string) $id,
+			'version'  => (string) $form['version'],
+			'complete' => '1',
+			'nonce'    => wp_create_nonce( 'lforms_' . $slug . ':' . $id ),
+			'settings' => [
+				$slug => [
+					'geo_example_form_geocoder' => '0',
+					'geo_example_map_layers'    => [ 'roads' ],
+				],
+			],
+		];
+		$saved  = $ok( $editor->process( $input, $id ) );
+		$values = $ok( SettingsRegistry::values( $slug, $saved ) );
+		$assert( [ 'roads' ] === $values['geo_example_map_layers'] && 'Pickup location' === $values['location_label'], 'Saving the remaining control preserves settings on the other tab.' );
+		$assert( 'google' === $saved['definition']['settings'][ $slug ]['provider'], 'The native save preserves the exact unused value.' );
+		$assert( is_wp_error( $editor->process( $input, $id ) ), 'A stale editor cannot overwrite the new values.' );
+		$input['version']                           = (string) $saved['version'];
+		$input['settings'][ $slug ]['provider'] = 'osm';
+		$assert( is_wp_error( $editor->process( $input, $id ) ), 'The native form rejects an undeclared control.' );
+
+		$rejected = [
+			'provider' => 'osm',
+			'qa_added' => 'new',
+		];
+
+		foreach ( $rejected as $key => $value ) {
+			$patch  = [ $slug => array_replace( $values, [ $key => $value ] ) ];
+			$result = API::update_form_settings( $id, [ 'settings' => $patch ], $saved['version'] );
+			$assert( is_wp_error( $result ) && $slug === ( $result->get_error_data()['settings_owner'] ?? null ), 'An API save rejects added or changed undeclared keys with the owner error.' );
+			$assert( $saved === $ok( API::get_form( $id ) ), 'Rejected edits leave the form and version intact.' );
+		}
+
+		$values['geo_example_map_layers'] = [ 'terrain' ];
+		$definition                       = $saved['definition'];
+		$definition['settings'][ $slug ]  = $values;
+		$saved                            = $ok( API::update_form( $id, [ 'definition' => $definition ], $saved['version'] ) );
+		$stored                           = $saved['definition']['settings'][ $slug ];
+		$assert( [ 'terrain' ] === $stored['geo_example_map_layers'] && 'google' === $stored['provider'], 'A full definition save retains the unused key when the caller omits it.' );
+		$assert( is_wp_error( Schema::values( [ 'qa_added' => 'new' ], [] ) ), 'The shared schema still rejects an undeclared setting.' );
+	} elseif ( 'setting_redeclared' === $phase ) {
+		$form   = $ok( API::get_form( $id ) );
+		$values = $ok( SettingsRegistry::values( $slug, $form ) );
+		$assert( 'google' === $values['provider'] && [ 'terrain' ] === $values['geo_example_map_layers'], 'Restoring the declaration recovers its old value alongside the new edit.' );
 	} elseif ( 'disabled' === $phase ) {
 		$assert( null === SettingsRegistry::get( $slug ), 'The inactive example tab is absent.' );
 		$form       = $ok( API::get_form( $id ) );

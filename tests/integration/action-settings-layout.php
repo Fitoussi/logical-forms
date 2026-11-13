@@ -6,8 +6,10 @@
  */
 
 use LogicalForms\API;
-use LogicalForms\Admin\Forms\Settings\ActionList;
 use LogicalForms\Admin\Dashboard\UI\Controls;
+use LogicalForms\Admin\Forms\Settings\ActionSettings;
+use LogicalForms\Admin\Forms\Settings\FormSettings;
+use LogicalForms\Admin\Forms\Settings\Notifications;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;
@@ -49,14 +51,12 @@ $on_end  = static function ( string $area ) use ( &$after ): void {
 	}
 };
 $id      = $form['definition']['actions']['order']['notifications'][0];
-$data    = [
-	'form'         => $form,
-	'item'         => $form['definition']['actions']['items'][ $id ],
-	'editing'      => true,
-	'error'        => null,
-	'saved'        => false,
-	'held_version' => $form['version'],
+$screen  = [
+	'form'    => $form,
+	'section' => 'notifications',
+	'tab'     => Notifications::screen(),
 ];
+$editor  = new ActionSettings();
 $ui      = new Controls(
 	[
 		'prefix'   => LFORMS_SLUG,
@@ -70,7 +70,8 @@ add_action( 'logical_forms_action_page_after', $on_end );
 ob_start();
 
 try {
-	require LFORMS_PATH . 'templates/admin/notifications.php';
+	$data = $editor->prepare( $screen, (string) $id );
+	( new FormSettings( 'notifications' ) )->render( [ 'data' => $data ], $ui );
 	$html = ob_get_contents();
 } finally {
 	ob_end_clean();
@@ -102,7 +103,7 @@ foreach ( array_keys( ( new \LogicalForms\Actions\Providers\Email() )->defaults(
 	$assert( isset( $names[ 'settings[' . $key . ']' ] ) && 1 === $names[ 'settings[' . $key . ']' ], 'Existing provider control retains its native name once: ' . $key );
 }
 
-$assert( 1 === $names['complete'] && 1 === $names['nonce'] && 1 === $names['conditional_logic'], 'Complete, nonce and conditions remain single native controls' );
+$assert( 1 === $names['complete'] && 1 === $names['_wpnonce'] && 1 === $names['conditional_logic'], 'Complete, nonce and conditions remain single native controls' );
 $assert( ! str_contains( $html, '<details class="logical-forms-general-advanced"' ), 'No inferred Advanced wrapper surrounds filtered controls' );
 $assert( ! has_filter( 'logical_forms_action_settings_fields', $extend ), 'Temporary extension filter is removed' );
 
@@ -110,7 +111,8 @@ $assert( ! has_filter( 'logical_forms_action_settings_fields', $extend ), 'Tempo
 $form['definition']['actions']['items'][ $id ]['name']    = '<script>card</script>';
 $form['definition']['actions']['items'][ $id ]['enabled'] = false;
 ob_start();
-ActionList::render( $form, 'notifications' );
+$screen['form'] = $form;
+ActionSettings::render( $editor->prepare( $screen, '' ), $ui );
 $html = ob_get_clean();
 $assert( str_contains( $html, '&lt;script&gt;' ) && ! str_contains( $html, '<script>card' ), 'Card name and native command labels remain escaped' );
 $assert( str_contains( $html, 'Disabled ·' ) && str_contains( $html, 'aria-checked="false"' ), 'Inactive summary agrees with the native switch state' );

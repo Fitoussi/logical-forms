@@ -32,6 +32,20 @@
 		font-size: 12px;
 		font-weight: 400;
 	}
+	:is(.logical-forms-condition-status, .logical-forms-calculation-status)[data-enabled="true"] {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+
+		&::before {
+			content: '';
+			inline-size: 6px;
+			block-size: 6px;
+			flex: none;
+			border-radius: 50%;
+			background: var(--logical-forms-admin-success);
+		}
+	}
 	:is(.logical-forms-condition-dialog, .logical-forms-calculation-dialog) {
 		box-sizing: border-box;
 		width: min(880px,calc(100vw - 32px));

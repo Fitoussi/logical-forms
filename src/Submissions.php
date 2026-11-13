@@ -33,6 +33,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Submissions {
 
 	/**
+	 * Active form reads.
+	 *
+	 * @var Forms
+	 */
+	private Forms $forms;
+
+	/**
+	 * Registered field lifecycle.
+	 *
+	 * @var Registry
+	 */
+	private Registry $fields;
+
+	/**
+	 * Shared response dispatcher.
+	 *
+	 * @var Dispatcher|null
+	 */
+	private ?Dispatcher $dispatcher;
+
+	/**
+	 * Shared task planner.
+	 *
+	 * @var Planner|null
+	 */
+	private ?Planner $planner;
+
+	/**
 	 * Receive existing domain services without impersonating a privileged user.
 	 *
 	 * @param Forms           $forms Active form reads.
@@ -40,7 +68,11 @@ final class Submissions {
 	 * @param Dispatcher|null $dispatcher Shared response dispatcher.
 	 * @param Planner|null    $planner Shared task planner.
 	 */
-	public function __construct( private Forms $forms, private Registry $fields, private ?Dispatcher $dispatcher = null, private ?Planner $planner = null ) {
+	public function __construct( Forms $forms, Registry $fields, ?Dispatcher $dispatcher = null, ?Planner $planner = null ) {
+		$this->forms      = $forms;
+		$this->fields     = $fields;
+		$this->dispatcher = $dispatcher;
+		$this->planner    = $planner;
 	}
 
 	/**
@@ -86,14 +118,23 @@ final class Submissions {
 				return $this->arguments();
 			}
 
-			$prepared = FieldValues::prepare( $this->fields, $values, $form, submission: true, confirmations: $confirmations, scope: $page['field_ids'], validation_context: $context );
+			$prepared = FieldValues::prepare(
+				$this->fields,
+				$values,
+				$form,
+				false,
+				true,
+				$confirmations,
+				$page['field_ids'],
+				$context
+			);
 
 			if ( is_wp_error( $prepared ) ) {
 				return $prepared;
 			}
 
 			if ( ! SubmissionCaptcha::is_required( $form ) ) {
-				$duplicate = Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'], false, lock: false );
+				$duplicate = Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'], false, 0, [], false );
 
 				if ( is_wp_error( $duplicate ) ) {
 					return $duplicate;
@@ -195,7 +236,7 @@ final class Submissions {
 		}
 
 		if ( $form['version'] !== $context['form_version'] ) {
-			return Storage::error( 'logical_forms_form_conflict', __( 'The form changed. Review the form against the refreshed form before submitting again.', 'logical-forms' ), 409 );
+			return Storage::error( 'logical_forms_form_conflict', __( 'The form has changed. Review the refreshed form and submit again.', 'logical-forms' ), 409 );
 		}
 
 		$honeypot = $form['definition']['settings']['honeypot'];
@@ -219,7 +260,7 @@ final class Submissions {
 				return $this->arguments();
 			}
 
-			$prepared = FieldValues::prepare( $this->fields, $values, $form, submission: true, confirmations: $confirmations );
+			$prepared = FieldValues::prepare( $this->fields, $values, $form, false, true, $confirmations );
 
 			if ( is_wp_error( $prepared ) ) {
 				if ( 'logical_forms_entry_validation' === $prepared->get_error_code() ) {
@@ -259,7 +300,7 @@ final class Submissions {
 
 		// Protected forms check uniqueness only in the locked save after verification.
 		if ( ! SubmissionCaptcha::is_required( $form ) ) {
-			$duplicate = Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'], false, lock: false );
+			$duplicate = Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'], false, 0, [], false );
 
 			if ( is_wp_error( $duplicate ) ) {
 				return $duplicate;

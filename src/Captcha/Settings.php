@@ -50,7 +50,9 @@ final class Settings {
 	}
 
 	/**
-	 * Persist administrator-owned keys; an empty password retains the saved secret.
+	 * Save CAPTCHA settings and retain unused option values.
+	 *
+	 * An empty password retains the saved secret unless removal is requested.
 	 *
 	 * @param array $input Unslashed settings command.
 	 *
@@ -89,7 +91,9 @@ final class Settings {
 			return $settings;
 		}
 
-		update_option( 'logical_forms_captcha', $settings, false );
+		$saved = get_option( 'logical_forms_captcha', [] );
+		$next  = $settings + ( is_array( $saved ) ? $saved : [] );
+		update_option( 'logical_forms_captcha', $next, false );
 		return self::get() === $settings ? true : new \WP_Error( 'logical_forms_captcha_save', __( 'CAPTCHA settings could not be saved.', 'logical-forms' ) );
 	}
 

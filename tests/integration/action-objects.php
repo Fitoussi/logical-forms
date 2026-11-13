@@ -223,7 +223,7 @@ $object_form_b['definition']['fields'] = [
 	],
 ];
 $object_email_b = $object_ok( $object_registry->get( 'email' )->get_settings_fields( $object_form_b ) );
-$object_assert( isset( $object_email_a['to_field_id']['options'][6] ) && ! isset( $object_email_a['to_field_id']['options'][9] ) && isset( $object_email_b['to_field_id']['options'][9] ) && ! isset( $object_email_b['to_field_id']['options'][6] ), 'Form-dependent recipient declarations never leak between forms' );
+$object_assert( $object_email_a === $object_email_b && 'text' === $object_email_a['to']['type'] && 'text' === $object_email_a['reply_to']['type'], 'Email declares a single text control for each address across forms' );
 $object_trace = [];
 $object_filter = static function ( $fields, $type, $form, $context ) use ( &$object_trace ) {
 	$object_trace[] = [ $type, $form['id'], $context ];

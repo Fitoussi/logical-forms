@@ -6,12 +6,15 @@
  */
 
 use LogicalForms\API;
+use LogicalForms\Actions\Action;
 use LogicalForms\Actions\Registry;
 use LogicalForms\Actions\Runner;
 use LogicalForms\Actions\RunStorage;
 use LogicalForms\Actions\Runs;
 use LogicalForms\Actions\FormActions;
 use LogicalForms\Admin\Entries\ActionRuns;
+use LogicalForms\Admin\Forms\Settings\ActionSettings;
+use LogicalForms\Admin\Forms\Settings\Notifications;
 use LogicalForms\Database\Installer;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
@@ -329,25 +332,43 @@ try {
 	$runner->maintain();
 	$assert( is_wp_error( API::get_action_run( $run['id'] ) ), 'Terminal run metadata is deleted after the retention period' );
 
-	$editor = new \LogicalForms\Admin\Forms\Settings\Notifications();
+	$editor = new ActionSettings();
 	$form   = API::get_form( $qa_id );
 	$item   = $form['definition']['actions']['items'][2];
-	$input  = [
-		'form_id'   => (string) $qa_id,
-		'action_id' => '2',
-		'version'   => (string) $form['version'],
-		'command'   => 'update',
-		'complete'  => '1',
-		'name'      => 'Native QA notification',
-		'enabled'   => '1',
-		'settings'  => array_map( 'strval', $item['settings'] ),
-		'nonce'     => wp_create_nonce( 'lforms_notification:' . $qa_id . ':2:update' ),
+	$screen = [
+		'form'    => $form,
+		'tab'     => Notifications::screen(),
+		'section' => 'notifications',
 	];
-	$ok( $editor->process( $input, $qa_id ) );
+	$data   = $editor->prepare( $screen, '2' );
+	$input  = [
+		'action_id'         => '2',
+		'version'           => (string) $form['version'],
+		'command'           => 'save',
+		'complete'          => '1',
+		'name'              => 'Native QA notification',
+		'enabled'           => '1',
+		'settings'          => array_map( 'strval', $item['settings'] ),
+		'conditional_logic' => wp_json_encode( $item['conditional_logic'] ?? Action::condition_defaults() ),
+		'_wpnonce'          => wp_create_nonce( 'lforms_action_settings:' . $qa_id . ':notifications:2:save' ),
+	];
+	$ok( $editor->process( $input, $data ) );
 	$assert( 'Native QA notification' === API::get_form_action( $qa_id, 2 )['name'], 'Complete native/no-JS POST uses the shared versioned Action API' );
-	$assert( is_wp_error( $editor->process( $input, $qa_id ) ), 'Repeated stale native settings POST cannot overwrite a newer form' );
-	$input['nonce'] = wp_create_nonce( 'lforms_notification:' . ( $qa_id + 1 ) . ':2:update' );
-	$assert( is_wp_error( $editor->process( $input, $qa_id ) ), 'Native notification nonce cannot be moved to another form' );
+	$screen['form'] = API::get_form( $qa_id );
+	$data          = $editor->prepare( $screen, '2' );
+	$assert( is_wp_error( $editor->process( $input, $data ) ) && (int) $input['version'] === $data['held_version'], 'Repeated stale native settings POST cannot overwrite a newer form' );
+	$input['version']  = (string) $screen['form']['version'];
+	$input['_wpnonce'] = wp_create_nonce( 'lforms_action_settings:' . ( $qa_id + 1 ) . ':notifications:2:save' );
+	$assert( is_wp_error( $editor->process( $input, $data ) ), 'Native notification nonce cannot be moved to another form' );
+	$list    = $editor->prepare( $screen, '' );
+	$command = [
+		'action_id' => '2',
+		'version'   => $input['version'],
+		'command'   => 'delete',
+		'complete'  => '1',
+		'_wpnonce'  => wp_create_nonce( 'lforms_action_settings:' . $qa_id . ':notifications:2:toggle' ),
+	];
+	$assert( is_wp_error( $editor->process( $command, $list ) ) && ! is_wp_error( API::get_form_action( $qa_id, 2 ) ), 'A row toggle nonce cannot authorize notification deletion' );
 	$latest_run = $ok(
 		$resend(
 			[

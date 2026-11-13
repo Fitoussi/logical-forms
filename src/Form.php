@@ -139,7 +139,7 @@ class Form {
 	 */
 	public function get_pages() {
 		$fields   = $this->get_fields();
-		$settings = Forms\Pages::settings( $this->get_setting( 'pagination', [] ) );
+		$settings = Forms\Pages::settings( array_intersect_key( $this->get_setting( 'pagination', [] ), Forms\Pages::controls() ) );
 
 		if ( is_wp_error( $fields ) ) {
 			return $fields;
@@ -397,8 +397,6 @@ class Form {
 	 * @return array Public identity, fields, layout and supported display settings.
 	 */
 	public function to_public_array(): array {
-		$public_settings               = Forms\Settings::defaults();
-		$public_settings['pagination'] = [];
 		return [
 			'id'         => $this->get_id(),
 			'version'    => $this->get_version(),
@@ -406,7 +404,7 @@ class Form {
 			'definition' => [
 				'fields'   => $this->data['definition']['fields'],
 				'layout'   => $this->get_layout(),
-				'settings' => array_intersect_key( $this->get_settings(), $public_settings ),
+				'settings' => Forms\Settings::public_values( $this->get_settings() ),
 			],
 		];
 	}

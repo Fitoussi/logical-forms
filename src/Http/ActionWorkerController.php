@@ -28,11 +28,19 @@ final class ActionWorkerController {
 	public const PATH = '/actions/worker';
 
 	/**
+	 * Shared ticket and dispatch service.
+	 *
+	 * @var BackgroundRequest
+	 */
+	private BackgroundRequest $background;
+
+	/**
 	 * Receive the same coordinator used by the composed runner's dispatches.
 	 *
 	 * @param BackgroundRequest $background Shared ticket and dispatch service.
 	 */
-	public function __construct( private BackgroundRequest $background ) {
+	public function __construct( BackgroundRequest $background ) {
+		$this->background = $background;
 	}
 
 	/**

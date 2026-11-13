@@ -17,11 +17,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Mailer {
 
 	/**
+	 * Validated sender name for this handoff.
+	 *
+	 * @var string
+	 */
+	private string $sender_name;
+
+	/**
 	 * Capture one handoff's sender without shared mutable filter state.
 	 *
 	 * @param string $sender_name Validated sender name for this handoff.
 	 */
-	private function __construct( private string $sender_name ) {
+	private function __construct( string $sender_name ) {
+		$this->sender_name = $sender_name;
 	}
 
 	/**

@@ -26,12 +26,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Entries {
 
 	/**
+	 * Authorized form operations.
+	 *
+	 * @var Forms
+	 */
+	private Forms $forms;
+
+	/**
+	 * Shared field lifecycle.
+	 *
+	 * @var Registry
+	 */
+	private Registry $fields;
+
+	/**
 	 * Receive the existing form and field services.
 	 *
 	 * @param Forms    $forms Authorized form operations.
 	 * @param Registry $fields Shared field lifecycle.
 	 */
-	public function __construct( private Forms $forms, private Registry $fields ) {
+	public function __construct( Forms $forms, Registry $fields ) {
+		$this->forms  = $forms;
+		$this->fields = $fields;
 	}
 
 	/**
@@ -119,7 +135,7 @@ final class Entries {
 		}
 
 		foreach ( $field_values as $id => $value ) {
-			if ( ! FieldIds::valid( $id ) || ! \LogicalForms\Fields\Values::valid( $value ) ) {
+			if ( ! FieldIds::valid( $id ) || ! Fields\Values::valid( $value ) ) {
 				return $this->arguments();
 			}
 		}
@@ -131,7 +147,7 @@ final class Entries {
 		}
 
 		foreach ( $field_values as $id => $value ) {
-			$field_values[ $id ] = \LogicalForms\Fields\Values::fingerprint( $value );
+			$field_values[ $id ] = Fields\Values::fingerprint( $value );
 		}
 
 		$user_id = $options['user_id'] ?? 0;
@@ -191,7 +207,7 @@ final class Entries {
 			return $prepared;
 		}
 
-		$result = \LogicalForms\Entries\Creation::save(
+		$result = Entries\Creation::save(
 			$form,
 			$prepared,
 			[
@@ -201,7 +217,7 @@ final class Entries {
 				'is_test'      => $options['is_test'] ?? false,
 				'user_id'      => $user_id,
 				'created_by'   => get_current_user_id(),
-				'upload_owner' => \LogicalForms\Uploads::api_owner(),
+				'upload_owner' => Uploads::api_owner(),
 			]
 		);
 
@@ -391,13 +407,13 @@ final class Entries {
 				}
 
 				$restoring = 'accepted' !== $current['status'];
-				$fields    = $restoring ? \LogicalForms\Entries\Duplicates::fields( $this->fields, $form, $saved['field_values'] ) : ( $patch['unique_fields'] ?? [] );
+				$fields    = $restoring ? Entries\Duplicates::fields( $this->fields, $form, $saved['field_values'] ) : ( $patch['unique_fields'] ?? [] );
 
 				if ( is_wp_error( $fields ) ) {
 					return $fields;
 				}
 
-				$unique = \LogicalForms\Entries\Duplicates::check( $form, $saved['field_values'], $fields, $saved['is_test'], $id, $restoring ? [] : $current['field_values'] );
+				$unique = Entries\Duplicates::check( $form, $saved['field_values'], $fields, $saved['is_test'], $id, $restoring ? [] : $current['field_values'] );
 
 				if ( is_wp_error( $unique ) ) {
 					return $unique;
@@ -410,7 +426,12 @@ final class Entries {
 					'version' => $expected_version,
 				];
 
-				if ( false === $wpdb->delete( Installer::index_table(), [ 'entry_id' => $id ] ) || 1 !== $wpdb->delete( Installer::entries_table(), $entry_identity ) ) {
+				if (
+					false === $wpdb->delete( Installer::notes_table(), [ 'entry_id' => $id ] )
+					|| false === $wpdb->delete( Entries\Activity::table(), [ 'entry_id' => $id ] )
+					|| false === $wpdb->delete( Installer::index_table(), [ 'entry_id' => $id ] )
+					|| 1 !== $wpdb->delete( Installer::entries_table(), $entry_identity )
+				) {
 					return Storage::error();
 				}
 			} else {
@@ -461,7 +482,7 @@ final class Entries {
 			];
 
 			if ( $delete || in_array( $saved['status'], $allowed_status_2, true ) ) {
-				$canceled = \LogicalForms\Actions\RunStorage::cancel_owned( 'entry_id', $id, $delete );
+				$canceled = Actions\RunStorage::cancel_owned( 'entry_id', $id, $delete );
 
 				if ( is_wp_error( $canceled ) ) {
 					return $canceled;
@@ -470,7 +491,7 @@ final class Entries {
 
 			if ( null !== $patch ) {
 				$upload_form     = $this->forms->get( $current['form_id'] );
-				$claimed_uploads = is_wp_error( $upload_form ) ? $upload_form : \LogicalForms\Uploads::claim( $saved, $upload_form, \LogicalForms\Uploads::api_owner() );
+				$claimed_uploads = is_wp_error( $upload_form ) ? $upload_form : Uploads::claim( $saved, $upload_form, Uploads::api_owner() );
 
 				if ( is_wp_error( $claimed_uploads ) ) {
 					return $claimed_uploads;
@@ -490,10 +511,10 @@ final class Entries {
 			}
 		}
 
-		\LogicalForms\Actions\RunStorage::flush();
+		Actions\RunStorage::flush();
 
 		if ( $claimed_uploads ) {
-			\LogicalForms\Uploads::committed( $claimed_uploads, $saved, $form );
+			Uploads::committed( $claimed_uploads, $saved, $form );
 		}
 
 		Storage::notify( $delete ? 'logical_forms_entry_deleted' : 'logical_forms_entry_updated', $delete ? $current : $saved, $current );
@@ -511,7 +532,17 @@ final class Entries {
 	 * @return array|\WP_Error Canonical field values, encoded JSON and query projections.
 	 */
 	private function prepare_values( array $field_values, array $form, bool $partial = false, array $existing = [] ) {
-		return \LogicalForms\Entries\FieldValues::prepare( $this->fields, $field_values, $form, $partial, existing: $existing );
+		return Entries\FieldValues::prepare(
+			$this->fields,
+			$field_values,
+			$form,
+			$partial,
+			false,
+			[],
+			null,
+			[],
+			$existing
+		);
 	}
 
 	/**
@@ -565,7 +596,7 @@ final class Entries {
 		}
 
 		$combined    = array_replace( $existing, $patch['values'] );
-		$bytes       = array_sum( array_map( [ \LogicalForms\Fields\Values::class, 'bytes' ], $field_values ) );
+		$bytes       = array_sum( array_map( [ Fields\Values::class, 'bytes' ], $field_values ) );
 		$descriptors = 0;
 
 		foreach ( $combined as $values ) {
@@ -653,7 +684,7 @@ final class Entries {
 	 * @return array|\WP_Error|null Existing result, conflict, or no prior request.
 	 */
 	private function replay( int $form_id, ?string $key, ?string $fingerprint ) {
-		return \LogicalForms\Entries\Creation::replay( $form_id, 'api', $key, $fingerprint );
+		return Entries\Creation::replay( $form_id, 'api', $key, $fingerprint );
 	}
 
 	/**

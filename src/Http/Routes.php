@@ -11,6 +11,8 @@ use LogicalForms\Forms;
 use LogicalForms\Fields\Registry;
 use LogicalForms\Actions\BackgroundRequest;
 use LogicalForms\Admin\Forms\Builder\Fields;
+use LogicalForms\Frontend\Renderer;
+use LogicalForms\Submissions;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -38,15 +40,55 @@ final class Routes {
 	private bool $registered = false;
 
 	/**
+	 * Form operations.
+	 *
+	 * @var Forms
+	 */
+	private Forms $forms;
+
+	/**
+	 * Registered field types.
+	 *
+	 * @var Registry
+	 */
+	private Registry $fields;
+
+	/**
+	 * Existing worker dispatch service.
+	 *
+	 * @var BackgroundRequest
+	 */
+	private BackgroundRequest $background;
+
+	/**
+	 * Browser workflow.
+	 *
+	 * @var Submissions
+	 */
+	private Submissions $submissions;
+
+	/**
+	 * Shared safe error/confirmation presentation.
+	 *
+	 * @var Renderer
+	 */
+	private Renderer $renderer;
+
+	/**
 	 * Keep shared services ready without constructing REST-only adapters yet.
 	 *
-	 * @param Forms                           $forms      Form operations.
-	 * @param Registry                        $fields     Registered field types.
-	 * @param BackgroundRequest               $background Existing worker dispatch service.
-	 * @param \LogicalForms\Submissions       $submissions Browser workflow.
-	 * @param \LogicalForms\Frontend\Renderer $renderer Shared safe error/confirmation presentation.
+	 * @param Forms             $forms       Form operations.
+	 * @param Registry          $fields      Registered field types.
+	 * @param BackgroundRequest $background  Existing worker dispatch service.
+	 * @param Submissions       $submissions Browser workflow.
+	 * @param Renderer          $renderer    Shared safe error/confirmation presentation.
 	 */
-	public function __construct( private Forms $forms, private Registry $fields, private BackgroundRequest $background, private \LogicalForms\Submissions $submissions, private \LogicalForms\Frontend\Renderer $renderer ) {
+	public function __construct( Forms $forms, Registry $fields, BackgroundRequest $background, Submissions $submissions, Renderer $renderer ) {
+		$this->forms       = $forms;
+		$this->fields      = $fields;
+		$this->background  = $background;
+		$this->submissions = $submissions;
+		$this->renderer    = $renderer;
 	}
 
 	/**

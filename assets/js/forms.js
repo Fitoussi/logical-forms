@@ -1,8 +1,35 @@
 /**
- * Open the server-verified deletion confirmation without leaving the list.
+ * Keep Forms welcome and server-verified deletion dialogs over the list.
  */
 const list = document.getElementById( 'logical-forms-forms-list' );
 const supportsDialog = typeof document.createElement( 'dialog' ).showModal === 'function';
+const welcome = document.querySelector( '[data-welcome-dialog]' );
+
+if ( list && welcome && supportsDialog ) {
+	const opener = list.querySelector( '[data-welcome-open]' );
+
+	opener.addEventListener( 'click', ( event ) => {
+		if ( event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) {
+			return;
+		}
+
+		event.preventDefault();
+		welcome.showModal();
+	} );
+
+	welcome.querySelectorAll( '[data-welcome-close]' ).forEach( ( link ) => {
+		link.addEventListener( 'click', ( event ) => {
+			event.preventDefault();
+			welcome.close();
+		} );
+	} );
+	welcome.addEventListener( 'close', () => opener.focus() );
+
+	if ( welcome.open ) {
+		welcome.removeAttribute( 'open' );
+		welcome.showModal();
+	}
+}
 
 if ( list && supportsDialog && typeof HTMLFormElement.prototype.requestSubmit === 'function' ) {
 	let pending = false;

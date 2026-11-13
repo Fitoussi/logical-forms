@@ -1,0 +1,177 @@
+.logical-forms-entry-print {
+  margin: 0;
+  background: #f7f7f4;
+  color: #252723;
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+.logical-forms-entry-print-controls,
+.logical-forms-entry-print-sheet {
+  box-sizing: border-box;
+  width: min(800px, 100% - 32px);
+  margin-inline: auto;
+}
+
+.logical-forms-entry-print-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding-block: 16px;
+}
+.logical-forms-entry-print-controls a {
+  margin-inline-end: auto;
+  color: inherit;
+}
+.logical-forms-entry-print-controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.logical-forms-entry-print-controls button {
+  padding: 7px 16px;
+  border: 1px solid #b63f21;
+  border-radius: 4px;
+  background: #b63f21;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.logical-forms-entry-print-sheet {
+  margin-block-end: 24px;
+  padding: clamp(16px, 5vw, 36px);
+  border: 1px solid #dedbd3;
+  border-radius: 4px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.logical-forms-entry-print-sheet h1 {
+  margin: 0;
+  font-size: 1.65em;
+  line-height: 1.2;
+}
+.logical-forms-entry-print-sheet header > p {
+  margin: 4px 0 12px;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-information {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 12px;
+  margin: 0 0 16px;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-information dt,
+.logical-forms-entry-print-sheet .logical-forms-entry-muted {
+  color: #555;
+}
+.logical-forms-entry-print-sheet dl,
+.logical-forms-entry-print-sheet dd {
+  margin: 0;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-value {
+  padding-block: 8px;
+  border-top: 1px solid #ccc;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-value > dt {
+  margin-block-end: 4px;
+  font-weight: 650;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-value dd,
+.logical-forms-entry-print-sheet pre {
+  white-space: pre-wrap;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-repeater,
+.logical-forms-entry-print-sheet .logical-forms-entry-input-values,
+.logical-forms-entry-print-sheet .logical-forms-entry-choice-values {
+  margin: 0;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-repeater,
+.logical-forms-entry-print-sheet .logical-forms-entry-input-values {
+  padding: 0;
+  list-style: none;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-choice-values {
+  padding-inline-start: 18px;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-repeater > li {
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-repeater > li + li {
+  margin-block-start: 6px;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-repeater-label {
+  display: block;
+  font-weight: 600;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-repeater-values > div {
+  margin-block-start: 4px;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-input-values strong {
+  font-weight: 500;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-consent-label {
+  margin-block-start: 4px;
+  font-weight: 500;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-consent-description {
+  margin-block-start: 4px;
+  white-space: normal;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-consent-description > :first-child {
+  margin-block-start: 0;
+}
+.logical-forms-entry-print-sheet .logical-forms-entry-consent-description > :last-child {
+  margin-block-end: 0;
+}
+.logical-forms-entry-print-sheet a {
+  color: inherit;
+}
+
+.logical-forms-entry-print-empty {
+  display: none;
+}
+
+.logical-forms-entry-values:empty + .logical-forms-entry-print-empty,
+.logical-forms-entry-print:not(:has([data-show-empty]:checked)) .logical-forms-entry-values:not(:has(> :not([data-empty-value]))) + .logical-forms-entry-print-empty {
+  display: block;
+}
+
+.logical-forms-entry-print:not(:has([data-show-empty]:checked)) [data-empty-value],
+.logical-forms-entry-print:not(:has([data-show-empty]:checked)) .logical-forms-entry-empty-child,
+.logical-forms-entry-print:not(:has([data-show-empty]:checked)) .logical-forms-entry-repeater > li:not(:has(.logical-forms-entry-repeater-values > div:not(.logical-forms-entry-empty-child))) {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 15mm;
+  }
+  .logical-forms-entry-print {
+    background: #fff;
+    color: #000;
+    font-size: 10.5pt;
+  }
+  .logical-forms-entry-print-controls {
+    display: none;
+  }
+  .logical-forms-entry-print-sheet {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .logical-forms-entry-print-sheet header {
+    break-inside: avoid-page;
+  }
+  .logical-forms-entry-print-sheet dt,
+  .logical-forms-entry-print-sheet .logical-forms-entry-repeater-label,
+  .logical-forms-entry-print-sheet .logical-forms-entry-consent-label {
+    break-after: avoid-page;
+  }
+  .logical-forms-entry-print-sheet dd,
+  .logical-forms-entry-print-sheet p {
+    orphans: 2;
+    widows: 2;
+  }
+}

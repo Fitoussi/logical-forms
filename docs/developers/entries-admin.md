@@ -85,10 +85,14 @@ styling is unchanged.
   including adjacent pages; entries outside the current filtered results retain
   Back to entries but no misleading neighbor links.
 - Detail shows current labels and saved field values, using `Field::format_value`
-  without revalidating historical data. Absent and explicitly empty field values have
-  distinct labels; an optional browser-only switch hides empty rows. Missing
+  without revalidating historical data. **Show empty fields** reveals absent
+  and explicitly empty values with distinct labels. Missing
   providers/formatter failures display an escaped raw value and explanation.
-- Opening detail does **not** mark an entry read. Read/unread is an explicit action.
+- Opening a visible entry detail in a browser marks it read through the guarded
+  POST action. The Unread list removes the entry while detail navigation can
+  continue to the next unread entry. Mark unread remains available and leaves
+  the entry unread after the action. Print preview is read-only. With JavaScript
+  disabled, use Mark read.
 - Free includes read/unread, spam/inbox, trash, restore-to-inbox/restore-to-spam and
   confirmed permanent deletion. Value editing in dashboard/frontend is reserved
   for Pro. The existing trusted PHP field value-update API is unchanged; eventual
@@ -110,10 +114,8 @@ same centered width, pale canvas, warm borders and white panels. Their separate
 `logical-forms-entries-detail-screen` scope retains the field-value/meta-box extension
 contracts and native protected management commands. Panel titles have no inherited
 heading margins; the direct read/spam/trash links form a compact management row.
-Hide empty values is a PHP-rendered label beside the submitted-values panel title,
-aligned at the far right without a Display options disclosure. CSS grid places the
-existing control on that row; no JS-generated control or heading nesting is used.
-Its local hide/show handler and default unchecked state are unchanged.
+The Show empty fields checkbox starts unchecked. CSS hides empty field rows on
+the detail page until the checkbox is checked, including without JavaScript.
 
 The title row places native Previous/Next arrow links at the right, with translated
 `Entry X of Y` text derived from the existing filtered query result. Unavailable
@@ -139,12 +141,57 @@ forms also show their owning form's header. The scoped list rule hides the gener
 shell header even when it has the compact class, preventing two visible headers.
 All forms, which has no selected form, keeps only the generic product header.
 The table retains its repeated native footer headings and bottom controls.
-Detail uses the same form header with its existing read-only management panels.
+Detail uses the same form header. The values card has an accessible heading and
+places Show empty fields beside the first visible field label. Repeater rows show
+their display order. The Entry details card combines metadata and the native
+management actions, with Last updated shown when it differs from Submitted.
 
 The optional context flag still travels through existing navigation and command
 returns, without defining a separate visual page. The shared Settings/ folder,
 domain services, API and hooks remain
 unchanged. This is a presentation adapter, not a combined page controller.
+
+## Print a single entry
+
+Print entry in the Actions card opens a standalone preview through the
+authorized Entries GET route. Back to entry restores the same navigation state.
+The preview hides empty fields by default. Show empty values also works without
+JavaScript. The Print button opens the browser's print and PDF options.
+
+The preview uses the detail field order and formatters. It includes the entry
+identity, submission and update dates, and saved field values. Uploads are
+represented by their names and sizes. The entry display filter receives
+`surface: print` for this view, including for values inside Repeater rows.
+
+## Internal notes and a single-entry CSV
+
+The Internal notes card shows plain-text staff notes in creation order with
+their author and site-local time. Administrators can add notes or use the
+Delete note button on a saved note. A note accepts up to 2,000 characters and
+an entry can hold 100 notes.
+An identical add retry with the same request key keeps one note. Permanent
+entry or form deletion removes the associated notes.
+
+Download CSV in the Actions card uses the existing exporter and its
+default columns, scoped to the selected entry ID. Notes live only on the
+protected detail screen. Print and CSV contain submitted data.
+
+## What happens to entry data
+
+- **Move to trash.** The entry leaves the Inbox and stays available in Trash.
+  Its submitted values, notes, activity and uploaded files are retained for restoration.
+  Trashing cancels pending notifications and clears their stored sending payloads.
+  Restoring an entry does not restart those sends.
+- **Delete permanently.** From Trash, confirm deletion to remove the entry,
+  submitted values, notes, activity, search data, and notification records. Deleting a
+  form permanently also deletes its entries and their associated records.
+  Logical Forms cleans up its owned uploads when no remaining entry references
+  them. [Upload cleanup](file-upload.md#host-configuration-and-backups) explains when file
+  removal may be retried. Deletion cannot be undone from the plugin and leaves
+  previously exported CSVs, printed copies, sent email, and backups in place.
+- **Uninstall.** Removing the plugin leaves stored entries, notes, activity and uploaded
+  files in place. If you want to remove entries through Logical Forms, permanently
+  delete them before uninstalling.
 
 ## Lighter management presentation
 
@@ -197,7 +244,7 @@ Results are carried through a random five-minute, user-bound, single-use transie
 receipt. Field values and credentials do not appear in the URL or JavaScript feedback.
 A forged `receipt` query parameter cannot create verified success/failure events.
 Receipt expiry/refresh removes feedback, not the committed operation. Native forms
-work without JavaScript; the script only supplies lifecycle events and hide-empty.
+work without JavaScript. The script supplies lifecycle events.
 
 ## PHP hooks
 
@@ -213,7 +260,7 @@ Presentation hooks do not grant access or bypass validation/version checks.
 | `logical_forms_entry_list_columns` | Filter `$columns, $form_or_null, $context`. Map IDs to `label` and optional callable `callback($entry,$form_or_null,$context): string`. New columns require a callback; max 25; native checkbox/ID remain. Header sorting is restricted to core supported sorts. |
 | `logical_forms_entry_list_cell` | Filter `$html, $column_id, $entry, $form_or_null, $context` for ordinary data columns (ID/action/checkbox markup remains guarded core output). |
 | `logical_forms_entry_row_actions` | Filter `$actions, $entry, $form_or_null, $context`. Remove core keys to hide links; add new keys as `['label' => string, 'url' => string]`. Core commands retain their nonce/version markup; added routes own their guards. No custom command dispatcher. |
-| `logical_forms_entry_display_value` | Filter `$html, $raw_value, $field, $entry, $form, $context`; shared list/detail formatting. Stored values are unchanged. |
+| `logical_forms_entry_display_value` | Filter `$html, $raw_value, $field, $entry, $form, $context`; shared list, detail and print formatting. Stored values are unchanged. |
 | `logical_forms_entry_detail_meta_boxes` | Filter `$boxes, $entry, $form, $context`; max 30 valid title/callback/context/priority declarations. Callback receives `$entry,$form,$context`; context `normal`/`side`, priority `high`/`core`/`default`/`low`. |
 | `logical_forms_entry_admin_action_validation` | Filter `true_or_WP_Error, $operation, $entry, $context` after native checks; extra admin veto, not an API-wide authorization policy. Only literal true proceeds. |
 | `logical_forms_entry_admin_load` | Action `$context` after authorized screen preparation, before output. |
@@ -257,7 +304,7 @@ Native bubbling `CustomEvent`s dispatch from `[data-entries-root]`. Listen on th
 document before the footer script executes, or delegate from a plugin admin asset.
 
 - `logicalforms:entries.ready`: `{entryId: number|null}`.
-- `logicalforms:entry.opened`: `{entryId}` on read-only detail rendering.
+- `logicalforms:entry.opened`: `{entryId}` when the entry detail renders.
 - `logicalforms:entry.action.before`: `{operation, ids}`, cancelable UI convenience.
 - `logicalforms:entry.action.succeeded`: `{operation, ids}` from a verified receipt.
 - `logicalforms:entry.action.failed`: `{operation, failures}`; each failure has ID,
@@ -272,19 +319,55 @@ document.addEventListener('logicalforms:entry.action.before', (event) => {
 });
 ```
 
-Notes, exports, stars, analytics, role/access-control UI and Pro editing remain
+Stars, analytics, role/access-control UI and Pro editing remain
 separate milestones. The initial list/detail milestone added no tables; the
 Notifications follow-up below adds operational task runs.
 
 ## Entry-level Notifications status
 
-Entry detail now shows the latest 20 safe task summaries with guarded native
-Retry same email, Send using current settings, Cancel and bounded Process pending
-actions (site). Opening detail stays read-only. Metadata/JS receipts contain no mail
-bodies, addresses/BCC or claim credentials. Retry uses retained payload; resend
-uses current settings/field values and held entry/form versions. Uncertain attempts
-require duplicate-risk acknowledgement. Native POST/no-JS, capability, owner,
-operation-bound nonce, versions and request-key deduplication remain authoritative.
+The separate Notifications meta box groups the latest 20 safe task summaries by
+notification. The latest run and Send or Resend share a row. Earlier attempts and
+their recovery controls are available in a disclosure. Opening detail does not
+send notifications. Metadata and JavaScript receipts omit mail bodies,
+addresses and claim credentials. Retry uses the retained payload. Resend uses current settings and
+field values with held entry and form versions. The Retry form shows duplicate
+acknowledgement when the attempt began execution. A duplicate-risk Resend response
+reveals it on the matching notification. Notification command receipts stay visible
+even when an entry was marked unread. An enabled notification can be sent again
+from an Inbox entry after a successful send. For a previously attempted notification
+on a Spam or Trash entry, the disabled Resend button explains how to re-enable it.
+Native POST, capability, owner, nonce,
+version and request-key checks enforce these rules on the server.
 The entry admin controller, `Admin\Entries\ActionRuns`, renders the panel and
 handles its native POST requests through the action run API.
 See [Notifications](notifications.md) for all methods, statuses and hooks.
+
+Tools → Maintenance holds the site-wide Process pending actions command. It runs
+one bounded batch through the same API with the Tools capability and nonce checks,
+then redirects back with the processed count.
+
+## Entry Activity
+
+The Activity card below Internal notes shows the five newest events first.
+**Show more** opens the next five older events. Each row uses the site's date
+and time formats. The print view omits the card.
+
+Logical Forms saves the creation event with a new entry. It records finished
+action outcomes separately after the run commits. Both use the dedicated
+`logical_forms_entry_activity` table with the current site's table prefix.
+A failed action and a successful retry can both appear. History stays with the entry
+through Trash and restoration, independently of the
+[action run retention policy](notifications.md#retention-and-lifecycle).
+Permanent entry or form deletion removes its activity. Entries created before
+Activity was introduced may have no recorded events.
+
+Users with `manage_options` can use **Delete event** to remove an individual
+history row. The entry, internal notes, action run and external conversation
+are independent of that deletion.
+
+The `logical_forms_action_activity_event` filter runs when an outcome is
+recorded and receives the event and the safe run record. The scoped
+`logical_forms_action_activity_event_{form_id}` filter runs afterward. Return a
+plain-text `title` or `detail` and an optional HTTP or HTTPS `url` for the detail.
+Help Scout uses this filter to save a conversation link. Keep payloads,
+credentials and recipient addresses out of activity events.

@@ -400,6 +400,14 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
 			.logical-forms-transfer-selection > p:first-of-type {
 				margin-top: 0;
 			}
+			.logical-forms-transfer-selection {
+				--wp-admin-theme-color: var(--logical-forms-admin-accent);
+			}
+			.logical-forms-export-select-all {
+				padding-block-end: 10px;
+				border-block-end: 1px solid var(--logical-forms-admin-border);
+				font-weight: 600;
+			}
 			#logical-forms-csv-options {
 				margin-top: 0;
 				padding-top: 24px;

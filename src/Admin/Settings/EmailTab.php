@@ -10,6 +10,7 @@ namespace LogicalForms\Admin\Settings;
 use LogicalForms\Admin\Dashboard\UI\Controls;
 use LogicalForms\Entries\Storage;
 use LogicalForms\Notifications\Delivery;
+use LogicalForms\Actions\RunStorage;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -111,7 +112,7 @@ final class EmailTab {
 
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Read only a bounded delayed-work flag, never mail content or recipients.
-		$data['delayed'] = $data['delayed'] || (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM %i WHERE type='email' AND status='queued' AND next_attempt_at<%s LIMIT 1", \LogicalForms\Actions\RunStorage::table(), gmdate( 'Y-m-d H:i:s', time() - MINUTE_IN_SECONDS ) ) );
+		$data['delayed'] = $data['delayed'] || (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM %i WHERE type='email' AND status='queued' AND next_attempt_at<%s LIMIT 1", RunStorage::table(), gmdate( 'Y-m-d H:i:s', time() - MINUTE_IN_SECONDS ) ) );
 		return [ 'data' => $data ];
 	}
 
@@ -153,7 +154,7 @@ final class EmailTab {
 		}
 
 		if ( $data['delayed'] ) {
-			$ui->notice( __( 'Background sending is delayed. Check site loopback requests and cron, or choose During submission for new emails. Pending emails can be processed from entry details.', 'logical-forms' ), 'warning' );
+			$ui->notice( __( 'Background sending is delayed. Check site loopback requests and cron, or choose During submission for new emails. To process queued emails, go to Tools → Maintenance and choose Process pending actions.', 'logical-forms' ), 'warning' );
 		}
 
 		if ( $data['settings'] ) {
@@ -184,7 +185,7 @@ final class EmailTab {
 					'description' => __( 'Background starts a separate request immediately and uses cron for recovery. During submission attempts email before showing the confirmation, which can make submission slower.', 'logical-forms' ),
 				]
 			);
-			echo '<div class="logical-forms-save"><button type="submit" class="button logical-forms-button">' . esc_html__( 'Save sending settings', 'logical-forms' ) . '</button></div></form>';
+			echo '<div class="logical-forms-save"><button type="submit" class="button button-primary logical-forms-button">' . esc_html__( 'Save settings', 'logical-forms' ) . '</button></div></form>';
 			echo '</div></section></div>';
 		}
 

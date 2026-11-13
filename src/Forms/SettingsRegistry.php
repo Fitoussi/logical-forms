@@ -7,7 +7,10 @@
 
 namespace LogicalForms\Forms;
 
+use LogicalForms\Actions\TaskAction;
+use LogicalForms\Admin\Forms\Settings\ActionSettings;
 use LogicalForms\Admin\SettingControls;
+use LogicalForms\Loader;
 use LogicalForms\Settings\Schema;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -48,6 +51,124 @@ final class SettingsRegistry {
 		}
 
 		return self::add_settings( $slug, $tabs, $capability );
+	}
+
+	/**
+	 * Register a tab whose renderer owns a separate editor and its writes.
+	 *
+	 * @param string $slug Tab identity.
+	 * @param array  $screen Title, description, position, capability, renderer and optional header callback.
+	 *
+	 * @return true|\WP_Error Registration outcome.
+	 */
+	public static function register_screen( string $slug, array $screen ) {
+		$defaults = [
+			'description' => '',
+			'position'    => 50,
+			'capability'  => 'manage_options',
+		];
+		$allowed  = $defaults + [
+			'title'          => '',
+			'render'         => null,
+			'header_actions' => null,
+		];
+		$reserved = [ 'general', 'appearance', 'confirmations', 'notifications' ];
+		$screen   = $screen + $defaults;
+
+		if (
+			! Schema::valid_key( $slug )
+			|| in_array( $slug, $reserved, true )
+			|| isset( self::$tabs[ $slug ] )
+			|| array_diff_key( $screen, $allowed )
+			|| ! is_string( $screen['title'] ?? null )
+			|| '' === trim( $screen['title'] )
+			|| ! is_string( $screen['description'] )
+			|| ! is_int( $screen['position'] )
+			|| ! Schema::valid_key( $screen['capability'] )
+			|| ! is_callable( $screen['render'] ?? null )
+			|| ( array_key_exists( 'header_actions', $screen ) && ! is_callable( $screen['header_actions'] ) )
+		) {
+			return Schema::error( __( 'Invalid or duplicate form settings screen.', 'logical-forms' ) );
+		}
+
+		self::$tabs[ $slug ] = $screen + [ 'sections' => [] ];
+		return true;
+	}
+
+	/**
+	 * Register a form settings editor for a registered integration action.
+	 *
+	 * @param string $slug Tab identity.
+	 * @param string $type Registered integration action type.
+	 * @param array  $screen Screen metadata, control groups, dynamic selects and render callbacks.
+	 *
+	 * @return true|\WP_Error Registration outcome.
+	 */
+	public static function register_action_screen( string $slug, string $type, array $screen ) {
+		$registry      = Loader::action_types();
+		$provider      = $registry ? $registry->get( $type ) : null;
+		$selects       = $screen['selects'] ?? [];
+		$merge_tags    = $screen['merge_tags'] ?? [];
+		$groups        = $screen['groups'] ?? [];
+		$renderer      = $screen['render'] ?? [ ActionSettings::class, 'render' ];
+		$before_render = $screen['before_render'] ?? null;
+
+		if (
+			! $provider instanceof TaskAction
+			|| 'integrations' !== $provider->definition()['area']
+			|| ! is_array( $selects )
+			|| ! is_array( $merge_tags )
+			|| ! is_array( $groups )
+			|| ! is_callable( $renderer )
+			|| ( null !== $before_render && ! is_callable( $before_render ) )
+		) {
+			return Schema::error( __( 'Invalid integration settings screen.', 'logical-forms' ) );
+		}
+
+		$select_keys = [
+			'choices',
+			'placeholder',
+			'required',
+		];
+
+		foreach ( $selects as $key => $select ) {
+			if (
+				! Schema::valid_key( $key )
+				|| ! is_array( $select )
+				|| array_diff( array_keys( $select ), $select_keys )
+				|| ! is_callable( $select['choices'] ?? null )
+				|| ! is_string( $select['placeholder'] ?? null )
+				|| ! is_bool( $select['required'] ?? false )
+			) {
+				return Schema::error( __( 'Invalid integration settings choices.', 'logical-forms' ) );
+			}
+		}
+
+		foreach ( $merge_tags as $key => $surface ) {
+			if ( ! Schema::valid_key( $key ) || ! is_string( $surface ) || ! Schema::valid_key( $surface ) ) {
+				return Schema::error( __( 'Invalid integration merge tag settings.', 'logical-forms' ) );
+			}
+		}
+
+		foreach ( $groups as $key => $label ) {
+			if ( ! Schema::valid_key( $key ) || ! is_string( $label ) || '' === trim( $label ) ) {
+				return Schema::error( __( 'Invalid integration settings group.', 'logical-forms' ) );
+			}
+		}
+
+		unset( $screen['selects'], $screen['merge_tags'], $screen['groups'], $screen['before_render'] );
+		$screen['render'] = $renderer;
+		$result           = self::register_screen( $slug, $screen );
+
+		if ( ! is_wp_error( $result ) ) {
+			self::$tabs[ $slug ]['action_type']   = $type;
+			self::$tabs[ $slug ]['selects']       = $selects;
+			self::$tabs[ $slug ]['merge_tags']    = $merge_tags;
+			self::$tabs[ $slug ]['groups']        = $groups;
+			self::$tabs[ $slug ]['before_render'] = $before_render;
+		}
+
+		return $result;
 	}
 
 	/**
@@ -106,7 +227,7 @@ final class SettingsRegistry {
 			}
 
 			if ( isset( $registered[ $tab_slug ] ) ) {
-				if ( array_keys( $tab ) !== [ 'sections' ] ) {
+				if ( isset( $registered[ $tab_slug ]['render'] ) || array_keys( $tab ) !== [ 'sections' ] ) {
 					return Schema::error( __( 'An existing form settings tab accepts section contributions only.', 'logical-forms' ) );
 				}
 			} else {
@@ -316,13 +437,15 @@ final class SettingsRegistry {
 			return Schema::error( __( 'These form settings are unavailable.', 'logical-forms' ) );
 		}
 
-		$values = Schema::values( $form['definition']['settings'][ $slug ] ?? [], $owner['fields'], true );
+		$fields = $owner['fields'];
+		$saved  = $form['definition']['settings'][ $slug ] ?? [];
+		$values = Schema::values( array_intersect_key( $saved, $fields ), $fields, true );
 
 		if ( is_wp_error( $values ) ) {
 			return $values;
 		}
 
-		$valid = self::validate_choices( $values, $owner['fields'], $form );
+		$valid = self::validate_choices( $values, $fields, $form );
 		return is_wp_error( $valid ) ? $valid : $values;
 	}
 
@@ -436,26 +559,27 @@ final class SettingsRegistry {
 	}
 
 	/**
-	 * Prepare changed namespaces and retain all others through native form writes.
+	 * Prepare form settings and retain unused values from the saved definition.
 	 *
 	 * @param array      $incoming Incoming namespaces.
 	 * @param array|null $previous Previous namespaces, or null for a new form.
 	 * @param array      $form     Candidate form with normalized fields.
+	 * @param array|null $source   Saved namespaces used when duplicating.
+	 * @param bool       $portable Retain unavailable settings on import.
 	 *
 	 * @return array|\WP_Error Complete extension settings.
 	 */
-	public static function prepare( array $incoming, ?array $previous, array $form ) {
-		$values = $previous ?? [];
+	public static function prepare( array $incoming, ?array $previous, array $form, ?array $source = null, bool $portable = false ) {
+		$values = $previous ?? $source ?? [];
 
 		foreach ( $incoming as $slug => $settings ) {
-			if ( isset( $values[ $slug ] ) && $settings === $values[ $slug ] ) {
+			if ( isset( $previous[ $slug ] ) && $settings === $previous[ $slug ] ) {
 				continue;
 			}
 
 			$owner = self::$owners[ $slug ] ?? null;
 
-			if ( ! $owner && null === $previous ) {
-				// A portable copy can carry settings for an extension installed later.
+			if ( ! $owner && null === $previous && ( null === $source || ( $source[ $slug ] ?? null ) === $settings ) ) {
 				$values[ $slug ] = $settings;
 				continue;
 			}
@@ -464,10 +588,20 @@ final class SettingsRegistry {
 				return new \WP_Error( 'logical_forms_extension_settings_forbidden', __( 'You cannot change these form extension settings.', 'logical-forms' ), [ 'status' => 403 ] );
 			}
 
-			$settings = Schema::values( $settings, $owner['fields'], true );
+			$fields   = $owner['fields'];
+			$stored   = $values[ $slug ] ?? [];
+			$retained = array_diff_key( $portable ? $settings : $stored, $fields );
+
+			foreach ( $retained as $key => $value ) {
+				if ( array_key_exists( $key, $settings ) && $settings[ $key ] === $value ) {
+					unset( $settings[ $key ] );
+				}
+			}
+
+			$settings = Schema::values( $settings, $fields, true );
 
 			if ( ! is_wp_error( $settings ) ) {
-				$valid = self::validate_choices( $settings, $owner['fields'], $form, $values[ $slug ] ?? [] );
+				$valid = self::validate_choices( $settings, $fields, $form, $previous[ $slug ] ?? [] );
 
 				if ( is_wp_error( $valid ) ) {
 					$settings = $valid;
@@ -481,7 +615,7 @@ final class SettingsRegistry {
 				return $settings;
 			}
 
-			$values[ $slug ] = $settings;
+			$values[ $slug ] = $settings + $retained;
 		}
 
 		return self::readable( $values ) ? $values : Schema::error( __( 'Invalid form extension settings.', 'logical-forms' ) );

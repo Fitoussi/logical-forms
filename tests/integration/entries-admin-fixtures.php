@@ -27,6 +27,7 @@ $snapshot = static function () use ( $wpdb ) {
 		Installer::table(),
 		Installer::entries_table(),
 		Installer::index_table(),
+		Installer::notes_table(),
 	];
 	$rows   = [];
 
@@ -226,6 +227,7 @@ if ( 'cookies' === $mode ) {
 
 if ( 'cleanup' === $mode ) {
 	foreach ( $fixture['forms'] as $form_id ) {
+		$wpdb->delete( Installer::notes_table(), [ 'form_id' => $form_id ] );
 		$wpdb->delete(
 			Installer::index_table(),
 			[

@@ -7,6 +7,9 @@
 
 namespace LogicalForms\Admin;
 
+use LogicalForms\Loader;
+use LogicalForms\MergeTags\Resolver;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -27,10 +30,12 @@ final class MergeTags {
 	 * @return void
 	 */
 	public static function render( array $form, string $editor_id, string $surface = 'confirmation' ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Target identity is consumed by the included template.
-		$context = [ 'surface' => $surface ];
-		$groups  = \LogicalForms\Loader::merge_tags()?->groups( $form, $context ) ?? [];
+		$context  = [ 'surface' => $surface ];
+		$tags     = Loader::merge_tags();
+		$registry = Loader::fields();
+		$groups   = null !== $tags ? $tags->groups( $form, $context ) : [];
 
-		if ( \LogicalForms\MergeTags\Resolver::supports_summary( $surface ) ) {
+		if ( Resolver::supports_summary( $surface ) ) {
 			$groups[ __( 'Entry', 'logical-forms' ) ][] = [
 				'label' => __( 'All fields', 'logical-forms' ),
 				'value' => '{all_fields}',
@@ -38,18 +43,19 @@ final class MergeTags {
 		}
 
 		foreach ( $form['definition']['fields'] as $id => $field ) {
-			if ( \LogicalForms\Loader::fields()?->get( $field['type'] )?->is_display_only() ) {
+			$provider = null !== $registry ? $registry->get( $field['type'] ) : null;
+
+			if ( null !== $provider && $provider->is_display_only() ) {
 				continue;
 			}
 
 			$label                                       = $field['settings']['admin_label'] ?? '';
 			$label                                       = '' !== trim( $label ) ? $label : ( $field['settings']['label'] ?? __( 'Field', 'logical-forms' ) );
-			$label                                       = '' !== trim( $label ) ? $label : ( \LogicalForms\Loader::fields()?->get( $field['type'] )?->get_title() ?? __( 'Field', 'logical-forms' ) );
+			$label                                       = '' !== trim( $label ) ? $label : ( null !== $provider ? $provider->get_title() : __( 'Field', 'logical-forms' ) );
 			$groups[ __( 'Fields', 'logical-forms' ) ][] = [
 				'label' => $label . ' (#' . $id . ')',
 				'value' => '{field:' . $id . '}',
 			];
-			$provider                                    = \LogicalForms\Loader::fields()?->get( $field['type'] );
 
 			if ( $provider ) {
 				$class    = get_class( $provider );

@@ -65,6 +65,13 @@ function check( condition, label ) {
 		await edit( selector, prefix );
 		await page.$eval( selector, ( node ) => { node.focus(); node.setSelectionRange( node.value.length, node.value.length ); } );
 		const picker = await page.$eval( selector, ( node ) => '[data-editor-id="' + node.id + '"]' );
+		check( await page.$eval( selector, ( input ) => {
+			const field = input.closest( '.logical-forms-action-merge-field' );
+			const label = field.querySelector( 'label, .logical-forms-settings-label-row' ).getBoundingClientRect();
+			const button = field.querySelector( '[data-merge-open]' ).getBoundingClientRect();
+			const control = input.getBoundingClientRect();
+			return Math.abs( control.top - label.bottom - 8 ) < 2 && Math.abs( button.top - control.top ) < 2 && button.left >= control.right;
+		} ), 'Merge-tag button aligns with its input and preserves the standard label gap' );
 		await page.click( picker + ' [data-merge-open]' );
 		check( await page.$eval( picker + ' [data-merge-panel]', ( node ) => { const box = node.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth; } ), 'Merge-tag picker stays inside the current viewport' );
 		await page.click( picker + ' [data-merge-value="{entry_id}"]' );
@@ -75,6 +82,7 @@ function check( condition, label ) {
 	async function conditions() {
 		await page.click( '[data-condition-manage]' );
 		await page.click( '[data-condition-key=enabled]' );
+		await page.select( '[data-condition-key=source]', '[1,""]' );
 		await edit( '[data-condition-key=value]', 'Ada' );
 		await page.click( '[data-condition-done]' );
 		check( await page.$eval( '[name=conditional_logic]', ( node ) => { const value = JSON.parse( node.value ); return value.enabled && value.rules[ 0 ].value === 'Ada'; } ), 'Condition modal still updates the native predicate locally' );
@@ -83,13 +91,17 @@ function check( condition, label ) {
 
 	try {
 		await go( base + 'confirmations' );
+		check( await page.$eval( '.logical-forms-form-header-brand img', async ( image ) => {
+			await image.decode();
+			return image.naturalWidth === 1400 && new URL( image.src ).pathname.endsWith( '/logical-forms-full-charcoal.png' );
+		} ), 'The form header uses the supplied Logical Forms logo' );
 		const confirmationUrl = await page.$eval( '.logical-forms-action-title a', ( node ) => node.href );
 		check( await page.$eval( '.logical-forms-action-row', ( node ) => Boolean( document.getElementById( node.getAttribute( 'aria-labelledby' ) ) ) && ! node.querySelector( '[data-notification-operation=delete]' ) ), 'Default confirmation card has a named heading and no Delete command' );
 		await go( confirmationUrl );
 		check( await page.$$eval( '.logical-forms-action-settings > section > h2', ( nodes ) => nodes.map( ( node ) => node.textContent ).join( '/' ) === 'Details/Response' ), 'Confirmation uses the reviewed Details/Response sections' );
 		check( ! await page.$( '[data-condition-manage]' ) && await page.$eval( '[name=default_enabled]', ( node ) => node.disabled ), 'Default confirmation retains its protected enabled state and no rules' );
 		const complete = await payload();
-		check( complete.complete === '1' && complete.nonce && complete.enabled === '1', 'Confirmation retains completion, nonce and default enabled proof' );
+		check( complete.complete === '1' && complete._wpnonce && complete.enabled === '1', 'Confirmation retains completion, nonce and default enabled proof' );
 		await page.select( '[name="settings[mode]"]', 'redirect' );
 		await edit( '[name="settings[url]"]', 'https://example.test/receipt' );
 		await insertEntryTag( '[name="settings[query_parameters]"]', 'reference=' );
@@ -98,8 +110,18 @@ function check( condition, label ) {
 		await submit();
 		check( await page.$eval( '[data-confirmation-settings]', ( node ) => node.dataset.saved === 'true' ), 'Redirect and query parameters save through native PHP validation' );
 		await page.select( '[name="settings[mode]"]', 'page' );
-		const pageId = await page.$eval( '[name="settings[page_id]"]', ( node ) => Array.from( node.options ).find( ( option ) => option.value !== '' ).value );
-		await page.select( '[name="settings[page_id]"]', pageId );
+		const pageField = '#logical-forms-confirmation-page_id';
+		const [ previousPage, pageId ] = await page.$eval( pageField, ( node ) => Object.keys( node.tomselect.options ).slice( 0, 2 ) );
+
+		for ( const id of [ previousPage, pageId ] ) {
+			const option = '.ts-dropdown [data-selectable][data-value="' + id + '"]';
+			await page.click( '.logical-forms-settings-field:has(' + pageField + ') .ts-control' );
+			await page.waitForSelector( option, { visible: true } );
+			await page.click( option );
+			await page.evaluate( () => new Promise( ( resolve ) => requestAnimationFrame( () => requestAnimationFrame( resolve ) ) ) );
+			check( await page.$eval( pageField, ( node, value ) => node.value === value && ! node.tomselect.isOpen, id ), 'Choosing a page closes the searchable dropdown after the first selection and replacements' );
+		}
+
 		await submit();
 		check( await page.$eval( '[name="settings[page_id]"]', ( node, id ) => node.value === id, pageId ) && ( await payload() )[ 'settings[mode]' ] === 'page', 'Page mode retains its selected published destination' );
 		await page.select( '[name="settings[mode]"]', 'message' );
@@ -119,6 +141,7 @@ function check( condition, label ) {
 		await submit( alternative + ' [data-notification-operation=toggle] button' );
 		check( await page.$eval( alternative + ' [role=switch]', ( node ) => node.getAttribute( 'aria-checked' ) === 'true' ), 'Native list toggle enables only the selected alternative' );
 		await go( await page.$eval( alternative + ' [data-notification-duplicate]', ( node ) => node.href ) );
+		check( await page.$eval( '[data-confirmation-settings]', ( node ) => node.dataset.actionId === '0' ) && ! await page.$eval( '[name=enabled]', ( node ) => node.checked ) && JSON.parse( ( await payload() ).conditional_logic ).rules[ 0 ].value === 'Ada', 'Duplicate opens a disabled draft with the same conditions' );
 		await edit( '[name=name]', 'QA copied response' );
 		await submit();
 		const copyId = await page.$eval( '[data-confirmation-settings]', ( node ) => node.dataset.actionId );
@@ -126,6 +149,8 @@ function check( condition, label ) {
 		const copy = '[data-action-row="' + copyId + '"]';
 		await submit( copy + ' [data-notification-operation=up] button' );
 		check( await page.$eval( '.logical-forms-action-row', ( node, id ) => node.dataset.actionRow === id, copyId ), 'Native priority command still reorders confirmation alternatives' );
+		await submit( copy + ' [data-notification-operation=down] button' );
+		check( await page.$$eval( '[data-action-row]', ( nodes, ids ) => nodes.map( node => node.dataset.actionRow ).join( '/' ) === ids.join( '/' ), [ alternativeId, copyId, '1' ] ), 'Moving an alternative back down keeps the default last' );
 		await page.evaluate( () => document.addEventListener( 'logicalforms:settings.action.before_remove', ( event ) => event.preventDefault(), { once: true } ) );
 		await page.click( copy + ' [data-notification-operation=delete] button' );
 		check( await page.$( copy ), 'Existing removal veto leaves the selected card in place' );
@@ -136,20 +161,33 @@ function check( condition, label ) {
 		check( await page.$$eval( '.logical-forms-action-settings > section > h2', ( nodes ) => nodes.map( ( node ) => node.textContent ).join( '/' ) === 'Details/Recipients/Sender/Content' ), 'Notification sections follow Details/Recipients/Sender/Content' );
 		check( ! await page.$( '.logical-forms-general-advanced' ) && await page.$eval( '[name="settings[bcc]"]', ( node ) => node.getBoundingClientRect().height > 0 && node.closest( 'section' ).querySelector( 'h2' ).textContent === 'Recipients' ), 'CC/BCC are visible under Recipients without Advanced' );
 		await edit( '[name=name]', 'QA grouped notification' );
-		await page.select( '[name="settings[to_source]"]', 'static' );
-		await edit( '[name="settings[to_emails]"]', 'recipient@example.test' );
+		check( await page.$eval( '[name="settings[to]"]', ( input ) => input.value === '{admin_email}' ), 'New notifications default to the administrator tag' );
+
+		for ( const key of [ 'to', 'cc', 'bcc', 'reply_to', 'from_name', 'from_email' ] ) {
+			const input = '[name="settings[' + key + ']"]';
+			const picker = '[data-editor-id="logical-forms-notification-' + key + '"]';
+			await edit( input, '' );
+			await page.click( picker + ' [data-merge-open]' );
+			await page.click( picker + ' [data-merge-value="{field:1}"]' );
+			check( await page.$eval( input, ( node ) => node.value === '{field:1}' ), key + ' picker inserts a Text field tag' );
+		}
+
+		await edit( '[name="settings[to]"]', 'recipient@example.test' );
 		await edit( '[name="settings[cc]"]', 'copy@example.test' );
 		await edit( '[name="settings[bcc]"]', 'blind@example.test' );
 		await edit( '[name="settings[from_name]"]', 'QA sender' );
-		await page.select( '[name="settings[reply_source]"]', 'field' );
-		await page.select( '[name="settings[reply_field_id]"]', '2' );
+		await edit( '[name="settings[from_email]"]', '{admin_email}' );
+		await edit( '[name="settings[reply_to]"]', '{field:2}' );
+		check( await page.$$eval( '#logical-forms-notification-sender + div input[name]', ( inputs ) =>
+			inputs.map( ( input ) => input.name ).join( '/' ) === 'settings[reply_to]/settings[from_name]/settings[from_email]'
+		), 'Reply-To appears first in Sender' );
 		await insertEntryTag( '[name="settings[subject]"]', 'Receipt ' );
 		await conditions();
 		await submit();
 		const notificationUrl = page.url();
 		const notification = await payload();
-		check( notification[ 'settings[to_emails]' ] === 'recipient@example.test' && notification[ 'settings[cc]' ] === 'copy@example.test' && notification[ 'settings[bcc]' ] === 'blind@example.test', 'Native notification Save preserves all recipient values' );
-		check( notification[ 'settings[from_name]' ] === 'QA sender' && notification[ 'settings[reply_field_id]' ] === '2' && notification[ 'settings[subject]' ] === 'Receipt {entry_id}', 'Native Save preserves sender, field reference and subject merge tag' );
+		check( notification[ 'settings[to]' ] === 'recipient@example.test' && notification[ 'settings[cc]' ] === 'copy@example.test' && notification[ 'settings[bcc]' ] === 'blind@example.test', 'Native notification Save preserves all recipient values' );
+		check( notification[ 'settings[from_name]' ] === 'QA sender' && notification[ 'settings[from_email]' ] === '{admin_email}' && notification[ 'settings[reply_to]' ] === '{field:2}' && notification[ 'settings[subject]' ] === 'Receipt {entry_id}', 'Native Save preserves sender, field reference and subject merge tag' );
 		await edit( '[name="settings[bcc]"]', 'not-an-email' );
 		await submit();
 		check( await page.$eval( '[data-notification-settings]', ( node ) => node.dataset.hasError === 'true' ) && await page.$eval( '[name="settings[bcc]"]', ( node ) => node.value === 'not-an-email' && node.getBoundingClientRect().height > 0 ), 'PHP rejection retains the invalid BCC draft in the visible Recipients section' );
@@ -163,7 +201,8 @@ function check( condition, label ) {
 		await page.setJavaScriptEnabled( false );
 		await go( notificationUrl );
 		const native = await payload();
-		check( [ 'to_source', 'to_emails', 'to_field_id', 'cc', 'bcc', 'from_name', 'from_email', 'reply_source', 'reply_email', 'reply_field_id', 'subject', 'message' ].every( ( key ) => Object.hasOwn( native, 'settings[' + key + ']' ) ), 'No-JS notification retains every existing native provider control' );
+		const keys = [ 'to', 'cc', 'bcc', 'reply_to', 'from_name', 'from_email', 'subject', 'message' ];
+		check( keys.every( ( key ) => Object.hasOwn( native, 'settings[' + key + ']' ) ), 'No-JS notification retains every native provider control' );
 		check( await page.$( 'noscript details' ), 'No-JS copyable merge tags remain available' );
 		await edit( '[name="settings[cc]"]', 'native-copy@example.test' );
 		await submit();

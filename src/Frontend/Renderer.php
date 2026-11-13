@@ -212,11 +212,21 @@ final class Renderer {
 		$response = Responses::validate( $confirmation );
 		$response = is_wp_error( $response ) || 'message' !== $response['type'] ? Responses::fallback() : $response;
 		$html     = 'html' === $response['format'] ? wp_kses(
-			$response['message'],
+			trim( wpautop( $response['message'] ) ),
 			Responses::tags(),
 			wp_allowed_protocols()
 		) : '<p>' . nl2br( esc_html( $response['message'] ) ) . '</p>';
-		return '<div class="logical-forms logical-forms-confirmation" role="status">' . $html . '</div>';
+		return '<div class="logical-forms logical-forms-confirmation logical-forms-confirmation--' . esc_attr( $response['format'] ) . '" role="status">' . $html . '</div>';
+	}
+
+	/**
+	 * Enqueue the shared frontend stylesheet for form rendering and builder canvases.
+	 *
+	 * @return void
+	 */
+	public static function enqueue_styles(): void {
+		$file = 'build/css/frontend.min.css';
+		wp_enqueue_style( 'logical-forms-frontend', LFORMS_URL . $file, [], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ) );
 	}
 
 	/**
@@ -225,8 +235,7 @@ final class Renderer {
 	 * @return void
 	 */
 	public static function enqueue(): void {
-		$file = 'build/css/frontend.min.css';
-		wp_enqueue_style( 'logical-forms-frontend', LFORMS_URL . $file, [], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ) );
+		self::enqueue_styles();
 		$file = 'build/js/frontend.min.js';
 		wp_enqueue_script( 'logical-forms-frontend', LFORMS_URL . $file, [ 'jquery' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
 
@@ -363,7 +372,7 @@ final class Renderer {
 			$response['values'] = $values;
 		}
 
-		$conditional = false;
+		$conditional = $settings['submit_button_logic']['enabled'];
 		$pages       = $model->get_pages();
 		$pagination  = Pages::settings( $settings['pagination'] ?? [] );
 
@@ -417,7 +426,12 @@ final class Renderer {
 				'fields' => (object) Conditions::manifest( $fields, $model->get_layout() ),
 				'rows'   => [],
 			];
-			$rows     = array_merge( $model->get_layout()['rows'], ...array_column( $model->get_layout()['groups'] ?? [], 'rows' ) );
+
+			if ( $settings['submit_button_logic']['enabled'] ) {
+				$manifest['submit'] = Conditions::public_group( $settings['submit_button_logic'], $fields );
+			}
+
+			$rows = array_merge( $model->get_layout()['rows'], ...array_column( $model->get_layout()['groups'] ?? [], 'rows' ) );
 
 			foreach ( $rows as $row ) {
 				$manifest['rows'][] = $row['fields'];

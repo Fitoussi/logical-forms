@@ -838,7 +838,12 @@ non-leakage of admin attributes to visitor controls. Evidence goes to ignored
 
 Run composer lint, composer phpcs, composer phpcompat and npm run build for
 syntax, configured runtime standards, compatibility and generated assets.
-PHPUnit is configured under phpunit.xml.dist but has no application cases yet.
+
+Run `composer test` after installing the root and tools Composer dependencies.
+It discovers standalone PHP suites in `tests/unit/`, runs each in a separate
+process, and exits with an error if no suites are found or a suite fails. The
+CAPTCHA and field-instance suites load `WP_Error` from the surrounding WordPress
+installation. WordPress integration and browser suites have separate commands.
 
 ## Settings integration
 
@@ -1740,3 +1745,16 @@ editor, local edits without REST, sanitization and explicit Save/reload. The che
 mode reads entry snapshots, independent of later fixture wording changes. Private
 cookies remain in the ignored ledger and cleanup removes that exact session.
 `LF_CONSENT_EDITOR_ONLY=1` reruns only the editor portion against an existing fixture.
+
+## Submit button conditions
+
+Run the PHP checks on an isolated WordPress site at `127.0.0.1` with Logical
+Forms active and an administrator selected. The suite verifies saved rules,
+invalid operands, submission rejection and retry, Section applicability, page
+validation and form export. It also creates forms and shortcode pages with
+notifications disabled for browser acceptance. Remove the isolated site and its
+database after testing.
+
+```sh
+LF_SUBMIT_FIXTURE=/tmp/logical-forms-submit-fixtures.json wp --user=1 eval-file tests/integration/submit-conditions.php
+```

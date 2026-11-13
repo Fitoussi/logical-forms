@@ -105,8 +105,7 @@ if ( 'setup' === $phase ) {
 		file_put_contents( $path, wp_json_encode( $fixture ) );
 		$definition = $form['definition'];
 		$definition['settings']['submission_method'] = $method;
-		$definition['actions']['items'][2]['settings']['to_source'] = 'static';
-		$definition['actions']['items'][2]['settings']['to_emails'] = 'upload-qa@example.invalid';
+		$definition['actions']['items'][2]['settings']['to'] = 'upload-qa@example.invalid';
 		$definition['actions']['items'][2]['settings']['message'] = '{all_fields}';
 		$form = upload_access_ok( API::update_form( $form['id'], [ 'definition' => $definition ], $form['version'] ) );
 		$fields = [
@@ -204,7 +203,7 @@ if ( 'inspect' === $phase ) {
 	foreach ( $records as $record ) {
 		$meta = json_decode( $record['meta_value'], true );
 
-		if ( ! in_array( $meta['form_id'], $fixture['forms'], true ) || 'private' !== ( $meta['storage'] ?? '' ) ) {
+		if ( ! in_array( $meta['form_id'], $fixture['forms'], true ) || empty( $meta['storage'] ) ) {
 			continue;
 		}
 
@@ -218,8 +217,17 @@ if ( 'inspect' === $phase ) {
 			'url'      => $url,
 			'entry_id' => $meta['entry_id'],
 		];
-		upload_access_check( is_file( $meta['root'] . '/' . $meta['file'] ) && ! str_starts_with( $meta['root'], untrailingslashit( ABSPATH ) . '/' ), 'New file stored outside WordPress root: ' . $id );
-		upload_access_check( 0600 === ( fileperms( $meta['root'] . '/' . $meta['file'] ) & 0777 ), 'File permissions are owner-only: ' . $id );
+		$file = $meta['root'] . '/' . $meta['file'];
+		upload_access_check( is_file( $file ) && preg_match( '/^[a-f0-9]{32}\.png$/D', $meta['file'] ), 'New file uses a randomized storage name: ' . $id );
+
+		if ( 'private' === $meta['storage'] ) {
+			upload_access_check( ! str_starts_with( $meta['root'], untrailingslashit( ABSPATH ) . '/' ), 'Private file stored outside WordPress root: ' . $id );
+			upload_access_check( 0600 === ( fileperms( $file ) & 0777 ), 'Private file permissions are owner-only: ' . $id );
+		} else {
+			$uploads = wp_get_upload_dir();
+			upload_access_check( 'uploads' === $meta['storage'] && realpath( $uploads['basedir'] . '/logical-forms' ) === $meta['root'], 'Default file stored in WordPress uploads: ' . $id );
+		}
+
 		upload_access_check( (bool) $meta['entry_id'] === ( '' !== Uploads::descriptor( $id )['url'] ), 'URL is exposed only after claim: ' . $id );
 	}
 

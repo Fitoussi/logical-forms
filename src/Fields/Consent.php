@@ -361,11 +361,12 @@ class Consent extends Field {
 	/**
 	 * Show recorded wording in entry details without consulting today's settings.
 	 *
-	 * @param mixed $value Canonical saved value.
+	 * @param mixed  $value Canonical saved value.
+	 * @param string $heading Visible entry field heading, if present.
 	 *
 	 * @return string Safe compact status plus the original agreement details.
 	 */
-	public function format_entry_value( $value ): string {
+	public function format_entry_value( $value, string $heading = '' ): string {
 		$html = $this->format_value( $value, 'html' );
 
 		if ( ! is_array( $value ) ) {
@@ -376,7 +377,7 @@ class Consent extends Field {
 			return $html . '<div class="logical-forms-entry-muted">' . esc_html__( 'Historical agreement wording is unavailable.', 'logical-forms' ) . '</div>';
 		}
 
-		if ( '' !== $value['label'] ) {
+		if ( '' !== $value['label'] && $heading !== $value['label'] ) {
 			$html .= '<div class="logical-forms-entry-consent-label">' . esc_html( $value['label'] ) . '</div>';
 		}
 

@@ -9,6 +9,10 @@ namespace LogicalForms\Export;
 
 use LogicalForms\Fields\Registry;
 use LogicalForms\Forms\Layout;
+use LogicalForms\Entries as EntryService;
+use LogicalForms\Export;
+use LogicalForms\Fields\Number;
+use LogicalForms\Forms as FormService;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -17,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Keep saved-value formatting separate from CSV transport and query storage.
  */
-final class Entries extends \LogicalForms\Export {
+final class Entries extends Export {
 
 	/**
 	 * Configured providers for the current export only.
@@ -34,13 +38,37 @@ final class Entries extends \LogicalForms\Export {
 	private int $form_id = 0;
 
 	/**
+	 * Form reader.
+	 *
+	 * @var FormService
+	 */
+	private FormService $forms;
+
+	/**
+	 * Entry reader.
+	 *
+	 * @var EntryService
+	 */
+	private EntryService $entries;
+
+	/**
+	 * Registered providers.
+	 *
+	 * @var Registry
+	 */
+	private Registry $fields;
+
+	/**
 	 * Receive the existing protected readers and field catalog.
 	 *
-	 * @param \LogicalForms\Forms   $forms Form reader.
-	 * @param \LogicalForms\Entries $entries Entry reader.
-	 * @param Registry              $fields Registered providers.
+	 * @param FormService  $forms Form reader.
+	 * @param EntryService $entries Entry reader.
+	 * @param Registry     $fields Registered providers.
 	 */
-	public function __construct( private \LogicalForms\Forms $forms, private \LogicalForms\Entries $entries, private Registry $fields ) {
+	public function __construct( FormService $forms, EntryService $entries, Registry $fields ) {
+		$this->forms   = $forms;
+		$this->entries = $entries;
+		$this->fields  = $fields;
 	}
 
 	/**
@@ -160,23 +188,34 @@ final class Entries extends \LogicalForms\Export {
 	 * @return array|\WP_Error Row/column counts or failure; caller owns partial output.
 	 */
 	public function run( int $form_id, array $args, $stream ) {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Reusable private buffer for one CSV record.
+		$row_stream = fopen( 'php://temp', 'w+b' );
+
+		if ( ! $row_stream ) {
+			return $this->failed();
+		}
+
 		try {
-			return $this->generate( $form_id, $args, $stream );
+			return $this->generate( $form_id, $args, $stream, $row_stream );
 		} catch ( \Throwable $error ) {
 			return $this->failed();
+		} finally {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Close only the exporter's own row buffer.
+			fclose( $row_stream );
 		}
 	}
 
 	/**
 	 * Generate CSV while keeping extension errors inside the public result contract.
 	 *
-	 * @param int      $form_id Saved form identity.
-	 * @param array    $args Columns and entry query.
-	 * @param resource $stream Caller-owned stream.
+	 * @param int      $form_id    Saved form identity.
+	 * @param array    $args       Columns and entry query.
+	 * @param resource $stream     Caller-owned stream.
+	 * @param resource $row_stream Reusable CSV encoding buffer.
 	 *
 	 * @return array|\WP_Error Counts or failure.
 	 */
-	private function generate( int $form_id, array $args, $stream ) {
+	private function generate( int $form_id, array $args, $stream, $row_stream ) {
 		$form = $this->forms->get( $form_id );
 
 		if ( is_wp_error( $form ) ) {
@@ -253,7 +292,7 @@ final class Entries extends \LogicalForms\Export {
 		$headers             = array_column( $columns, 'label' );
 		$count               = 0;
 
-		if ( ! $this->write( $stream, "\xEF\xBB\xBF" ) || ! $this->csv_row( $stream, $headers ) ) {
+		if ( ! $this->write( $stream, "\xEF\xBB\xBF" ) || ! $this->csv_row( $stream, $row_stream, $headers ) ) {
 			return $this->failed();
 		}
 
@@ -282,12 +321,12 @@ final class Entries extends \LogicalForms\Export {
 					}
 
 					$row[ $key ]     = apply_filters( 'logical_forms_entry_export_value', $value, $column, $entry, $form );
-					$numeric[ $key ] = isset( $column['field'] ) && ( $this->instances[ $column['field'] ] ?? null ) instanceof \LogicalForms\Fields\Number;
+					$numeric[ $key ] = isset( $column['field'] ) && ( $this->instances[ $column['field'] ] ?? null ) instanceof Number;
 				}
 
 				$row = apply_filters( 'logical_forms_entry_export_row', $row, $entry, $columns, $form );
 
-				if ( ! is_array( $row ) || array_keys( $row ) !== array_keys( $columns ) || ! $this->csv_row( $stream, $row, $numeric ) ) {
+				if ( ! is_array( $row ) || array_keys( $row ) !== array_keys( $columns ) || ! $this->csv_row( $stream, $row_stream, $row, $numeric ) ) {
 					return $this->failed();
 				}
 
@@ -323,13 +362,14 @@ final class Entries extends \LogicalForms\Export {
 	/**
 	 * Quote cells after filters and neutralize spreadsheet formula prefixes.
 	 *
-	 * @param resource $stream Writable stream.
-	 * @param array    $row Plain strings keyed by descriptors or numeric headings.
+	 * @param resource $stream          Writable stream.
+	 * @param resource $row_stream      Reusable CSV encoding buffer.
+	 * @param array    $row             Plain strings keyed by descriptors or numeric headings.
 	 * @param array    $numeric_columns Provider-owned numeric columns.
 	 *
 	 * @return bool Complete CSV record written.
 	 */
-	private function csv_row( $stream, array $row, array $numeric_columns = [] ): bool {
+	private function csv_row( $stream, $row_stream, array $row, array $numeric_columns = [] ): bool {
 		foreach ( $row as $key => &$value ) {
 			if ( ! is_string( $value ) ) {
 				return false;
@@ -344,7 +384,21 @@ final class Entries extends \LogicalForms\Export {
 		}
 
 		unset( $value );
-		return false !== fputcsv( $stream, array_values( $row ), ',', '"', '', "\r\n" );
+
+		if ( ! rewind( $row_stream ) ) {
+			return false;
+		}
+
+		$bytes = fputcsv( $row_stream, array_values( $row ), ',', '"', '' );
+
+		if ( false === $bytes || $bytes < 1 ) {
+			return false;
+		}
+
+		// Replace only the final LF, preserving newlines inside quoted cells.
+		$length = $bytes - 1;
+		$record = stream_get_contents( $row_stream, $length, 0 );
+		return false !== $record && strlen( $record ) === $length && $this->write( $stream, $record . "\r\n" );
 	}
 
 	/**

@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Database;
 
+use LogicalForms\Actions\RunStorage;
+use LogicalForms\Entries\Activity;
 use LogicalForms\Forms\Definition;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -23,7 +25,14 @@ final class Installer {
 	 *
 	 * @var string
 	 */
-	const VERSION = '6';
+	const VERSION = '8';
+
+	/**
+	 * Site flag for the first visit to the Forms list.
+	 *
+	 * @var string
+	 */
+	public const WELCOME_PENDING = 'lforms_welcome_pending';
 
 	/**
 	 * Resolve complete entry storage for the current site.
@@ -46,6 +55,16 @@ final class Installer {
 	}
 
 	/**
+	 * Resolve the current site's internal note storage.
+	 *
+	 * @return string Owned entry notes table.
+	 */
+	public static function notes_table(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'logical_forms_entry_notes';
+	}
+
+	/**
 	 * List tables participating in related writes.
 	 *
 	 * @return array Current-site table names.
@@ -55,7 +74,9 @@ final class Installer {
 			self::table(),
 			self::entries_table(),
 			self::index_table(),
-			\LogicalForms\Actions\RunStorage::table(),
+			self::notes_table(),
+			Activity::table(),
+			RunStorage::table(),
 		];
 	}
 
@@ -140,11 +161,14 @@ final class Installer {
 	private static function install_schema( bool $installed ) {
 		global $wpdb;
 
+		$fresh    = ! $installed;
 		$required = [
-			self::table()                             => 'id title status schema_version version next_field_id definition created_by created_at updated_at',
-			self::entries_table()                     => 'id form_id form_version version schema_version index_version status is_read is_test origin user_id created_by field_values request_key_hash request_fingerprint created_at updated_at',
-			\LogicalForms\Actions\RunStorage::table() => 'id form_id entry_id action_id trigger_key status version payload claim_token execution_started_at payload_expires_at',
-			self::index_table()                       => 'id entry_id form_id field_id component ordinal row_path value_kind value_text value_number value_hash',
+			self::table()         => 'id title status schema_version version next_field_id definition created_by created_at updated_at',
+			self::entries_table() => 'id form_id form_version version schema_version index_version status is_read is_test origin user_id created_by field_values request_key_hash request_fingerprint created_at updated_at',
+			RunStorage::table()   => 'id form_id entry_id action_id trigger_key status version payload claim_token execution_started_at payload_expires_at',
+			self::index_table()   => 'id entry_id form_id field_id component ordinal row_path value_kind value_text value_number value_hash',
+			self::notes_table()   => 'id entry_id form_id user_id body request_key created_at',
+			Activity::table()     => 'id entry_id form_id event_key kind data created_at',
 		];
 
 		foreach ( $required as $table => $columns ) {
@@ -162,6 +186,8 @@ final class Installer {
 
 				continue;
 			}
+
+			$fresh = false;
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Verify existing owned columns before installation.
 			$existing = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $table ) );
@@ -223,13 +249,16 @@ final class Installer {
 		}
 
 		update_option( 'lforms_db_version', self::VERSION, false );
-		return self::VERSION === get_option( 'lforms_db_version' ) ? true : new \WP_Error(
-			'logical_forms_storage',
-			__( 'The storage version could not be recorded.', 'logical-forms' ),
-			[
-				'status' => 503,
-			]
-		);
+
+		if ( self::VERSION !== get_option( 'lforms_db_version' ) ) {
+			return new \WP_Error( 'logical_forms_storage', __( 'The storage version could not be recorded.', 'logical-forms' ), [ 'status' => 503 ] );
+		}
+
+		if ( $fresh ) {
+			add_option( self::WELCOME_PENDING, '1', '', false );
+		}
+
+		return true;
 	}
 
 	/**
@@ -241,6 +270,7 @@ final class Installer {
 		global $wpdb;
 		$entries = self::entries_table();
 		$index   = self::index_table();
+		$notes   = self::notes_table();
 		$charset = $wpdb->get_charset_collate();
 		dbDelta(
 			"CREATE TABLE {$entries} (
@@ -288,7 +318,23 @@ final class Installer {
 			KEY numeric_value (form_id,field_id,component(32),value_number,entry_id)
 		) ENGINE=InnoDB {$charset};"
 		);
-		dbDelta( \LogicalForms\Actions\RunStorage::schema() );
+		dbDelta( RunStorage::schema() );
+		dbDelta( Activity::schema() );
+		dbDelta(
+			"CREATE TABLE {$notes} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			entry_id bigint(20) unsigned NOT NULL,
+			form_id bigint(20) unsigned NOT NULL,
+			user_id bigint(20) unsigned NOT NULL,
+			body text NOT NULL,
+			request_key char(32) NOT NULL,
+			created_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY note_request (entry_id,request_key),
+			KEY entry_notes (entry_id,id),
+			KEY form_id (form_id)
+			) ENGINE=InnoDB {$charset};"
+		);
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Numeric precision is part of the query contract, not just the column's name.
 		$number_column = $wpdb->get_row( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $index, $wpdb->esc_like( 'value_number' ) ), ARRAY_A );
@@ -298,19 +344,27 @@ final class Installer {
 		}
 
 		$required = [
-			\LogicalForms\Actions\RunStorage::table() => [
+			RunStorage::table() => [
 				'columns' => 'id form_id entry_id action_id trigger_key reason parent_run_id type payload_version form_version entry_version status version attempt_count recovery_count next_attempt_at claim_token claimed_at execution_started_at lease_expires_at payload payload_expires_at last_command_key last_error_code last_error_summary cancel_requested created_at updated_at finished_at',
 				'indexes' => 'PRIMARY intent due owner retention leases',
 			],
-			$entries                                  => [
+			$entries            => [
 				'columns' => 'id form_id form_version version schema_version index_version status is_read is_test origin user_id created_by field_values request_key_hash request_fingerprint created_at updated_at',
 				'indexes' => 'PRIMARY request_identity form_status_created status_created user_created',
 			],
-			$index                                    => [
+			$index              => [
 				'columns' => 'id entry_id form_id field_id component ordinal row_path value_kind value_text value_number value_hash',
 				'indexes' => 'PRIMARY entry_component exact_value text_prefix numeric_value',
 			],
-			self::table()                             => [
+			$notes              => [
+				'columns' => 'id entry_id form_id user_id body request_key created_at',
+				'indexes' => 'PRIMARY note_request entry_notes form_id',
+			],
+			Activity::table()   => [
+				'columns' => 'id entry_id form_id event_key kind data created_at',
+				'indexes' => 'PRIMARY event_identity entry_timeline form_id',
+			],
+			self::table()       => [
 				'columns' => 'id title status schema_version version next_field_id definition created_by created_at updated_at',
 				'indexes' => 'PRIMARY status_updated',
 			],
@@ -338,6 +392,8 @@ final class Installer {
 				'request_identity',
 				'entry_component',
 				'intent',
+				'note_request',
+				'event_identity',
 			];
 
 			foreach ( $indexes as $key ) {

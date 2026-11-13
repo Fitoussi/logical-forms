@@ -74,6 +74,14 @@ function assert( valid, label ) {
 				( await page.locator( '[data-builder-save]' ).isDisabled() ) === wasSaved,
 			'Opening the modal does not dirty or change the form'
 		);
+		assert(
+			await dialog.locator( '.logical-forms-condition-sentence' ).evaluate( ( sentence ) => {
+				const action = sentence.querySelector( '[data-condition-key=action]' ).getBoundingClientRect();
+				const relation = sentence.querySelector( '[data-condition-key=relation]' ).getBoundingClientRect();
+				return action.height > 0 && action.top === relation.top && action.right < relation.left;
+			} ),
+			'Desktop Show and All selectors fit together on the same line'
+		);
 		await dialog.locator( '[data-condition-key=action]' ).evaluate( ( element ) => {
 			window.qaConditionAction = element;
 			element.dataset.qaFixed = 'retained';
@@ -126,6 +134,12 @@ function assert( valid, label ) {
 				'Enabled · 2 rules',
 			'Adding a row updates the trigger summary immediately'
 		);
+		const added = dialog.locator( '[data-condition-row]' ).last();
+		assert(
+			( await added.locator( '[data-condition-key=source]' ).inputValue() ) === '' &&
+				( await added.locator( '[data-condition-key=operator]' ).isDisabled() ),
+			'Adding a rule waits for the user to choose a source'
+		);
 		await dialog.locator( '[data-condition-action=remove]' ).last().click();
 		await dialog.locator( '[data-condition-action=remove]' ).click();
 		assert(
@@ -137,7 +151,7 @@ function assert( valid, label ) {
 		await dialog.locator( '[data-condition-key=enabled]' ).check();
 		assert(
 			( await dialog.locator( '[data-condition-row]' ).count() ) === 1,
-			'Re-enabling an empty group creates the existing default rule'
+			'Re-enabling an empty group creates a rule ready for source selection'
 		);
 		await page.locator( '[data-form-builder]' ).evaluate( ( element ) => {
 			window.qaStopCondition = element.logicalFormsBuilder.on(

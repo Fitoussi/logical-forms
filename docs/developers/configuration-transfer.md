@@ -30,9 +30,10 @@ at 640px and stacked below 1001px. Import groups Configuration file; form review
 and form export group Forms; site settings export groups Site settings. Review
 cards retain selectable source indexes, dependency/media notices and destination
 Page mappings. The file limit and credential-replacement/download warnings remain
-visible. PHP owns the fixed markup; no new Tools JavaScript or save controller is
-introduced. Existing native forms stay separate with their original command,
-nonce, encoding, actions and values.
+visible. The Export forms list has a Select all checkbox that selects or clears
+the list in place with JavaScript. Individual checkboxes work without it.
+Existing native forms stay separate with their original command, nonce, encoding,
+actions and values.
 
 Entry export uses Form / Filters / Columns sections in that same layout. Choose
 form and Update filters retain ordinary GET navigation. Column selection and the
@@ -113,10 +114,14 @@ Content HTML is preserved as configured; this milestone does not rewrite arbitra
 URLs embedded in HTML. CAPTCHA fields use destination keys, with setup feedback
 when the destination is unconfigured.
 
-Missing field/action providers are named and block that form; they are never
-silently dropped. Current registered providers and Definition validation remain
-authoritative. Unsupported transfer/schema versions fail explicitly. There is no
-legacy-format adapter or new migration/table.
+Form exports include saved add-on values. Form import preserves supported JSON
+values for unavailable add-on declarations on registered fields, per-form
+settings, and actions that support retaining those settings, including
+Confirmations and Notifications. Unused Appearance and Pagination settings
+with valid keys and supported JSON values also round trip. Review and the final
+save validate all currently declared settings, including dynamic choices and
+action-specific requirements. Review names any unavailable field or action type
+and blocks that form. Unsupported transfer and schema versions fail explicitly.
 
 ## Complete site settings copy
 

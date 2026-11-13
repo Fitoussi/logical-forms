@@ -14,11 +14,24 @@ body.olsettingsprefix-settings-screen {
 	.wrap.olsettingsprefix-app {
 		margin: 0;
 		min-height: calc(100vh - var(--wp-admin--admin-bar--height, 32px));
-		&:has(> .olsettingsprefix-workspace--sidebar) {
+		&:has(> .olsettingsprefix-workspace--sidebar, > .olsettingsprefix-dashboard-footer) {
 			display: flex;
 			flex-direction: column;
+
 			> .olsettingsprefix-workspace--sidebar {
 				flex: 1;
+			}
+		}
+
+		&:has(> .olsettingsprefix-dashboard-footer) {
+			min-height: calc(100dvh - var(--wp-admin--admin-bar--height, 32px));
+
+			> .olsettingsprefix-content {
+				width: 100%;
+			}
+
+			> .olsettingsprefix-dashboard-footer {
+				margin-block-start: auto;
 			}
 		}
 	}
@@ -139,6 +152,56 @@ body.olsettingsprefix-settings-screen {
 	}
 	.olsettingsprefix-content--wide {
 		--olsettingsprefix-content-width: 1600px;
+	}
+	.olsettingsprefix-dashboard-footer {
+		border-top: 1px solid var(--olsettingsprefix-admin-border);
+		background: var(--olsettingsprefix-admin-surface);
+		font-size: 13px;
+
+		a {
+			color: var(--olsettingsprefix-admin-link);
+			text-decoration: none;
+		}
+
+		a:hover, a:focus-visible {
+			text-decoration: underline;
+		}
+	}
+	.olsettingsprefix-dashboard-footer--wide {
+		--olsettingsprefix-content-width: 1600px;
+	}
+	.olsettingsprefix-dashboard-footer-inner {
+		box-sizing: border-box;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 24px;
+		max-width: calc(var(--olsettingsprefix-content-width) + var(--olsettingsprefix-content-gutter) * 2);
+		margin-inline: auto;
+		padding: 16px var(--olsettingsprefix-content-gutter) 20px;
+	}
+	.olsettingsprefix-dashboard-footer-credit {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+
+		img {
+			flex: none;
+			object-fit: contain;
+		}
+	}
+	.olsettingsprefix-dashboard-footer-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 16px;
+		margin: 0;
+		margin-inline-start: auto;
+		padding: 0;
+		list-style: none;
+
+		li {
+			margin: 0;
+		}
 	}
 	.olsettingsprefix-introduction {
 		margin: 0 0 24px;

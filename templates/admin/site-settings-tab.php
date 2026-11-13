@@ -5,6 +5,8 @@
  * @package LogicalForms\Admin
  */
 
+use LogicalForms\Admin\SettingControls;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -34,26 +36,34 @@ $clear      = $view['values']['_clear'] ?? [];
 					];
 
 					if ( 'password' !== $field['type'] ) {
-						\LogicalForms\Admin\SettingControls::render( $ui, $args, $field, [ 'surface' => 'site-settings' ] );
+						SettingControls::render( $ui, $args, $field, [ 'surface' => 'site-settings' ] );
 						continue;
 					}
 
-					$args['type']        = 'password';
-					$args['value']       = '';
-					$args['error']       = $args['error'] ? __( 'Check this credential and enter it again.', 'logical-forms' ) : '';
-					$args['description'] = trim( $args['description'] . ' ' . __( 'Leave blank to keep the saved credential.', 'logical-forms' ) );
-					$args['tooltip']     = $field['tooltip'];
-					$args['attributes']  = \LogicalForms\Admin\SettingControls::attributes( $field['attributes'], [ 'autocomplete' => 'new-password' ] );
+					$args['type']       = 'password';
+					$args['value']      = '';
+					$args['error']      = $args['error'] ? __( 'Check this credential and enter it again.', 'logical-forms' ) : '';
+					$args['tooltip']    = $field['tooltip'];
+					$args['attributes'] = SettingControls::attributes( $field['attributes'], [ 'autocomplete' => 'new-password' ] );
 					unset( $args['attributes']['required'] );
+
+					if ( ! empty( $view['data']['saved_credentials'][ $key ] ) ) {
+						/* translators: %s: Credential field label. */
+						$saved                             = sprintf( __( '%s saved. Enter a new value to replace it.', 'logical-forms' ), $field['label'] );
+						$args['description']               = trim( $args['description'] . ' ' . $saved );
+						$args['attributes']['placeholder'] = '••••••••';
+					}
+
 					$ui->input( $args );
 					$ui->checkbox(
 						[
-							'id'      => $args['id'] . '-clear',
-							'name'    => 'settings[_clear][' . $key . ']',
+							'id'              => $args['id'] . '-clear',
+							'name'            => 'settings[_clear][' . $key . ']',
+							'unchecked_value' => null,
 							/* translators: %s: Credential field label. */
-							'label'   => sprintf( __( 'Remove saved credential (%s)', 'logical-forms' ), $field['label'] ),
-							'value'   => '1',
-							'checked' => is_array( $clear ) && '1' === ( $clear[ $key ] ?? null ),
+							'label'           => sprintf( __( 'Remove saved credential (%s)', 'logical-forms' ), $field['label'] ),
+							'value'           => '1',
+							'checked'         => is_array( $clear ) && '1' === ( $clear[ $key ] ?? null ),
 						]
 					);
 				}

@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Forms;
 
+use LogicalForms\Actions\Configuration;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -508,7 +510,7 @@ final class Templates {
 
 		if ( '' !== $submit ) {
 			$definition['settings']                     = [ 'submit_label' => $submit ];
-			$actions                                    = \LogicalForms\Actions\Configuration::defaults();
+			$actions                                    = Configuration::defaults();
 			$actions['items'][1]['settings']['message'] = $message;
 			$actions['items'][2]['settings']['subject'] = $subject;
 			$definition['actions']                      = $actions;

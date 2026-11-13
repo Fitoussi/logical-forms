@@ -224,9 +224,9 @@ Registry remains the catalog/factory. Native form documents and entry data are u
 
 ## Development
 
-Current baseline: WordPress 6.5+, PHP 8.3+, namespace LogicalForms, constants
-LFORMS_, prefix lforms and text domain logical-forms. Public release requirements
-remain open.
+The runtime requires WordPress 6.5+ and PHP 7.4+. Development tools use PHP 8.3+.
+The plugin uses the LogicalForms namespace, LFORMS_ constants, the lforms prefix
+and the logical-forms text domain.
 
 ```sh
 composer install
@@ -235,6 +235,7 @@ npm ci
 composer lint
 composer phpcs
 composer phpcompat
+composer test
 npm run build
 ```
 
@@ -244,9 +245,8 @@ autoloading; tools/vendor/ and node_modules/ contain development dependencies.
 Tom Select is bundled into the Settings script, with dependency notices under
 build/licenses/. Composer runtime dependencies remain separate from tools/.
 
-[Test instructions](tests/README.md) cover WordPress integration and browser checks.
-PHPUnit is configured but currently has no application cases; its empty run is
-not acceptance evidence.
+[Test instructions](tests/README.md) cover the standalone PHP suites run by
+`composer test`, as well as WordPress integration and browser checks.
 
 PHP formatting follows the shared workspace guide and the detailed repository
 array-layout rules; complete if/foreach blocks have separating blank lines.

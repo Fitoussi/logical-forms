@@ -9,6 +9,7 @@ namespace LogicalForms\Entries;
 
 use LogicalForms\Database\Installer;
 use LogicalForms\Database\Transaction;
+use LogicalForms\Uploads;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -106,16 +107,20 @@ final class Creation {
 			}
 
 			$record          = Storage::decode( $row );
-			$claimed_uploads = is_wp_error( $record ) ? $record : \LogicalForms\Uploads::claim( $record, $form, $identity['upload_owner'] ?? '' );
+			$claimed_uploads = is_wp_error( $record ) ? $record : Uploads::claim( $record, $form, $identity['upload_owner'] ?? '' );
 
 			if ( is_wp_error( $claimed_uploads ) ) {
 				return $claimed_uploads;
 			}
 
-			$runs = $tasks && ! is_wp_error( $record ) ? $tasks( $record ) : [];
+			if ( ! Activity::created( $record ) ) {
+				return Storage::error();
+			}
 
-			if ( is_wp_error( $record ) || is_wp_error( $runs ) ) {
-				return is_wp_error( $record ) ? $record : $runs;
+			$runs = $tasks ? $tasks( $record ) : [];
+
+			if ( is_wp_error( $runs ) ) {
+				return $runs;
 			}
 
 			$committed = Transaction::commit();
@@ -132,7 +137,7 @@ final class Creation {
 		}
 
 		$record = Storage::decode( $row );
-		\LogicalForms\Uploads::committed( $claimed_uploads, $record, $form );
+		Uploads::committed( $claimed_uploads, $record, $form );
 		return is_wp_error( $record ) ? $record : [
 			'entry'   => $record,
 			'created' => true,

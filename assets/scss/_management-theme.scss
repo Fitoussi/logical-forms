@@ -1,5 +1,9 @@
 // Product-owned palette, loaded only by Forms lists and Entries screens.
 // Shared Settings, the builder and the warm product header keep their own theme.
+.logical-forms-app :is(.logical-forms-forms-table, .logical-forms-entries .wp-list-table) > :is(thead, tfoot) > tr > :is(th, td) {
+	font-weight: 400;
+}
+
 body.logical-forms-settings-screen.logical-forms-management-screen {
 	--logical-forms-admin-canvas:#f6f7f8;
 	background: #f6f7f8;

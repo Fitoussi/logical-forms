@@ -8,6 +8,7 @@
 namespace LogicalForms;
 
 use LogicalForms\Forms\FieldInstances;
+use LogicalForms\Forms\Identifier;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -237,7 +238,7 @@ final class API {
 	/**
 	 * Resolve the action configuration service without another provider registry.
 	 *
-	 * @return \LogicalForms\Actions\FormActions|\WP_Error Ready service.
+	 * @return Actions\FormActions|\WP_Error Ready service.
 	 */
 	private static function actions() {
 		return Loader::actions() ?? new \WP_Error( 'logical_forms_not_ready', __( 'The Actions API is available after provider registration during init.', 'logical-forms' ) );
@@ -354,8 +355,9 @@ final class API {
 	 *
 	 * @return array|\WP_Error Stored field configuration or failure.
 	 */
-	public static function get_field( int $form_id, int|string $field_id ) {
-		$forms = self::forms();
+	public static function get_field( int $form_id, $field_id ) {
+		$field_id = Identifier::coerce( $field_id );
+		$forms    = self::forms();
 		return is_wp_error( $forms ) ? $forms : ( new FieldInstances( $forms, Loader::fields() ) )->get( $form_id, $field_id );
 	}
 
@@ -384,8 +386,9 @@ final class API {
 	 *
 	 * @return array|\WP_Error Affected field_id and complete saved form, or failure.
 	 */
-	public static function update_field( int $form_id, int|string $field_id, array $changes, int $expected_version ) {
-		$forms = self::forms();
+	public static function update_field( int $form_id, $field_id, array $changes, int $expected_version ) {
+		$field_id = Identifier::coerce( $field_id );
+		$forms    = self::forms();
 		return is_wp_error( $forms ) ? $forms : ( new FieldInstances( $forms, Loader::fields() ) )->update( $form_id, $field_id, $changes, $expected_version );
 	}
 
@@ -395,12 +398,13 @@ final class API {
 	 * @param int        $form_id          Form identity.
 	 * @param int|string $field_id        Stable field identity.
 	 * @param int        $expected_version Held form edit version.
+	 * @param array      $options          Explicit confirm_delete_fields IDs for field value erasure.
 	 *
 	 * @return array|\WP_Error Affected field_id and complete saved form, or failure.
-	 * @param array      $options Explicit confirm_delete_fields IDs for field value erasure.
 	 */
-	public static function delete_field( int $form_id, int|string $field_id, int $expected_version, array $options = [] ) {
-		$forms = self::forms();
+	public static function delete_field( int $form_id, $field_id, int $expected_version, array $options = [] ) {
+		$field_id = Identifier::coerce( $field_id );
+		$forms    = self::forms();
 		return is_wp_error( $forms ) ? $forms : ( new FieldInstances( $forms, Loader::fields() ) )->delete( $form_id, $field_id, $expected_version, $options );
 	}
 
@@ -591,7 +595,7 @@ final class API {
 		];
 
 		if ( 'trash' !== $current['status'] || ! in_array( $status, $allowed_status, true ) ) {
-			return \LogicalForms\Entries\Storage::error( 'logical_forms_entry_arguments', __( 'Restore a trashed entry to accepted or spam.', 'logical-forms' ), 400 );
+			return Entries\Storage::error( 'logical_forms_entry_arguments', __( 'Restore a trashed entry to accepted or spam.', 'logical-forms' ), 400 );
 		}
 
 		return self::update_entry(

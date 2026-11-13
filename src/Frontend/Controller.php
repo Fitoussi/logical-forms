@@ -29,13 +29,21 @@ final class Controller {
 	private Renderer $renderer;
 
 	/**
+	 * Verified visitor workflow.
+	 *
+	 * @var Submissions|null
+	 */
+	private ?Submissions $submissions;
+
+	/**
 	 * Receive the same initialized rendering service used by the PHP API.
 	 *
 	 * @param Renderer         $renderer Form markup service.
 	 * @param Submissions|null $submissions Verified visitor workflow.
 	 */
-	public function __construct( Renderer $renderer, private ?Submissions $submissions = null ) {
-		$this->renderer = $renderer;
+	public function __construct( Renderer $renderer, ?Submissions $submissions = null ) {
+		$this->submissions = $submissions;
+		$this->renderer    = $renderer;
 	}
 
 	/**
@@ -188,6 +196,9 @@ final class Controller {
 
 		if ( $post instanceof \WP_Post && has_shortcode( $post->post_content, 'logical_forms' ) ) {
 			Renderer::enqueue();
+		} elseif ( defined( 'SHOW_CT_BUILDER' ) && defined( 'OXYGEN_IFRAME' ) ) {
+			// Oxygen Classic renders shortcode elements after loading its canvas document.
+			Renderer::enqueue_styles();
 		}
 	}
 

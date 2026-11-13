@@ -15,9 +15,7 @@ window.jQuery( function ( $ ) {
 			target: 'action',
 			actionId: Number( form.dataset.actionId ),
 			formId: Number( form.dataset.formId ),
-			area: form.hasAttribute( 'data-notification-settings' )
-				? 'notifications'
-				: 'confirmations',
+			area: root.dataset.actionArea,
 		};
 		mountConditions( $( root ).find( '[data-conditions-editor]' )[ 0 ], {
 			fieldId: 0,

@@ -250,7 +250,7 @@ final class Conditions {
 		}
 
 		$states[ $id ] = 1;
-		$parent        = \LogicalForms\Forms\Layout::parent( $layout, $id );
+		$parent        = Forms\Layout::parent( $layout, $id );
 
 		if ( null !== $parent && 'internal' !== $fields[ $id ]->get_visibility() ) {
 			$result = self::visit( $parent, $fields, $states, $order, $layout, $page_ids );
@@ -320,7 +320,7 @@ final class Conditions {
 			$group    = $field->get_conditional_logic();
 			$matches  = ! $internal && $group['enabled'] ? self::matches( $group, $sources, $fields, $form ) : true;
 			$visible  = $internal || ! $group['enabled'] || ( 'show' === $group['action'] ? $matches : ! $matches );
-			$parent   = \LogicalForms\Forms\Layout::parent( $layout, $id );
+			$parent   = Forms\Layout::parent( $layout, $id );
 			$page     = $page_ids[ $id ] ?? 0;
 			$context  = [
 				'field_id' => $id,
@@ -530,9 +530,9 @@ final class Conditions {
 				continue;
 			}
 
-			$parent = \LogicalForms\Forms\Layout::parent( $layout, $id );
+			$parent = Forms\Layout::parent( $layout, $id );
 
-			if ( null !== $parent && $fields[ $parent ] instanceof \LogicalForms\Fields\Repeater ) {
+			if ( null !== $parent && $fields[ $parent ] instanceof Fields\Repeater ) {
 				continue;
 			}
 
@@ -552,12 +552,12 @@ final class Conditions {
 
 			$metadata = [ 'label' => $field->get_setting( 'label' ) ];
 
-			if ( $field instanceof \LogicalForms\Fields\Repeater ) {
+			if ( $field instanceof Fields\Repeater ) {
 				$metadata['repeater'] = true;
 			}
 
 			$page_id = ( $page_ids[ $id ] ?? 0 ) === $id ? 0 : ( $page_ids[ $id ] ?? 0 );
-			$parent  = \LogicalForms\Forms\Layout::parent( $layout, $id );
+			$parent  = Forms\Layout::parent( $layout, $id );
 
 			if ( $page_id ) {
 				$metadata['page_id'] = $page_id;

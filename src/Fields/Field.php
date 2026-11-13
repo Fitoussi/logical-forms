@@ -12,6 +12,7 @@ use LogicalForms\Admin\Forms\Builder\ChoicesEditor;
 use LogicalForms\Admin\SettingControls;
 use LogicalForms\Conditions;
 use LogicalForms\Forms\FieldIds;
+use LogicalForms\Forms\Identifier;
 use LogicalForms\Messages;
 use LogicalForms\Settings\Schema;
 
@@ -94,14 +95,14 @@ abstract class Field {
 	 *
 	 * @var int|string
 	 */
-	protected int|string $id = 0;
+	protected $id = 0;
 
 	/**
 	 * Configured label, validated before factory publication.
 	 *
 	 * @var mixed
 	 */
-	protected mixed $label = '';
+	protected $label = '';
 
 	/**
 	 * Configured settings excluding the authoritative label property.
@@ -144,8 +145,8 @@ abstract class Field {
 	 * @param int|string $id    Form-local identity.
 	 * @param array      $field Candidate configuration; Registry validates before publication.
 	 */
-	public function __construct( int|string $id = 0, array $field = [] ) {
-		$this->id                = $id;
+	public function __construct( $id = 0, array $field = [] ) {
+		$this->id                = Identifier::coerce( $id );
 		$this->type              = $field['type'] ?? $this->type;
 		$this->input             = $field;
 		$this->conditional_logic = is_array( $field['conditional_logic'] ?? null ) ? $field['conditional_logic'] : [];
@@ -157,7 +158,7 @@ abstract class Field {
 	 *
 	 * @return int|string Field ID.
 	 */
-	public function get_id(): int|string {
+	public function get_id() {
 		return $this->id;
 	}
 

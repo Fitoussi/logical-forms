@@ -22,13 +22,37 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class SubmissionsController {
 
 	/**
+	 * Public form reads.
+	 *
+	 * @var Forms
+	 */
+	private Forms $forms;
+
+	/**
+	 * Browser workflow.
+	 *
+	 * @var Submissions
+	 */
+	private Submissions $submissions;
+
+	/**
+	 * Shared summary and confirmation HTML.
+	 *
+	 * @var Renderer
+	 */
+	private Renderer $renderer;
+
+	/**
 	 * Receive shared services without duplicating validation or persistence.
 	 *
 	 * @param Forms       $forms Public form reads.
 	 * @param Submissions $submissions Browser workflow.
 	 * @param Renderer    $renderer Shared summary and confirmation HTML.
 	 */
-	public function __construct( private Forms $forms, private Submissions $submissions, private Renderer $renderer ) {
+	public function __construct( Forms $forms, Submissions $submissions, Renderer $renderer ) {
+		$this->forms       = $forms;
+		$this->submissions = $submissions;
+		$this->renderer    = $renderer;
 	}
 
 	/**

@@ -46,8 +46,7 @@ if ( 'setup' === $qa_mode ) {
 	];
 	file_put_contents( $qa_path, wp_json_encode( $qa_fixture ) );
 	$qa_actions                                      = Configuration::defaults();
-	$qa_actions['items'][2]['settings']['to_source'] = 'static';
-	$qa_actions['items'][2]['settings']['to_emails'] = 'worker-qa@example.test';
+	$qa_actions['items'][2]['settings']['to'] = 'worker-qa@example.test';
 	$qa_form               = $qa_ok(
 		API::create_form(
 			[

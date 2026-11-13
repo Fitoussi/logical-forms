@@ -69,7 +69,7 @@ abstract class AddOn {
 	 *
 	 * @return true|\WP_Error Registration outcome. The settings registries accept declarations independently.
 	 */
-	final public static function register( AddOn $addon ): true|\WP_Error {
+	final public static function register( AddOn $addon ) {
 		$slug          = $addon->slug();
 		$site_settings = $addon->site_settings();
 		$form_settings = $addon->form_settings();

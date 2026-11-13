@@ -1,6 +1,6 @@
 # Dashboard framework
 
-Revision **0.4.0-dev.20**. Logical Forms holds the reconciled source baseline.
+Revision **0.4.0-dev.21**. Logical Forms holds the source baseline.
 Appearance follows the canonical
 [admin design reference](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/ODDLY-LOGICAL-ADMIN-DESIGN-REFERENCE.md>).
 
@@ -27,6 +27,7 @@ Dashboard/
     assets/                  Control styles and JavaScript
     templates/               Control types and shared label/help/error partials
   templates/page.php         Complete settings-page shell
+  templates/footer.php       Optional dashboard credit and links
   assets/                    Page shell theme and shared asset build
 ```
 
@@ -318,12 +319,24 @@ remains future work.
 - `branding` accepts a `logo_url` and a `show_maker` flag for the normal header.
   A bounded `theme` map sets instance-scoped color tokens. Product CSS owns
   screen widths and visual treatments specific to Logical Forms.
+- `show_footer` defaults to `false` and accepts a boolean at the root and page
+  levels. Declare footer content at the root in `footer`. Its optional
+  `credit` accepts `label`, `url`, and an optional decorative `logo_url`.
+  Its optional `links` list accepts `label` and `url` for each link, in display
+  order. A link can also supply `icon_class` for a decorative icon styled by
+  the host and `aria_label` to supplement the visible label with context.
+  Set `footer.new_tab` to `true` to open the credit and all footer links
+  in a new tab. It defaults to `false`. The shell renders the footer below the
+  page content when enabled and at least one item is supplied. On full-page
+  screens it fills the available height on short pages, with the footer at the
+  bottom. On longer pages the footer scrolls after the content. Its links use
+  the page content gutters.
 - Keep the page's `slug` or use `routing.page_slugs` for explicit WordPress
   slugs. Both declarations must agree when used together. Root or page
   `routing` may set `tab_key` and `subtab_key`.
 
 A successful loader may return a `presentation` map alongside its view data.
-It can override `header_style`, `navigation` and `width` for the resolved
+It can override `header_style`, `show_footer`, `navigation` and `width` for the resolved
 screen. Set `render_heading` to false when the screen supplies its own heading.
 The framework retains the declared shell if loading fails. Presentation never
 changes the selected route, its callbacks, or its permissions.

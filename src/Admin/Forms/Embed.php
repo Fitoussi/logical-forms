@@ -26,11 +26,19 @@ final class Embed {
 	private string $classic_shortcode = '';
 
 	/**
+	 * Saved form service.
+	 *
+	 * @var Forms
+	 */
+	private Forms $forms;
+
+	/**
 	 * Receive the existing form service.
 	 *
 	 * @param Forms $forms Saved form service.
 	 */
-	public function __construct( private Forms $forms ) {
+	public function __construct( Forms $forms ) {
+		$this->forms = $forms;
 	}
 
 	/**

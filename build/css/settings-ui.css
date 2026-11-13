@@ -1,3 +1,6 @@
+.olsettingsprefix-settings-ui .olsettingsprefix-field-required {
+  color: var(--olsettingsprefix-admin-danger, #b32d2e);
+}
 .olsettingsprefix-settings-ui [data-settings-visible-when][hidden] {
   display: none !important;
 }

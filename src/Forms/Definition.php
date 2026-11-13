@@ -72,11 +72,12 @@ final class Definition {
 	 * @param array      $input Candidate document with fields, layout, settings and actions.
 	 * @param array|null $previous Prior definition for retained provider configuration.
 	 * @param array      $form Candidate root metadata.
-	 * @param bool       $portable Whether to retain unavailable options on an imported or copied form.
+	 * @param bool       $portable Retain portable settings with unavailable declarations on import.
+	 * @param array|null $source Saved definition used when duplicating.
 	 *
 	 * @return array|\WP_Error Canonical definition or associated errors.
 	 */
-	public function prepare( array $input, ?array $previous = null, array $form = [], bool $portable = false ) {
+	public function prepare( array $input, ?array $previous = null, array $form = [], bool $portable = false, ?array $source = null ) {
 		$allowed_input_keys = [
 			'fields',
 			'layout',
@@ -98,13 +99,14 @@ final class Definition {
 		$fields    = [];
 		$instances = [];
 		$errors    = [];
+		$saved     = $previous ?? $source;
 
 		foreach ( $input['fields'] as $key => $field ) {
 			if ( ! FieldIds::valid( $key ) || ! is_array( $field ) ) {
 				return $this->error( __( 'Invalid field identity or configuration.', 'logical-forms' ) );
 			}
 
-			$prepared = $this->fields->prepare_configuration( $key, $field, $previous['fields'] ?? [], $portable );
+			$prepared = $this->fields->prepare_configuration( $key, $field, $saved['fields'] ?? [], $portable );
 
 			if ( is_wp_error( $prepared ) ) {
 				$data           = $prepared->get_error_data();
@@ -182,10 +184,16 @@ final class Definition {
 			return $this->error( __( 'Invalid form settings.', 'logical-forms' ) );
 		}
 
-		$settings = Settings::prepare( $settings );
+		$settings = Settings::prepare( $settings, $saved['settings'] ?? [], $portable );
 
 		if ( is_wp_error( $settings ) ) {
 			return $settings;
+		}
+
+		$submit_logic = Conditions::validate_rules( $settings['submit_button_logic'], $instances );
+
+		if ( is_wp_error( $submit_logic ) ) {
+			return $submit_logic;
 		}
 
 		$core     = Settings::core_keys();
@@ -197,7 +205,9 @@ final class Definition {
 		$groups   = SettingsRegistry::prepare(
 			array_diff_key( $settings, $core ),
 			null === $previous ? null : array_diff_key( $previous['settings'], $core ),
-			array_replace( $form, [ 'definition' => $document ] )
+			array_replace( $form, [ 'definition' => $document ] ),
+			null === $source ? null : array_diff_key( $source['settings'], $core ),
+			$portable
 		);
 
 		if ( is_wp_error( $groups ) ) {
@@ -233,7 +243,9 @@ final class Definition {
 				$form,
 				[ 'definition' => $document ]
 			),
-			$previous['actions'] ?? null
+			$previous['actions'] ?? null,
+			$source['actions'] ?? null,
+			$portable
 		);
 		return is_wp_error( $document['actions'] ) ? $document['actions'] : $document;
 	}
@@ -265,7 +277,7 @@ final class Definition {
 		$groups   = array_filter( array_diff_key( $document['settings'], $core ), 'is_array' );
 		unset( $settings['pagination'] );
 
-		if ( ! ActionConfiguration::readable( $document['actions'] ?? null ) || ! SettingsRegistry::readable( $groups ) || is_wp_error( Settings::prepare( $settings ) ) ) {
+		if ( ! ActionConfiguration::readable( $document['actions'] ?? null ) || ! SettingsRegistry::readable( $groups ) || is_wp_error( Settings::prepare_saved( $settings ) ) ) {
 			return false;
 		}
 

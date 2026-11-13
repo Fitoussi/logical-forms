@@ -90,7 +90,7 @@ class FileUpload extends Field {
 				'multiple'              => true,
 				'data-setting-enhanced' => 'true',
 			],
-			'tooltip'    => __( 'Choose the file types this field accepts. New uploads are stored outside the public web directory. Once a file is attached to an entry, anyone with its download link can access it.', 'logical-forms' ),
+			'tooltip'    => __( 'Choose the file types this field accepts. Once a file is attached to an entry, anyone with its download link can access it.', 'logical-forms' ),
 		];
 		$settings['max_size']      = $this->text_setting(
 			[
@@ -246,7 +246,7 @@ class FileUpload extends Field {
 	 */
 	public static function render_types( array $args, array $option, array $context ): string {
 		$field = new self();
-		/* translators: %s: selected extension. */
+		/* translators: %s: Label of the selected item. */
 		$remove_label     = __( 'Remove %s', 'logical-forms' );
 		$owned_attributes = [
 			'id'                      => $args['id'],
@@ -386,6 +386,8 @@ class FileUpload extends Field {
 	 */
 	public function format_value( $value, string $context = 'text' ): string {
 		$output = [];
+		$html   = 'html' === $context;
+		$print  = 'print' === $context;
 
 		foreach ( $value as $id ) {
 			$file = Uploads::descriptor( (int) $id );
@@ -401,10 +403,16 @@ class FileUpload extends Field {
 				continue;
 			}
 
-			$output[] = 'html' === $context ? '<a href="' . esc_url( $file['url'] ) . '">' . esc_html( $file['name'] ) . '</a> (' . esc_html( size_format( $file['size'] ) ) . ')' : $file['url'];
+			if ( $html || $print ) {
+				$name     = esc_html( $file['name'] );
+				$label    = $html ? '<a href="' . esc_url( $file['url'] ) . '">' . $name . '</a>' : $name;
+				$output[] = $label . ' (' . esc_html( size_format( $file['size'] ) ) . ')';
+			} else {
+				$output[] = $file['url'];
+			}
 		}
 
-		return implode( 'html' === $context ? '<br>' : "\n", $output );
+		return implode( $html || $print ? '<br>' : "\n", $output );
 	}
 
 	/**

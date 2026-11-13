@@ -34,7 +34,7 @@ final class Tools {
 	/**
 	 * Build the native Tools destination.
 	 *
-	 * @param string $tab Import or export tab.
+	 * @param string $tab Registered Tools tab.
 	 * @param string $section Optional export child tab.
 	 *
 	 * @return string Local admin URL.
@@ -183,16 +183,21 @@ final class Tools {
 		$input = wp_unslash( $_POST );
 
 		if ( ! self::authorized( $input ) ) {
-			wp_die( esc_html__( 'This transfer request could not be verified.', 'logical-forms' ), '', [ 'response' => 403 ] );
+			wp_die( esc_html__( 'This Tools request could not be verified.', 'logical-forms' ), '', [ 'response' => 403 ] );
 		}
 
 		$command = $input['command'] ?? '';
+
+		if ( 'process_pending_actions' === $command ) {
+			$result = API::process_pending_actions();
+			self::finish( is_wp_error( $result ) ? [ 'error' => $result->get_error_message() ] : [ 'processed' => $result['processed'] ], 'maintenance' );
+		}
 
 		if ( 'export_entries' === $command ) {
 			$request = self::entry_request( $input );
 
 			if ( ! is_wp_error( $request ) ) {
-				$exporter = new \LogicalForms\Export\Entries( Loader::forms(), Loader::entries(), Loader::fields() );
+				$exporter = new Export\Entries( Loader::forms(), Loader::entries(), Loader::fields() );
 				$request  = $exporter->download(
 					[
 						'form_id' => $request['state']['form_id'],
@@ -208,7 +213,7 @@ final class Tools {
 		}
 
 		if ( 'export_settings' === $command || 'export_forms' === $command ) {
-			$exporter = 'export_settings' === $command ? new \LogicalForms\Export\Settings() : new \LogicalForms\Export\Forms( Loader::forms() );
+			$exporter = 'export_settings' === $command ? new Export\Settings() : new Export\Forms( Loader::forms() );
 			$data     = 'export_settings' === $command ? $exporter->data() : $exporter->data( self::numbers( $input['form_ids'] ?? [] ) );
 
 			if ( ! is_wp_error( $data ) ) {
@@ -307,6 +312,13 @@ final class Tools {
 			echo '<div class="notice notice-success"><p>' . esc_html__( 'Settings imported.', 'logical-forms' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=logical-forms-settings' ) ) . '">' . esc_html__( 'Open Settings', 'logical-forms' ) . '</a></p></div>';
 		}
 
+		if ( isset( $data['processed'] ) ) {
+			$count = $data['processed'];
+			/* translators: %s: number of pending actions processed. */
+			$message = sprintf( _n( '%s pending action processed.', '%s pending actions processed.', $count, 'logical-forms' ), number_format_i18n( $count ) );
+			echo '<div class="notice notice-success"><p>' . esc_html( $message ) . '</p></div>';
+		}
+
 		foreach ( $data['created'] ?? [] as $form ) {
 			echo '<div class="notice notice-success"><p>' . esc_html( $form['title'] ) . ': <a href="' . esc_url( FormsScreen::editor_url( $form['id'] ) ) . '">' . esc_html__( 'Build', 'logical-forms' ) . '</a> · <a href="' . esc_url( add_query_arg( 'view', 'settings', FormsScreen::editor_url( $form['id'] ) ) ) . '">' . esc_html__( 'Settings', 'logical-forms' ) . '</a></p></div>';
 		}
@@ -320,6 +332,13 @@ final class Tools {
 			self::review( $data );
 		} elseif ( 'export' === $tab ) {
 			self::export_controls( $view['route']['tabs'][1] );
+		} elseif ( 'maintenance' === $tab ) {
+			echo '<h2 class="logical-forms-plugin-title">' . esc_html__( 'Maintenance', 'logical-forms' ) . '</h2>';
+			echo '<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-action-queue-title"><h3 id="logical-forms-action-queue-title">' . esc_html__( 'Action queue', 'logical-forms' ) . '</h3><div>';
+			echo '<p>' . esc_html__( 'Process a batch of actions due across this site, including queued email notifications.', 'logical-forms' ) . '</p>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			self::hidden( 'process_pending_actions' );
+			echo '<button class="button logical-forms-button" type="submit">' . esc_html__( 'Process pending actions', 'logical-forms' ) . '</button></form></div></section>';
 		} else {
 			echo '<h2 class="logical-forms-plugin-title">' . esc_html__( 'Import configuration', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Form files import as new forms. Settings files replace all Logical Forms settings, including saved keys.', 'logical-forms' ) . '</p>';
 			echo '<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-import-file-title"><h3 id="logical-forms-import-file-title">' . esc_html__( 'Configuration file', 'logical-forms' ) . '</h3><div>';
@@ -347,8 +366,8 @@ final class Tools {
 
 		foreach ( $data['review']['forms'] as $item ) {
 			echo '<fieldset class="logical-forms-transfer-item"><legend><label><input type="checkbox" name="form_indexes[]" value="' . esc_attr( (string) $item['index'] ) . '" checked> ' . esc_html( $item['title'] ) . '</label></legend>';
-			/* translators: %d: field count. */
-			echo '<p>' . esc_html( sprintf( __( '%d fields', 'logical-forms' ), $item['count'] ) ) . '</p>';
+			/* translators: %s: Number of fields in the form. */
+			echo '<p>' . esc_html( sprintf( _n( '%s field', '%s fields', $item['count'], 'logical-forms' ), number_format_i18n( $item['count'] ) ) ) . '</p>';
 
 			foreach ( array_merge( $item['errors'], $item['warnings'] ) as $message ) {
 				echo '<p>' . esc_html( $message ) . '</p>';
@@ -384,6 +403,10 @@ final class Tools {
 	 * @return void
 	 */
 	private static function export_controls( string $section ): void {
+		if ( 'settings' !== $section ) {
+			wp_enqueue_script( 'logical-forms-tools-export', LFORMS_URL . 'build/js/tools-export.min.js', [], (string) filemtime( LFORMS_PATH . 'build/js/tools-export.min.js' ), true );
+		}
+
 		if ( 'entries' === $section ) {
 			self::entry_controls();
 			return;
@@ -401,6 +424,7 @@ final class Tools {
 		echo '<h2 class="logical-forms-plugin-title">' . esc_html__( 'Export forms', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Download saved form configuration. Entries and unsaved builder edits are not included.', 'logical-forms' ) . '</p>';
 		echo '<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-export-forms-title"><h3 id="logical-forms-export-forms-title">' . esc_html__( 'Forms', 'logical-forms' ) . '</h3><div><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="logical-forms-transfer-selection">';
 		self::hidden( 'export_forms' );
+		echo '<p class="logical-forms-export-select-all" hidden><label><input type="checkbox" data-export-forms-select-all> ' . esc_html__( 'Select all', 'logical-forms' ) . '</label></p>';
 		$page = 1;
 
 		do {
@@ -429,7 +453,7 @@ final class Tools {
 	/**
 	 * Include native action identity and a scoped nonce.
 	 *
-	 * @param string $command Transfer command.
+	 * @param string $command Tools command.
 	 *
 	 * @return void
 	 */
@@ -492,7 +516,9 @@ final class Tools {
 		$searchable = [];
 
 		foreach ( $search_fields as $id ) {
-			if ( ! Loader::fields()->get( $form['definition']['fields'][ $id ]['type'] )?->is_display_only() ) {
+			$provider = Loader::fields()->get( $form['definition']['fields'][ $id ]['type'] );
+
+			if ( null === $provider || ! $provider->is_display_only() ) {
 				$searchable[] = $id;
 			}
 		}

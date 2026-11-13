@@ -7,7 +7,11 @@
 
 namespace LogicalForms\Admin\Entries;
 
+use LogicalForms\Fields\Consent;
+use LogicalForms\Fields\FileUpload;
 use LogicalForms\Fields\Registry;
+use LogicalForms\Fields\Repeater;
+use LogicalForms\Fields\Values;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -145,20 +149,37 @@ final class Display {
 	 * @return string Safe display HTML.
 	 */
 	public function value( $value, array $field, array $entry, array $form, array $context ): string {
-		$provider = $this->fields->get( $field['type'] ?? '' );
-		$html     = esc_html( \LogicalForms\Fields\Values::text( $value ) );
+		$type             = $field['type'] ?? '';
+		$provider         = $this->fields->get( $type );
+		$html             = esc_html( Values::text( $value ) );
+		$surface          = $context['surface'] ?? '';
+		$print            = 'print' === $surface;
+		$detail           = 'detail' === $surface || $print;
+		$id               = (int) ( $context['field_id'] ?? 0 );
+		$bulleted_choices = [
+			'checkboxes',
+			'multiselect',
+		];
 
 		if ( $provider ) {
 			try {
-				$html     = $this->fields->format( $value, $field, 'html', $form, (int) ( $context['field_id'] ?? 0 ) );
+				$format = 'html';
+
+				if ( $print && $provider instanceof FileUpload ) {
+					$format = 'print';
+				} elseif ( $detail && in_array( $type, $bulleted_choices, true ) ) {
+					$format = 'html_list';
+				}
+
+				$html     = $this->fields->format( $value, $field, $format, $form, $id );
 				$class    = get_class( $provider );
 				$instance = new $class( 0, $field );
 
-				if ( 'detail' === ( $context['surface'] ?? '' ) && $instance instanceof \LogicalForms\Fields\Consent ) {
-					$html = $instance->format_entry_value( $value );
-				} elseif ( 'detail' === ( $context['surface'] ?? '' ) && $instance instanceof \LogicalForms\Fields\Repeater ) {
+				if ( $detail && $instance instanceof Consent ) {
+					$html = $instance->format_entry_value( $value, $this->label( $field, '#' . $id ) );
+				} elseif ( $detail && $instance instanceof Repeater ) {
 					$html = $this->repeater_value( $value, $entry, $form, $context );
-				} elseif ( 'detail' === ( $context['surface'] ?? '' ) && $instance->get_inputs() ) {
+				} elseif ( $detail && $instance->get_inputs() ) {
 					$parts = '';
 
 					foreach ( $instance->get_inputs() as $key => $input ) {
@@ -193,7 +214,9 @@ final class Display {
 	 * @return string Safe row cards with separate labels and values.
 	 */
 	private function repeater_value( array $value, array $entry, array $form, array $context ): string {
-		$rows = '';
+		$rows     = '';
+		$position = 0;
+		$print    = 'print' === $context['surface'];
 
 		foreach ( $value['rows'] ?? [] as $row ) {
 			$children = '';
@@ -207,11 +230,14 @@ final class Display {
 					'row_path'    => $context['field_id'] . '/' . $row['id'],
 				];
 				$child_context = array_replace( $context, $row_context );
-				$html          = $this->value( $saved, $field, $entry, $form, $child_context );
-				$children     .= '<div><dt>' . esc_html( $this->label( $field, '#' . $id ) ) . '</dt><dd>' . $html . '</dd></div>';
+				$empty         = $print && $this->is_empty( $saved, $field, $form, (int) $id, true );
+				$html          = $empty ? esc_html__( 'Empty value', 'logical-forms' ) : $this->value( $saved, $field, $entry, $form, $child_context );
+				$children     .= '<div' . ( $empty ? ' class="logical-forms-entry-empty-child"' : '' ) . '><dt>' . esc_html( $this->label( $field, '#' . $id ) ) . '</dt><dd>' . $html . '</dd></div>';
 			}
 
-			$rows .= '<li><dl class="logical-forms-entry-repeater-values">' . $children . '</dl></li>';
+			/* translators: %s: displayed row number in a Repeater entry value. */
+			$label = sprintf( __( 'Row %s', 'logical-forms' ), number_format_i18n( ++$position ) );
+			$rows .= '<li><span class="logical-forms-entry-repeater-label">' . esc_html( $label ) . '</span><dl class="logical-forms-entry-repeater-values">' . $children . '</dl></li>';
 		}
 
 		return $rows ? '<ol class="logical-forms-entry-repeater">' . $rows . '</ol>' : '<span class="logical-forms-entry-muted">' . esc_html__( 'Empty value', 'logical-forms' ) . '</span>';
@@ -224,15 +250,28 @@ final class Display {
 	 * @param array $field Current field configuration.
 	 * @param array $form Optional owning snapshot for repeating child semantics.
 	 * @param int   $id Field identity in that snapshot.
+	 * @param bool  $for_print Whether to evaluate repeated values for print visibility.
 	 *
 	 * @return bool Whether the detail row represents an empty value.
 	 */
-	public function is_empty( $value, array $field, array $form = [], int $id = 0 ): bool {
+	public function is_empty( $value, array $field, array $form = [], int $id = 0, bool $for_print = false ): bool {
 		$provider = $this->fields->get( $field['type'] ?? '' );
 
 		// Recorded nonacceptance is meaningful history, rather than a missing answer.
-		if ( $provider instanceof \LogicalForms\Fields\Consent && is_array( $value ) ) {
+		if ( $provider instanceof Consent && is_array( $value ) ) {
 			return false;
+		}
+
+		if ( $for_print && $provider instanceof Repeater ) {
+			foreach ( $value['rows'] ?? [] as $row ) {
+				foreach ( $row['fields'] as $child_id => $saved ) {
+					if ( ! $this->is_empty( $saved, $form['definition']['fields'][ $child_id ] ?? [], $form, (int) $child_id, true ) ) {
+						return false;
+					}
+				}
+			}
+
+			return true;
 		}
 
 		if ( $provider ) {

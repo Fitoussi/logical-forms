@@ -10,6 +10,7 @@ namespace LogicalForms\Actions;
 use LogicalForms\Entries\Storage;
 use LogicalForms\Settings\Schema;
 use LogicalForms\Forms\FieldIds;
+use LogicalForms\Forms\Layout;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -69,6 +70,17 @@ final class Configuration {
 	 * @return bool Whether configuration can be retained safely.
 	 */
 	public static function readable( $collection ): bool {
+		return null === self::structure_error( $collection );
+	}
+
+	/**
+	 * Identify the structural problem before validating provider settings.
+	 *
+	 * @param mixed $collection Stored or candidate collection.
+	 *
+	 * @return string|null Error message, or null for a valid structure.
+	 */
+	private static function structure_error( $collection ): ?string {
 		if (
 			! is_array( $collection )
 			|| count( $collection ) !== 4
@@ -80,7 +92,7 @@ final class Configuration {
 			|| ! is_array( $collection['order'] ?? null )
 			|| count( $collection['order'] ) !== 3
 		) {
-			return false;
+			return __( 'Invalid action collection.', 'logical-forms' );
 		}
 
 		$seen  = [];
@@ -94,12 +106,12 @@ final class Configuration {
 			$order = $collection['order'][ $area ] ?? null;
 
 			if ( ! is_array( $order ) || ! array_is_list( $order ) ) {
-				return false;
+				return __( 'Invalid action order.', 'logical-forms' );
 			}
 
 			foreach ( $order as $id ) {
 				if ( ! FieldIds::valid( $id ) ) {
-					return false;
+					return __( 'Invalid action order.', 'logical-forms' );
 				}
 
 				$item = $collection['items'][ $id ] ?? null;
@@ -114,16 +126,30 @@ final class Configuration {
 					|| $id >= $collection['next_id']
 					|| ! Schema::valid_key( $item['type'] ?? null )
 					|| ( $item['area'] ?? null ) !== $area
-					|| ! is_string( $item['name'] ?? null )
-					|| '' === trim( $item['name'] )
-					|| strlen( $item['name'] ) > 255
-					|| sanitize_text_field( $item['name'] ) !== $item['name']
 					|| ! is_bool( $item['enabled'] ?? null )
 					|| 'submission.accepted' !== ( $item['event'] ?? null )
 					|| ! is_array( $item['settings'] ?? null )
 					|| false === wp_json_encode( $item['settings'] )
 				) {
-					return false;
+					return __( 'Invalid action configuration.', 'logical-forms' );
+				}
+
+				$name = $item['name'] ?? null;
+
+				if ( is_string( $name ) && '' === trim( $name ) ) {
+					if ( 'notifications' === $area ) {
+						return __( 'Enter a notification name.', 'logical-forms' );
+					}
+
+					if ( 'confirmations' === $area ) {
+						return __( 'Enter a confirmation name.', 'logical-forms' );
+					}
+
+					return __( 'Enter an action name.', 'logical-forms' );
+				}
+
+				if ( ! is_string( $name ) || strlen( $name ) > 255 || sanitize_text_field( $name ) !== $name ) {
+					return __( 'Enter a valid action name.', 'logical-forms' );
 				}
 
 				$seen[ $id ] = true;
@@ -132,7 +158,16 @@ final class Configuration {
 
 		$default = $collection['items'][ $collection['default_confirmation_id'] ] ?? null;
 		$logic   = $default['conditional_logic'] ?? Action::condition_defaults();
-		return count( $seen ) === count( $collection['items'] ) && $default && 'confirmations' === $default['area'] && $default['enabled'] && ! $logic['enabled'] && ! $logic['rules'] && end( $collection['order']['confirmations'] ) === $default['id'];
+
+		if ( count( $seen ) !== count( $collection['items'] ) ) {
+			return __( 'Invalid action order.', 'logical-forms' );
+		}
+
+		if ( ! $default || 'confirmations' !== $default['area'] || ! $default['enabled'] || $logic['enabled'] || $logic['rules'] || end( $collection['order']['confirmations'] ) !== $default['id'] ) {
+			return __( 'Keep an enabled unconditional default confirmation after the alternatives.', 'logical-forms' );
+		}
+
+		return null;
 	}
 
 	/**
@@ -142,12 +177,16 @@ final class Configuration {
 	 * @param array      $collection Candidate collection.
 	 * @param array      $form Candidate form with current fields.
 	 * @param array|null $previous Prior collection when updating.
+	 * @param array|null $source Saved action collection used when duplicating.
+	 * @param bool       $portable Retain unavailable settings on import.
 	 *
 	 * @return array|\WP_Error Canonical native collection.
 	 */
-	public static function prepare( Registry $registry, array $collection, array $form, ?array $previous = null ) {
-		if ( ! self::readable( $collection ) ) {
-			return Storage::error( 'logical_forms_actions_invalid', __( 'Keep an enabled unconditional default confirmation after the alternatives.', 'logical-forms' ), 400 );
+	public static function prepare( Registry $registry, array $collection, array $form, ?array $previous = null, ?array $source = null, bool $portable = false ) {
+		$error = self::structure_error( $collection );
+
+		if ( null !== $error ) {
+			return Storage::error( 'logical_forms_actions_invalid', $error, 400 );
 		}
 
 		if ( $previous ) {
@@ -171,10 +210,10 @@ final class Configuration {
 
 		foreach ( $collection['items'] as $id => $item ) {
 			foreach ( $item['conditional_logic']['rules'] ?? [] as $rule ) {
-				$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], $rule['field'] );
+				$parent = Layout::parent( $form['definition']['layout'], $rule['field'] );
 
 				if ( ! empty( $item['conditional_logic']['enabled'] ) && null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type'] ) {
-					return Storage::error( 'logical_forms_repeater_source', __( 'Repeating child fields cannot be action condition sources in this milestone.', 'logical-forms' ), 400 );
+					return Storage::error( 'logical_forms_repeater_source', __( 'Fields inside a Repeater cannot be used in action conditions. Choose a field outside the Repeater.', 'logical-forms' ), 400 );
 				}
 			}
 
@@ -205,7 +244,15 @@ final class Configuration {
 				return $conditions;
 			}
 
-			$valid = $instance->prepare_settings( $form );
+			$saved = $old ?? ( $source['items'][ $id ] ?? null );
+
+			if ( ( $saved['type'] ?? null ) === $item['type'] ) {
+				$valid = $instance->prepare_updated_settings( $form, $saved['settings'] );
+			} elseif ( $portable ) {
+				$valid = $instance->prepare_imported_settings( $form );
+			} else {
+				$valid = $instance->prepare_settings( $form );
+			}
 
 			if ( ! is_array( $valid ) ) {
 				return is_wp_error( $valid ) ? $valid : Storage::error( 'logical_forms_action_settings', __( 'The action could not validate its settings.', 'logical-forms' ), 400 );

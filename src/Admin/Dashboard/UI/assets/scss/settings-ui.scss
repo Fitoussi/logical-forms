@@ -5,6 +5,9 @@
 @use 'compact';
 
 .olsettingsprefix-settings-ui {
+	.olsettingsprefix-field-required {
+		color: tokens.value(danger);
+	}
 	[data-settings-visible-when][hidden] {
 		display: none !important;
 	}

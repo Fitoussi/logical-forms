@@ -23,12 +23,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Navigation {
 
 	/**
+	 * Public form reads.
+	 *
+	 * @var Forms
+	 */
+	private Forms $forms;
+
+	/**
+	 * Final acceptance and scoped validation.
+	 *
+	 * @var Submissions
+	 */
+	private Submissions $submissions;
+
+	/**
 	 * Reuse the initialized domain services for both HTTP adapters.
 	 *
 	 * @param Forms       $forms Public form reads.
 	 * @param Submissions $submissions Final acceptance and scoped validation.
 	 */
-	public function __construct( private Forms $forms, private Submissions $submissions ) {
+	public function __construct( Forms $forms, Submissions $submissions ) {
+		$this->forms       = $forms;
+		$this->submissions = $submissions;
 	}
 
 	/**
@@ -259,7 +275,8 @@ final class Navigation {
 
 		if ( $error ) {
 			if ( 'submit' === $intent ) {
-				$error_fields = array_keys( $validation_error?->get_error_data()['fields'] ?? [] );
+				$details      = null !== $validation_error ? $validation_error->get_error_data() : [];
+				$error_fields = array_keys( $details['fields'] ?? [] );
 
 				foreach ( $state['pages'] as $candidate ) {
 					if ( array_intersect( $candidate['field_ids'], $error_fields ) && in_array( $candidate['number'], $state['eligible'], true ) ) {
@@ -314,7 +331,7 @@ final class Navigation {
 	 * @return \WP_Error|null Feedback to render, if any.
 	 */
 	private function store_validation_feedback( string $cache_key, $previous, ?\WP_Error $error, array $rechecked_fields, array $visibility, int $form_id, int $expires ): ?\WP_Error {
-		$details = $error?->get_error_data() ?? [];
+		$details = null !== $error ? $error->get_error_data() : [];
 		$errors  = is_array( $previous ) ? $previous : [];
 
 		foreach ( $rechecked_fields as $id ) {

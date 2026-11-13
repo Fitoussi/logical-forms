@@ -76,6 +76,11 @@ declarations independently, so one settings surface can register while the
 other reports an error. Asset callbacks attach after settings registration
 succeeds. An asset-only add-on can omit both settings methods.
 
+An optional `after_render` callback on a site settings declaration receives
+the prepared view after the native Save settings form closes. Use it for a
+separate command such as testing saved credentials. The command owns its
+permission and nonce checks.
+
 ## Add-on assets
 
 Each asset takes a `src` URL and an `enqueue` callback that receives the
@@ -267,8 +272,11 @@ inspect the `surface` context, which is `builder`, `form-settings` or
 `site-settings` for these three editors.
 
 The builder keeps its dedicated `choices` and `choice_defaults` controls.
-Site tabs have a dedicated `password` control for credentials, including
-blank-to-keep and explicit removal.
+Site tabs have a dedicated `password` control for credentials. A saved
+credential shows a masked placeholder and saved message while the input value
+stays empty. The page receives only the saved status for password fields.
+Saving a blank input keeps the credential. Enter a replacement or use the
+explicit removal checkbox to change it.
 
 ## Provider lifecycle
 

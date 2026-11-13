@@ -169,7 +169,7 @@ try {
 	$cb_email_settings = $cb_email->defaults();
 	$cb_email_settings['message'] = '{field:' . $cb_id . '}{all_fields}';
 	$cb_payload = $cb_ok( ( new Email( [ 'settings' => $cb_email_settings ] ) )->prepare( $cb_entry, $cb_form ) );
-	$cb_assert( str_contains( $cb_payload['message'], $cb_text ) && str_contains( $cb_payload['message'], '<th>Services</th>' ), 'Individual and all-fields email tags prepare readable lists without sending mail' );
+	$cb_assert( str_contains( $cb_payload['message'], $cb_text ) && str_contains( $cb_payload['message'], '>Services</th>' ), 'Individual and all-fields email tags prepare readable lists without sending mail' );
 	$cb_raw_row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id=%d', Installer::entries_table(), $cb_entry['id'] ), ARRAY_A );
 	$cb_raw_row['field_values'] = '{"' . $cb_id . '":{"0":"support"}}';
 	$cb_assert( is_wp_error( \LogicalForms\Entries\Storage::decode( $cb_raw_row ) ), 'Stored JSON objects cannot masquerade as native list values' );

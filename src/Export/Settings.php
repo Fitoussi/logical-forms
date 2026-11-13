@@ -10,6 +10,9 @@ namespace LogicalForms\Export;
 use LogicalForms\Notifications\Delivery;
 use LogicalForms\Captcha\Settings as CaptchaSettings;
 use LogicalForms\Settings\SiteTabs;
+use LogicalForms\Export;
+use LogicalForms\Import\Settings as ImportSettings;
+use LogicalForms\Messages;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -18,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Copy user configuration without operational options or form records.
  */
-final class Settings extends \LogicalForms\Export {
+final class Settings extends Export {
 
 	/**
 	 * Name the settings snapshot.
@@ -40,7 +43,7 @@ final class Settings extends \LogicalForms\Export {
 		}
 
 		$delivery = Delivery::settings();
-		$messages = \LogicalForms\Messages::settings();
+		$messages = Messages::settings();
 
 		if ( is_wp_error( $delivery ) ) {
 			return $delivery;
@@ -62,7 +65,7 @@ final class Settings extends \LogicalForms\Export {
 			'messages' => $messages['values'],
 		] + $groups;
 		$settings = apply_filters( 'logical_forms_settings_export', $settings );
-		$settings = is_array( $settings ) ? \LogicalForms\Import\Settings::prepare( $settings ) : new \WP_Error( 'logical_forms_settings_export', __( 'An extension returned invalid settings export data.', 'logical-forms' ) );
+		$settings = is_array( $settings ) ? ImportSettings::prepare( $settings ) : new \WP_Error( 'logical_forms_settings_export', __( 'An extension returned invalid settings export data.', 'logical-forms' ) );
 
 		if ( is_wp_error( $settings ) ) {
 			return $settings;

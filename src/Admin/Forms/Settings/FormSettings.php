@@ -27,11 +27,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class FormSettings {
 
 	/**
+	 * Settings destination chosen by the page router.
+	 *
+	 * @var string
+	 */
+	private string $section;
+
+	/**
 	 * Select one native settings editor while retaining the shared save lifecycle.
 	 *
 	 * @param string $section Settings destination chosen by the page router.
 	 */
-	public function __construct( private string $section = 'general' ) {
+	public function __construct( string $section = 'general' ) {
+		$this->section = $section;
 	}
 
 	/**
@@ -101,6 +109,12 @@ final class FormSettings {
 		$form      = API::get_form( $id );
 		$tab       = SettingsRegistry::get( $this->section );
 
+		if ( 'notifications' === $this->section ) {
+			$tab = Notifications::screen();
+		} elseif ( 'confirmations' === $this->section ) {
+			$tab = Confirmations::screen();
+		}
+
 		if ( is_wp_error( $form ) ) {
 			return $form;
 		}
@@ -113,7 +127,36 @@ final class FormSettings {
 			return new \WP_Error( 'logical_forms_settings_forbidden', __( 'You cannot access these form settings.', 'logical-forms' ), [ 'status' => 403 ] );
 		}
 
-		$settings = Settings::prepare( $form['definition']['settings'] );
+		if ( isset( $tab['render'] ) ) {
+			$data = [
+				'section' => $this->section,
+				'form'    => $form,
+				'tab'     => $tab,
+			];
+
+			if ( isset( $tab['action_type'] ) ) {
+				$data = ( new ActionSettings() )->load( $data );
+			}
+
+			add_filter( 'admin_body_class', [ $this, 'body_class' ] );
+			$stylesheet = 'build/css/form-settings.min.css';
+			wp_enqueue_style( 'logical-forms-form-settings', LFORMS_URL . $stylesheet, [], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $stylesheet ) );
+			Header::enqueue();
+
+			if ( 'notifications' === $this->section ) {
+				Notifications::enqueue();
+			} elseif ( 'confirmations' === $this->section ) {
+				Confirmations::enqueue();
+			} elseif ( ! empty( $tab['merge_tags'] ) && ! empty( $data['item'] ) ) {
+				wp_enqueue_editor();
+				$file = 'build/js/action-merge-tags.min.js';
+				wp_enqueue_script( 'logical-forms-action-merge-tags', LFORMS_URL . $file, [ 'jquery' ], (string) filemtime( LFORMS_PATH . $file ), true );
+			}
+
+			return [ 'data' => $data ];
+		}
+
+		$settings = Settings::prepare_saved( $form['definition']['settings'] );
 
 		if ( is_wp_error( $settings ) ) {
 			return $settings;
@@ -404,7 +447,13 @@ final class FormSettings {
 	 * @return void
 	 */
 	public function render( array $view, Controls $ui ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Controls are used by the included template.
-		$data     = $view['data'];
+		$data = $view['data'];
+
+		if ( isset( $data['tab']['render'] ) ) {
+			require LFORMS_PATH . 'templates/admin/form-settings-screen.php';
+			return;
+		}
+
 		$template = $data['appearance_settings'] ? 'appearance' : 'form-settings-tab';
 
 		require LFORMS_PATH . 'templates/admin/' . $template . '.php';

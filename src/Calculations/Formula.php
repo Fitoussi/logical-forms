@@ -20,11 +20,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Formula {
 
 	/**
+	 * Bounded formula tokens.
+	 *
+	 * @var array
+	 */
+	private array $tokens;
+
+	/**
 	 * Parse one token stream without exposing mutable parser state.
 	 *
 	 * @param array $tokens Bounded formula tokens.
 	 */
-	private function __construct( private array $tokens ) {}
+	private function __construct( array $tokens ) {
+		$this->tokens = $tokens;
+	}
 
 	/**
 	 * Cursor into the formula tokens.

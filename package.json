@@ -1,6 +1,6 @@
 {
   "name": "logical-forms",
-  "version": "0.1.0-dev",
+  "version": "0.1.0-beta.18",
   "private": true,
   "description": "Logical Forms asset development tools.",
   "scripts": {

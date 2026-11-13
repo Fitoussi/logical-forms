@@ -7,11 +7,9 @@
 
 namespace LogicalForms\Actions\Providers;
 
-use LogicalForms\Actions\TaskAction;
-use LogicalForms\Actions\Responses;
 use LogicalForms\Actions\RunStorage;
+use LogicalForms\Actions\TaskAction;
 use LogicalForms\Entries\Storage;
-use LogicalForms\Forms\FieldIds;
 use LogicalForms\MergeTags\Resolver;
 use LogicalForms\Notifications\Mailer;
 
@@ -30,6 +28,16 @@ final class Email extends TaskAction {
 	private const MAX_SUBJECT_BYTES = 255;
 
 	/**
+	 * Byte budget for address and sender name templates.
+	 */
+	private const MAX_HEADER_BYTES = 4000;
+
+	/**
+	 * Headers that can deliver a copy of the message.
+	 */
+	private const RECIPIENTS = [ 'to', 'cc', 'bcc' ];
+
+	/**
 	 * Registered type identity.
 	 *
 	 * @var string
@@ -42,6 +50,13 @@ final class Email extends TaskAction {
 	 * @var string
 	 */
 	protected string $area = 'notifications';
+
+	/**
+	 * Keep saved settings available to add-ons that register again.
+	 *
+	 * @var bool
+	 */
+	protected bool $retain_unavailable_settings = true;
 
 	/**
 	 * Return the translated type title independently of configured names.
@@ -59,18 +74,14 @@ final class Email extends TaskAction {
 	 */
 	public function defaults(): array {
 		return [
-			'to_source'      => 'admin',
-			'to_emails'      => '',
-			'to_field_id'    => 0,
-			'from_name'      => '',
-			'from_email'     => '',
-			'reply_source'   => 'none',
-			'reply_email'    => '',
-			'reply_field_id' => 0,
-			'subject'        => __( 'New submission: {form_title}', 'logical-forms' ),
-			'message'        => '{all_fields}',
-			'cc'             => '',
-			'bcc'            => '',
+			'to'         => '{admin_email}',
+			'cc'         => '',
+			'bcc'        => '',
+			'reply_to'   => '',
+			'from_name'  => '',
+			'from_email' => '',
+			'subject'    => __( 'New submission: {form_title}', 'logical-forms' ),
+			'message'    => '{all_fields}',
 		];
 	}
 
@@ -81,65 +92,40 @@ final class Email extends TaskAction {
 	 *
 	 * @return array Control declarations.
 	 */
-	public function settings_fields( array $form ): array {
-		$labels = [
-			'to_source'      => __( 'Send to', 'logical-forms' ),
-			'to_emails'      => __( 'Email addresses', 'logical-forms' ),
-			'to_field_id'    => __( 'Recipient Email field', 'logical-forms' ),
-			'from_name'      => __( 'From name', 'logical-forms' ),
-			'from_email'     => __( 'From address', 'logical-forms' ),
-			'reply_source'   => __( 'Reply-To source', 'logical-forms' ),
-			'reply_email'    => __( 'Reply-To address', 'logical-forms' ),
-			'reply_field_id' => __( 'Reply-To Email field', 'logical-forms' ),
-			'subject'        => __( 'Subject', 'logical-forms' ),
-			'message'        => __( 'Message', 'logical-forms' ),
-			'cc'             => __( 'CC', 'logical-forms' ),
-			'bcc'            => __( 'BCC', 'logical-forms' ),
+	public function settings_fields( array $form ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Shared provider context.
+		$labels          = [
+			'to'         => __( 'Send to', 'logical-forms' ),
+			'cc'         => __( 'CC', 'logical-forms' ),
+			'bcc'        => __( 'BCC', 'logical-forms' ),
+			'reply_to'   => __( 'Reply-To', 'logical-forms' ),
+			'from_name'  => __( 'From name', 'logical-forms' ),
+			'from_email' => __( 'From email', 'logical-forms' ),
+			'subject'    => __( 'Subject', 'logical-forms' ),
+			'message'    => __( 'Message', 'logical-forms' ),
 		];
-		$fields = [];
+		$required_fields = [
+			'to',
+			'subject',
+			'message',
+		];
+		$fields          = [];
 
 		foreach ( $labels as $key => $label ) {
 			$fields[ $key ] = [
 				'label'      => $label,
-				'value_type' => str_ends_with( $key, '_id' ) ? 'integer' : 'string',
+				'value_type' => 'string',
 				'type'       => 'message' === $key ? 'editor' : 'text',
-				'max_bytes'  => 'message' === $key ? 65536 : 4000,
-			];
-		}
-
-		$fields['to_source']['type']         = 'select';
-		$fields['from_email']['description'] = __( 'Leave blank to use WordPress/SMTP defaults. Use a sender allowed by your mail service; use the visitor’s Email field in Reply-To.', 'logical-forms' );
-		$fields['reply_source']['type']      = 'select';
-		$fields['to_source']['options']      = [
-			'admin'  => __( 'Site administrator', 'logical-forms' ),
-			'static' => __( 'Email addresses', 'logical-forms' ),
-			'field'  => __( 'Email field', 'logical-forms' ),
-		];
-		$fields['reply_source']['options']   = [
-			'none'   => __( 'Default', 'logical-forms' ),
-			'static' => __( 'Email address', 'logical-forms' ),
-			'field'  => __( 'Email field', 'logical-forms' ),
-		];
-
-		$field_reference_keys = [
-			'to_field_id',
-			'reply_field_id',
-		];
-
-		foreach ( $field_reference_keys as $key ) {
-			$fields[ $key ]['type']    = 'select';
-			$fields[ $key ]['options'] = [
-				0 => __( 'Choose an Email field', 'logical-forms' ),
+				'max_bytes'  => 'message' === $key ? 65536 : self::MAX_HEADER_BYTES,
 			];
 
-			foreach ( $form['definition']['fields'] as $id => $field ) {
-				$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], (int) $id );
-
-				if ( 'email' === $field['type'] && ( null === $parent || 'repeater' !== $form['definition']['fields'][ $parent ]['type'] ) ) {
-					$fields[ $key ]['options'][ $id ] = $field['settings']['label'] . ' (#' . $id . ')';
-				}
+			if ( in_array( $key, $required_fields, true ) ) {
+				$fields[ $key ]['attributes'] = [ 'aria-required' => 'true' ];
 			}
 		}
+
+		$fields['to']['description']         = __( 'Separate email addresses or merge tags with commas.', 'logical-forms' );
+		$fields['reply_to']['description']   = __( 'Enter one email address or insert a merge tag. Leave blank to use the mailer’s default.', 'logical-forms' );
+		$fields['from_email']['description'] = __( 'Use a sender allowed by your mail service. Leave blank to use WordPress or SMTP defaults.', 'logical-forms' );
 
 		return $fields;
 	}
@@ -161,84 +147,68 @@ final class Email extends TaskAction {
 	}
 
 	/**
-	 * Enforce recipient sources, header safety and context-valid tags.
+	 * Validate literal addresses and defer merge tag values until preparation.
 	 *
 	 * @param array $settings Complete settings.
 	 * @param array $form Current form.
 	 *
 	 * @return true|\WP_Error Result.
 	 */
-	public function validate_settings( array $settings, array $form ) {
-		if ( count( $settings ) !== count( $this->defaults() ) || array_diff_key( $settings, $this->defaults() ) ) {
+	public function validate_settings( array $settings, array $form ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Shared provider context.
+		$defaults = $this->defaults();
+		$settings = array_intersect_key( $settings, $defaults );
+
+		if ( count( $settings ) !== count( $defaults ) ) {
 			return self::invalid();
 		}
 
 		foreach ( $settings as $key => $value ) {
-			if ( is_string( $value ) && ( 'message' !== $key && preg_match( '/[\r\n\x00]/', $value ) ) ) {
+			if ( ! is_string( $value ) || ( 'message' !== $key && preg_match( '/[\r\n\x00]/', $value ) ) ) {
 				return self::invalid();
 			}
 		}
 
-		$prefixes          = [
+		$address_keys     = [
 			'to',
-			'reply',
-		];
-		$allowed_sources   = [
-			'admin',
-			'static',
-			'field',
-		];
-		$allowed_sources_2 = [
-			'none',
-			'static',
-			'field',
-		];
-
-		foreach ( $prefixes as $prefix ) {
-			$source = $settings[ $prefix . '_source' ];
-
-			if ( ! in_array( $source, 'to' === $prefix ? $allowed_sources : $allowed_sources_2, true ) ) {
-				return self::invalid();
-			}
-
-			$address = $settings[ 'to' === $prefix ? 'to_emails' : 'reply_email' ];
-
-			if ( 'static' === $source && ! self::addresses( $address ) ) {
-				return self::invalid();
-			}
-
-			if ( 'field' === $source && 'email' !== ( $form['definition']['fields'][ $settings[ $prefix . '_field_id' ] ]['type'] ?? null ) ) {
-				return self::invalid();
-			}
-
-			if ( 'field' === $source ) {
-				$parent = \LogicalForms\Forms\Layout::parent( $form['definition']['layout'], $settings[ $prefix . '_field_id' ] );
-
-				if ( null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type'] ) {
-					return new \WP_Error( 'logical_forms_repeater_recipient', __( 'Choose an Email field outside the Repeater for the recipient or Reply-To address.', 'logical-forms' ) );
-				}
-			}
-
-			if ( 'reply' === $prefix && 'static' === $source && 1 !== count( self::addresses( $address ) ) ) {
-				return self::invalid();
-			}
-		}
-
-		$static_address_keys = [
-			'from_email',
 			'cc',
 			'bcc',
+			'reply_to',
+			'from_email',
 		];
+		$fixed_recipients = [];
 
-		foreach ( $static_address_keys as $key ) {
-			if ( '' !== $settings[ $key ] && ! self::addresses( $settings[ $key ] ) ) {
+		foreach ( $address_keys as $key ) {
+			$template = trim( $settings[ $key ] );
+			$list     = in_array( $key, self::RECIPIENTS, true );
+
+			if ( '' === $template && 'to' !== $key ) {
+				continue;
+			}
+
+			$parts   = array_map( 'trim', explode( ',', $template ) );
+			$maximum = $list ? 25 : 1;
+
+			if ( count( $parts ) > $maximum ) {
 				return self::invalid();
+			}
+
+			foreach ( $parts as $part ) {
+				if ( preg_match( Resolver::TOKEN_PATTERN, $part ) ) {
+					continue;
+				}
+
+				if ( ! is_email( $part ) ) {
+					return self::invalid();
+				}
+
+				if ( $list ) {
+					$fixed_recipients[] = $part;
+				}
 			}
 		}
 
 		if (
-			( $settings['from_email'] && 1 !== count( self::addresses( $settings['from_email'] ) ) )
-			|| preg_match( '/[<>"\\\\]/', $settings['from_name'] )
+			preg_match( '/[<>"\\\\]/', $settings['from_name'] )
 			|| strlen( $settings['from_name'] ) > 255
 			|| '' === trim( $settings['subject'] )
 			|| strlen( $settings['subject'] ) > self::MAX_SUBJECT_BYTES
@@ -248,19 +218,18 @@ final class Email extends TaskAction {
 			return self::invalid();
 		}
 
-		$addresses = array_merge( ( $settings['cc'] ? self::addresses( $settings['cc'] ) : [] ), ( $settings['bcc'] ? self::addresses( $settings['bcc'] ) : [] ), 'static' === $settings['to_source'] ? self::addresses( $settings['to_emails'] ) : [] );
-		return count( array_unique( $addresses ) ) <= 25 ? true : self::invalid();
+		return count( array_unique( $fixed_recipients ) ) <= 25 ? true : self::invalid();
 	}
 
 	/**
-	 * Parse a bounded comma-separated static address list without silent removal.
+	 * Parse a bounded comma-separated address list without silent removal.
 	 *
 	 * @param string $value Raw address list.
 	 *
 	 * @return array|false Valid addresses or invalid input.
 	 */
 	public static function addresses( string $value ) {
-		if ( preg_match( '/[\r\n\x00]/', $value ) ) {
+		if ( preg_match( '/[\r\n\x00]/', $value ) || preg_match( Resolver::TOKEN_PATTERN, $value ) ) {
 			return false;
 		}
 
@@ -288,34 +257,36 @@ final class Email extends TaskAction {
 	 * @return array|\WP_Error Prepared email.
 	 */
 	public function prepare( array $entry, array $form ) {
-		$settings   = $this->get_settings();
-		$resolve    = static function ( string $prefix ) use ( $settings, $entry, $form ): string {
-			$field_type = $form['definition']['fields'][ $settings[ $prefix . '_field_id' ] ]['type'] ?? null;
-			$source     = $settings[ $prefix . '_source' ];
-
-			if ( 'admin' === $source ) {
-				return (string) get_option( 'admin_email' );
-			} elseif ( 'static' === $source ) {
-				return $settings[ 'to' === $prefix ? 'to_emails' : 'reply_email' ];
-			} elseif ( 'field' === $source ) {
-				return 'email' === $field_type ? ( $entry['field_values'][ $settings[ $prefix . '_field_id' ] ] ?? '' ) : '';
-			} else {
-				return '';
-			}
-		};
-		$recipients = self::addresses( $resolve( 'to' ) );
-		$message    = [
-			'to'         => false === $recipients ? [] : $recipients,
-			'from_name'  => $settings['from_name'],
-			'from_email' => $settings['from_email'],
-			'reply_to'   => $resolve( 'reply' ),
-			'cc'         => $settings['cc'] ? self::addresses( $settings['cc'] ) : [],
-			'bcc'        => $settings['bcc'] ? self::addresses( $settings['bcc'] ) : [],
-			'subject'    => self::subject( $settings['subject'], $entry, $form ),
-			'message'    => self::body( $settings['message'], $entry, $form ),
+		$settings = $this->get_settings();
+		$message  = [];
+		$headers  = [
+			'to',
+			'cc',
+			'bcc',
+			'reply_to',
+			'from_name',
+			'from_email',
 		];
-		$body       = $message['message'];
-		$encoded    = wp_json_encode( $message );
+
+		foreach ( $headers as $key ) {
+			$value = '';
+
+			foreach ( Resolver::chunks( $settings[ $key ], $entry, $form, 'email_' . $key, false ) as $chunk ) {
+				if ( strlen( $value ) + strlen( $chunk ) > self::MAX_HEADER_BYTES || preg_match( '/[\r\n\x00]/', $chunk ) ) {
+					return self::invalid();
+				}
+
+				$value .= $chunk;
+			}
+
+			$value           = trim( $value );
+			$message[ $key ] = in_array( $key, self::RECIPIENTS, true ) ? ( '' === $value ? [] : self::addresses( $value ) ) : $value;
+		}
+
+		$message['subject'] = self::subject( $settings['subject'], $entry, $form );
+		$message['message'] = self::body( $settings['message'], $entry, $form );
+		$body               = $message['message'];
+		$encoded            = wp_json_encode( $message );
 
 		if ( null === $body || ( false !== $encoded && strlen( $encoded ) > RunStorage::MAX_PAYLOAD_BYTES ) ) {
 			/* translators: %d: Entry ID. */
@@ -327,6 +298,36 @@ final class Email extends TaskAction {
 
 		$valid = $this->validate_payload( $message );
 		return true === $valid ? $message : $valid;
+	}
+
+	/**
+	 * Identify final recipients that the configuration did not fix to an address.
+	 *
+	 * @param array $payload Validated message after preparation filters.
+	 *
+	 * @return array Addresses subject to submission limits.
+	 */
+	public function submission_recipients( array $payload ): array {
+		$settings = $this->get_settings();
+		$variable = [];
+
+		foreach ( self::RECIPIENTS as $key ) {
+			$fixed = [];
+
+			foreach ( explode( ',', $settings[ $key ] ) as $part ) {
+				$part = trim( $part );
+
+				if ( '{admin_email}' === $part ) {
+					$fixed[] = strtolower( (string) get_option( 'admin_email' ) );
+				} elseif ( ! preg_match( Resolver::TOKEN_PATTERN, $part ) ) {
+					$fixed[] = strtolower( $part );
+				}
+			}
+
+			$variable = array_merge( $variable, array_diff( array_map( 'strtolower', $payload[ $key ] ), $fixed ) );
+		}
+
+		return array_values( array_unique( $variable ) );
 	}
 
 	/**
@@ -382,7 +383,7 @@ final class Email extends TaskAction {
 			$body .= $chunk;
 		}
 
-		return wp_kses_post( $body );
+		return wp_kses_post( trim( wpautop( $body ) ) );
 	}
 
 	/**
@@ -408,19 +409,13 @@ final class Email extends TaskAction {
 			return self::invalid();
 		}
 
-		$recipient_keys = [
-			'to',
-			'cc',
-			'bcc',
-		];
-
-		foreach ( $recipient_keys as $key ) {
-			if ( ! is_array( $payload[ $key ] ) || ! array_is_list( $payload[ $key ] ) || ( 'to' === $key && ! $payload[ $key ] ) ) {
+		foreach ( self::RECIPIENTS as $key ) {
+			if ( ! is_array( $payload[ $key ] ) || ! array_is_list( $payload[ $key ] ) || count( $payload[ $key ] ) > 25 || ( 'to' === $key && ! $payload[ $key ] ) ) {
 				return self::invalid();
 			}
 
 			foreach ( $payload[ $key ] as $address ) {
-				if ( ! is_string( $address ) || ! self::addresses( $address ) || 1 !== count( self::addresses( $address ) ) ) {
+				if ( ! is_string( $address ) || self::addresses( $address ) !== [ $address ] ) {
 					return self::invalid();
 				}
 			}
@@ -446,7 +441,7 @@ final class Email extends TaskAction {
 		];
 
 		foreach ( $header_address_keys as $key ) {
-			if ( $payload[ $key ] && ( ! self::addresses( $payload[ $key ] ) || 1 !== count( self::addresses( $payload[ $key ] ) ) ) ) {
+			if ( '' !== $payload[ $key ] && self::addresses( $payload[ $key ] ) !== [ $payload[ $key ] ] ) {
 				return self::invalid();
 			}
 		}

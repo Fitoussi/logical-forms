@@ -494,10 +494,11 @@ the centered product-owned header; the dashboard Entries view retains its picker
 
 Duplicate, status changes, Trash and Restore use native POST via `admin_post_lforms_manage_form`, require
 manage_options and a command/form/version-bound nonce, and reject stale versions
-and extra edit payloads. Existing Forms create/update APIs remain the writer.
-Duplicate makes an inactive definition/layout/settings copy, with a new form ID
-and its own field counter, and no entries. The source is read at the held version;
-this is a snapshot copy, not a long-lived lock on the source while creating it.
+and extra edit payloads. Duplicate creates an inactive copy of the saved
+definition with a new form ID, its own field counter, and an empty entries list.
+It uses the source at the held version to retain unchanged settings with
+unavailable declarations. Current settings are validated before the copy is
+inserted, including active add-on choices and built-in actions.
 Trash retains definitions, entries and their values. Restore explicitly uses
 inactive; there is no inferred previous-status history. New/source data remain
 subject to existing provider validation. Native management works without JS.
@@ -573,3 +574,10 @@ fields/other edits. Accept removes the draft instance and records explicit erasu
 approval; only the existing protected form PUT performs transactional cleanup.
 There are no usage counts, dependency scans or confirmation resets. Clear uses
 plural wording and remains undoable. PHP entry/form guards are unchanged.
+
+## Permanent form deletion
+
+`logical_forms_form_deleted` fires after permanent deletion commits. It
+receives an array containing the deleted form's `id`. Add-ons can use it to
+remove their own records for that form. Moving a form to Trash does not fire
+this hook.

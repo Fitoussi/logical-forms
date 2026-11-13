@@ -471,5 +471,11 @@ $report = [
 	'checks'   => $checks,
 	'boundary' => 'Recording Forms substitute; no database, capability, provider-validation or SQL claims.',
 ];
-file_put_contents( dirname( __DIR__, 2 ) . '/artifacts/field-instances/unit.json', json_encode( $report, JSON_PRETTY_PRINT ) );
+$artifact_directory = dirname( __DIR__, 2 ) . '/artifacts/field-instances';
+
+if ( ! is_dir( $artifact_directory ) ) {
+	mkdir( $artifact_directory, 0700, true );
+}
+
+file_put_contents( $artifact_directory . '/unit.json', json_encode( $report, JSON_PRETTY_PRINT ) );
 echo count( $checks ) . " isolated field-instance checks passed.\n";

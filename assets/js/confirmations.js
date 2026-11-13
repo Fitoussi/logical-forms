@@ -93,7 +93,17 @@ for ( const form of document.querySelectorAll( '[data-confirmation-settings]' ) 
 			const field = form.querySelector( `[name="settings[${ name }]"]` );
 
 			if ( field ) {
-				field.disabled = ! active;
+				const disabled = ! active;
+
+				if ( field.tomselect && field.disabled !== disabled ) {
+					if ( disabled ) {
+						field.tomselect.disable();
+					} else {
+						field.tomselect.enable();
+					}
+				} else {
+					field.disabled = disabled;
+				}
 				(
 					field.closest( '[data-confirmation-query]' ) ||
 					field.closest( '.logical-forms-settings-field' )

@@ -1,3 +1,5 @@
+import { createSaveFeedback } from './_settings-feedback.js';
+
 /**
  * Enhance the native form switcher without intercepting navigation or dirty prompts.
  */
@@ -26,3 +28,25 @@
 
 	$( document ).on( 'click focusin keydown', closeSwitcher );
 } )( window.jQuery );
+
+for ( const form of document.querySelectorAll( '[data-action-settings]' ) ) {
+	const button = document.querySelector( `button[form="${ form.id }"][name=command][value=save]` );
+	const status = button.parentElement.querySelector( '[data-general-save-state]' );
+	const feedback = createSaveFeedback( form, JSON.parse( form.dataset.strings ), button, status );
+
+	form.addEventListener( 'submit', ( event ) => {
+		if ( form.hasAttribute( 'aria-busy' ) ) {
+			event.preventDefault();
+			return;
+		}
+
+		if ( event.submitter === button ) {
+			queueMicrotask( () => {
+				if ( ! event.defaultPrevented ) {
+					feedback.start( event );
+				}
+			} );
+		}
+	} );
+	window.addEventListener( 'pageshow', feedback.reset );
+}

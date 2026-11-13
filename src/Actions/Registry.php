@@ -9,6 +9,7 @@ namespace LogicalForms\Actions;
 
 use LogicalForms\Entries\Storage;
 use LogicalForms\Settings\Schema;
+use LogicalForms\Forms\FieldIds;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -162,7 +163,7 @@ final class Registry {
 		if (
 			array_diff( array_keys( $configuration ), $allowed_keys )
 			|| ! is_string( $configuration['type'] ?? null )
-			|| ( array_key_exists( 'id', $configuration ) && 0 !== $configuration['id'] && ! \LogicalForms\Forms\FieldIds::valid( $configuration['id'] ) )
+			|| ( array_key_exists( 'id', $configuration ) && 0 !== $configuration['id'] && ! FieldIds::valid( $configuration['id'] ) )
 			|| ( array_key_exists( 'settings', $configuration ) && ! is_array( $configuration['settings'] ) )
 			|| ( array_key_exists( 'name', $configuration ) && ! is_string( $configuration['name'] ) )
 			|| ( array_key_exists( 'enabled', $configuration ) && ! is_bool( $configuration['enabled'] ) )

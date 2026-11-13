@@ -17,6 +17,9 @@ use LogicalForms\Fields\Registry;
 use LogicalForms\Forms;
 use LogicalForms\Forms\Settings;
 use LogicalForms\Admin\Dashboard\UI\Controls;
+use LogicalForms\Admin\SettingControls;
+use LogicalForms\Conditions;
+use LogicalForms\UI\Icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -76,7 +79,7 @@ final class FormBuilder {
 			]
 		);
 
-		\LogicalForms\UI\Icons::enqueue();
+		Icons::enqueue();
 		wp_enqueue_editor();
 		wp_enqueue_media();
 
@@ -98,7 +101,7 @@ final class FormBuilder {
 			if ( 'style' === $kind ) {
 				wp_enqueue_style( 'logical-forms-form-builder', LFORMS_URL . $file, [ 'logical-forms-settings-ui' ], $version );
 			} else {
-				\LogicalForms\Admin\SettingControls::enqueue();
+				SettingControls::enqueue();
 				$dependencies = [
 					'logical-forms-setting-controls',
 					'wp-hooks',
@@ -164,6 +167,8 @@ final class FormBuilder {
 				$ui->input( $args );
 			}
 		}
+
+		ConditionsEditor::render( 0, Conditions::defaults(), false, false, 'submit' );
 	}
 
 	/**
@@ -235,7 +240,7 @@ final class FormBuilder {
 		];
 		$config     = [
 			'conditionStrings'    => ConditionsEditor::strings(),
-			'conditionOperators'  => \LogicalForms\Conditions::operators(),
+			'conditionOperators'  => Conditions::operators(),
 			'choicePresets'       => ChoicePresets::catalog(
 				[
 					'form_id' => $form['id'] ?? null,
@@ -334,8 +339,8 @@ final class FormBuilder {
 					?>
 					<div class="logical-forms-builder-actions">
 						<span class="logical-forms-builder-mode" role="status" data-builder-save-state data-save-state="unsaved" hidden><?php esc_html_e( 'Unsaved changes', 'logical-forms' ); ?></span>
-						<button type="button" data-drag-undo disabled aria-label="<?php esc_attr_e( 'Undo', 'logical-forms' ); ?>"><?php echo \LogicalForms\UI\Icons::render( 'logical-forms-icon-undo', 'logical-forms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Undo', 'logical-forms' ); ?></span></button>
-						<button type="button" data-drag-clear disabled aria-label="<?php esc_attr_e( 'Clear form', 'logical-forms' ); ?>"><?php echo \LogicalForms\UI\Icons::render( 'logical-forms-icon-trash', 'logical-forms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Clear', 'logical-forms' ); ?></span></button>
+						<button type="button" data-drag-undo disabled aria-label="<?php esc_attr_e( 'Undo', 'logical-forms' ); ?>"><?php echo Icons::render( 'logical-forms-icon-undo', 'logical-forms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Undo', 'logical-forms' ); ?></span></button>
+						<button type="button" data-drag-clear disabled aria-label="<?php esc_attr_e( 'Clear form', 'logical-forms' ); ?>"><?php echo Icons::render( 'logical-forms-icon-trash', 'logical-forms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php esc_html_e( 'Clear', 'logical-forms' ); ?></span></button>
 						<?php Header::publishing_actions( $form ); ?>
 						<button type="button" class="logical-forms-builder-save" data-builder-save aria-busy="false"><span class="logical-forms-builder-save-spinner" data-builder-save-spinner aria-hidden="true" hidden></span><span data-builder-save-label><?php esc_html_e( 'Save form', 'logical-forms' ); ?></span></button>
 					</div>
@@ -362,7 +367,7 @@ final class FormBuilder {
 
 							foreach ( $buttons as $key => $type ) {
 								?>
-							<button type="button" class="logical-forms-drag-type" data-drag-type="<?php echo esc_attr( $key ); ?>"><?php echo \LogicalForms\UI\Icons::render( $type['icon'], 'logical-forms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php echo esc_html( $type['label'] ); ?></span></button>
+							<button type="button" class="logical-forms-drag-type" data-drag-type="<?php echo esc_attr( $key ); ?>"><?php echo Icons::render( $type['icon'], 'logical-forms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php echo esc_html( $type['label'] ); ?></span></button>
 								<?php
 							}
 
@@ -402,7 +407,7 @@ final class FormBuilder {
 			echo '<template data-builder-pagination-template>';
 			Pagination::render( $ui );
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The shared icon renderer returns escaped class markup.
-			echo '</template><template data-builder-page-header><button type="button" class="logical-forms-builder-page-header" data-builder-pagination-select>' . \LogicalForms\UI\Icons::render( 'logical-forms-icon-settings' ) . '<span data-builder-first-page></span></button></template>';
+			echo '</template><template data-builder-page-header><button type="button" class="logical-forms-builder-page-header" data-builder-pagination-select>' . Icons::render( 'logical-forms-icon-settings' ) . '<span data-builder-first-page></span></button></template>';
 
 			?>
 			<div class="logical-forms-drag-indicator" data-drag-indicator hidden><span></span></div>

@@ -11,6 +11,9 @@ use LogicalForms\Export;
 use LogicalForms\Forms as FormService;
 use LogicalForms\Forms\Definition;
 use LogicalForms\Actions\Responses;
+use LogicalForms\Actions\Registry as ActionRegistry;
+use LogicalForms\Captcha\Settings as CaptchaSettings;
+use LogicalForms\Fields\Registry as FieldRegistry;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -22,13 +25,37 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Forms {
 
 	/**
+	 * Protected form service.
+	 *
+	 * @var FormService
+	 */
+	private FormService $forms;
+
+	/**
+	 * Current field providers.
+	 *
+	 * @var FieldRegistry
+	 */
+	private FieldRegistry $fields;
+
+	/**
+	 * Current action providers.
+	 *
+	 * @var ActionRegistry
+	 */
+	private ActionRegistry $actions;
+
+	/**
 	 * Receive the current form and provider services.
 	 *
-	 * @param FormService                    $forms Protected form service.
-	 * @param \LogicalForms\Fields\Registry  $fields Current field providers.
-	 * @param \LogicalForms\Actions\Registry $actions Current action providers.
+	 * @param FormService    $forms Protected form service.
+	 * @param FieldRegistry  $fields Current field providers.
+	 * @param ActionRegistry $actions Current action providers.
 	 */
-	public function __construct( private FormService $forms, private \LogicalForms\Fields\Registry $fields, private \LogicalForms\Actions\Registry $actions ) {
+	public function __construct( FormService $forms, FieldRegistry $fields, ActionRegistry $actions ) {
+		$this->forms   = $forms;
+		$this->fields  = $fields;
+		$this->actions = $actions;
 	}
 
 	/**
@@ -175,15 +202,20 @@ final class Forms {
 						$errors[] = __( 'An extension returned invalid import data.', 'logical-forms' );
 					} elseif ( ! $errors ) {
 						$validator = new Definition( $this->fields, $this->actions );
-						$prepared  = $validator->prepare( $candidate['definition'], null, $candidate + [ 'id' => 0 ], portable: true );
+						$prepared  = $validator->prepare( $candidate['definition'], null, $candidate + [ 'id' => 0 ], true );
 
 						if ( is_wp_error( $prepared ) ) {
 							$errors[] = $prepared->get_error_message();
 							$data     = $prepared->get_error_data();
 
-							foreach ( is_array( $data ) && is_array( $data['fields'] ?? null ) ? $data['fields'] : [] as $field_id => $issue ) {
-								/* translators: 1: field ID, 2: validation issue. */
-								$errors[] = sprintf( __( 'Field #%1$d: %2$s', 'logical-forms' ), $field_id, $issue['message'] );
+							foreach ( is_array( $data ) && is_array( $data['fields'] ?? null ) ? $data['fields'] : [] as $key => $issue ) {
+								if ( is_string( $issue ) ) {
+									/* translators: 1: setting key, 2: validation issue. */
+									$errors[] = sprintf( __( 'Setting %1$s: %2$s', 'logical-forms' ), $key, $issue );
+								} elseif ( is_array( $issue ) && is_string( $issue['message'] ?? null ) ) {
+									/* translators: 1: field ID, 2: validation issue. */
+									$errors[] = sprintf( __( 'Field #%1$d: %2$s', 'logical-forms' ), $key, $issue['message'] );
+								}
 							}
 						} else {
 							$candidate['definition'] = $prepared;
@@ -198,7 +230,7 @@ final class Forms {
 				}
 
 				foreach ( $definition['fields'] as $field ) {
-					if ( 'captcha' === $field['type'] && is_wp_error( \LogicalForms\Captcha\Settings::provider() ) ) {
+					if ( 'captcha' === $field['type'] && is_wp_error( CaptchaSettings::provider() ) ) {
 						$warnings[] = __( 'Configure CAPTCHA keys on the destination site before using this form.', 'logical-forms' );
 					}
 				}
@@ -268,7 +300,7 @@ final class Forms {
 				continue;
 			}
 
-			$saved = $this->forms->create( $item['candidate'], portable: true );
+			$saved = $this->forms->create( $item['candidate'], true );
 
 			if ( is_wp_error( $saved ) ) {
 				$failed[ $index ] = [ $saved->get_error_message() ];

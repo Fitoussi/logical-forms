@@ -229,6 +229,53 @@ export function compareCondition( value, rule, input ) {
 }
 
 /**
+ * Collect the existing fields whose applicability a field depends on.
+ *
+ * @param {Object} fields ID-keyed field manifest.
+ * @param {string} id Field identity.
+ * @return {string[]} Parent, page and enabled rule source identities.
+ */
+function conditionDependencies( fields, id ) {
+	const field = fields[ id ];
+	const dependencies = [ field.group_id, field.page_id ];
+	if ( field.logic.enabled ) {
+		for ( const rule of field.logic.rules ) {
+			dependencies.push( rule.field );
+		}
+	}
+	return dependencies.filter( ( source ) => source && fields[ source ] ).map( String );
+}
+
+/**
+ * Find fields whose applicability already depends on the target.
+ *
+ * @param {Object} fields ID-keyed field manifest.
+ * @param {string} target Field identity.
+ * @return {Set<string>} Direct and indirect dependents.
+ */
+export function conditionDependents( fields, target ) {
+	const bySource = new Map();
+	for ( const id of Object.keys( fields ) ) {
+		for ( const source of conditionDependencies( fields, id ) ) {
+			if ( ! bySource.has( source ) ) {
+				bySource.set( source, [] );
+			}
+			bySource.get( source ).push( id );
+		}
+	}
+
+	// Set iteration visits each newly discovered dependent once.
+	const visited = new Set( [ target ] );
+	for ( const id of visited ) {
+		for ( const dependent of bySource.get( id ) || [] ) {
+			visited.add( dependent );
+		}
+	}
+	visited.delete( target );
+	return visited;
+}
+
+/**
  * Sort dependencies with a three-state walk, detecting self references/cycles.
  *
  * @param {Object} fields ID-keyed field manifest.
@@ -252,19 +299,8 @@ export function conditionOrder( fields ) {
 			throw new Error( 'Circular conditional dependency #' + id );
 		}
 		states[ id ] = 1;
-		const parent = fields[ id ].group_id;
-		if ( parent && fields[ parent ] ) {
-			visit( String( parent ) );
-		}
-		const page = fields[ id ].page_id;
-		if ( page && fields[ page ] ) visit( String( page ) );
-		const group = fields[ id ].logic;
-		if ( group.enabled ) {
-			for ( const rule of group.rules ) {
-				if ( fields[ rule.field ] ) {
-					visit( String( rule.field ) );
-				}
-			}
+		for ( const source of conditionDependencies( fields, id ) ) {
+			visit( source );
 		}
 		states[ id ] = 2;
 		order.push( id );

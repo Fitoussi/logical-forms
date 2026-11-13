@@ -7,7 +7,6 @@
 
 namespace LogicalForms\Actions;
 
-use LogicalForms\Database\Installer;
 use LogicalForms\Entries\Storage;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -269,7 +268,7 @@ final class RunStorage {
 		if ( '' === $code ) {
 			return '';
 		} elseif ( 'preparation_failed' === $code ) {
-			return __( 'The notification could not be prepared. Review its current settings before resending.', 'logical-forms' );
+			return __( 'The action could not be prepared. Review its current settings before trying again.', 'logical-forms' );
 		} elseif ( 'conditions_not_met' === $code ) {
 			return __( 'Conditions not met.', 'logical-forms' );
 		} elseif ( 'notification_rate_limited' === $code ) {
@@ -282,6 +281,10 @@ final class RunStorage {
 			return __( 'Delivery was not confirmed. Retrying may send duplicate mail.', 'logical-forms' );
 		} elseif ( 'execution_unknown' === $code ) {
 			return __( 'Delivery is unknown. Mail may already have been sent.', 'logical-forms' );
+		} elseif ( 'provider_execution_failed' === $code ) {
+			return __( 'The integration could not complete this action.', 'logical-forms' );
+		} elseif ( 'provider_execution_unknown' === $code ) {
+			return __( 'The integration may already have completed this action. Check the connected service before retrying.', 'logical-forms' );
 		} elseif ( 'payload_expired' === $code ) {
 			return __( 'The prepared payload expired. Use Resend to compose current data.', 'logical-forms' );
 		} elseif ( 'owner_changed' === $code ) {
@@ -328,10 +331,21 @@ final class RunStorage {
 			return Storage::error( 'logical_forms_run_conflict', __( 'This action run changed.', 'logical-forms' ), 409 );
 		}
 
-		$saved = self::get( $run['id'] );
+		$saved    = self::get( $run['id'] );
+		$finished = [
+			'status'             => $status,
+			'version'            => $run['version'] + 1,
+			'last_error_code'    => $code,
+			'last_error_summary' => self::summary( $code ),
+			'finished_at'        => $now,
+			'updated_at'         => $now,
+			'payload'            => $purge ? null : $run['payload'],
+		];
 
-		if ( ! is_wp_error( $saved ) ) {
+		if ( ! is_wp_error( $saved ) && $saved['version'] === $finished['version'] ) {
 			Hooks::notify( 'finished', $saved );
+		} else {
+			Hooks::notify( 'finished', $finished + $run );
 		}
 
 		return $saved;

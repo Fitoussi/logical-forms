@@ -48,7 +48,6 @@ class Select extends Choice {
 		$settings                         = parent::get_settings_fields();
 		$settings['placeholder']          = $this->text_setting(
 			[
-				'group'   => 'appearance',
 				'label'   => __( 'Placeholder', 'logical-forms' ),
 				'default' => __( 'Select an option', 'logical-forms' ),
 			]

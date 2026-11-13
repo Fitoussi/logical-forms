@@ -13,6 +13,8 @@ use LogicalForms\Database\Transaction;
 use LogicalForms\Entries\Storage;
 use LogicalForms\Forms\Definition;
 use LogicalForms\Notifications\RecipientThrottle;
+use LogicalForms\Loader;
+use LogicalForms\Notifications\Delivery;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -35,11 +37,19 @@ final class Runner {
 	private BackgroundRequest $background;
 
 	/**
+	 * Shared provider catalog.
+	 *
+	 * @var Registry
+	 */
+	private Registry $registry;
+
+	/**
 	 * Receive registered task implementations.
 	 *
 	 * @param Registry $registry Shared provider catalog.
 	 */
-	public function __construct( private Registry $registry ) {
+	public function __construct( Registry $registry ) {
+		$this->registry   = $registry;
 		$this->background = new BackgroundRequest( $this );
 	}
 
@@ -138,7 +148,11 @@ final class Runner {
 		}
 
 		try {
-			\LogicalForms\Loader::runner()?->dispatch( $runs );
+			$runner = Loader::runner();
+
+			if ( null !== $runner ) {
+				$runner->dispatch( $runs );
+			}
 		} catch ( \Throwable $failure ) {
 			// The entry/intents already committed. Leave queued work for recovery.
 			set_transient( 'lforms_worker_dispatch_error', 'dispatch_exception', 10 * MINUTE_IN_SECONDS );
@@ -154,7 +168,7 @@ final class Runner {
 	 */
 	public function dispatch( array $runs ): void {
 		$background = [];
-		$mode       = \LogicalForms\Notifications\Delivery::mode();
+		$mode       = Delivery::mode();
 
 		foreach ( $runs as $run ) {
 			if ( 'queued' !== ( $run['status'] ?? null ) ) {
@@ -258,7 +272,10 @@ final class Runner {
 			return true;
 		}
 
-		$run = $prepared['run'];
+		$run          = $prepared['run'];
+		$failure_code = 'email' === $run['type'] ? 'mail_handoff_failed' : 'provider_execution_failed';
+		$unknown_code = 'email' === $run['type'] ? 'execution_unknown' : 'provider_execution_unknown';
+
 		try {
 			$outcome        = $prepared['provider']->execute(
 				$run['payload'],
@@ -277,14 +294,14 @@ final class Runner {
 			];
 
 			if ( is_array( $outcome ) && in_array( $outcome['status'] ?? null, $allowed_status, true ) ) {
-				RunStorage::finish( $run, $outcome['status'], 'sent' === $outcome['status'] ? '' : 'mail_handoff_failed' );
+				RunStorage::finish( $run, $outcome['status'], 'sent' === $outcome['status'] ? '' : $failure_code );
 			} elseif ( is_wp_error( $outcome ) ) {
-				RunStorage::finish( $run, 'failed', 'mail_handoff_failed' );
+				RunStorage::finish( $run, 'failed', $failure_code );
 			} else {
-				RunStorage::finish( $run, 'unknown', 'execution_unknown' );
+				RunStorage::finish( $run, 'unknown', $unknown_code );
 			}
 		} catch ( \Throwable $failure ) {
-			RunStorage::finish( $run, 'unknown', 'execution_unknown' );
+			RunStorage::finish( $run, 'unknown', $unknown_code );
 		}
 		return true;
 	}
@@ -407,7 +424,8 @@ final class Runner {
 			}
 
 			if ( $run['execution_started_at'] ) {
-				RunStorage::finish( $run, 'unknown', 'execution_unknown' );
+				$code = 'email' === $run['type'] ? 'execution_unknown' : 'provider_execution_unknown';
+				RunStorage::finish( $run, 'unknown', $code );
 			} elseif ( $run['recovery_count'] >= 3 ) {
 				RunStorage::finish( $run, 'failed', 'recovery_limit' );
 			} else {

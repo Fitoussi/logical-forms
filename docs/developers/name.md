@@ -158,6 +158,6 @@ and worker behavior are unchanged.
   [merge-tag registration](merge-tags.md).
 - `logical_forms_merge_tag_value($value, $tag, $entry, $form, $context)` extends
   one plain-text substitution. Nonstring returns retain the original. Surfaces
-  are `confirmation`, `query_parameters`, `email_subject`, `email_body`.
+  are listed in the [merge tag guide](merge-tags.md#register-a-custom-tag).
 - Existing registration, validation, entry/submission and public rendering hooks
   keep their signatures and current native array payloads.

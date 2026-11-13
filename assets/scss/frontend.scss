@@ -48,6 +48,9 @@
 		align-items: start;
 		margin-bottom: 24px;
 	}
+	.logical-forms-section-fields {
+		margin-bottom: 0;
+	}
 	@for $span from 3 through 12 {
 		.logical-forms-span-#{$span} {
 			grid-column-end: span $span;
@@ -58,6 +61,14 @@
 	}
 	.logical-forms-field {
 		min-width: 0;
+	}
+	.logical-forms-field-content {
+		> :first-child {
+			margin-block-start: 0;
+		}
+		> :last-child {
+			margin-block-end: 0;
+		}
 	}
 	.logical-forms-control {
 		min-width: 0;
@@ -306,6 +317,13 @@ body.logical-forms-preview-page {
 		border-radius: 6px;
 		background: #fff;
 	}
+	.logical-forms-preview-canvas .logical-forms-field-content a[href] {
+		color: #b63f21;
+		text-decoration: underline;
+	}
+	.logical-forms-preview-canvas .logical-forms > .logical-forms-availability {
+		margin-block-end: 16px;
+	}
 	@media (max-width: 640px) {
 		.logical-forms-preview-header-inner {
 			column-gap: 14px;
@@ -365,7 +383,12 @@ body.logical-forms-preview-page::before, body.logical-forms-preview-page::after 
 	}
 	&.logical-forms-confirmation p {
 		margin: 0;
+	}
+	&.logical-forms-confirmation--text p {
 		white-space: pre-wrap;
+	}
+	&.logical-forms-confirmation--html > p + p {
+		margin-block-start: .75em;
 	}
 }
 // Compound inputs remain inside their owning field's outer grid span.

@@ -1,24 +1,113 @@
 === Logical Forms ===
 Tags: forms
 Requires at least: 6.5
-Requires PHP: 8.3
+Requires PHP: 7.4
 Stable tag: trunk
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Local development preview for Logical Forms.
+Build WordPress forms, collect entries, and set up confirmations and email notifications.
 
 == Description ==
 
-Includes an isolated Settings folder, demo pages and independent prefixed panels
-for local review. Saved demo values do not configure forms or send email.
-The working builder, General Settings, entry management and native frontend
-submissions are available locally. Saved Confirmations use the shared Actions API
-for messages, published pages and static redirects. Notification delivery and
-integration tasks remain later milestones. See README.md for developer guides.
+Logical Forms gives you a drag-and-drop builder for contact forms, registrations
+and multi-page forms. Start with a template or a blank form, then embed it in a
+WordPress page or copy its shortcode.
+
+* Show or hide fields with conditional logic and collect repeated groups of values.
+* Show a confirmation message, open a published page or redirect to a URL.
+* Send email notifications to site staff or form visitors.
+* Review, print and export entries, or transfer form configuration between sites.
+* Add Cloudflare Turnstile to forms that need spam protection.
+
+Created by Eyal Fitoussi.
+
+== Installation ==
+
+1. In WordPress, open Plugins > Add New Plugin > Upload Plugin.
+2. Select the Logical Forms ZIP, install it, then activate Logical Forms.
+3. Open Logical Forms > Forms and choose Create your first form or Add form.
+   Save your form, then use Embed to add it to a page.
+
+Test this prerelease build on a staging site before using it on a live site.
+Submitting a form in Preview creates a regular entry and runs its configured
+notifications.
 
 == Changelog ==
 
-= 0.1.0-dev =
-* Establish the plugin bootstrap and development tooling.
-* Add the reusable Settings interface and local demonstration pages.
+= 0.1.0-beta.18 =
+* Share the form action editor across Confirmations, Notifications and compatible add-ons.
+* Record entry activity, mark entries read when opened and hide empty fields by default.
+* Improve notification resend controls and HTML submission summaries.
+
+= 0.1.0-beta.17 =
+* Store form uploads in the site's WordPress uploads directory by default.
+* Keep randomized storage filenames, download links and optional private storage.
+
+= 0.1.0-beta.16 =
+* Show the Logical Forms logo in the form header on all sites.
+* Match column label weights in the Forms and Entries table headers and footers.
+
+= 0.1.0-beta.15 =
+* Show a specific error when a notification or confirmation name is missing.
+* Preserve paragraphs and line breaks in notification emails and HTML confirmations.
+* Improve the all-fields summary table and omit unanswered fields.
+* Add an admin footer with the Oddly Logical symbol and links that open in a new tab.
+
+= 0.1.0-beta.14 =
+* Keep red required markers in the Notification and Confirmation editors and validate missing values on save.
+
+= 0.1.0-beta.13 =
+* Show required settings in red and validate supported controls before saving.
+
+= 0.1.0-beta.12 =
+* Mark required fields in the Notification and Confirmation editors.
+
+= 0.1.0-beta.11 =
+* Preserve saved settings when their controls are unavailable, including settings from inactive add-ons.
+* Preserve unused form settings when duplicating or exporting and re-importing forms, and continue validating current settings.
+
+= 0.1.0-beta.10 =
+* Simplify Send to and Reply-To with a single input and merge tag picker each.
+* Add merge tag pickers to CC, BCC, From name and From email.
+* Validate expanded addresses and apply notification limits to variable To, CC and BCC recipients.
+
+= 0.1.0-beta.9 =
+* Add conditional logic to the Submit button with shared field rules and server validation.
+* Match default form button heights to text and select controls.
+
+= 0.1.0-beta.8 =
+* Start new conditions at Choose a field.
+* Show sources that would create circular dependencies as disabled and explain why.
+
+= 0.1.0-beta.7 =
+* Identify the field or Section being edited in Conditional Logic.
+* Exclude a Section's own fields from its condition picker and explain circular dependencies in the dialog.
+* Improve Content link contrast in Preview and use the form row gap around Content fields.
+
+= 0.1.0-beta.6 =
+* Use the configured form row gap after Sections.
+* Load form styles when the Oxygen Classic editor canvas opens.
+
+= 0.1.0-beta.5 =
+* Use the form's text color for Section headings.
+* Move Dropdown Placeholder to General next to Choices and restore the prompt after a conditional reset.
+* Fix the Conditional Logic rule editor on forms with File Upload fields.
+* Align the Content editor's Visual and Code tabs with its toolbar.
+
+= 0.1.0-beta.4 =
+* Keep Choices rows aligned when Show values is off.
+* Keep the Show and All selectors on one line in Conditional Logic when space allows.
+* Add spacing between the Preview notice and the form fields.
+
+= 0.1.0-beta.3 =
+* List Oddly Logical as the plugin author and credit Eyal Fitoussi in the readme.
+
+= 0.1.0-beta.2 =
+* Add a first-visit welcome dialog with steps for creating, testing and embedding a form.
+* Reopen the guide at any time from Getting started on the Forms list.
+
+= 0.1.0-beta.1 =
+* Support PHP 7.4 and newer with WordPress 6.5 and newer.
+* Add the form builder, templates, embeds and multi-page submissions.
+* Add entry management, CSV export, confirmations and email notifications.

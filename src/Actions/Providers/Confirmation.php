@@ -11,7 +11,7 @@ use LogicalForms\Actions\ResponseAction;
 use LogicalForms\Actions\Responses;
 use LogicalForms\Actions\QueryParameters;
 use LogicalForms\Entries\Storage;
-use LogicalForms\Forms\FieldIds;
+use LogicalForms\MergeTags\Resolver;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -35,6 +35,13 @@ class Confirmation extends ResponseAction {
 	 * @var string
 	 */
 	protected string $area = 'confirmations';
+
+	/**
+	 * Preserve saved values when their setting declarations are unavailable.
+	 *
+	 * @var bool
+	 */
+	protected bool $retain_unavailable_settings = true;
 
 	/**
 	 * Return the translated type title independently of configured names.
@@ -71,6 +78,7 @@ class Confirmation extends ResponseAction {
 				'type'       => 'select',
 				'value_type' => 'string',
 				'label'      => __( 'Confirmation type', 'logical-forms' ),
+				'attributes' => [ 'aria-required' => 'true' ],
 				'options'    => [
 					'message'  => __( 'Message', 'logical-forms' ),
 					'page'     => __( 'Page', 'logical-forms' ),
@@ -91,16 +99,19 @@ class Confirmation extends ResponseAction {
 				'value_type' => 'string',
 				'max_bytes'  => Responses::MAX_MESSAGE_BYTES,
 				'label'      => __( 'Confirmation message', 'logical-forms' ),
+				'attributes' => [ 'aria-required' => 'true' ],
 			],
 			'page_id'          => [
 				'type'       => 'text',
 				'value_type' => 'integer',
 				'label'      => __( 'Page', 'logical-forms' ),
+				'attributes' => [ 'aria-required' => 'true' ],
 			],
 			'url'              => [
 				'type'       => 'text',
 				'value_type' => 'string',
 				'label'      => __( 'Redirect URL', 'logical-forms' ),
+				'attributes' => [ 'aria-required' => 'true' ],
 			],
 			'query_parameters' => [
 				'type'        => 'text',
@@ -136,12 +147,13 @@ class Confirmation extends ResponseAction {
 	/**
 	 * Require one closed settings mode and safe content or destination.
 	 *
-	 * @param array $settings Native complete configuration.
+	 * @param array $settings Validated core and add-on settings.
 	 * @param array $form Current saved/candidate form.
 	 *
 	 * @return true|\WP_Error Configuration result.
 	 */
 	public function validate_settings( array $settings, array $form ) {
+		$settings      = array_intersect_key( $settings, $this->settings_fields( $form ) );
 		$mode          = $settings['mode'] ?? '';
 		$allowed_modes = [
 			'page',
@@ -221,17 +233,16 @@ class Confirmation extends ResponseAction {
 	 * @return array|\WP_Error Prepared response descriptor.
 	 */
 	public function prepare( array $entry, array $form ) {
-		$settings = $this->get_settings();
-		$valid    = $this->validate_settings( $settings, $form );
+		$settings = $this->validated_settings( $form );
 
-		if ( true !== $valid ) {
-			return $valid;
+		if ( is_wp_error( $settings ) ) {
+			return $settings;
 		}
 
 		if ( 'message' !== $settings['mode'] ) {
 			$url                 = 'page' === $settings['mode'] ? Responses::page( $settings['page_id'] ) : $settings['url'];
 			$resolve_query_value = static function ( $tag ) use ( $entry, $form ) {
-				return \LogicalForms\MergeTags\Resolver::value( $tag, $entry, $form, [ 'surface' => 'query_parameters' ] );
+				return Resolver::value( $tag, $entry, $form, [ 'surface' => 'query_parameters' ] );
 			};
 			$url                 = QueryParameters::append( $url, array_key_exists( 'query_parameters', $settings ) ? $settings['query_parameters'] : '', $resolve_query_value );
 
@@ -248,7 +259,7 @@ class Confirmation extends ResponseAction {
 		return [
 			'type'    => 'message',
 			'format'  => $settings['format'],
-			'message' => \LogicalForms\MergeTags\Resolver::replace( $settings['message'], $entry, $form, 'confirmation', 'html' === $settings['format'] ),
+			'message' => Resolver::replace( $settings['message'], $entry, $form, 'confirmation', 'html' === $settings['format'] ),
 		];
 	}
 

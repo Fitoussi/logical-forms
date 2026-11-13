@@ -9,9 +9,7 @@ namespace LogicalForms\Admin\Forms;
 
 use LogicalForms\Admin\Dashboard\UI\Controls;
 use LogicalForms\Admin\Forms\Builder\FormBuilder;
-use LogicalForms\Admin\Forms\Settings\Confirmations;
 use LogicalForms\Admin\Forms\Settings\FormSettings;
-use LogicalForms\Admin\Forms\Settings\Notifications;
 use LogicalForms\Forms\SettingsRegistry;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -26,9 +24,23 @@ final class Workspace {
 	/**
 	 * Screen selected for the current view.
 	 *
-	 * @var Screen|FormBuilder|FormSettings|Confirmations|Notifications|null
+	 * @var Screen|FormBuilder|FormSettings|null
 	 */
-	private Screen|FormBuilder|FormSettings|Confirmations|Notifications|null $screen = null;
+	private $screen = null;
+
+	/**
+	 * Forms list.
+	 *
+	 * @var Screen|null
+	 */
+	private ?Screen $list_screen;
+
+	/**
+	 * Saved-form builder.
+	 *
+	 * @var FormBuilder|null
+	 */
+	private ?FormBuilder $builder;
 
 	/**
 	 * Receive the Forms list and builder from the plugin bootstrap.
@@ -36,7 +48,9 @@ final class Workspace {
 	 * @param Screen|null      $list_screen Forms list.
 	 * @param FormBuilder|null $builder Saved-form builder.
 	 */
-	public function __construct( private ?Screen $list_screen = null, private ?FormBuilder $builder = null ) {
+	public function __construct( ?Screen $list_screen = null, ?FormBuilder $builder = null ) {
+		$this->list_screen = $list_screen;
+		$this->builder     = $builder;
 	}
 
 	/**
@@ -73,10 +87,8 @@ final class Workspace {
 				'navigation'     => [ 'children' => 'horizontal' ],
 			];
 
-			if ( $this->screen instanceof Confirmations ) {
-				$loaded['data']['section'] = 'confirmations';
-			} elseif ( $this->screen instanceof Notifications ) {
-				$loaded['data']['section'] = 'notifications';
+			if ( $this->screen instanceof FormBuilder ) {
+				$loaded['presentation']['show_footer'] = false;
 			}
 		}
 
@@ -104,18 +116,12 @@ final class Workspace {
 	 *
 	 * @param mixed $section Requested section key.
 	 *
-	 * @return FormSettings|Confirmations|Notifications Settings screen.
+	 * @return FormSettings Settings screen.
 	 */
-	private function settings_screen( $section ): FormSettings|Confirmations|Notifications {
-		if ( 'confirmations' === $section ) {
-			return new Confirmations();
-		}
+	private function settings_screen( $section ): FormSettings {
+		$built_in = [ 'appearance', 'confirmations', 'notifications' ];
 
-		if ( 'notifications' === $section ) {
-			return new Notifications();
-		}
-
-		if ( 'appearance' === $section || ( is_string( $section ) && SettingsRegistry::get( $section ) ) ) {
+		if ( in_array( $section, $built_in, true ) || ( is_string( $section ) && SettingsRegistry::get( $section ) ) ) {
 			return new FormSettings( $section );
 		}
 

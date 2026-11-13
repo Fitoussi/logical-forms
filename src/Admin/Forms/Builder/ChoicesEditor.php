@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Admin\Forms\Builder;
 
+use LogicalForms\Admin\SettingControls;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -32,7 +34,7 @@ final class ChoicesEditor {
 		$markup = '<div class="logical-forms-choices-editor" data-choices-editor data-choice-field="' . esc_attr( $field_id ) . '"><noscript>' . esc_html__( 'Use the form builder with JavaScript to edit choices.', 'logical-forms' ) . '</noscript></div>';
 		$tag    = new \WP_HTML_Tag_Processor( $markup );
 		$tag->next_tag( 'DIV' );
-		$attributes           = \LogicalForms\Admin\SettingControls::attributes( $option['attributes'] ?? [] );
+		$attributes           = SettingControls::attributes( $option['attributes'] ?? [] );
 		$container_attributes = [
 			'title',
 			'tabindex',
@@ -48,7 +50,7 @@ final class ChoicesEditor {
 			}
 		}
 
-		$tag->set_attribute( 'data-choice-default-attributes', wp_json_encode( \LogicalForms\Admin\SettingControls::attributes( $defaults_attributes ) ) );
+		$tag->set_attribute( 'data-choice-default-attributes', wp_json_encode( SettingControls::attributes( $defaults_attributes ) ) );
 
 		if ( 'true' === ( $attributes['data-choice-images'] ?? '' ) ) {
 			$sources = [];

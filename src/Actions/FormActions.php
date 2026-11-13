@@ -9,6 +9,7 @@ namespace LogicalForms\Actions;
 
 use LogicalForms\Forms;
 use LogicalForms\Entries\Storage;
+use LogicalForms\Settings\Schema;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -20,12 +21,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class FormActions {
 
 	/**
+	 * Protected form operations.
+	 *
+	 * @var Forms
+	 */
+	private Forms $forms;
+
+	/**
+	 * Action catalog.
+	 *
+	 * @var Registry
+	 */
+	private Registry $registry;
+
+	/**
 	 * Receive current form services and their registered action providers.
 	 *
 	 * @param Forms    $forms Protected form operations.
 	 * @param Registry $registry Action catalog.
 	 */
-	public function __construct( private Forms $forms, private Registry $registry ) {
+	public function __construct( Forms $forms, Registry $registry ) {
+		$this->forms    = $forms;
+		$this->registry = $registry;
 	}
 
 	/**
@@ -56,7 +73,7 @@ final class FormActions {
 		if (
 			array_diff( array_keys( $args ), $allowed_args_keys )
 			|| ( array_key_exists( 'area', $args ) && ! in_array( $args['area'], $allowed_areas, true ) )
-			|| ( array_key_exists( 'type', $args ) && ! \LogicalForms\Settings\Schema::valid_key( $args['type'] ) )
+			|| ( array_key_exists( 'type', $args ) && ! Schema::valid_key( $args['type'] ) )
 		) {
 			return Storage::error( 'logical_forms_action_arguments', __( 'Invalid action collection filters.', 'logical-forms' ), 400 );
 		}
@@ -274,20 +291,22 @@ final class FormActions {
 			return Storage::error( 'logical_forms_action_arguments', __( 'Invalid action identity or settings patch.', 'logical-forms' ), 400 );
 		}
 
-		$settings = $patch['settings'] ?? [];
+		$settings     = $patch['settings'] ?? [];
+		$current      = $item['settings'];
+		$current_mode = $current['mode'] ?? null;
 
-		if ( 'confirmation' === $item['type'] && isset( $settings['mode'] ) && $settings['mode'] !== $item['settings']['mode'] ) {
-			$item['settings'] = [];
+		if ( 'confirmation' === $item['type'] && isset( $settings['mode'] ) && $current_mode !== $settings['mode'] ) {
+			$current = array_diff_key( $current, ( new Providers\Confirmation() )->settings_fields( $form ) );
 		}
 
 		$next             = array_replace( $item, $patch );
-		$next['settings'] = array_replace( $item['settings'], $settings );
+		$next['settings'] = array_replace( $current, $settings );
 		try {
 			if ( ! $this->registry->get( $next['type'] ) && ! $next['enabled'] && $next['settings'] === $item['settings'] ) {
 				$valid = $next['settings'];
 			} else {
 				$instance = $this->registry->create( $next );
-				$valid    = is_wp_error( $instance ) ? $instance : $instance->prepare_settings( $form );
+				$valid    = is_wp_error( $instance ) ? $instance : $instance->prepare_updated_settings( $form, $item['settings'] );
 			}
 		} catch ( \Throwable $failure ) {
 			$valid = false;

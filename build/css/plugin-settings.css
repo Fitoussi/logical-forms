@@ -375,6 +375,14 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen .logical
 body.logical-forms-settings-screen.logical-forms-plugin-settings-screen .logical-forms-app .logical-forms-transfer .logical-forms-transfer-selection > p:first-of-type {
   margin-top: 0;
 }
+body.logical-forms-settings-screen.logical-forms-plugin-settings-screen .logical-forms-app .logical-forms-transfer .logical-forms-transfer-selection {
+  --wp-admin-theme-color: var(--logical-forms-admin-accent);
+}
+body.logical-forms-settings-screen.logical-forms-plugin-settings-screen .logical-forms-app .logical-forms-transfer .logical-forms-export-select-all {
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--logical-forms-admin-border);
+  font-weight: 600;
+}
 body.logical-forms-settings-screen.logical-forms-plugin-settings-screen .logical-forms-app .logical-forms-transfer #logical-forms-csv-options {
   margin-top: 0;
   padding-top: 24px;

@@ -28,6 +28,9 @@ export function builderConditionSources( draft, types, cache ) {
 		const inputs = metadata
 			? structuredClone( metadata )
 			: { '': { type: 'text' } };
+		if ( ! Object.keys( inputs ).length ) {
+			continue;
+		}
 		const label =
 			field.settings.admin_label?.trim() ||
 			field.settings.label?.trim() ||
@@ -106,6 +109,7 @@ export function mountConditions( host, options ) {
 	const $rows = $host.find( '[data-condition-rows]' );
 	const $settings = $host.find( '[data-condition-settings]' );
 	const $enable = $host.find( '[data-condition-key=enabled]' );
+	const $error = $host.find( '[data-condition-error]' );
 	const dialog = $host.find( '[data-condition-dialog]' )[ 0 ];
 	const trigger = $host.find( '[data-condition-manage]' )[ 0 ];
 	const text = options.text;
@@ -117,6 +121,11 @@ export function mountConditions( host, options ) {
 
 	// Bind the PHP shell without replacing fixed controls or extension markup.
 	$( trigger ).on( 'click.conditions', function () {
+		if ( options.targetLabel ) {
+			const title = text.titleFor.replace( '%s', () => options.targetLabel() );
+			$host.find( '[data-condition-title]' ).text( title );
+			dialog.setAttribute( 'aria-label', title );
+		}
 		dialog.showModal();
 		host.dispatchEvent(
 			new CustomEvent( 'logicalforms:conditions.open', {
@@ -133,6 +142,7 @@ export function mountConditions( host, options ) {
 		}
 	);
 	$( dialog ).on( 'close.conditions', function () {
+		showError( '' );
 		trigger.focus();
 		host.dispatchEvent(
 			new CustomEvent( 'logicalforms:conditions.close', {
@@ -141,6 +151,12 @@ export function mountConditions( host, options ) {
 			} )
 		);
 	} );
+
+	if ( options.section ) {
+		element( 'p', text.childHint )
+			.addClass( 'logical-forms-condition-intro' )
+			.insertBefore( $settings.find( '.logical-forms-condition-columns' ) );
+	}
 
 	/**
 	 * Hydrate the fixed controls and compact summary from the accepted draft.
@@ -182,10 +198,23 @@ export function mountConditions( host, options ) {
 	}
 
 	/**
-	 * Build one labeled native selector from value/label pairs.
+	 * Show a rejected draft edit inside the open dialog.
+	 * @param {string} message Localized reason or an empty string to clear it.
+	 * @return {void}
+	 */
+	function showError( message ) {
+		$error.toggleClass( 'logical-forms-notice logical-forms-notice--error', !! message );
+		$error.text( message );
+		if ( message ) {
+			$error[ 0 ]?.scrollIntoView( { block: 'nearest' } );
+		}
+	}
+
+	/**
+	 * Build one labeled native selector from option values and labels.
 	 *
 	 * @param {string} label Accessible control name.
-	 * @param {Array<Array>} values Native value/label pairs.
+	 * @param {Array<Array>} values Option tuples with an optional disabled flag.
 	 * @param {string} value Current selection.
 	 * @param {string} key Editor binding.
 	 * @return {jQuery} Bound select control.
@@ -195,35 +224,25 @@ export function mountConditions( host, options ) {
 			'aria-label': label,
 			'data-condition-key': key,
 		} );
-		for ( const [ identity, title ] of values ) {
-			control.append( element( 'option', title ).val( identity ) );
+		for ( const [ identity, title, disabled = false ] of values ) {
+			const option = element( 'option', title ).val( identity ).prop( 'disabled', disabled );
+			control.append( option );
 		}
 		control.val( value );
 		return control;
 	}
 
 	/**
-	 * Build a default rule from the first available non-self source.
+	 * Start a rule without adding a dependency until the user chooses a source.
 	 *
 	 * @return {Object} Draft rule; PHP validates completeness on Save.
 	 */
 	function newRule() {
-		const sources = options.sources();
-		const id = Object.keys( sources ).find(
-			( key ) => Number( key ) !== options.fieldId
-		);
-		const input = sources[ id ]?.inputs[ '' ];
-		const operator =
-			Object.keys( options.operators ).find(
-				( key ) =>
-					input &&
-					options.operators[ key ].types.includes( input.type )
-			) || 'is';
 		return {
-			field: Number( id || 0 ),
+			field: 0,
 			input: '',
-			operator,
-			value: input?.choices?.[ 0 ]?.value || '',
+			operator: 'is',
+			value: '',
 		};
 	}
 
@@ -234,7 +253,11 @@ export function mountConditions( host, options ) {
 	 * @return {void}
 	 */
 	function commit( redraw = true ) {
-		if ( ! options.change( structuredClone( group ) ) ) {
+		let error = '';
+		const accepted = options.change( structuredClone( group ), ( message ) => {
+			error = message;
+		} );
+		if ( ! accepted ) {
 			group = structuredClone( options.getGroup() );
 		}
 		updateControls();
@@ -242,6 +265,7 @@ export function mountConditions( host, options ) {
 		if ( redraw ) {
 			render();
 		}
+		showError( error );
 	}
 
 	/**
@@ -269,13 +293,11 @@ export function mountConditions( host, options ) {
 				for ( const [ key, input ] of Object.entries(
 					source.inputs
 				) ) {
+					const label = source.label + ' (#' + id + ')' + ( key ? ' → ' + input.label : '' );
 					sourceOptions.push( [
 						JSON.stringify( [ Number( id ), key ] ),
-						source.label +
-							' (#' +
-							id +
-							')' +
-							( key ? ' → ' + input.label : '' ),
+						source.disabledReason ? label + ' — ' + source.disabledReason : label,
+						!! source.disabledReason,
 					] );
 				}
 			}
@@ -313,9 +335,9 @@ export function mountConditions( host, options ) {
 					] ),
 					rule.operator,
 					'operator'
-				)
+				).prop( 'disabled', ! rule.field )
 			);
-			if ( options.operators[ rule.operator ]?.value ) {
+			if ( rule.field && options.operators[ rule.operator ]?.value ) {
 				if ( input?.type === 'choice' || input?.type === 'multiple' ) {
 					const choices = ( input.choices || [] ).map( ( choice ) => [
 						choice.value,
@@ -366,12 +388,13 @@ export function mountConditions( host, options ) {
 			}
 			row.append( actions );
 			if (
-				! input ||
-				( [ 'choice', 'multiple' ].includes( input.type ) &&
-					options.operators[ rule.operator ]?.value &&
-					! input.choices.some(
-						( choice ) => choice.value === rule.value
-					) )
+				rule.field &&
+				( ! input ||
+					( [ 'choice', 'multiple' ].includes( input.type ) &&
+						options.operators[ rule.operator ]?.value &&
+						! input.choices.some(
+							( choice ) => choice.value === rule.value
+						) ) )
 			) {
 				row.append(
 					element( 'p', text.missing ).addClass(
@@ -404,7 +427,9 @@ export function mountConditions( host, options ) {
 			}
 			if ( key === 'enabled' ) {
 				group.enabled = this.checked;
-				if ( group.enabled && ! group.rules.length ) {
+				if ( ! group.enabled ) {
+					group.rules = group.rules.filter( ( rule ) => rule.field );
+				} else if ( ! group.rules.length ) {
 					group.rules.push( newRule() );
 				}
 			} else if ( key === 'action' || key === 'relation' ) {
@@ -457,6 +482,7 @@ export function mountConditions( host, options ) {
 		commit();
 	} );
 	render();
+	showError( options.error || '' );
 
 	/**
 	 * Release owned handlers and close the top-layer dialog before panel removal.

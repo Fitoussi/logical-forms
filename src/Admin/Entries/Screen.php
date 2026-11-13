@@ -9,6 +9,8 @@ namespace LogicalForms\Admin\Entries;
 
 use LogicalForms\API;
 use LogicalForms\Admin\Forms\Header as FormHeader;
+use LogicalForms\Export\Entries as EntryExporter;
+use LogicalForms\Loader;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -41,6 +43,9 @@ final class Screen {
 	 * @return void
 	 */
 	public function register(): void {
+		add_action( 'admin_post_lforms_entry_csv', [ $this, 'download_csv' ] );
+		add_action( 'admin_post_lforms_entry_note', [ Notes::class, 'handle' ] );
+		add_action( 'admin_post_lforms_entry_activity_delete', [ Activity::class, 'handle_delete' ] );
 		add_action(
 			'admin_post_lforms_entries',
 			[
@@ -48,6 +53,44 @@ final class Screen {
 				'handle',
 			]
 		);
+	}
+
+	/**
+	 * Download exactly the entry selected on the detail screen.
+	 *
+	 * @return void
+	 */
+	public function download_csv(): void {
+		$method = sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) );
+		$nonce  = isset( $_POST['_wpnonce'] ) && is_string( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strict integer validation and entry-bound proof below.
+		$id = self::integer( wp_unslash( $_POST['entry_id'] ?? '' ) );
+
+		if ( 'POST' !== $method || ! current_user_can( 'manage_options' ) || ! $id || ! wp_verify_nonce( $nonce, 'lforms_entry_csv_' . $id ) ) {
+			wp_die( esc_html__( 'This entry export could not be verified.', 'logical-forms' ), '', [ 'response' => 403 ] );
+		}
+
+		$entry = API::get_entry( $id );
+
+		if ( is_wp_error( $entry ) ) {
+			wp_die( esc_html( $entry->get_error_message() ), '', [ 'response' => (int) ( $entry->get_error_data()['status'] ?? 400 ) ] );
+		}
+
+		$exporter = new EntryExporter( Loader::forms(), Loader::entries(), Loader::fields() );
+		$result   = $exporter->download(
+			[
+				'form_id' => $entry['form_id'],
+				'args'    => [
+					'query' => [
+						'id_after'   => $id - 1,
+						'id_through' => $id,
+						'status'     => 'all',
+						'is_test'    => $entry['is_test'],
+					],
+				],
+			]
+		);
+		wp_die( esc_html( $result->get_error_message() ), '', [ 'response' => 400 ] );
 	}
 
 	/**
@@ -284,10 +327,13 @@ final class Screen {
 			return [];
 		}
 
-		$fields = [];
+		$fields   = [];
+		$registry = Loader::fields();
 
 		foreach ( $form['definition']['fields'] as $id => $field ) {
-			if ( ! \LogicalForms\Loader::fields()?->get( $field['type'] )?->is_display_only() ) {
+			$provider = null !== $registry ? $registry->get( $field['type'] ) : null;
+
+			if ( null === $provider || ! $provider->is_display_only() ) {
 				$fields[] = $id;
 			}
 		}
@@ -302,10 +348,11 @@ final class Screen {
 	 * @param array      $state Validated list state.
 	 * @param array|null $form Selected form.
 	 * @param array|null $search_fields Optional fixed summary-search identities for export.
+	 * @param array|null $entry Entry being viewed in the list context.
 	 *
 	 * @return array|\WP_Error Native query arguments.
 	 */
-	public static function query_args( array $state, ?array $form, ?array $search_fields = null ) {
+	public static function query_args( array $state, ?array $form, ?array $search_fields = null, ?array $entry = null ) {
 		$allowed_views_2 = [
 			'inbox',
 			'unread',
@@ -332,11 +379,19 @@ final class Screen {
 			}
 		}
 
-		if (
-			$state['field']
-			&& ( ! isset( $form['definition']['fields'][ $state['field'] ] ) || \LogicalForms\Loader::fields()?->get( $form['definition']['fields'][ $state['field'] ]['type'] )?->is_display_only() )
-		) {
-			return self::invalid();
+		if ( $state['field'] ) {
+			$field = $form['definition']['fields'][ $state['field'] ] ?? null;
+
+			if ( null === $field ) {
+				return self::invalid();
+			}
+
+			$registry = Loader::fields();
+			$provider = null !== $registry ? $registry->get( $field['type'] ) : null;
+
+			if ( null !== $provider && $provider->is_display_only() ) {
+				return self::invalid();
+			}
 		}
 
 		if ( '' !== $state['search'] ) {
@@ -373,6 +428,11 @@ final class Screen {
 		// Form scope and full/summary projection belong to the authorized screen.
 		$filtered['form_id'] = $args['form_id'];
 		$filtered['include'] = $args['include'];
+
+		if ( false === ( $filtered['is_read'] ?? null ) && ! empty( $entry['is_read'] ) ) {
+			$filtered['include_read_entry'] = $entry['id'];
+		}
+
 		return $filtered;
 	}
 
@@ -400,6 +460,16 @@ final class Screen {
 			return self::invalid();
 		}
 
+		$print = array_key_exists( 'print_entry', $input );
+
+		if ( $print ) {
+			$method = sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) );
+
+			if ( ! $id || '1' !== $input['print_entry'] || 'GET' !== $method ) {
+				return self::invalid();
+			}
+		}
+
 		$entry = $id ? API::get_entry( $id ) : null;
 
 		if ( is_wp_error( $entry ) ) {
@@ -412,8 +482,13 @@ final class Screen {
 			return is_wp_error( $form ) ? $form : self::invalid();
 		}
 
+		if ( $print ) {
+			( new Detail( $this->display ) )->render_print( $entry, $form, self::context( $state, 'print' ) );
+			exit;
+		}
+
 		$list_form = $state['form_id'] ? $form : null;
-		$args      = self::query_args( $state, $list_form );
+		$args      = self::query_args( $state, $list_form, null, $entry );
 		$result    = is_wp_error( $args ) ? $args : API::query_entries( $args );
 
 		if ( is_wp_error( $result ) ) {
@@ -526,16 +601,37 @@ final class Screen {
 		echo '<div class="logical-forms-entry-content">';
 
 		if ( $data['feedback'] ) {
-			echo '<div class="logical-forms-entries-feedback" role="status" data-entry-result="' . esc_attr( wp_json_encode( $data['feedback'] ) ) . '"><p>' . esc_html( $data['feedback']['message'] ) . '</p>';
+			$feedback = $data['feedback'];
+			$style    = 'success';
+			$role     = 'status';
 
-			foreach ( $data['feedback']['failures'] ?? [] as $failure ) {
-				echo '<p>' . esc_html( '#' . $failure['id'] . ': ' . $failure['message'] ) . '</p>';
+			if ( $feedback['failures'] ) {
+				$style = $feedback['succeeded'] ? 'warning' : 'error';
+				$role  = 'alert';
+			}
+
+			echo '<div class="logical-forms-entries-feedback logical-forms-notice logical-forms-notice--' . esc_attr( $style ) . '" role="' . esc_attr( $role ) . '" data-entry-result="' . esc_attr( wp_json_encode( $feedback ) ) . '"><p>' . esc_html( $feedback['message'] ) . '</p>';
+
+			if ( ! empty( $feedback['bulk'] ) ) {
+				foreach ( $feedback['failures'] as $failure ) {
+					echo '<p>' . esc_html( '#' . $failure['id'] . ': ' . $failure['message'] ) . '</p>';
+				}
 			}
 
 			echo '</div>';
 		}
 
 		if ( $data['entry'] ) {
+			$entry = $data['entry'];
+
+			if ( ! $data['feedback'] && ! $entry['is_read'] && 'trash' !== $entry['status'] && ! ActionRuns::receipt( $entry ) ) {
+				echo '<form hidden method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-entry-command data-entry-mark-read>';
+				self::hidden( $data['state'], $entry['id'] );
+				echo '<input type="hidden" name="opened" value="1">';
+				echo self::button( 'read', $entry, __( 'Mark read', 'logical-forms' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped native command markup.
+				echo '</form>';
+			}
+
 			( new Detail( $this->display ) )->render( $data );
 		} else {
 			require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
@@ -686,6 +782,7 @@ final class Screen {
 			'_wp_http_referer',
 			'confirm_delete',
 			'columns',
+			'opened',
 		];
 
 		if ( ! current_user_can( 'manage_options' ) || array_diff( array_keys( $input ), $allowed_input_keys ) ) {
@@ -697,6 +794,12 @@ final class Screen {
 		$detail = self::integer( $input['detail'] ?? 0, true );
 
 		if ( is_wp_error( $state ) || null === $detail ) {
+			return self::invalid();
+		}
+
+		$opened = array_key_exists( 'opened', $input );
+
+		if ( $opened && ( '1' !== $input['opened'] || ! $detail || ! is_string( $input['single'] ?? null ) || isset( $input['command'] ) ) ) {
 			return self::invalid();
 		}
 
@@ -727,8 +830,9 @@ final class Screen {
 
 		$targets = [];
 		$command = '';
+		$bulk    = ! isset( $input['single'] ) || ! is_string( $input['single'] );
 
-		if ( isset( $input['single'] ) && is_string( $input['single'] ) ) {
+		if ( ! $bulk ) {
 			$parts = explode( ':', $input['single'] );
 
 			if ( 4 !== count( $parts ) || null === self::integer( $parts[1] ) || null === self::integer( $parts[2] ) ) {
@@ -797,6 +901,10 @@ final class Screen {
 			return self::invalid();
 		}
 
+		if ( $opened && ( 'read' !== $command || $targets[0]['id'] !== $detail ) ) {
+			return self::invalid();
+		}
+
 		if ( 'delete' === $command && 'yes' !== ( $input['confirm_delete'] ?? '' ) ) {
 			return new \WP_Error( 'logical_forms_entry_confirmation', __( 'Confirm permanent deletion before continuing.', 'logical-forms' ) );
 		}
@@ -823,10 +931,44 @@ final class Screen {
 			$detail = 0;
 		}
 
-		return compact( 'state', 'detail', 'succeeded', 'failures' ) + [
-			'message'   => sprintf( /* translators: 1: Success count, 2: Failure count. */ _n( '%1$d entry updated; %2$d failed.', '%1$d entries updated; %2$d failed.', count( $succeeded ), 'logical-forms' ), count( $succeeded ), count( $failures ) ),
+		return compact( 'state', 'detail', 'succeeded', 'failures', 'opened', 'bulk' ) + [
+			'message'   => self::command_message( $command, $bulk, count( $succeeded ), $failures ),
 			'operation' => $command,
 		];
+	}
+
+	/**
+	 * Describe a single command or summarize a bulk operation.
+	 *
+	 * @param string $command Verified management command.
+	 * @param bool   $bulk Whether the command was submitted in bulk.
+	 * @param int    $updated Number of successful operations.
+	 * @param array  $failures Verified failure details.
+	 *
+	 * @return string Result message.
+	 */
+	private static function command_message( string $command, bool $bulk, int $updated, array $failures ): string {
+		if ( ! $bulk ) {
+			$messages = [
+				'read'         => __( 'Entry marked as read.', 'logical-forms' ),
+				'unread'       => __( 'Entry marked as unread.', 'logical-forms' ),
+				'trash'        => __( 'Entry moved to Trash.', 'logical-forms' ),
+				'restore'      => __( 'Entry restored to Inbox.', 'logical-forms' ),
+				'restore_spam' => __( 'Entry restored to Spam.', 'logical-forms' ),
+				'spam'         => __( 'Entry marked as spam.', 'logical-forms' ),
+				'inbox'        => __( 'Entry moved to Inbox.', 'logical-forms' ),
+				'delete'       => __( 'Entry permanently deleted.', 'logical-forms' ),
+			];
+			return $failures ? $failures[0]['message'] : $messages[ $command ];
+		}
+
+		if ( ! $failures ) {
+			/* translators: %d: Number of updated entries. */
+			return sprintf( _n( '%d entry updated.', '%d entries updated.', $updated, 'logical-forms' ), $updated );
+		}
+
+		/* translators: 1: Success count, 2: Failure count. */
+		return sprintf( _n( '%1$d entry updated; %2$d failed.', '%1$d entries updated; %2$d failed.', $updated, 'logical-forms' ), $updated, count( $failures ) );
 	}
 
 	/**
@@ -854,9 +996,16 @@ final class Screen {
 			);
 		}
 
+		$url = self::url( $result['state'], $result['detail'] );
+
+		if ( ! empty( $result['opened'] ) && ! $result['failures'] ) {
+			wp_safe_redirect( $url, 303 );
+			exit;
+		}
+
 		$token = bin2hex( random_bytes( 16 ) );
 		set_transient( 'lforms_entries_' . get_current_user_id() . '_' . $token, $result, 5 * MINUTE_IN_SECONDS );
-		wp_safe_redirect( add_query_arg( 'receipt', $token, self::url( $result['state'], $result['detail'] ) ), 303 );
+		wp_safe_redirect( add_query_arg( 'receipt', $token, $url ), 303 );
 		exit;
 	}
 }

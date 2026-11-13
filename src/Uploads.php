@@ -30,6 +30,13 @@ final class Uploads {
 	private const META = '_logical_forms_upload';
 
 	/**
+	 * Storage locations managed by Logical Forms.
+	 *
+	 * @var string[]
+	 */
+	private const STORAGE_MODES = [ 'uploads', 'private' ];
+
+	/**
 	 * Connect lifecycle cleanup without scanning files on unrelated page loads.
 	 *
 	 * @return void
@@ -208,7 +215,7 @@ final class Uploads {
 
 			if (
 				! $meta
-				|| 'private' !== ( $meta['storage'] ?? '' )
+				|| ! in_array( $meta['storage'] ?? '', self::STORAGE_MODES, true )
 				|| $form_id !== $meta['form_id']
 				|| $field_id !== $meta['field_id']
 				|| ! is_string( $meta['owner'] )
@@ -370,10 +377,15 @@ final class Uploads {
 			return is_wp_error( $result ) ? $result : self::error( __( 'This file could not be accepted.', 'logical-forms' ) );
 		}
 
-		$root = self::private_directory();
+		$storage = defined( 'LFORMS_UPLOAD_PRIVATE_DIR' ) ? 'private' : 'uploads';
+		$root    = 'private' === $storage ? self::private_directory() : self::uploads_directory( true );
 
 		if ( is_wp_error( $root ) ) {
 			return $root;
+		}
+
+		if ( '' === $root ) {
+			return self::error( __( 'Upload storage is temporarily unavailable. Please try again.', 'logical-forms' ), 503 );
 		}
 
 		global $wpdb;
@@ -481,8 +493,8 @@ final class Uploads {
 				return self::error( __( 'The upload storage was redirected outside its protected directory. Please contact the site administrator.', 'logical-forms' ), 503 );
 			}
 
-			// WordPress derives permissions from the parent; keep the final file owner-only.
-			if ( ! chmod( $path, 0600 ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- Native owned upload path, no remote filesystem credentials.
+			// Keep files in the optional private directory owner-only.
+			if ( 'private' === $storage && ! chmod( $path, 0600 ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- Native owned upload path, no remote filesystem credentials.
 				return self::error( __( 'The upload storage could not be secured. Please contact the site administrator.', 'logical-forms' ), 503 );
 			}
 
@@ -515,7 +527,7 @@ final class Uploads {
 				'extension'      => $extension,
 				'size'           => (int) $bytes,
 				'digest'         => $digest,
-				'storage'        => 'private',
+				'storage'        => $storage,
 				'root'           => $root,
 				'file'           => basename( $path ),
 				'token'          => bin2hex( random_bytes( 32 ) ),
@@ -660,7 +672,7 @@ final class Uploads {
 		$page_size = 250;
 
 		if ( $remaining < 0 ) {
-			return self::quota_full( staging: false );
+			return self::quota_full( false );
 		}
 
 		do {
@@ -682,7 +694,7 @@ final class Uploads {
 				}
 
 				if ( $size > $remaining ) {
-					return self::quota_full( staging: false );
+					return self::quota_full( false );
 				}
 
 				$remaining -= $size;
@@ -715,7 +727,7 @@ final class Uploads {
 	private string $root = '';
 
 	/**
-	 * Give WordPress an already checked private path, without a public URL mapping.
+	 * Give WordPress the checked storage path without publishing a storage URL.
 	 *
 	 * @param array $directory WordPress directory mapping.
 	 *
@@ -732,14 +744,41 @@ final class Uploads {
 	}
 
 	/**
-	 * Resolve a durable local root before moving any uploaded bytes.
+	 * Resolve the Logical Forms directory in this site's WordPress uploads.
+	 *
+	 * @param bool $create Whether to create the directory for an incoming upload.
+	 *
+	 * @return string Canonical storage directory or an empty string on failure.
+	 */
+	private static function uploads_directory( bool $create = false ): string {
+		$uploads = wp_get_upload_dir();
+		$base    = realpath( $uploads['basedir'] );
+
+		if ( ! $base && $create && wp_mkdir_p( $uploads['basedir'] ) ) {
+			$base = realpath( $uploads['basedir'] );
+		}
+
+		if ( ! $base ) {
+			return '';
+		}
+
+		$root = trailingslashit( wp_normalize_path( $base ) ) . 'logical-forms';
+
+		if ( is_link( $root ) || ( $create && ( ! wp_mkdir_p( $root ) || ! wp_is_writable( $root ) ) ) ) {
+			return '';
+		}
+
+		return is_dir( $root ) && wp_normalize_path( (string) realpath( $root ) ) === $root ? $root : '';
+	}
+
+	/**
+	 * Resolve the configured private root before moving any uploaded bytes.
 	 *
 	 * @return string|\WP_Error Canonical protected directory or configuration failure.
 	 */
 	private static function private_directory() {
-		$document_root = isset( $_SERVER['DOCUMENT_ROOT'] ) && is_string( $_SERVER['DOCUMENT_ROOT'] ) ? realpath( sanitize_text_field( wp_unslash( $_SERVER['DOCUMENT_ROOT'] ) ) ) : false;
-		$root          = defined( 'LFORMS_UPLOAD_PRIVATE_DIR' ) ? LFORMS_UPLOAD_PRIVATE_DIR : ( $document_root ? dirname( $document_root ) . '/.logical-forms-files/' . substr( hash( 'sha256', home_url() . ':' . get_current_blog_id() ), 0, 24 ) : '' );
-		$message       = __( 'Secure upload storage is unavailable. The site administrator must configure LFORMS_UPLOAD_PRIVATE_DIR outside the public web directory.', 'logical-forms' );
+		$root    = LFORMS_UPLOAD_PRIVATE_DIR;
+		$message = __( 'The configured upload directory is unavailable. Contact the site administrator to check LFORMS_UPLOAD_PRIVATE_DIR.', 'logical-forms' );
 
 		if ( ! is_string( $root ) || ! path_is_absolute( $root ) || wp_is_stream( $root ) || preg_match( '#(?:^|[\\\\/])\.\.(?:[\\\\/]|$)#', $root ) ) {
 			return self::error( $message, 503 );
@@ -834,7 +873,7 @@ final class Uploads {
 	 */
 	private static function file_url( int $id, array $meta ): string {
 		if (
-			'private' !== ( $meta['storage'] ?? '' )
+			! in_array( $meta['storage'] ?? '', self::STORAGE_MODES, true )
 			|| ! $meta['entry_id']
 			|| ! empty( $meta['deleting'] )
 			|| ! is_string( $meta['token'] ?? null )
@@ -882,7 +921,7 @@ final class Uploads {
 
 		if (
 			! $meta
-			|| 'private' !== ( $meta['storage'] ?? '' )
+			|| ! in_array( $meta['storage'] ?? '', self::STORAGE_MODES, true )
 			|| ! $meta['entry_id']
 			|| ! empty( $meta['deleting'] )
 			|| ! is_string( $meta['token'] ?? null )
@@ -903,7 +942,7 @@ final class Uploads {
 		if (
 			! in_array( (string) $id, $values[ $meta['field_id'] ] ?? [], true )
 			|| ! $root
-			|| ! self::safe_root( $root )
+			|| ( 'private' === $meta['storage'] ? ! self::safe_root( $root ) : self::uploads_directory() !== wp_normalize_path( $root ) )
 			|| ! $path
 			|| ! self::within( $path, $root )
 			|| ! is_file( $path )
@@ -1018,7 +1057,7 @@ final class Uploads {
 				if (
 					'InnoDB' !== $engine
 					|| ! $meta
-					|| 'private' !== ( $meta['storage'] ?? '' )
+					|| ! in_array( $meta['storage'] ?? '', self::STORAGE_MODES, true )
 					|| $meta['form_id'] !== $form['id']
 					|| $meta['field_id'] !== $field_id
 					|| ! empty( $meta['deleting'] )

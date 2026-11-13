@@ -142,7 +142,7 @@ class Address extends Compound {
 			'multiple'                => true,
 			'size'                    => 6,
 			'data-country-search'     => __( 'Search countries', 'logical-forms' ),
-			/* translators: %s: selected country name. */
+			/* translators: %s: Label of the selected item. */
 			'data-country-remove'     => __( 'Remove %s', 'logical-forms' ),
 			'data-country-no-results' => __( 'No matching countries.', 'logical-forms' ),
 		];

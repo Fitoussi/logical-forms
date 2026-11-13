@@ -6,6 +6,7 @@
  */
 
 use LogicalForms\API;
+use LogicalForms\Admin\Entries\Display;
 use LogicalForms\Database\Installer;
 use LogicalForms\Frontend\Renderer;
 use LogicalForms\Http\SubmissionsController;
@@ -98,7 +99,7 @@ try {
 		add_post_meta( $id, '_logical_forms_upload', wp_slash( wp_json_encode( $record ) ), true );
 		return (string) $id;
 	};
-	$first    = $attach( 'owned-first.png', [], $path );
+	$first    = $attach( 'owned-first.png', [ 'token' => bin2hex( random_bytes( 32 ) ) ], $path );
 	$second   = $attach( 'owned-second.png' );
 	$removed  = $attach( 'remove-me.png' );
 	$foreign  = [
@@ -218,6 +219,14 @@ try {
 	$assert( ! empty( $replay['accepted'] ), 'An identical final retry accepts its already claimed reference.' );
 	$entries = $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE form_id=%d', Installer::entries_table(), $form_id ) );
 	$assert( 1 === count( $entries ), 'Navigation, rejected requests and a final retry leave exactly one entry.' );
+	wp_set_current_user( $admin );
+	$entry   = $ok( API::get_entry( (int) $entries[0] ) );
+	$display = new Display( Loader::fields() );
+	$field   = $form['definition']['fields'][1];
+	$detail  = $display->value( $entry['field_values'][1], $field, $entry, $form, [ 'surface' => 'detail' ] );
+	$printed = $display->value( $entry['field_values'][1], $field, $entry, $form, [ 'surface' => 'print' ] );
+	$assert( str_contains( $detail, 'logical_forms_file=' ) && 'owned-first.png (' . size_format( $metadata['size'] ) . ')' === $printed, 'Print shows the claimed upload name and size without its bearer download link.' );
+	wp_set_current_user( 0 );
 	list( $result, $html ) = $native( [ 'uploads' => [ 1 => [ $first ] ] ] );
 	$assert( 403 === $status( $result ) && ! str_contains( $html, 'owned-first.png' ), 'Claimed files cannot appear in a later navigation response.' );
 } finally {

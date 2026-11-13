@@ -8,6 +8,7 @@
 namespace LogicalForms\Admin\Forms;
 
 use LogicalForms\API;
+use LogicalForms\Database\Installer;
 use LogicalForms\Forms;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -84,6 +85,7 @@ final class Screen {
 			'lf_page',
 			'lf_receipt',
 			'lf_delete',
+			'lf_welcome',
 		];
 
 		return add_query_arg(
@@ -173,9 +175,7 @@ final class Screen {
 			return [ 'data' => $deletion + [ 'token' => $input['lf_delete'] ] ];
 		}
 
-		if ( 'trash' === $state['lf_view'] ) {
-			wp_enqueue_script( 'logical-forms-forms', LFORMS_URL . 'build/js/forms.min.js', [], (string) filemtime( LFORMS_PATH . 'build/js/forms.min.js' ), true );
-		}
+		wp_enqueue_script( 'logical-forms-forms', LFORMS_URL . 'build/js/forms.min.js', [], (string) filemtime( LFORMS_PATH . 'build/js/forms.min.js' ), true );
 
 		$result = $this->forms->query(
 			[
@@ -233,6 +233,15 @@ final class Screen {
 			$counts[ $status ] = $count['total'];
 		}
 
+		$list_parameters = $state + [ 'lf_receipt' => '' ];
+		$welcome         = '1' === ( $input['lf_welcome'] ?? '' );
+
+		if ( $welcome ) {
+			delete_option( Installer::WELCOME_PENDING );
+		} elseif ( ! array_intersect_key( $input, $list_parameters ) && '1' === get_option( Installer::WELCOME_PENDING ) && delete_option( Installer::WELCOME_PENDING ) ) {
+			$welcome = 0 === $counts['all'] + $counts['trash'];
+		}
+
 		$entry_counts = [];
 
 		foreach ( $result['items'] as $form ) {
@@ -255,7 +264,7 @@ final class Screen {
 		}
 
 		return [
-			'data' => $result + compact( 'state', 'counts', 'entry_counts', 'feedback' ),
+			'data' => $result + compact( 'state', 'counts', 'entry_counts', 'feedback', 'welcome' ),
 		];
 	}
 
@@ -371,14 +380,7 @@ final class Screen {
 		$skipped  = isset( $statuses[ $command ] ) && $statuses[ $command ] === $form['status'];
 
 		if ( 'duplicate' === $command ) {
-			$result = $this->forms->create(
-				[
-					'title'      => mb_substr( $form['title'], 0, 240 ) . __( ' (copy)', 'logical-forms' ),
-					'status'     => 'inactive',
-					'definition' => $form['definition'],
-				],
-				portable: true
-			);
+			$result = $this->forms->duplicate( $form );
 		} elseif ( $skipped ) {
 			$result = $form;
 		} else {
@@ -654,7 +656,7 @@ final class Screen {
 	 *
 	 * @return never
 	 */
-	private function redirect_result( array $result, string $parameter ): never {
+	private function redirect_result( array $result, string $parameter ): void {
 		$token  = bin2hex( random_bytes( 16 ) );
 		$prefix = 'lf_delete' === $parameter ? 'lforms_forms_delete_' : 'lforms_forms_';
 		set_transient( $prefix . get_current_user_id() . '_' . $token, $result, 5 * MINUTE_IN_SECONDS );
@@ -798,6 +800,7 @@ final class Screen {
 		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
 		$table = new ListTable( $data );
 		$table->prepare_items();
+		require LFORMS_PATH . 'templates/admin/forms-welcome.php';
 		do_action( 'logical_forms_forms_list_before', $data['state'] );
 		require LFORMS_PATH . 'templates/admin/forms-list.php';
 		do_action( 'logical_forms_forms_list_after', $data['state'] );

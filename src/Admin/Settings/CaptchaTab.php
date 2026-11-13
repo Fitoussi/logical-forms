@@ -10,6 +10,7 @@ namespace LogicalForms\Admin\Settings;
 use LogicalForms\Admin\Dashboard\UI\Controls;
 use LogicalForms\Captcha\Settings;
 use LogicalForms\Fields\Captcha;
+use LogicalForms\Http\Routes;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -58,8 +59,9 @@ final class CaptchaTab {
 	 * @return void
 	 */
 	public static function render( array $view, Controls $ui ): void {
-		$settings = Settings::get();
-		$provider = Settings::provider();
+		$settings     = Settings::get();
+		$provider     = Settings::provider();
+		$secret_saved = '' !== $settings['secret_key'];
 		echo '<section class="logical-forms-plugin-settings logical-forms-captcha-settings" aria-label="' . esc_attr__( 'Captcha', 'logical-forms' ) . '">';
 		echo '<h2 class="logical-forms-plugin-title">' . esc_html__( 'Captcha', 'logical-forms' ) . '</h2>';
 		echo '<p class="logical-forms-plugin-intro">' . esc_html__( 'Configure Cloudflare Turnstile, then add a CAPTCHA field to each form you want to protect.', 'logical-forms' ) . ' <a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Get Turnstile keys', 'logical-forms' ) . '</a></p>';
@@ -95,8 +97,11 @@ final class CaptchaTab {
 				'label'       => __( 'Secret key', 'logical-forms' ),
 				'type'        => 'password',
 				'value'       => '',
-				'description' => '' !== $settings['secret_key'] ? __( 'A secret is saved. Leave blank to keep it.', 'logical-forms' ) : __( 'Enter the secret from your Turnstile widget.', 'logical-forms' ),
-				'attributes'  => [ 'autocomplete' => 'new-password' ],
+				'description' => $secret_saved ? __( 'Secret key saved. Enter a new key to replace it.', 'logical-forms' ) : __( 'Enter the secret from your Turnstile widget.', 'logical-forms' ),
+				'attributes'  => [
+					'autocomplete' => 'new-password',
+					'placeholder'  => $secret_saved ? '••••••••' : '',
+				],
 			]
 		);
 		$ui->checkbox(
@@ -120,7 +125,7 @@ final class CaptchaTab {
 				],
 			]
 		);
-		echo '<div class="logical-forms-save"><button type="submit" class="button button-primary logical-forms-button">' . esc_html__( 'Save keys', 'logical-forms' ) . '</button></div></form></div></section>';
+		echo '<div class="logical-forms-save"><button type="submit" class="button button-primary logical-forms-button">' . esc_html__( 'Save settings', 'logical-forms' ) . '</button></div></form></div></section>';
 		echo '<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-captcha-verification"><h2 id="logical-forms-captcha-verification">' . esc_html__( 'Verification', 'logical-forms' ) . '</h2><div>';
 
 		if ( is_wp_error( $provider ) ) {
@@ -128,7 +133,7 @@ final class CaptchaTab {
 		} else {
 			Captcha::enqueue( true );
 			$options = $provider->public_options( [ 'action' => 'logical_forms_setup' ] );
-			echo '<div data-captcha data-captcha-test data-captcha-options="' . esc_attr( wp_json_encode( $options ) ) . '" data-test-url="' . esc_url( \LogicalForms\Http\Routes::url( 'captcha/test' ) ) . '" data-test-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '"><div data-captcha-widget></div><input type="hidden" data-captcha-token value=""><div data-captcha-status role="status" aria-live="polite"></div><button type="button" class="button logical-forms-button" data-captcha-test-button>' . esc_html__( 'Test configuration', 'logical-forms' ) . '</button></div>';
+			echo '<div data-captcha data-captcha-test data-captcha-options="' . esc_attr( wp_json_encode( $options ) ) . '" data-test-url="' . esc_url( Routes::url( 'captcha/test' ) ) . '" data-test-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '"><div data-captcha-widget></div><input type="hidden" data-captcha-token value=""><div data-captcha-status role="status" aria-live="polite"></div><button type="button" class="button logical-forms-button" data-captcha-test-button>' . esc_html__( 'Test configuration', 'logical-forms' ) . '</button></div>';
 		}
 
 		echo '</div></section></div></section>';

@@ -7,8 +7,6 @@
 
 namespace LogicalForms\Admin;
 
-use LogicalForms\Settings\Schema;
-
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -39,7 +37,7 @@ final class SettingEditor {
 		}
 
 		$tags               = new \WP_HTML_Tag_Processor( $html );
-		$attributes         = \LogicalForms\Admin\SettingControls::attributes( $field['attributes'] ?? [], $field['owned_attributes'] ?? [] );
+		$attributes         = SettingControls::attributes( $field['attributes'] ?? [], $field['owned_attributes'] ?? [] );
 		$description        = $field['description'] ?? '';
 		$boolean_attributes = [
 			'disabled',

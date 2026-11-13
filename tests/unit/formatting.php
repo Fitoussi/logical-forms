@@ -139,8 +139,14 @@ foreach ( $files as $file ) {
 }
 
 rmdir( $directory );
+$artifact_directory = $root . '/artifacts/coding-style';
+
+if ( ! is_dir( $artifact_directory ) ) {
+	mkdir( $artifact_directory, 0700, true );
+}
+
 file_put_contents(
-	$root . '/artifacts/coding-style/formatter-tests.json',
+	$artifact_directory . '/formatter-tests.json',
 	json_encode(
 		[
 			'passed' => count( $checks ),

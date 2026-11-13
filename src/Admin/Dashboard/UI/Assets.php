@@ -89,6 +89,7 @@ final class Assets {
 			'remove'      => 'Remove item',
 			'remove_item' => 'Remove %s',
 			'help_for'    => 'Help for %s',
+			'required'    => '(required)',
 		];
 
 		foreach ( $strings as $key => $default ) {

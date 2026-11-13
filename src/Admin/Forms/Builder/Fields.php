@@ -14,6 +14,10 @@ use LogicalForms\Forms\Definition;
 use LogicalForms\Forms\FieldIds;
 use LogicalForms\Fields\Registry;
 use LogicalForms\Admin\Dashboard\UI\Controls;
+use LogicalForms\Conditions;
+use LogicalForms\Fields\Captcha;
+use LogicalForms\Fields\Hidden;
+use LogicalForms\Fields\PageBreak;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -193,11 +197,11 @@ final class Fields {
 		try {
 			$instance->render_builder_settings( $ui );
 
-			if ( ! $instance instanceof \LogicalForms\Fields\Captcha ) {
-				ConditionsEditor::render( $id, $field['conditional_logic'] ?? \LogicalForms\Conditions::defaults(), $instance instanceof \LogicalForms\Fields\Hidden, $instance instanceof \LogicalForms\Fields\PageBreak );
+			if ( ! $instance instanceof Captcha ) {
+				ConditionsEditor::render( $id, $field['conditional_logic'] ?? Conditions::defaults(), $instance instanceof Hidden, $instance instanceof PageBreak );
 			}
 
-			if ( $instance instanceof \LogicalForms\Fields\PageBreak ) {
+			if ( $instance instanceof PageBreak ) {
 				$instance->render_next_button_settings( $ui );
 			}
 

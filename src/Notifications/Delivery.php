@@ -43,25 +43,32 @@ final class Delivery {
 	 * @return array|\WP_Error Mode and held version, or invalid stored data.
 	 */
 	public static function settings() {
-		$value = get_option( self::OPTION, null );
+		return self::read_settings( get_option( self::OPTION, null ) );
+	}
 
-		if ( null === $value ) {
+	/**
+	 * Read the mode and version from a stored option snapshot.
+	 *
+	 * @param mixed $raw Stored option, or null when absent.
+	 *
+	 * @return array|\WP_Error Mode and version, or invalid stored data.
+	 */
+	private static function read_settings( $raw ) {
+		if ( null === $raw ) {
 			return [
 				'mode'    => 'background',
 				'version' => 1,
 			];
 		}
 
-		$allowed_modes = [
-			'background',
-			'synchronous',
-		];
-
-		if ( ! is_array( $value ) || count( $value ) !== 2 || ! is_int( $value['version'] ?? null ) || $value['version'] < 1 || ! in_array( $value['mode'] ?? null, $allowed_modes, true ) ) {
+		if ( ! is_array( $raw ) || ! is_int( $raw['version'] ?? null ) || $raw['version'] < 1 || ! self::valid_mode( $raw['mode'] ?? null ) ) {
 			return Storage::error( 'logical_forms_delivery_settings', __( 'Email sending settings could not be read. Saved settings were retained.', 'logical-forms' ), 500 );
 		}
 
-		return $value;
+		return [
+			'mode'    => $raw['mode'],
+			'version' => $raw['version'],
+		];
 	}
 
 	/**
@@ -94,7 +101,8 @@ final class Delivery {
 			return Storage::error( 'logical_forms_forbidden', __( 'You cannot change email sending settings.', 'logical-forms' ), 403 );
 		}
 
-		$current = self::settings();
+		$raw     = get_option( self::OPTION, null );
+		$current = self::read_settings( $raw );
 
 		if ( is_wp_error( $current ) ) {
 			return $current;
@@ -112,14 +120,14 @@ final class Delivery {
 			'mode'    => $mode,
 			'version' => $version + 1,
 		];
-		$raw  = get_option( self::OPTION, null );
 
 		if ( null === $raw ) {
 			$written = add_option( self::OPTION, $next, '', false );
 		} else {
 			global $wpdb;
+			$stored = array_replace( $raw, $next );
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Atomic held-version write on this feature-owned option.
-			$written = 1 === $wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value=%s WHERE option_name=%s AND BINARY option_value=%s', $wpdb->options, maybe_serialize( $next ), self::OPTION, maybe_serialize( $current ) ) );
+			$written = 1 === $wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value=%s WHERE option_name=%s AND BINARY option_value=%s', $wpdb->options, maybe_serialize( $stored ), self::OPTION, maybe_serialize( $raw ) ) );
 			wp_cache_delete( self::OPTION, 'options' );
 			wp_cache_delete( 'alloptions', 'options' );
 			wp_cache_delete( 'notoptions', 'options' );

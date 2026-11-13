@@ -7,8 +7,8 @@
 
 namespace LogicalForms\Actions;
 
-use LogicalForms\Entries\Storage;
 use LogicalForms\Notifications\RecipientThrottle;
+use LogicalForms\Conditions;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -20,11 +20,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Planner {
 
 	/**
+	 * Registered providers.
+	 *
+	 * @var Registry
+	 */
+	private Registry $registry;
+
+	/**
 	 * Receive the shared catalog.
 	 *
 	 * @param Registry $registry Registered providers.
 	 */
-	public function __construct( private Registry $registry ) {
+	public function __construct( Registry $registry ) {
+		$this->registry = $registry;
 	}
 
 	/**
@@ -63,7 +71,7 @@ final class Planner {
 					if ( $provider->get_conditional_logic()['enabled'] ) {
 						if ( null === $fields ) {
 							$fields   = Action::condition_fields( $form );
-							$resolved = \LogicalForms\Conditions::resolve( $fields, $entry['field_values'], $form, false );
+							$resolved = Conditions::resolve( $fields, $entry['field_values'], $form, false );
 							$values   = is_wp_error( $resolved ) ? [] : $resolved['field_values'];
 						}
 
@@ -96,8 +104,12 @@ final class Planner {
 							$status = 'failed';
 							$code   = 'preparation_failed';
 						} else {
-							if ( 'submission' === $trigger['reason'] && $provider instanceof Providers\Email && 'field' === $provider->get_settings()['to_source'] ) {
-								$code = RecipientThrottle::reserve( $form['id'], $prepared['to'] );
+							if ( 'submission' === $trigger['reason'] && $provider instanceof Providers\Email ) {
+								$recipients = $provider->submission_recipients( $prepared );
+
+								if ( $recipients ) {
+									$code = RecipientThrottle::reserve( $form['id'], $recipients );
+								}
 							}
 
 							if ( '' === $code ) {

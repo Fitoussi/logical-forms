@@ -4,7 +4,7 @@
   "description": "Logical Forms WordPress form builder.",
   "license": "GPL-3.0-or-later",
   "require": {
-    "php": ">=8.3"
+    "php": ">=7.4"
   },
   "autoload": {
     "psr-4": {
@@ -19,7 +19,7 @@
     "optimize-autoloader": true,
     "prepend-autoloader": false,
     "platform": {
-      "php": "8.3.0"
+      "php": "7.4.0"
     },
     "sort-packages": true
   },

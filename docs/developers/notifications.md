@@ -28,17 +28,18 @@ The editor follows General's section layout: Details, Recipients, Sender and
 Content. CC/BCC remain ordinary optional controls under Recipients, without an
 Advanced disclosure. Filtered provider settings not in these known groups render
 once in Additional settings using their existing declarations. Grouping is a
-view concern, not a new provider API. Subject's merge tag picker sits beside its
-label; the message retains the Visual/Code editor. Native names, predicates,
-form proofs, validation errors and no-JS Save are unchanged.
+view concern, not a new provider API. Each recipient and sender input and the
+Subject input has a merge tag picker. Reply-To appears first under Sender.
+Message uses the Visual/Code editor. Native Save checks the form version and
+retains invalid drafts for correction. The tag lists remain copyable without JS.
 
 Name/structured values use the existing frozen-payload flow. Whole-field tags
 format the complete Name; `{field:ID.first}` and other declared inputs work in
 subject/body, and `{all_fields}` includes one formatted Name row. Execution does
 not reload the entry or provider. See [structured values and Name](name.md).
 
-New forms receive required Confirmation #1 and enabled Admin notification #2;
-`next_id` starts at 3. Existing local development records were preserved exactly.
+New forms receive required Confirmation #1 and enabled Admin notification #2,
+with Send to set to `{admin_email}`. The initial `next_id` is 3.
 Actions have one monotonic numeric allocation sequence per form. Add, update,
 disable, duplicate and delete use the existing protected Action API/form version.
 Duplicate opens a disabled unsaved draft and allocates an ID only on Save. Removing
@@ -52,8 +53,7 @@ $created = API::add_form_action( $form_id, [
 	'name' => 'Visitor receipt',
 	'enabled' => true,
 	'settings' => [
-		'to_source' => 'field',
-		'to_field_id' => $email_field_id,
+		'to' => '{field:' . $email_field_id . '}',
 		'subject' => 'Your entry {entry_id}',
 		'message' => '<p>Thank you.</p>{all_fields}',
 	],
@@ -65,37 +65,41 @@ partial patches, validated through the same provider. A successful mutation retu
 `action_id` and `form`; always retain the returned form version. All facade methods,
 including configuration and run reads, require `manage_options` and ready storage.
 
+Add-ons can declare notification settings through
+`logical_forms_action_settings_fields` for the `email` type. The declared controls
+and validation rules apply while the add-on is active. Existing notifications retain
+saved values for unavailable controls through edits. Core validates the active
+settings for delivery and rejects attempts to add or change an undeclared value.
+The saved value becomes available to the add-on when it registers the control again.
+
 | Setting | Values/default |
 | --- | --- |
-| `to_source` | `admin` (site administrator), `static`, `field`. |
-| `to_emails` | Comma-separated static email addresses, default empty. |
-| `to_field_id` | Numeric Email field ID; default 0. |
-| `from_name`, `from_email` | Optional static sender; blank uses WordPress/SMTP defaults. |
-| `reply_source` | `none` (default), `static`, `field`. |
-| `reply_email`, `reply_field_id` | One static address or numeric Email field ID. |
+| `to` | Required address template or comma-separated list. Defaults to `{admin_email}`. |
+| `cc`, `bcc` | Optional address templates or comma-separated lists. |
+| `reply_to` | Optional single address template. Blank uses normal mailer behavior. |
+| `from_name` | Optional plain-text template. |
+| `from_email` | Optional single address template. Blank uses WordPress or SMTP defaults. |
 | `subject` | `New submission: {form_title}`, maximum 255 bytes after expansion. |
 | `message` | `{all_fields}`; Visual/Code HTML editor, maximum 64 KiB configured text. |
-| `cc`, `bcc` | Optional comma-separated static addresses under Recipients. |
 
-Use a site-authorized From address and the visitor's Email field as Reply-To.
-Recipient/Reply-To fields must actually be Email fields; arbitrary field value tags are
-not accepted as address templates. At most 25 distinct To/CC/BCC addresses share one
-envelope. No arbitrary headers, attachments, recipient override or credentials are
-accepted. CR/LF/NUL/header injection, malformed shapes and unsafe HTML fail
-validation. Message/subject content has no merge-tag whitelist: unknown tags and
-ordinary braces save unchanged and remain literal for extension filters. Typed
-payloads are checked after all planning filters and
-again immediately before execution.
+Use a From email allowed by your mail service and put the visitor’s address in
+Reply-To. A literal email or a merge tag from any field can provide an address.
+Save validates literal addresses. Preparation expands tags against the accepted
+entry and validates the resulting addresses. An entirely empty optional header
+is omitted. An empty Send to, a malformed address or a header containing line
+breaks fails the notification while the entry is accepted. At most 25 distinct
+To/CC/BCC addresses share an envelope. Typed payloads are checked after all
+planning filters and again immediately before execution.
 
-Subject and body use the [shared merge-tag registry](merge-tags.md) and automatic
-field tags. Body also supports `{all_fields}`. Ordinary substitutions are escaped as text in HTML. The summary
+Recipients, sender, subject and body use the [shared merge-tag registry](merge-tags.md)
+and automatic field tags. Body also supports `{all_fields}`. Ordinary substitutions are escaped as text in HTML. The summary
 uses current field labels and provider-formatted field values in a table. Dropdown/Radio
 field values display current choice labels, including Checkboxes/Multi-select selections,
 retaining an unavailable-value fallback;
 the entry API still returns saved values. See [choices](choices.md). Missing field tags
-render empty. A missing/empty recipient fails that run; it never silently emails
-the administrator instead. WordPress post-content filtering sanitizes configured
-HTML. Prepared envelopes are bounded to 256 KiB. Sender name is bounded to 255
+render empty. WordPress paragraph formatting converts blank lines and single line
+breaks in the resolved body. WordPress post-content filtering sanitizes the
+resulting HTML. Prepared envelopes are bounded to 256 KiB. Sender name is bounded to 255
 bytes; header values cannot contain line breaks. WordPress mail plugins can still
 apply their normal transport filters. Any temporary From-name filter is removed
 in `finally`.
@@ -143,16 +147,19 @@ there is no generic Integrations editor in this milestone.
 
 ### Limits for visitor-addressed notifications
 
-Automatic notifications with an Email field as the **To** source share a limit
+Automatic notifications with variable To, CC or BCC recipients share a limit
 of **3 messages per destination address across the site** and **60 messages per
-form** in each UTC clock hour. The planner counts the validated To addresses
-after preparation filters and treats letter-case variants as the same address.
+form** in each UTC clock hour. The planner checks the final envelope after
+preparation filters and treats letter-case variants as the same address. It
+counts recipients outside the fixed addresses in each header, including
+recipients supplied by merge tags and filters. Literal addresses and the site
+administrator selected with `{admin_email}` are fixed recipients.
 The limits apply when a new notification is admitted, in both synchronous and
 background modes. A queued message can be delivered in a later window.
 
 When a limit is reached, the entry and confirmation proceed and the visitor
 notification appears as **Skipped** with a reason and no queued email payload.
-Separate admin and static notifications still follow their configured rules.
+Separate notifications addressed only to fixed recipients send independently.
 An administrator can explicitly resend a skipped notification from the entry.
 
 Hosts can set positive integer limits in `wp-config.php`.
@@ -306,7 +313,9 @@ $processed = API::process_pending_actions();
 ```
 
 Check `is_wp_error()` for every result. Query returns `items`, `total`, `page`,
-`per_page`; page size is bounded to 100. Only safe metadata is exposed: IDs, versions,
+`per_page`. The page size is bounded to 100. The optional `order_by` accepts
+`id` (newest run IDs first, the default) or `updated_at` (most recent update
+first, with higher run IDs first on ties). Only safe metadata is exposed: IDs, versions,
 status, attempts/recoveries, timestamps, fixed diagnostics and `payload_available`.
 Payload, addresses/BCC, message, claim token and command/trigger keys stay private.
 Native entry detail shows the latest 20 runs with applicable recovery controls.

@@ -113,16 +113,13 @@
 .logical-forms-form-header .logical-forms-form-header-brand, .logical-forms-app .logical-forms-form-header .logical-forms-form-header-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
   flex-shrink: 0;
-  color: var(--logical-forms-admin-text);
-  font-weight: 600;
-  font-size: 16px;
-  white-space: nowrap;
+  padding: 2px 8px;
 }
 .logical-forms-form-header .logical-forms-form-header-brand img, .logical-forms-app .logical-forms-form-header .logical-forms-form-header-brand img {
   display: block;
   flex-shrink: 0;
+  max-width: none;
 }
 .logical-forms-form-header .logical-forms-form-header-title, .logical-forms-app .logical-forms-form-header .logical-forms-form-header-title {
   min-width: 0;
@@ -324,10 +321,14 @@
   }
 }
 @media (max-width: 1280px) {
-  .logical-forms-form-header .logical-forms-form-header-brand span,
-  .logical-forms-form-header .logical-forms-builder-actions :is([data-drag-undo], [data-drag-clear]) > span:not(.logical-forms-icon), .logical-forms-app .logical-forms-form-header .logical-forms-form-header-brand span,
-  .logical-forms-app .logical-forms-form-header .logical-forms-builder-actions :is([data-drag-undo], [data-drag-clear]) > span:not(.logical-forms-icon) {
+  .logical-forms-form-header .logical-forms-builder-actions :is([data-drag-undo], [data-drag-clear]) > span:not(.logical-forms-icon), .logical-forms-app .logical-forms-form-header .logical-forms-builder-actions :is([data-drag-undo], [data-drag-clear]) > span:not(.logical-forms-icon) {
     display: none;
+  }
+  .logical-forms-form-header .logical-forms-form-header-brand img, .logical-forms-app .logical-forms-form-header .logical-forms-form-header-brand img {
+    width: 34.5px;
+    height: 34.5px;
+    object-fit: cover;
+    object-position: left center;
   }
 }
 @media (max-width: 960px) {

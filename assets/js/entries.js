@@ -157,11 +157,6 @@
 				}
 			} );
 		} );
-		$( root )
-			.find( '[data-hide-empty]' )
-			.on( 'change', ( event ) => {
-				$( root ).find( '[data-empty-value]' ).prop( 'hidden', event.target.checked );
-			} );
 		const feedback = root.querySelector( '[data-entry-result]' );
 
 		if ( feedback ) {
@@ -210,6 +205,27 @@
 
 		if ( Number( root.dataset.entryId ) ) {
 			emit( 'entry.opened', { entryId: Number( root.dataset.entryId ) } );
+		}
+
+		const openForm = root.querySelector( '[data-entry-mark-read]' );
+
+		if ( openForm ) {
+			/**
+			 * Mark the entry read once its detail is visible in this tab.
+			 *
+			 * @return {void}
+			 */
+			function markRead() {
+				if ( document.visibilityState !== 'visible' ) {
+					return;
+				}
+
+				document.removeEventListener( 'visibilitychange', markRead );
+				openForm.requestSubmit( openForm.querySelector( 'button' ) );
+			}
+
+			document.addEventListener( 'visibilitychange', markRead );
+			markRead();
 		}
 	} );
 } )();

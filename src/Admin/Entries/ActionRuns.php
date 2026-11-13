@@ -25,13 +25,7 @@ final class ActionRuns {
 	 * @return void
 	 */
 	public function register(): void {
-		add_action(
-			'admin_post_logical_forms_action_run',
-			[
-				$this,
-				'handle',
-			]
-		);
+		add_action( 'admin_post_logical_forms_action_run', [ $this, 'handle' ] );
 	}
 
 	/**
@@ -40,7 +34,6 @@ final class ActionRuns {
 	 * @param array $input Unslashed native POST.
 	 *
 	 * @return array|\WP_Error Safe command receipt.
-	 * @throws \UnhandledMatchError If dispatch is reached with an operation outside the verified allowlist.
 	 */
 	public function process( array $input ) {
 		$allowed_input_keys = [
@@ -83,7 +76,6 @@ final class ActionRuns {
 			'retry',
 			'resend',
 			'cancel',
-			'process',
 		];
 
 		if (
@@ -128,7 +120,7 @@ final class ActionRuns {
 					'request_key' => $input['request_key'] ?? '',
 				]
 			);
-		} elseif ( 'resend' === $operation ) {
+		} else {
 			$result = API::resend_entry_action(
 				$entry['id'],
 				(int) $input['action_id'],
@@ -139,17 +131,12 @@ final class ActionRuns {
 					'parent_run_id' => (int) $input['run_id'],
 				] : [] )
 			);
-		} elseif ( 'process' === $operation ) {
-			$result = API::process_pending_actions();
-		} else {
-			throw new \UnhandledMatchError();
 		}
 
 		return is_wp_error( $result ) ? $result : [
 			'operation' => $operation,
 			'run_id'    => $result['id'] ?? null,
 			'status'    => $result['status'] ?? null,
-			'processed' => $result['processed'] ?? null,
 			'entry_id'  => $entry['id'],
 			'form_id'   => $entry['form_id'],
 		];
@@ -204,6 +191,7 @@ final class ActionRuns {
 				$result = [
 					'failed'    => true,
 					'operation' => $input['operation'],
+					'action_id' => (int) $input['action_id'],
 					'code'      => $result->get_error_code(),
 					'message'   => $result->get_error_message(),
 					'entry_id'  => $entry['id'],
@@ -247,6 +235,26 @@ final class ActionRuns {
 	}
 
 	/**
+	 * Get the current administrator's command receipt for this entry.
+	 *
+	 * @param array $entry Current entry.
+	 *
+	 * @return array Safe receipt or an empty array.
+	 */
+	public static function receipt( array $entry ): array {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Safe receipt read, no command or mail on GET.
+		$token = isset( $_GET['run_receipt'] ) && is_string( $_GET['run_receipt'] ) ? sanitize_text_field( wp_unslash( $_GET['run_receipt'] ) ) : '';
+
+		if ( ! preg_match( '/^[a-f0-9]{32}$/D', $token ) ) {
+			return [];
+		}
+
+		$receipt = get_transient( 'lforms_run_' . hash( 'sha256', $token ) );
+
+		return $receipt && get_current_user_id() === $receipt['user'] && $receipt['result']['entry_id'] === $entry['id'] ? $receipt['result'] : [];
+	}
+
+	/**
 	 * Render compact metadata and native recovery controls on entry detail.
 	 *
 	 * @param array $entry Current entry.
@@ -268,19 +276,115 @@ final class ActionRuns {
 			return;
 		}
 
-		echo '<section class="logical-forms-entry-run-panel" aria-labelledby="logical-forms-run-heading"><h2 id="logical-forms-run-heading">' . esc_html__( 'Notifications', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Sent means accepted by the mail service; inbox delivery is not confirmed. Background sending starts immediately, with cron used for recovery.', 'logical-forms' ) . '</p>';
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Safe receipt read, no command or mail on GET.
-		$token = isset( $_GET['run_receipt'] ) && is_string( $_GET['run_receipt'] ) ? sanitize_text_field( wp_unslash( $_GET['run_receipt'] ) ) : '';
+		echo '<div class="logical-forms-entry-run-panel">';
+		$receipt_result = self::receipt( $entry );
+		$groups         = [];
+		$actions        = $form['definition']['actions']['items'];
+		$can_send       = 'accepted' === $entry['status'] && 'trash' !== $form['status'];
+		$has_sent       = false;
+		$has_resend     = false;
 
-		if ( preg_match( '/^[a-f0-9]{32}$/D', $token ) ) {
-			$receipt = get_transient( 'lforms_run_' . hash( 'sha256', $token ) );
+		foreach ( $result['items'] as $run ) {
+			if ( ! self::is_notification( $run, $actions ) ) {
+				continue;
+			}
 
-			if ( $receipt && get_current_user_id() === $receipt['user'] && $receipt['result']['entry_id'] === $entry['id'] ) {
-				echo '<p role="status" data-action-run-result="' . esc_attr( wp_json_encode( $receipt['result'] ) ) . '">' . esc_html( $receipt['result']['message'] ?? __( 'Action command completed. Review its current status below.', 'logical-forms' ) ) . '</p>';
+			$groups[ $run['action_id'] ][] = $run;
+			$has_sent                      = $has_sent || 'sent' === $run['status'];
+		}
+
+		if ( $can_send ) {
+			foreach ( $actions as $action ) {
+				if ( 'notifications' === $action['area'] && $action['enabled'] ) {
+					$groups[ $action['id'] ] ??= [];
+				}
 			}
 		}
 
-		$labels           = [
+		foreach ( $groups as $action_id => $runs ) {
+			$action  = $actions[ $action_id ] ?? null;
+			$latest  = array_shift( $runs );
+			$enabled = $action && 'notifications' === $action['area'] && $action['enabled'];
+			/* translators: %s: action ID. */
+			$name    = $action['name'] ?? sprintf( __( 'Action #%s', 'logical-forms' ), number_format_i18n( $action_id ) );
+			$heading = 'logical-forms-entry-notification-' . $action_id;
+			echo '<section class="logical-forms-entry-notification" aria-labelledby="' . esc_attr( $heading ) . '"><div class="logical-forms-entry-notification-main"><div><h3 id="' . esc_attr( $heading ) . '">' . esc_html( $name ) . '</h3>';
+
+			if ( $latest ) {
+				self::render_run( $latest, $entry, $form );
+			} else {
+				echo '<p class="logical-forms-entry-muted">' . esc_html__( 'No attempts yet.', 'logical-forms' ) . '</p>';
+			}
+
+			echo '</div>';
+
+			if ( $enabled && $can_send ) {
+				$duplicate_risk  = 'logical_forms_run_duplicate_risk' === ( $receipt_result['code'] ?? '' )
+					&& 'resend' === $receipt_result['operation']
+					&& $action_id === $receipt_result['action_id'];
+				$label           = $latest ? __( 'Resend', 'logical-forms' ) : __( 'Send notification', 'logical-forms' );
+				$acknowledgement = $duplicate_risk ? __( 'I acknowledge this may send a duplicate email.', 'logical-forms' ) : '';
+				self::render_command( 'resend', $label, $entry, $form, $action_id, $latest, $acknowledgement );
+				$has_resend = $has_resend || null !== $latest;
+			} elseif ( $enabled && $latest && 'accepted' !== $entry['status'] && 'trash' !== $form['status'] ) {
+				echo '<div class="logical-forms-entry-notification-unavailable"><button type="button" class="button" disabled>' . esc_html__( 'Resend', 'logical-forms' ) . '</button>';
+				echo '<p class="logical-forms-entry-muted">' . esc_html__( 'Move this entry to Inbox to resend.', 'logical-forms' ) . '</p></div>';
+			}
+
+			echo '</div>';
+
+			if ( $runs ) {
+				/* translators: %s: number of earlier notification attempts shown. */
+				echo '<details class="logical-forms-entry-run-history"><summary>' . esc_html( sprintf( __( 'Earlier attempts (%s)', 'logical-forms' ), number_format_i18n( count( $runs ) ) ) ) . '</summary>';
+
+				foreach ( $runs as $run ) {
+					self::render_run( $run, $entry, $form );
+				}
+
+				echo '</details>';
+			}
+
+			echo '</section>';
+		}
+
+		if ( ! $groups ) {
+			echo '<p>' . esc_html__( 'No notification attempts recorded for this entry.', 'logical-forms' ) . '</p>';
+		}
+
+		if ( $result['total'] > 20 ) {
+			echo '<p class="logical-forms-entry-muted">' . esc_html__( 'Showing the latest 20 action runs.', 'logical-forms' ) . '</p>';
+		}
+
+		if ( $has_resend ) {
+			echo '<p class="logical-forms-entry-muted">' . esc_html__( 'Resend uses the current notification settings.', 'logical-forms' ) . '</p>';
+		}
+
+		if ( $has_sent ) {
+			echo '<p class="logical-forms-entry-muted">' . esc_html__( 'Sent to mail service confirms handoff. Inbox delivery is not confirmed.', 'logical-forms' ) . '</p>';
+		}
+
+		echo '</div>';
+	}
+
+	/**
+	 * Identify a notification even if its core Email action was removed.
+	 *
+	 * @param array $run Safe run metadata.
+	 * @param array $actions Actions indexed by ID.
+	 * @return bool Whether the run belongs to Notifications.
+	 */
+	public static function is_notification( array $run, array $actions ): bool {
+		return 'email' === $run['type'] || 'notifications' === ( $actions[ $run['action_id'] ]['area'] ?? '' );
+	}
+
+	/**
+	 * Describe a notification's recorded status.
+	 *
+	 * @param string $status Safe run status.
+	 * @return string Translated status.
+	 */
+	public static function status_label( string $status ): string {
+		$labels = [
 			'queued'   => __( 'Queued', 'logical-forms' ),
 			'running'  => __( 'Sending', 'logical-forms' ),
 			'sent'     => __( 'Sent to mail service', 'logical-forms' ),
@@ -291,68 +395,55 @@ final class ActionRuns {
 			'canceled' => __( 'Canceled', 'logical-forms' ),
 			'expired'  => __( 'Expired', 'logical-forms' ),
 		];
-		$allowed_status   = [
+
+		return $labels[ $status ];
+	}
+
+	/**
+	 * Render one attempt and its available recovery commands.
+	 *
+	 * @param array $run Safe attempt metadata.
+	 * @param array $entry Current entry.
+	 * @param array $form Current form.
+	 *
+	 * @return void
+	 */
+	private static function render_run( array $run, array $entry, array $form ): void {
+		$cancelable = [
 			'queued',
 			'running',
 			'blocked',
 			'failed',
 			'unknown',
 		];
-		$allowed_status_2 = [
+		$retryable  = [
 			'failed',
 			'blocked',
 		];
 
-		foreach ( $result['items'] as $run ) {
-			$name = $form['definition']['actions']['items'][ $run['action_id'] ]['name'] ?? '#' . $run['action_id'];
-			echo '<div class="logical-forms-entry-run" data-run-id="' . esc_attr( (string) $run['id'] ) . '" data-run-status="' . esc_attr( $run['status'] ) . '"><h3>' . esc_html( $name ) . '</h3><p><strong>' . esc_html( $labels[ $run['status'] ] ) . '</strong> · ' . esc_html( $run['updated_at'] . ' UTC' ) . ' · ' . esc_html__( 'Attempts:', 'logical-forms' ) . ' ' . esc_html( (string) $run['attempt_count'] ) . '</p>';
+		echo '<div class="logical-forms-entry-run" data-run-id="' . esc_attr( (string) $run['id'] ) . '" data-run-status="' . esc_attr( $run['status'] ) . '">';
+		echo '<p class="logical-forms-entry-run-summary"><strong>' . esc_html( self::status_label( $run['status'] ) ) . '</strong> <span class="logical-forms-entry-muted">' . esc_html( Display::date( $run['updated_at'] ) ) . '</span></p>';
+		/* translators: %s: number of times this notification was attempted. */
+		echo '<p class="logical-forms-entry-muted">' . esc_html( sprintf( __( 'Attempts: %s', 'logical-forms' ), number_format_i18n( $run['attempt_count'] ) ) ) . '</p>';
 
-			if ( $run['last_error_summary'] ) {
-				echo '<p>' . esc_html( $run['last_error_summary'] ) . '</p>';
-			}
-
-			if ( $run['cancel_requested'] && 'running' === $run['status'] ) {
-				echo '<p>' . esc_html__( 'Cancellation requested. An in-progress send cannot be recalled.', 'logical-forms' ) . '</p>';
-			}
-
-			if ( in_array( $run['status'], $allowed_status, true ) ) {
-				self::button( 'cancel', __( 'Cancel', 'logical-forms' ), $entry, $form, $run['action_id'], $run );
-			}
-
-			if ( in_array( $run['status'], $allowed_status_2, true ) && $run['payload_available'] && $run['payload_expires_at'] > gmdate( 'Y-m-d H:i:s' ) && ! $run['cancel_requested'] ) {
-				self::button( 'retry', __( 'Retry same email', 'logical-forms' ), $entry, $form, $run['action_id'], $run );
-			}
-
-			echo '</div>';
+		if ( $run['last_error_summary'] ) {
+			echo '<p>' . esc_html( $run['last_error_summary'] ) . '</p>';
 		}
 
-		if ( ! $result['items'] ) {
-			echo '<p>' . esc_html__( 'No notification attempts recorded for this entry.', 'logical-forms' ) . '</p>';
+		if ( $run['cancel_requested'] && 'running' === $run['status'] ) {
+			echo '<p>' . esc_html__( 'Cancellation requested. An in-progress send cannot be recalled.', 'logical-forms' ) . '</p>';
 		}
 
-		if ( $result['total'] > 20 ) {
-			echo '<p>' . esc_html__( 'Showing the latest 20 action runs.', 'logical-forms' ) . '</p>';
+		if ( in_array( $run['status'], $cancelable, true ) ) {
+			self::render_command( 'cancel', __( 'Cancel', 'logical-forms' ), $entry, $form, $run['action_id'], $run );
 		}
 
-		if ( 'accepted' === $entry['status'] && 'trash' !== $form['status'] ) {
-			foreach ( $form['definition']['actions']['items'] as $item ) {
-				if ( 'notifications' === $item['area'] && $item['enabled'] ) {
-					$previous = null;
-
-					foreach ( $result['items'] as $candidate ) {
-						if ( $candidate['action_id'] === $item['id'] ) {
-							$previous = $candidate;
-							break;
-						}
-					}
-
-					self::button( 'resend', __( 'Send using current settings:', 'logical-forms' ) . ' ' . $item['name'], $entry, $form, $item['id'], $previous );
-				}
-			}
+		if ( in_array( $run['status'], $retryable, true ) && $run['payload_available'] && $run['payload_expires_at'] > gmdate( 'Y-m-d H:i:s' ) && ! $run['cancel_requested'] ) {
+			$acknowledgement = $run['execution_started_at'] ? __( 'I acknowledge this may send a duplicate email.', 'logical-forms' ) : '';
+			self::render_command( 'retry', __( 'Retry same email', 'logical-forms' ), $entry, $form, $run['action_id'], $run, $acknowledgement );
 		}
 
-		self::button( 'process', __( 'Process pending actions (site)', 'logical-forms' ), $entry, $form, 0 );
-		echo '</section>';
+		echo '</div>';
 	}
 
 	/**
@@ -364,10 +455,11 @@ final class ActionRuns {
 	 * @param array      $form Current form.
 	 * @param int        $action_id Task identity.
 	 * @param array|null $run Optional prior run.
+	 * @param string     $acknowledgement Optional acknowledgement label.
 	 *
 	 * @return void
 	 */
-	private static function button( string $operation, string $label, array $entry, array $form, int $action_id, ?array $run = null ): void {
+	public static function render_command( string $operation, string $label, array $entry, array $form, int $action_id, ?array $run = null, string $acknowledgement = '' ): void {
 		$input = [
 			'operation'     => $operation,
 			'entry_id'      => $entry['id'],
@@ -387,13 +479,8 @@ final class ActionRuns {
 
 		wp_nonce_field( self::nonce( $input ), 'nonce', false );
 
-		$allowed_operations_3 = [
-			'retry',
-			'resend',
-		];
-
-		if ( in_array( $operation, $allowed_operations_3, true ) ) {
-			echo '<label><input type="checkbox" name="acknowledge_possible_duplicate" value="1"> ' . esc_html__( 'If an earlier attempt has an uncertain outcome, I acknowledge this may send duplicate email.', 'logical-forms' ) . '</label> ';
+		if ( '' !== $acknowledgement ) {
+			echo '<label><input type="checkbox" name="acknowledge_possible_duplicate" value="1" required> ' . esc_html( $acknowledgement ) . '</label>';
 		}
 
 		echo '<button type="submit" class="button">' . esc_html( $label ) . '</button></form>';

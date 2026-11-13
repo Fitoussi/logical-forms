@@ -130,6 +130,15 @@ try {
 	];
 	$entry = $ok( API::create_entry( $form['id'], $api_values, $form['version'] ) );
 	$original = $entry['field_values'];
+	$display  = new LogicalForms\Admin\Entries\Display( $registry );
+	$context  = [
+		'surface'  => 'detail',
+		'field_id' => $ids[0],
+	];
+	$detail   = $display->value( $original[ $ids[0] ], $form['definition']['fields'][ $ids[0] ], $entry, $form, $context );
+	$assert( ! str_contains( $detail, 'logical-forms-entry-consent-label' ), 'A recorded title identical to the displayed heading is shown only once' );
+	$assert( str_starts_with( $detail, 'Accepted — Accept original policy' ) && str_contains( $detail, $original[ $ids[0] ]['description'] ), 'The acceptance and exact captured description remain visible after removing the duplicate heading' );
+
 	$result = $ok( API::update_field( $form['id'], $ids[0], [
 		'settings' => [
 			'label'     => 'New title',
@@ -144,18 +153,22 @@ try {
 	$assert( $original[ $ids[0] ] === $entry['field_values'][ $ids[0] ] && $original[ $ids[2] ] === $entry['field_values'][ $ids[2] ], 'Unrelated entry edits preserve standalone and repeated agreement history' );
 	$model = $ok( API::get_form_object( $form['id'] ) );
 	$instance = $model->get_field( $ids[0] );
-	$display = new LogicalForms\Admin\Entries\Display( $registry );
 	$assert( ! $display->is_empty( $unchecked, $form['definition']['fields'][ $ids[0] ], $form, $ids[0] ), 'Entry details retain an explicit optional nonacceptance record' );
-	$detail = $display->value( $entry['field_values'][ $ids[0] ], $form['definition']['fields'][ $ids[0] ], $entry, $form, [
-		'surface'  => 'detail',
-		'field_id' => $ids[0]
-	] );
+	$detail = $display->value( $entry['field_values'][ $ids[0] ], $form['definition']['fields'][ $ids[0] ], $entry, $form, $context );
 	$assert( str_contains( $detail, 'Original title' ) && str_contains( $detail, 'Original <strong>agreement</strong>' ) && ! str_contains( $detail, 'New agreement' ), 'Entry details use the saved title and formatted description' );
+	$print_context = array_replace( $context, [ 'surface' => 'print' ] );
+	$assert( $detail === $display->value( $entry['field_values'][ $ids[0] ], $form['definition']['fields'][ $ids[0] ], $entry, $form, $print_context ), 'Print retains the same captured Consent wording as entry details' );
 	$repeated = $display->value( $entry['field_values'][ $ids[2] ], $form['definition']['fields'][ $ids[2] ], $entry, $form, [
 		'surface'  => 'detail',
 		'field_id' => $ids[2]
 	] );
 	$assert( str_contains( $repeated, 'Accepted' ) && str_contains( $repeated, 'logical-forms-entry-repeater' ), 'Repeater entry mini cards format Consent through the normal detail dispatcher' );
+	$repeater_field = $form['definition']['fields'][ $ids[2] ];
+	$repeater_value = $entry['field_values'][ $ids[2] ];
+	$repeater_value['rows'][0]['fields'][ $ids[3] ] = $unchecked;
+	$print_context['field_id'] = $ids[2];
+	$printed = $display->value( $repeater_value, $repeater_field, $entry, $form, $print_context );
+	$assert( ! $display->is_empty( $repeater_value, $repeater_field, $form, $ids[2], true ) && str_contains( $printed, 'Row 1' ) && str_contains( $printed, 'Not accepted' ), 'Print keeps a numbered Repeater row containing only explicit nonacceptance' );
 	$assert( str_contains( LogicalForms\MergeTags\Resolver::value( 'field:' . $ids[0], $entry, $form ), 'original policy' ), 'Ordinary merge tags use the saved checkbox wording' );
 	$assert( ! str_contains( LogicalForms\MergeTags\Resolver::value( 'field:' . $ids[0], $entry, $form ), 'First term' ), 'Ordinary merge tags omit long agreement details' );
 	$assert( str_contains( LogicalForms\MergeTags\Resolver::value( 'field:' . $ids[0] . '.description', $entry, $form ), 'First term' ), 'Explicit description tags resolve saved agreement details' );

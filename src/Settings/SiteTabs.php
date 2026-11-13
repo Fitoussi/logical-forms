@@ -59,6 +59,7 @@ final class SiteTabs {
 			|| ! $tab['fields']
 			|| ! is_array( $tab['portable'] )
 			|| ! array_is_list( $tab['portable'] )
+			|| ( array_key_exists( 'after_render', $tab ) && ! is_callable( $tab['after_render'] ) )
 		) {
 			return Schema::error( __( 'Invalid or duplicate site settings tab.', 'logical-forms' ) );
 		}
@@ -129,8 +130,14 @@ final class SiteTabs {
 			return Schema::error( __( 'This site settings tab is unavailable.', 'logical-forms' ) );
 		}
 
-		$raw    = get_option( self::option( $slug ), null );
-		$values = null === $raw || is_array( $raw ) ? Schema::values( $raw ?? [], $tab['fields'] ) : Schema::error( __( 'Saved site settings could not be read.', 'logical-forms' ) );
+		$raw = get_option( self::option( $slug ), null );
+
+		if ( null !== $raw && ! is_array( $raw ) ) {
+			return Schema::error( __( 'Saved site settings could not be read.', 'logical-forms' ) );
+		}
+
+		$fields = $tab['fields'];
+		$values = Schema::values( array_intersect_key( $raw ?? [], $fields ), $fields );
 
 		if ( is_wp_error( $values ) ) {
 			return $values;
@@ -312,7 +319,8 @@ final class SiteTabs {
 	 * @return true|\WP_Error Write outcome.
 	 */
 	private static function write( string $slug, array $values, string $version, array $current ) {
-		$values = Schema::values( $values, self::$tabs[ $slug ]['fields'], true );
+		$fields = self::$tabs[ $slug ]['fields'];
+		$values = Schema::values( $values, $fields, true );
 
 		if ( is_wp_error( $values ) ) {
 			return $values;
@@ -336,8 +344,10 @@ final class SiteTabs {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Atomic first write to this feature-owned option.
 			$written = $wpdb->query( $wpdb->prepare( 'INSERT INTO %i (option_name, option_value, autoload) VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE option_name=option_name', $wpdb->options, $option, maybe_serialize( $values ), 'off' ) );
 		} else {
+			$stored = $values + array_diff_key( $current['raw'], $fields );
+
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Atomic comparison prevents overwriting competing edits.
-			$written = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value=%s WHERE option_name=%s AND BINARY option_value=%s', $wpdb->options, maybe_serialize( $values ), $option, maybe_serialize( $current['raw'] ) ) );
+			$written = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value=%s WHERE option_name=%s AND BINARY option_value=%s', $wpdb->options, maybe_serialize( $stored ), $option, maybe_serialize( $current['raw'] ) ) );
 		}
 
 		wp_cache_delete( $option, 'options' );

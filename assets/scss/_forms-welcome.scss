@@ -1,0 +1,364 @@
+// Forms onboarding uses the product shell and the existing primary action.
+body.logical-forms-forms-list-screen .logical-forms-app {
+	.logical-forms-forms .logical-forms-getting-started {
+		margin-inline-start: auto;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.logical-forms-welcome {
+		position: relative;
+		box-sizing: border-box;
+		width: 100%;
+		max-width: none;
+		margin: 0 0 24px;
+		padding: 0;
+		border: 1px solid var(--logical-forms-admin-border);
+		border-radius: var(--logical-forms-forms-radius);
+		background: var(--logical-forms-admin-input);
+		color: var(--logical-forms-admin-text);
+
+		&:not([open]) {
+			display: none;
+		}
+
+		&:modal {
+			position: fixed;
+			inset: 0;
+			width: min(960px, calc(100% - 32px));
+			max-height: calc(100% - 32px);
+			margin: auto;
+			overflow: auto;
+			overscroll-behavior: contain;
+		}
+
+		&::backdrop {
+			background: rgb(34 35 31 / 55%);
+		}
+	}
+
+	.logical-forms-welcome-close {
+		position: absolute;
+		inset-block-start: 12px;
+		inset-inline-end: 12px;
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border: 1px solid var(--logical-forms-admin-border);
+		border-radius: var(--logical-forms-forms-radius);
+		background: var(--logical-forms-admin-input);
+
+		&:hover {
+			background: var(--logical-forms-management-hover);
+		}
+
+		&:focus {
+			outline: 2px solid var(--logical-forms-admin-accent);
+			outline-offset: 3px;
+			box-shadow: none;
+		}
+	}
+
+	.logical-forms-welcome-close svg,
+	.logical-forms-welcome-arrow {
+		display: block;
+		flex: none;
+		width: 16px;
+		height: 16px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.logical-forms-welcome-arrow {
+		transform: rotate(90deg);
+
+		&:dir(rtl) {
+			transform: rotate(-90deg);
+		}
+	}
+
+	.logical-forms-welcome-panel {
+		border-bottom: 1px solid var(--logical-forms-admin-border);
+	}
+
+	.logical-forms-welcome-hero {
+		display: grid;
+		grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+	}
+
+	.logical-forms-welcome-intro {
+		align-self: center;
+		padding: clamp(22px, 4vw, 48px);
+	}
+
+	.logical-forms-welcome-kicker {
+		margin: 0 0 13px;
+		color: var(--logical-forms-management-active);
+		font-size: 12px;
+		font-weight: 650;
+		letter-spacing: 0.055em;
+		text-transform: uppercase;
+
+		&::before {
+			display: inline-block;
+			width: 6px;
+			height: 6px;
+			margin-inline-end: 7px;
+			background: var(--logical-forms-admin-accent);
+			content: '';
+			transform: rotate(-13deg);
+			vertical-align: 2px;
+		}
+	}
+
+	.logical-forms-welcome #logical-forms-welcome-title {
+		max-width: 12ch;
+		margin: 0;
+		color: var(--logical-forms-admin-text);
+		font-size: clamp(30px, 4.5vw, 48px);
+		font-weight: 700;
+		letter-spacing: -0.045em;
+		line-height: 1.06;
+	}
+
+	.logical-forms-welcome-description {
+		max-width: 34ch;
+		margin: 14px 0 0;
+		color: var(--logical-forms-admin-muted);
+		font-size: 15px;
+	}
+
+	.logical-forms-welcome-actions {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 8px 16px;
+		margin-top: 23px;
+
+		.button {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			white-space: normal;
+		}
+	}
+
+	.logical-forms-welcome-skip {
+		display: inline-flex;
+		align-items: center;
+		min-height: 38px;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.logical-forms-welcome-example {
+		display: grid;
+		place-items: center;
+		padding: clamp(18px, 4vw, 34px);
+		border-inline-start: 1px solid var(--logical-forms-admin-border);
+		border-start-end-radius: 3px;
+		background: #f4eee5;
+	}
+
+	.logical-forms-welcome-paper {
+		box-sizing: border-box;
+		width: min(100%, 260px);
+		padding: 19px;
+		border: 1px solid var(--logical-forms-admin-border);
+		border-radius: var(--logical-forms-forms-radius);
+		background: var(--logical-forms-admin-input);
+		font-size: 11px;
+		font-weight: 550;
+	}
+
+	.logical-forms-welcome-paper-heading {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin-bottom: 16px;
+
+		strong {
+			display: block;
+			font-size: 16px;
+			line-height: 1.2;
+		}
+
+		div span {
+			color: var(--logical-forms-admin-muted);
+		}
+	}
+
+	.logical-forms-welcome-paper-icon {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		border-radius: var(--logical-forms-forms-radius);
+		background: #f8e9df;
+		color: var(--logical-forms-management-active);
+
+		svg {
+			width: 16px;
+			height: 16px;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 1.6;
+		}
+	}
+
+	.logical-forms-welcome-paper-row {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+		margin-bottom: 10px;
+	}
+
+	.logical-forms-welcome-paper-input {
+		display: block;
+		height: 22px;
+		margin-top: 3px;
+		border: 1px solid var(--logical-forms-admin-input-border);
+		border-radius: 3px;
+	}
+
+	.logical-forms-welcome-paper-message {
+		height: 42px;
+	}
+
+	.logical-forms-welcome-paper-submit {
+		display: inline-block;
+		margin-top: 12px;
+		padding: 4px 8px;
+		border-radius: 3px;
+		background: var(--logical-forms-admin-accent);
+		color: #fff;
+	}
+
+	.logical-forms-welcome-steps {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--logical-forms-admin-border);
+		list-style: none;
+		counter-reset: welcome-step;
+
+		li {
+			margin: 0;
+			padding: clamp(18px, 3vw, 32px);
+			counter-increment: welcome-step;
+		}
+
+		li + li {
+			border-inline-start: 1px solid var(--logical-forms-admin-border);
+		}
+
+		h3 {
+			margin: 0;
+			font-size: 15px;
+			font-weight: 650;
+		}
+
+		p {
+			margin: 5px 0 0;
+			color: var(--logical-forms-admin-muted);
+		}
+	}
+
+	.logical-forms-welcome-number {
+		display: block;
+		margin-bottom: 8px;
+		color: var(--logical-forms-management-active);
+		font-size: 12px;
+		font-weight: 650;
+
+		&::before {
+			content: counter(welcome-step, decimal-leading-zero);
+		}
+	}
+
+	.logical-forms-welcome-optional {
+		padding: 16px 24px;
+
+		summary {
+			width: fit-content;
+			font-weight: 600;
+			cursor: pointer;
+		}
+
+		summary span {
+			display: inline-block;
+			margin-inline-start: 9px;
+			color: var(--logical-forms-admin-muted);
+			font-weight: 400;
+		}
+
+		dl {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 12px 24px;
+			margin: 12px 0 0;
+		}
+
+		dt {
+			font-weight: 600;
+		}
+
+		dd {
+			margin: 3px 0 0;
+			color: var(--logical-forms-admin-muted);
+		}
+	}
+
+	@media (max-width: 782px) {
+		.logical-forms-welcome-hero,
+		.logical-forms-welcome-steps,
+		.logical-forms-welcome-optional dl {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.logical-forms-welcome #logical-forms-welcome-title {
+			max-width: none;
+		}
+
+		.logical-forms-welcome-intro {
+			padding-top: 42px;
+		}
+
+		.logical-forms-welcome-example {
+			display: none;
+		}
+
+		.logical-forms-welcome-steps li {
+			display: grid;
+			grid-template-columns: 25px minmax(0, 1fr);
+			gap: 3px 8px;
+		}
+
+		.logical-forms-welcome-steps li + li {
+			border-inline-start: 0;
+			border-top: 1px solid var(--logical-forms-admin-border);
+		}
+
+		.logical-forms-welcome-steps p {
+			grid-column: 2;
+			margin: 0;
+		}
+
+		.logical-forms-welcome-number {
+			margin: 1px 0 0;
+		}
+	}
+
+	@media (pointer: coarse) {
+		.logical-forms-welcome-close {
+			width: 44px;
+			height: 44px;
+		}
+	}
+}

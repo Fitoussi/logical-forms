@@ -58,9 +58,11 @@ final class Navigation {
 			'pages'            => [],
 			'show_navigation'  => true,
 			'show_heading'     => true,
+			'show_footer'      => false,
 			'header_style'     => 'normal',
 			'theme'            => [],
 			'branding'         => [],
+			'footer'           => [],
 			'navigation'       => [],
 			'routing'          => [],
 			'registration'     => 'framework',
@@ -80,6 +82,10 @@ final class Navigation {
 
 		if ( ! is_bool( $config['show_heading'] ) ) {
 			return self::error( 'show_heading must be a boolean.' );
+		}
+
+		if ( ! is_bool( $config['show_footer'] ) ) {
+			return self::error( 'show_footer must be a boolean.' );
 		}
 
 		if ( ! Configuration::header_style( $config['header_style'] ) ) {
@@ -233,6 +239,7 @@ final class Navigation {
 			'width',
 			'show_navigation',
 			'show_heading',
+			'show_footer',
 			'header_style',
 			'header_actions',
 			'section_actions',
@@ -318,6 +325,10 @@ final class Navigation {
 
 			if ( array_key_exists( 'show_heading', $node ) && ! is_bool( $node['show_heading'] ) ) {
 				return self::error( 'show_heading must be a boolean.' );
+			}
+
+			if ( array_key_exists( 'show_footer', $node ) && ! is_bool( $node['show_footer'] ) ) {
+				return self::error( 'show_footer must be a boolean.' );
 			}
 
 			if ( array_key_exists( 'header_style', $node ) && ! Configuration::header_style( $node['header_style'] ) ) {

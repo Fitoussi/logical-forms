@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	?>
 	<label class="<?php echo esc_attr( $this->css_class( 'config-check' ) ); ?>" for="<?php echo esc_attr( $control['id'] ); ?>">
 		<input type="checkbox"<?php $this->attributes( $control['attributes'] ); ?>>
-		<span id="<?php echo esc_attr( $control['id'] . '-label' ); ?>"><?php echo esc_html( $control['label'] ); ?></span>
+		<span id="<?php echo esc_attr( $control['id'] . '-label' ); ?>"><?php $this->label_text( $control ); ?></span>
 	</label>
 	<?php
 	if ( '' !== $control['tooltip'] || '' !== $control['tooltip_html'] ) {

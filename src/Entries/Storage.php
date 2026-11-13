@@ -9,6 +9,8 @@ namespace LogicalForms\Entries;
 
 use LogicalForms\Database\Installer;
 use LogicalForms\Forms\FieldIds;
+use LogicalForms\Actions\RunStorage;
+use LogicalForms\Fields\Values;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -39,7 +41,7 @@ final class Storage {
 		}
 
 		foreach ( $field_values as $id => $value ) {
-			if ( ! FieldIds::valid( $id ) || ! \LogicalForms\Fields\Values::valid( $value ) ) {
+			if ( ! FieldIds::valid( $id ) || ! Values::valid( $value ) ) {
 				return self::error();
 			}
 
@@ -182,7 +184,7 @@ final class Storage {
 					continue;
 				}
 
-				$canceled = \LogicalForms\Actions\RunStorage::cancel_owned( 'entry_id', $last );
+				$canceled = RunStorage::cancel_owned( 'entry_id', $last );
 
 				if ( is_wp_error( $canceled ) ) {
 					return $canceled;

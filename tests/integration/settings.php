@@ -51,6 +51,13 @@ final class LogicalFormsSettingsFixture extends Framework {
 	public bool $fail_load = false;
 
 	/**
+	 * Shell options returned by the fixture loader.
+	 *
+	 * @var array
+	 */
+	public array $presentation = [];
+
+	/**
 	 * Controlled invalid save result.
 	 *
 	 * @var bool
@@ -147,7 +154,8 @@ final class LogicalFormsSettingsFixture extends Framework {
 	 */
 	public function load_values( array $route ) {
 		++$this->loads;
-		return $this->fail_load ? new WP_Error( 'controlled_load_failure', 'Controlled failure.' ) : $this->store->load( implode( '_', $route['tabs'] ) );
+		$loaded = $this->fail_load ? new WP_Error( 'controlled_load_failure', 'Controlled failure.' ) : $this->store->load( implode( '_', $route['tabs'] ) );
+		return is_wp_error( $loaded ) ? $loaded : $loaded + [ 'presentation' => $this->presentation ];
 	}
 
 	/**
@@ -538,8 +546,25 @@ try {
 	$render_method->invoke( $fixture );
 	$editable_html = ob_get_clean();
 	$check( 1 === $parse( $editable_html )->query( '//form[@data-settings-form]' )->length && ! str_contains( $editable_html, '<script>literal</script>' ), 'Editable content receives one escaped shared shell and form' );
+	$check( 0 === $parse( $editable_html )->query( '//footer' )->length, 'The dashboard footer is disabled by default' );
 
 	$compact = new LogicalFormsSettingsFixture( $store );
+	$compact->definition['show_footer']                       = true;
+	$compact->definition['pages']['overview']['show_footer'] = false;
+	$compact->definition['footer']                            = [
+		'new_tab' => true,
+		'credit'  => [
+			'label'    => 'Made by Fixture <Studio>',
+			'url'      => 'https://example.test/',
+			'logo_url' => 'https://example.test/symbol.svg',
+		],
+		'links'   => [
+			[
+				'label' => 'Docs',
+				'url'   => 'https://example.test/docs/',
+			],
+		],
+	];
 	$compact->definition['pages']['settings']['header_style'] = 'compact';
 	$compact->definition['pages']['settings']['show_heading'] = false;
 	$compact->definition['pages']['settings']['navigation']   = [
@@ -554,6 +579,20 @@ try {
 	$check( 1 === $compact_html->query( '//header/nav[contains(@class,"fixture-tabs")]' )->length, 'Compact pages put main tabs inside the header' );
 	$check( 0 === $compact_html->query( '//nav[contains(@class,"fixture-settings-sidebar")]' )->length, 'Compact pages do not invent an empty submenu' );
 	$check( 1 === $compact_html->query( '//h1[@class="screen-reader-text"]' )->length, 'Compact pages retain a visually hidden accessible page title' );
+	$check( 1 === $compact_html->query( '//main/following-sibling::footer[@class="fixture-dashboard-footer"]' )->length, 'An enabled footer follows the page content' );
+	$check( 'Made by Fixture <Studio>' === trim( $compact_html->evaluate( 'string(//footer/div/a/span)' ) ), 'Footer credit labels render as escaped text' );
+	$check( 1 === $compact_html->query( '//footer/div/a/img[@alt=""]' )->length && 1 === $compact_html->query( '//footer/div/ul/li/a[@href="https://example.test/docs/"]' )->length, 'Footer renders a decorative logo and the configured link' );
+	$check( 2 === $compact_html->query( '//footer//a[@target="_blank"][@rel="noopener"]' )->length, 'The footer can open the credit and navigation in new tabs' );
+	$prepare->invoke( $compact, 'overview', [], [], 'GET' );
+	ob_start();
+	$render_method->invoke( $compact );
+	$check( 0 === $parse( ob_get_clean() )->query( '//footer' )->length, 'A page can disable the dashboard-wide footer' );
+	$compact->presentation = [ 'show_footer' => false ];
+	$prepare->invoke( $compact, 'settings', [], [], 'GET' );
+	ob_start();
+	$render_method->invoke( $compact );
+	$check( 0 === $parse( ob_get_clean() )->query( '//footer' )->length, 'A resolved screen can disable the dashboard-wide footer' );
+	$compact->presentation = [];
 	$prepare->invoke( $compact, 'settings', [ 'fixture_tab' => 'emails' ], [], 'GET' );
 	ob_start();
 	$render_method->invoke( $compact );
@@ -563,6 +602,12 @@ try {
 	$invalid_compact = $compact->definition;
 	$invalid_compact['pages']['settings']['header_style'] = 'yes';
 	$check( is_wp_error( Navigation::create( $invalid_compact ) ), 'Reject unsupported header styles' );
+	$invalid_footer = $compact->definition;
+	$invalid_footer['footer']['links'][0]['url'] = 'javascript:alert(1)';
+	$check( is_wp_error( Navigation::create( $invalid_footer ) ), 'Reject unsafe footer link URLs' );
+	$invalid_footer                     = $compact->definition;
+	$invalid_footer['footer']['new_tab'] = 'true';
+	$check( is_wp_error( Navigation::create( $invalid_footer ) ), 'Reject a non-boolean footer tab setting' );
 	remove_action( 'admin_menu', [ $compact, 'register_menus' ] );
 
 	$headerless = new LogicalFormsSettingsFixture( $store );

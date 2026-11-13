@@ -189,6 +189,20 @@ const assert = require( 'node:assert/strict' );
 			.join() === '1,2',
 		'Parent conditions resolve before child conditions'
 	);
+	const disabled = { enabled: false, rules: [ { field: 5 } ] };
+	const dependents = conditions.conditionDependents(
+		{
+			2: { logic: { enabled: true, rules: [ { field: 5 } ] } },
+			4: { logic: disabled },
+			5: { logic: { enabled: true, rules: [ { field: 4 } ] } },
+			6: { group_id: 2, logic: disabled },
+			7: { page_id: 6, logic: disabled },
+			8: { logic: { enabled: true, rules: [ { field: 99 } ] } },
+		},
+		'5'
+	);
+	assert.deepEqual( [ ...dependents ].sort(), [ '2', '6', '7' ] );
+	passed++;
 	console.log( JSON.stringify( { passed } ) );
 } )().catch( ( error ) => {
 	console.error( error );

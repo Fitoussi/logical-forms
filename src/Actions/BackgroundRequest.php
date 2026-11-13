@@ -39,11 +39,19 @@ final class BackgroundRequest {
 	private array $pending = [];
 
 	/**
+	 * Current composed worker.
+	 *
+	 * @var Runner
+	 */
+	private Runner $runner;
+
+	/**
 	 * Receive the same runner and provider catalog as normal cron execution.
 	 *
 	 * @param Runner $runner Current composed worker.
 	 */
-	public function __construct( private Runner $runner ) {
+	public function __construct( Runner $runner ) {
+		$this->runner = $runner;
 	}
 
 	/**

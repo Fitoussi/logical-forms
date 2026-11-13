@@ -17,6 +17,9 @@ $header_style    = $page_definition['header_style'] ?? $config['header_style'];
 $show_header     = 'none' !== $header_style;
 $compact_header  = 'compact' === $header_style;
 $show_heading    = $page_definition['show_heading'] ?? $config['show_heading'];
+$show_footer     = $page_definition['show_footer'] ?? $config['show_footer'];
+$footer          = $config['footer'];
+$wide            = 'wide' === ( $page_definition['width'] ?? '' );
 $render_heading  = $page_definition['render_heading'] ?? true;
 $heading_actions = ! $compact_header && isset( $page_definition['header_actions'] );
 $navigation      = array_replace( $config['navigation'], $page_definition['navigation'] ?? [] );
@@ -66,7 +69,7 @@ $ui->scope_start();
 		<?php $this->links( $sections ); ?>
 	</nav>
 <?php endif; ?>
-<main class="<?php echo esc_attr( $prefix . '-content' . ( 'wide' === ( $page_definition['width'] ?? '' ) ? ' ' . $prefix . '-content--wide' : '' ) ); ?>">
+<main class="<?php echo esc_attr( $prefix . '-content' . ( $wide ? ' ' . $prefix . '-content--wide' : '' ) ); ?>">
 	<?php if ( ( $render_heading && $show_heading ) || $heading_actions ) { ?>
 		<div class="<?php echo esc_attr( $prefix . '-page-heading' ); ?>">
 			<?php if ( $render_heading ) : ?>
@@ -162,4 +165,9 @@ $ui->scope_start();
 <?php if ( $sidebar_tabs ) : ?>
 </div>
 <?php endif; ?>
+<?php
+if ( $show_footer && ( ! empty( $footer['credit'] ) || ! empty( $footer['links'] ) ) ) {
+	require __DIR__ . '/footer.php';
+}
+?>
 <?php $ui->scope_end(); ?>

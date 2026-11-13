@@ -6,6 +6,8 @@
  */
 
 use LogicalForms\API;
+use LogicalForms\Fields\Checkboxes;
+use LogicalForms\Fields\MultiSelect;
 use LogicalForms\Fields\Registry;
 use LogicalForms\Fields\Text;
 use LogicalForms\Admin\Entries\Screen;
@@ -32,6 +34,8 @@ $ok       = static function ( $result ) {
 };
 $registry = new Registry();
 $registry->register( new Text() );
+$registry->register( new Checkboxes() );
+$registry->register( new MultiSelect() );
 $display     = new Display( $registry );
 $screen      = new Screen( $display );
 $user        = get_current_user_id();
@@ -247,6 +251,23 @@ try {
 	$assert( str_contains( $html, '&lt;script&gt;' ), 'Saved text is safely escaped through current provider formatting' );
 	$field['type'] = 'missing';
 	$assert( str_contains( $display->value( 'saved value', $field, $fresh, $form, [] ), 'saved value' ), 'Missing provider preserves display through escaped fallback' );
+	$choice_types = [
+		'checkboxes',
+		'multiselect',
+	];
+	$selections   = [ 'third', '<removed>', 'first' ];
+	$detail       = Screen::context( $state, 'detail' );
+	$list         = Screen::context( $state, 'list' );
+	$print        = Screen::context( $state, 'print' );
+
+	foreach ( $choice_types as $type ) {
+		$field = $ok( $registry->create( 1, [ 'type' => $type ] ) )->to_array();
+		$html  = $display->value( $selections, $field, $fresh, $form, $detail );
+		$assert( '<ul class="logical-forms-entry-choice-values"><li>First choice</li><li>Third choice</li><li>&lt;removed&gt; (unavailable choice)</li></ul>' === $html, 'Detail lists ' . $type . ' in configured order and escapes unavailable values' );
+		$assert( $html === $display->value( $selections, $field, $fresh, $form, $print ), 'Print keeps the entry detail bullets for ' . $type );
+		$assert( 'First choice<br>Third choice<br>&lt;removed&gt; (unavailable choice)' === $display->value( $selections, $field, $fresh, $form, $list ), 'List formatting for ' . $type . ' stays compact' );
+	}
+
 	$date_values = [
 		'after'  => '2026-10-26',
 		'before' => '2026-10-26',

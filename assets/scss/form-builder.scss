@@ -3,6 +3,7 @@
 @use 'email';
 @use 'conditions-editor';
 @use 'calculation-editor';
+@use 'editor-tabs';
 @use 'temporal-inputs';
 @use 'basic-fields';
 @use 'image-choices';
@@ -28,6 +29,9 @@ body.logical-forms-builder-screen {
 	#wpadminbar, #adminmenumain, #wpfooter, #screen-meta, .wp-header-end {
 		display: none !important;
 	}
+}
+body.js.logical-forms-builder-screen .logical-forms-builder-options .wp-editor-wrap {
+	@include editor-tabs.layout;
 }
 .logical-forms-form-builder {
 	.logical-forms-builder-page-header {
@@ -501,20 +505,6 @@ body.logical-forms-builder-screen {
 			}
 		}
 	}
-	:is(.logical-forms-condition-status, .logical-forms-calculation-status)[data-enabled="true"] {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-
-		&::before {
-			content: '';
-			inline-size: 6px;
-			block-size: 6px;
-			flex: none;
-			border-radius: 50%;
-			background: var(--logical-forms-admin-success);
-		}
-	}
 	@media (max-width: 1100px) {
 		.logical-forms-builder-mode {
 			display: none;
@@ -763,8 +753,12 @@ body.logical-forms-builder-screen {
 		display: block;
 		font-size: 13px;
 	}
-	// Custom editor inputs can sit outside a Settings UI field.
-	.logical-forms-builder-options :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=button]), textarea, select):not(.logical-forms-settings-field > *, .ts-control > input) {
+	// Style controls outside Settings UI while letting each editor own its layout.
+	.logical-forms-builder-options :where(
+		input:not([type=checkbox], [type=radio], [type=hidden], [type=button]),
+		textarea,
+		select
+	):not(:where(.logical-forms-settings-field > *, .ts-control > input)) {
 		display: block;
 		width: 100%;
 		max-width: 100%;

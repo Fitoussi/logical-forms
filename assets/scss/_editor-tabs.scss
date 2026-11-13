@@ -1,0 +1,25 @@
+@mixin layout {
+	.wp-editor-tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 4px 12px;
+
+		&::after {
+			content: none;
+		}
+	}
+	.wp-editor-tools:has(.wp-switch-editor) + .wp-editor-container {
+		border-start-end-radius: 0;
+	}
+	.wp-editor-tabs {
+		display: flex;
+		gap: 4px;
+		margin-inline-start: auto;
+	}
+	.wp-switch-editor {
+		height: auto;
+		margin: 0;
+		padding: 4px 8px;
+	}
+}

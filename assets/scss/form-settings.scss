@@ -1,4 +1,5 @@
 @use 'conditions-editor';
+@use 'editor-tabs';
 @use 'merge-tags';
 @use 'settings-defaults';
 
@@ -256,6 +257,10 @@ body.logical-forms-form-settings-screen {
 		--logical-forms-admin-canvas:var(--logical-forms-form-settings-canvas);
 		@include settings-defaults.borders;
 	}
+	.logical-forms-dashboard-footer {
+		--logical-forms-content-width:var(--logical-forms-form-header-content-width);
+		--logical-forms-content-gutter:var(--logical-forms-form-settings-gutter);
+	}
 	.logical-forms-app .logical-forms-content {
 		max-width: none;
 		padding: 0;
@@ -363,6 +368,24 @@ body.logical-forms-form-settings-screen {
 	}
 	.logical-forms-settings-heading {
 		margin-bottom: 22px;
+	}
+	.logical-forms-settings-back {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin-block-end: 12px;
+		color: var(--logical-forms-admin-link);
+		font-size: 13px;
+		font-weight: 500;
+		text-decoration: none;
+
+		&:is(:hover, :focus-visible) {
+			text-decoration: underline;
+		}
+
+		&:dir(rtl) > span {
+			transform: scaleX(-1);
+		}
 	}
 	.logical-forms-settings-heading-row {
 		display: flex;
@@ -522,23 +545,11 @@ body.logical-forms-form-settings-screen .logical-forms-general-sidebar > a:not([
 	color: var(--logical-forms-admin-muted);
 }
 
-body.js.logical-forms-form-settings-screen :is(.logical-forms-confirmations, .logical-forms-notifications) {
-	.wp-editor-tools {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: 4px 12px;
-
-		&::after {
-			content: none;
-		}
-	}
-	.wp-editor-tools:has(.wp-switch-editor) + .wp-editor-container {
-		border-start-end-radius: 0;
-	}
+body.js.logical-forms-form-settings-screen :is(.logical-forms-confirmations, .logical-forms-notifications, .logical-forms-action-settings) .wp-editor-wrap {
+	@include editor-tabs.layout;
 }
 
-body.logical-forms-form-settings-screen :is(.logical-forms-confirmations, .logical-forms-notifications) {
+body.logical-forms-form-settings-screen :is(.logical-forms-confirmations, .logical-forms-notifications, .logical-forms-action-settings) {
 	.logical-forms-action-intro {
 		margin: 0 0 18px;
 		color: var(--logical-forms-admin-muted);
@@ -583,6 +594,13 @@ body.logical-forms-form-settings-screen :is(.logical-forms-confirmations, .logic
 		--wp-admin-theme-color-darker-20: var(--logical-forms-admin-accent-hover);
 		clear: both;
 
+		.wp-editor-tools > .logical-forms-merge-tags {
+			padding-block-end: 4px;
+
+			.logical-forms-merge-panel {
+				inset-inline: 0 auto;
+			}
+		}
 		.wp-media-buttons {
 			display: flex;
 			flex-wrap: wrap;
@@ -620,15 +638,7 @@ body.logical-forms-form-settings-screen :is(.logical-forms-confirmations, .logic
 				border-color: var(--logical-forms-admin-accent);
 			}
 		}
-		.wp-editor-tabs {
-			display: flex;
-			gap: 4px;
-			margin-inline-start: auto;
-		}
 		.wp-switch-editor {
-			height: auto;
-			margin: 0;
-			padding: 4px 8px;
 			border-color: var(--logical-forms-admin-border);
 			border-radius: 4px 4px 0 0;
 			background: var(--logical-forms-admin-input);
@@ -674,12 +684,12 @@ body.js.logical-forms-form-settings-screen .logical-forms-action-merge-field {
 		display: contents;
 	}
 	> .logical-forms-settings-field > :is(label, .logical-forms-settings-label-row) {
-		grid-column: 1;
+		grid-column: 1 / -1;
 		grid-row: 1;
 		margin: 0;
 	}
 	> .logical-forms-settings-field > :is(input, select, textarea) {
-		grid-column: 1 / -1;
+		grid-column: 1;
 		grid-row: 2;
 	}
 	> .logical-forms-settings-field > .logical-forms-config-help {
@@ -687,7 +697,8 @@ body.js.logical-forms-form-settings-screen .logical-forms-action-merge-field {
 		margin: 0;
 	}
 	> .logical-forms-merge-tags {
+		display: flex;
 		grid-column: 2;
-		grid-row: 1;
+		grid-row: 2;
 	}
 }

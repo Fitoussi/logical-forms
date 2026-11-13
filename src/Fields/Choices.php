@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Settings\Schema;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -24,7 +26,7 @@ final class Choices {
 	 * @return bool Whether the list is valid.
 	 */
 	public static function valid( $choices ): bool {
-		return \LogicalForms\Settings\Schema::valid_choices( $choices );
+		return Schema::valid_choices( $choices );
 	}
 
 	/**
@@ -35,7 +37,7 @@ final class Choices {
 	 * @return bool Whether the identity round-trips.
 	 */
 	public static function valid_value( $value ): bool {
-		return \LogicalForms\Settings\Schema::valid_choice_value( $value );
+		return Schema::valid_choice_value( $value );
 	}
 
 	/**

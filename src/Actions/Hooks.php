@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Actions;
 
+use LogicalForms\Entries\Activity;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -41,6 +43,17 @@ final class Hooks {
 	 * @return void
 	 */
 	public static function notify( string $event, array $run, array $context = [] ): void {
+		$record = RunStorage::public_record( $run );
+
+		if ( 'finished' === $event ) {
+			try {
+				Activity::finished( $record );
+			// phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Preserve the outcome and continue notifying observers.
+			} catch ( \Throwable $failure ) {
+				// A history write cannot replay an already committed outcome.
+			}
+		}
+
 		$hooks = [
 			'logical_forms_action_run_' . $event,
 			'logical_forms_action_run_' . $event . '_' . $run['form_id'],
@@ -48,7 +61,7 @@ final class Hooks {
 
 		foreach ( $hooks as $hook ) {
 			try {
-				do_action( $hook, RunStorage::public_record( $run ), $context );
+				do_action( $hook, $record, $context );
 			} catch ( \Throwable $failure ) {
 				// Persisted state is authoritative; continue with the scoped observer.
 				continue;

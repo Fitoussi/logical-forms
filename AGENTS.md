@@ -99,16 +99,17 @@ title, 38px controls/4px corners and consistent 10px body-cell padding. Preserve
 row-action hooks, native no-JS commands and other screens/Profiles. No custom-table
 adapter or migration remains; see docs/developers/forms.md.
 
-Upload access hardening is implemented; see docs/developers/file-upload.md. New
-files stay in durable outside-web-root storage, temporary URLs are empty, and
-committed files use opaque public-by-link GET/HEAD downloads. Keep fresh claim
+See docs/developers/file-upload.md for the upload contract. Use the site's
+WordPress uploads directory with a logical-forms subdirectory and random filenames
+by default. Keep temporary URLs empty and use opaque public-by-link GET/HEAD
+downloads for committed files. Keep fresh claim
 and retained-reference checks in Uploads, streaming in Frontend/Downloads, and
 owned Media discovery scoped to non-managers. Keep ordinary Media Library URLs,
 attachment IDs, claim/cleanup hooks and unsupported Repeater-upload behavior.
-LFORMS_UPLOAD_PRIVATE_DIR is deployment configuration, not a portable setting.
-The unreleased public-directory-map filter is retired; do not add an adapter or
-silently restore public staging. Include protected storage in backups; downloads
-require the active plugin. Login/roles/passwords, offload, rate limiting and
+LFORMS_UPLOAD_PRIVATE_DIR optionally selects outside-web-root storage per host.
+The public-directory-map filter is retired. Include the configured storage
+directories in backups. Plugin download links require the active plugin.
+Login/roles/passwords, offload, rate limiting and
 historical file conversion remain separate work. Leave Logical Profiles unchanged.
 
 Global Messages live under Settings → Messages. Messages owns sparse site
@@ -823,9 +824,9 @@ without separate owner authorization.
 
 The owner now authorized the first Entries admin milestone: list/detail, basic
 management, hooks, docs and tests, following the reviewed Entries proposal. Use
-existing entry APIs and unchanged shared Settings shell. Opening detail stays
-read-only; management uses guarded native POST, held versions and explicit
-permanent-delete confirmation. No free answer editor/controller, notifications,
+existing entry APIs and unchanged shared Settings shell. Opening detail uses a
+guarded POST to mark an entry read once visible. Management uses held versions
+and explicit permanent-delete confirmation. No free answer editor/controller, notifications,
 notes, exports or additional table is included. Leave Logical Profiles unchanged.
 See docs/developers/entries-admin.md for the implemented extension contract.
 

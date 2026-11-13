@@ -17,6 +17,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Icons {
 
 	/**
+	 * Decorative arrow for links that lead outside the current workspace.
+	 *
+	 * @var string
+	 */
+	public const EXTERNAL_LINK = 'logical-forms-icon-external-link';
+
+	/**
 	 * Load shared icons and Dashicons once through WordPress asset handles.
 	 *
 	 * @return void

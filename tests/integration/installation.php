@@ -8,7 +8,9 @@
 use LogicalForms\API;
 use LogicalForms\Database\Installer;
 use LogicalForms\Database\InstallationLock;
+use LogicalForms\Entries\Activity;
 use LogicalForms\Forms\Definition;
+use LogicalForms\Forms\Settings;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;
@@ -47,6 +49,8 @@ $exists       = static fn( $table ) => (int) $wpdb->get_var( $wpdb->prepare( 'SE
 $wpdb->prefix = $qa_prefix;
 add_filter( 'pre_option_lforms_db_version', $version_read );
 add_filter( 'pre_update_option_lforms_db_version', $version_save, 10, 2 );
+// This prefixed table fixture shares the site's options table.
+add_filter( 'pre_option_' . Installer::WELCOME_PENDING, '__return_true' );
 try {
 	wp_set_current_user( 0 );
 	$assert( is_wp_error( Installer::install() ) && 0 === array_sum( array_map( $exists, Installer::tables() ) ), 'Anonymous installation creates no tables' );
@@ -69,7 +73,26 @@ try {
 	$competitor->close();
 
 	$ok( Installer::install() );
-	$assert( 4 === array_sum( array_map( $exists, Installer::tables() ) ) && Installer::VERSION === get_option( $version_key ), 'Clean install creates exactly four current tables and records completion' );
+	$assert( 6 === array_sum( array_map( $exists, Installer::tables() ) ) && Installer::VERSION === get_option( $version_key ), 'Clean install creates exactly six current tables and records completion' );
+	$activity_keys    = $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i', Activity::table() ), ARRAY_A );
+	$activity_indexes = [];
+
+	foreach ( $activity_keys as $key ) {
+		$activity_indexes[ $key['Key_name'] ][ (int) $key['Seq_in_index'] ] = $key['Column_name'];
+	}
+
+	$event_identity = [
+		1 => 'entry_id',
+		2 => 'event_key',
+	];
+	$entry_timeline = [
+		1 => 'entry_id',
+		2 => 'form_id',
+		3 => 'created_at',
+		4 => 'id',
+	];
+	$assert( $event_identity === $activity_indexes['event_identity'], 'Activity deduplicates each event within its entry' );
+	$assert( $entry_timeline === $activity_indexes['entry_timeline'], 'Activity has an index for per-entry chronological paging' );
 	$columns = $wpdb->get_results( $wpdb->prepare( 'SHOW COLUMNS FROM %i', Installer::table() ), OBJECT_K );
 	$assert( Definition::VERSION === (int) $columns['schema_version']->Default, 'Fresh form table defaults to the current document schema' );
 	$number_column = $wpdb->get_row( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', Installer::index_table(), $wpdb->esc_like( 'value_number' ) ), ARRAY_A );
@@ -81,7 +104,7 @@ try {
 			]
 		)
 	);
-	$assert( Definition::VERSION === $form['schema_version'] && isset( $form['definition']['actions'] ) && $form['definition']['settings'] === \LogicalForms\Forms\Settings::defaults(), 'New forms store complete current defaults and Actions' );
+	$assert( Definition::VERSION === $form['schema_version'] && isset( $form['definition']['actions'] ) && $form['definition']['settings'] === $ok( Settings::prepare( [] ) ), 'New forms store complete current defaults and Actions' );
 	$before = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id', Installer::table() ), ARRAY_A );
 	$assert( true === Installer::install() && $before === $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id', Installer::table() ), ARRAY_A ), 'Repeated installation preserves all current form bytes' );
 
@@ -90,6 +113,8 @@ try {
 		'2',
 		'3',
 		'4',
+		'6',
+		'7',
 		'999',
 		'invalid',
 	];
@@ -100,10 +125,10 @@ try {
 	}
 
 	update_option( $version_key, Installer::VERSION, false );
-	$held = $qa_prefix . 'held_entries';
-	$wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', Installer::entries_table(), $held ) );
-	$assert( is_wp_error( Installer::install() ) && 0 === $exists( Installer::entries_table() ), 'Missing installed storage is not replaced by an empty table' );
-	$wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', $held, Installer::entries_table() ) );
+	$held = $qa_prefix . 'held_activity';
+	$wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', Activity::table(), $held ) );
+	$assert( is_wp_error( Installer::install() ) && 0 === $exists( Activity::table() ), 'Missing installed Activity storage is not replaced by an empty table' );
+	$wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', $held, Activity::table() ) );
 	$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i ENGINE=MyISAM', Installer::index_table() ) );
 	$assert( is_wp_error( Installer::install() ), 'Nontransactional storage is refused without conversion' );
 	$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i ENGINE=InnoDB', Installer::index_table() ) );
@@ -131,13 +156,14 @@ try {
 
 	foreach ( array_merge(
 		Installer::tables(),
-		[ $qa_prefix . 'held_entries' ]
+		[ $qa_prefix . 'held_activity' ]
 	) as $table ) {
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
 	}
 
 	remove_filter( 'pre_option_lforms_db_version', $version_read );
 	remove_filter( 'pre_update_option_lforms_db_version', $version_save );
+	remove_filter( 'pre_option_' . Installer::WELCOME_PENDING, '__return_true' );
 	delete_option( $version_key );
 	$wpdb->prefix = $prefix;
 	wp_set_current_user( $user );

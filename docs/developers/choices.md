@@ -153,8 +153,9 @@ fields suppress it while retaining the preference. Native radios do not toggle
 off on a repeated click. Dropdown/Multi-select support this preference with native
 and Tom Select controls, including newly added repeater rows. Clearing emits the
 normal change event and returns focus to the control; form reset restores defaults
-and updates the clear button. Without JS the inactive clear control is hidden. Dropdown
-has a separate empty placeholder, with no implicit first choice selected.
+and updates the clear button. Without JS the inactive clear control is hidden.
+Dropdown's Placeholder setting sits next to Choices in General. When conditional
+logic clears the selection, the dropdown returns to its empty placeholder.
 Checkbox controls use `logical_forms[fields][FIELD_ID][]`; group requiredness is checked on the
 server as at least one selection, without requiring every individual checkbox.
 

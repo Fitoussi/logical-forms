@@ -7,7 +7,9 @@
 
 use LogicalForms\Actions\Providers\Confirmation;
 use LogicalForms\Actions\Providers\Email;
+use LogicalForms\Actions\Responses;
 use LogicalForms\Admin\MergeTags as Picker;
+use LogicalForms\Frontend\Renderer;
 use LogicalForms\Loader;
 use LogicalForms\MergeTags\Resolver;
 
@@ -182,11 +184,70 @@ $message_settings = [
 	'message' => '<div title="{all_fields}">{qa_confirmation}{all_fields}</div>',
 ];
 $message = ( new Confirmation( [ 'settings' => $message_settings ] ) )->prepare( $entry, $form )['message'];
-$assert( 1 === substr_count( $message, '<table>' ) && str_contains( $message, 'title="{all_fields}"' ), 'HTML summary expands only in content' );
+$assert( 1 === substr_count( $message, '<table ' ) && str_contains( $message, 'title="{all_fields}"' ), 'HTML summary expands only in content' );
 $assert( str_contains( $message, '&lt;tag&gt;' ) && str_contains( $message, '&lt;script&gt;value&lt;/script&gt; &amp; {entry_id}' ), 'Confirmation escapes values and substitutes once' );
 $assert( ! str_contains( $message, 'Hidden metadata' ) && ! str_contains( $message, 'Internal metadata' ) && ! str_contains( $message, 'Concealed text' ) && ! str_contains( $message, 'Display-only heading' ) && ! str_contains( $message, 'Upload' ), 'Visitor recap excludes hidden, internal, display-only and uploaded fields' );
 $text = Resolver::replace( '{all_fields}', $entry, $form, 'confirmation', false );
-$assert( str_contains( $text, 'Reference: QA-123' ) && ! str_contains( $text, '<table>' ), 'Plain confirmation uses a readable text summary' );
+$assert( str_contains( $text, 'Reference: QA-123' ) && ! str_contains( $text, '<table' ), 'Plain confirmation uses a readable text summary' );
+
+$summary_form = $form;
+$summary_form['definition']['fields'][9] = [
+	'type'     => 'number',
+	'settings' => [ 'label' => 'Quantity' ],
+];
+$summary_form['definition']['fields'][10] = [
+	'type'     => 'text',
+	'settings' => [ 'label' => 'Unanswered question' ],
+];
+$summary_entry                     = $entry;
+$summary_entry['field_values'][9]  = '0';
+$summary_entry['field_values'][10] = '';
+$renderer                          = new Renderer( Loader::forms() );
+$summary_tags                      = [
+	'{all_fields}',
+	'<p>{all_fields}</p>',
+];
+
+foreach ( $summary_tags as $summary_tag ) {
+	$template                    = "Hello {field:8.first},\n\nDetails below.\nKeep this line.\n\n{$summary_tag}\n\n" .
+		'<ul><li><strong>Next</strong> <a href="https://example.test/">steps</a></li></ul>';
+	$mail_settings['message']    = $template;
+	$message_settings['message'] = $template;
+	$mail                        = ( new Email( [ 'settings' => $mail_settings ] ) )->prepare( $summary_entry, $summary_form );
+	$confirmation                = ( new Confirmation( [ 'settings' => $message_settings ] ) )->prepare( $summary_entry, $summary_form );
+	$assert( is_array( $mail ), 'Formatted email passes the final HTML payload guard' );
+	$renderer->response( $summary_form['id'], [ 'confirmation' => $confirmation ] );
+	$bodies = [
+		$mail['message'],
+		$renderer->render( $summary_form['id'] ),
+	];
+
+	foreach ( $bodies as $body ) {
+		$assert( str_contains( $body, "<p>Hello Ada,</p>\n<p>Details below.<br />\nKeep this line.</p>" ), 'Message retains editor paragraphs and single line breaks' );
+		$assert( 1 === substr_count( $body, '<table ' ) && ! preg_match( '/<p[^>]*>\s*<table/i', $body ), 'A summary expands to a standalone table' );
+		$assert( str_contains( $body, 'scope="rowgroup"' ) && str_contains( $body, 'background-color:#f7f5f0' ) && str_contains( $body, 'text-align:left' ), 'Summary keeps its field-group semantics and inline heading bands after sanitization' );
+		$assert( 1 === preg_match( '/<tbody>\s*<tr>\s*<th[^>]*>Quantity<\/th>\s*<\/tr>\s*<tr>\s*<td[^>]*>0<\/td>\s*<\/tr>\s*<\/tbody>/', $body ), 'Each field label is stacked above its value' );
+		$assert( str_contains( $body, '>Quantity</th>' ) && str_contains( $body, '>0</td>' ) && ! str_contains( $body, 'Unanswered question' ) && ! str_contains( $body, '>Upload</th>' ), 'Summary keeps zero and omits blank and missing values' );
+		$assert( str_contains( $body, '<ul>' ) && str_contains( $body, '<li><strong>Next</strong> <a href="https://example.test/">steps</a></li>' ), 'Explicit list, emphasis and link markup survive formatting' );
+	}
+}
+
+$summary_text = Resolver::replace( '{all_fields}', $summary_entry, $summary_form, 'confirmation', false );
+$assert( str_contains( $summary_text, 'Quantity: 0' ) && ! str_contains( $summary_text, 'Unanswered question' ), 'Plain-text summaries omit blanks and retain zero' );
+$assert( '' === Resolver::replace( '{all_fields}', [ 'field_values' => [] ], $summary_form, 'email_body', true ), 'A summary with no answers produces no table' );
+
+$limit = str_repeat( 'x', Responses::MAX_MESSAGE_BYTES );
+$renderer->response(
+	$summary_form['id'],
+	[
+		'confirmation' => [
+			'type'    => 'message',
+			'format'  => 'html',
+			'message' => $limit,
+		],
+	]
+);
+$assert( str_contains( $renderer->render( $summary_form['id'] ), '<p>' . $limit . '</p>' ), 'Confirmation paragraph markup is added after the response size check' );
 
 $repeated_form = $form;
 $repeated_form['definition']['fields'][9] = [

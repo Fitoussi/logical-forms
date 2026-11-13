@@ -115,6 +115,10 @@ final class Page extends DashboardPage {
 				'render'     => [ $this, 'render_site_settings' ],
 				'save'       => [ $this, 'save_site_settings' ],
 			];
+
+			if ( isset( $tab['after_render'] ) ) {
+				$tabs[ $slug ]['after_render'] = $tab['after_render'];
+			}
 		}
 
 		asort( $positions, SORT_NUMERIC );
@@ -125,7 +129,7 @@ final class Page extends DashboardPage {
 	 * Load an authorized extension tab for the native dashboard form.
 	 *
 	 * @param array $route Resolved dashboard route.
-	 * @return array|\WP_Error Safe view values and held version, or a read error.
+	 * @return array|\WP_Error Safe view values, credential status and held version, or a read error.
 	 */
 	public function load_site_settings( array $route ) {
 		self::enqueue();
@@ -141,10 +145,12 @@ final class Page extends DashboardPage {
 			return $state;
 		}
 
-		$fields = SiteTabs::all()[ $slug ]['fields'];
+		$fields            = SiteTabs::all()[ $slug ]['fields'];
+		$saved_credentials = [];
 
 		foreach ( $fields as $key => $field ) {
 			if ( 'password' === $field['type'] ) {
+				$saved_credentials[ $key ] = '' !== $state['values'][ $key ];
 				unset( $state['values'][ $key ] );
 			}
 		}
@@ -152,6 +158,7 @@ final class Page extends DashboardPage {
 		return [
 			'values'  => $state['values'],
 			'version' => $state['version'],
+			'data'    => [ 'saved_credentials' => $saved_credentials ],
 		];
 	}
 
