@@ -1,5 +1,5 @@
 // Product-scoped presentation for progressively enhanced native choice selects.
-.logical-forms .logical-forms-choice-select {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) {
 	select.ts-hidden-accessible {
 		position: absolute;
 		width: 1px;

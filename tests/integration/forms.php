@@ -332,17 +332,20 @@ try {
 		]
 	);
 	$assert( 'missing_provider' === API::get_form( $id )['definition']['fields'][1]['type'], 'Read preserves configuration when its provider is unavailable' );
+	$edited = API::update_form( $id, [ 'title' => 'Rename while provider is inactive' ], 3 );
+	$assert( ! is_wp_error( $edited ) && 4 === $edited['version'] && $missing === $edited['definition'], 'Renaming a form retains the entire definition when its provider is unavailable' );
+
+	$forged                       = $edited['definition'];
+	$forged['fields'][1]['type'] = 'email';
 	$assert(
-		$failed(
-			API::update_form(
-				$id,
-				[
-					'title' => 'Cannot normalize missing provider',
-				],
-				3
-			)
-		),
-		'Save cannot silently discard an unavailable provider'
+		$failed( API::update_form( $id, [ 'definition' => $forged ], 4 ) ) && $edited === API::get_form( $id ),
+		'Save cannot change the type of an unavailable field under its existing ID'
+	);
+	$forged                      = $edited['definition'];
+	$forged['fields'][2]['type'] = 'missing_provider';
+	$assert(
+		$failed( API::update_form( $id, [ 'definition' => $forged ], 4 ) ) && $edited === API::get_form( $id ),
+		'Save cannot introduce a new unavailable field configuration'
 	);
 	$wpdb->update(
 		$table,
@@ -448,12 +451,12 @@ try {
 	$request->set_body(
 		wp_json_encode(
 			[
-				'version' => 3,
+				'version' => $expected['version'],
 				'title'   => 'LForms QA REST saved',
 			]
 		)
 	);
-	$assert( 200 === $server->dispatch( $request )->get_status() && 4 === API::get_form( $id )['version'], 'REST writes use the same validated versioned service' );
+	$assert( 200 === $server->dispatch( $request )->get_status() && $expected['version'] + 1 === API::get_form( $id )['version'], 'REST writes use the same validated versioned service' );
 	update_option( 'lforms_db_version', '999', false );
 	$assert( $failed( Installer::install(), 503 ) && '999' === get_option( 'lforms_db_version' ), 'An older installer never downgrades a newer schema' );
 	update_option( 'lforms_db_version', Installer::VERSION, false );

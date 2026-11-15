@@ -12,6 +12,7 @@ use LogicalForms\Forms\Layout;
 use LogicalForms\Entries as EntryService;
 use LogicalForms\Export;
 use LogicalForms\Fields\Number;
+use LogicalForms\Fields\Values;
 use LogicalForms\Forms as FormService;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -142,7 +143,31 @@ final class Entries extends Export {
 			}
 
 			foreach ( $ids as $field_id ) {
-				$field = $this->fields->create_from_saved( $field_id, $form['definition']['fields'][ $field_id ], $form );
+				$definition = $form['definition']['fields'][ $field_id ];
+
+				if ( 'repeater' !== $definition['type'] && ! $this->fields->get( $definition['type'] ) ) {
+					$label = $definition['settings']['admin_label'] ?? '';
+
+					if ( '' === $label ) {
+						$label = $definition['settings']['label'] ?? '';
+					}
+
+					if ( '' === $label ) {
+						$label = $definition['type'];
+					}
+
+					$columns[ 'field.' . $field_id ] = [
+						'label'   => $label . ' [#' . $field_id . ']',
+						'field'   => $field_id,
+						'input'   => '',
+						'default' => true,
+					];
+					continue;
+				}
+
+				$field = 'repeater' === $definition['type']
+					? $this->fields->for_saved_value( $field_id, $definition, $form )
+					: $this->fields->create_from_saved( $field_id, $definition, $form );
 
 				if ( is_wp_error( $field ) ) {
 					/* translators: %d: field identity with an unavailable provider. */
@@ -316,8 +341,10 @@ final class Entries extends Export {
 
 					if ( isset( $column['meta'] ) ) {
 						$value = $this->metadata( $entry, $column['meta'] );
-					} elseif ( isset( $column['field'], $this->instances[ $column['field'] ] ) && array_key_exists( $column['field'], $entry['field_values'] ) ) {
-						$value = $this->instances[ $column['field'] ]->get_export_value( $entry['field_values'][ $column['field'] ], $column['input'] ?? '' );
+					} elseif ( isset( $column['field'] ) && array_key_exists( $column['field'], $entry['field_values'] ) ) {
+						$saved    = $entry['field_values'][ $column['field'] ];
+						$instance = $this->instances[ $column['field'] ] ?? null;
+						$value    = $instance ? $instance->get_export_value( $saved, $column['input'] ?? '' ) : Values::text( $saved );
 					}
 
 					$row[ $key ]     = apply_filters( 'logical_forms_entry_export_value', $value, $column, $entry, $form );

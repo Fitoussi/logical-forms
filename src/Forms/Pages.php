@@ -8,6 +8,7 @@
 namespace LogicalForms\Forms;
 
 use LogicalForms\Conditions;
+use LogicalForms\Fields\ReviewStep;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -160,6 +161,27 @@ final class Pages {
 					];
 				}
 
+				if ( $field instanceof ReviewStep ) {
+					$start_fields = $current ? [ $current ] : [];
+
+					if ( isset( $pages[ $current ]['review_id'] ) || $start_fields !== $pages[ $current ]['field_ids'] ) {
+						$current           = $id;
+						$pages[ $current ] = [
+							'id'                => $id,
+							'number'            => count( $pages ) + 1,
+							'title'             => $field->get_setting( 'label' ),
+							'rows'              => [],
+							'field_ids'         => [],
+							'next_label'        => $settings['next_label'],
+							'previous_label'    => $settings['previous_label'],
+							'css_class'         => '',
+							'next_button_logic' => Conditions::defaults(),
+						];
+					}
+
+					$pages[ $current ]['review_id'] = $id;
+				}
+
 				$pages[ $current ]['field_ids'][] = $id;
 
 				if ( isset( $layout['groups'][ $id ] ) ) {
@@ -194,6 +216,18 @@ final class Pages {
 	}
 
 	/**
+	 * Tell whether the final page consists only of its Page Break.
+	 *
+	 * @param array $page Derived page record.
+	 * @param array $pages Derived pages keyed by boundary ID.
+	 *
+	 * @return bool Whether the page can display with just the submission controls.
+	 */
+	public static function is_empty_final_page( array $page, array $pages ): bool {
+		return ! isset( $page['review_id'] ) && 0 !== $page['id'] && array_key_last( $pages ) === $page['id'] && [ $page['id'] ] === $page['field_ids'];
+	}
+
+	/**
 	 * Check placement and earlier-page sources before saving a definition.
 	 *
 	 * @param array $fields Configured field objects.
@@ -223,6 +257,12 @@ final class Pages {
 		}
 
 		foreach ( $fields as $id => $field ) {
+			if ( $field instanceof ReviewStep ) {
+				if ( null !== Layout::parent( $layout, $id ) || $field->get_conditional_logic()['enabled'] ) {
+					return self::error( __( 'Place Review Answers between main rows, outside Sections and without field conditions.', 'logical-forms' ) );
+				}
+			}
+
 			if ( 'page_break' !== $field->get_type() ) {
 				continue;
 			}
@@ -242,15 +282,10 @@ final class Pages {
 
 		if ( count( $pages ) > 1 ) {
 			foreach ( $pages as $page ) {
-				$content = array_filter(
-					$page['field_ids'],
-					static function ( $id ) use ( $fields ): bool {
-						return 'page_break' !== $fields[ $id ]->get_type();
-					}
-				);
+				$boundary_fields = $page['id'] ? [ $page['id'] ] : [];
 
-				if ( ! $content ) {
-					return self::error( __( 'Keep content between Page Breaks; remove leading, trailing or adjacent breaks.', 'logical-forms' ) );
+				if ( ! isset( $page['review_id'] ) && $boundary_fields === $page['field_ids'] && ! self::is_empty_final_page( $page, $pages ) ) {
+					return self::error( __( 'Add content before the first Page Break and between consecutive Page Breaks.', 'logical-forms' ) );
 				}
 			}
 		}

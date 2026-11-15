@@ -77,16 +77,16 @@ class Hidden extends Text {
 	}
 
 	/**
-	 * Render an escaped native input without visible-input attributes.
+	 * Render a text control in Edit entry and a hidden input on the public form.
 	 *
 	 * @param mixed $value Bounded display string.
 	 * @param array $attributes Owned input attributes.
 	 * @param array $context Rendering context.
 	 *
-	 * @return string Hidden input HTML.
+	 * @return string Escaped input HTML.
 	 */
 	public function render_input( $value, array $attributes, array $context = [] ): string {
-		$attributes['type']  = 'hidden';
+		$attributes['type']  = 'entry_edit' === ( $context['surface'] ?? '' ) ? 'text' : 'hidden';
 		$attributes['value'] = $value;
 		return '<input' . $this->attributes( $attributes ) . '>';
 	}

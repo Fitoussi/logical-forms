@@ -7,6 +7,8 @@
 
 namespace LogicalForms\Fields;
 
+use LogicalForms\Fields\Support\HtmlText;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -415,7 +417,7 @@ class Consent extends Field {
 			return $this->is_empty( $value ) ? '0' : '1';
 		}
 
-		return is_array( $value ) && null !== ( $value[ $column ] ?? null ) ? RichText::plain_text( $value[ $column ] ) : __( 'Historical agreement wording is unavailable.', 'logical-forms' );
+		return is_array( $value ) && null !== ( $value[ $column ] ?? null ) ? HtmlText::plain_text( $value[ $column ] ) : __( 'Historical agreement wording is unavailable.', 'logical-forms' );
 	}
 
 	/**
@@ -442,7 +444,7 @@ class Consent extends Field {
 	 * @return string Plain description or escaped HTML text.
 	 */
 	public function format_input_value( $value, string $input, string $context = 'text' ): string {
-		$text = 'description' === $input && is_array( $value ) ? RichText::plain_text( $value['description'] ?? '' ) : '';
+		$text = 'description' === $input && is_array( $value ) ? HtmlText::plain_text( $value['description'] ?? '' ) : '';
 		return 'html' === $context ? esc_html( $text ) : $text;
 	}
 }

@@ -124,6 +124,14 @@ export function enhanceSubmission( form ) {
 				);
 			}
 		}
+		if ( typeof result.review_html === 'string' ) {
+			const page = form.logicalFormsPages?.getPages()[ result.page - 1 ]?.element;
+			const summary = page?.querySelector( '[data-review-answers]' );
+			if ( summary ) summary.innerHTML = result.review_html;
+		}
+		const reviewReturn = form.querySelector( '[name="logical_forms[review_return]"]' );
+		if ( reviewReturn && Number.isInteger( result.review_return ) )
+			reviewReturn.value = String( result.review_return );
 		if ( result.eligible_pages?.length )
 			form.logicalFormsPages?.applyResponse(
 				result.page,
@@ -140,8 +148,8 @@ export function enhanceSubmission( form ) {
 	 * Native navigation uses the same mounted values and browser credential marker.
 	 * Only a confirmed accepted response may display confirmation or redirect.
 	 *
-	 * @param {string} intent next, previous or submit.
-	 * @param {number|null} target Optional backward destination for the page API.
+	 * @param {string} intent Form navigation or submission action.
+	 * @param {number|null} target Optional earlier page to open.
 	 * @return {Promise<boolean>} Whether an AJAX transition completed.
 	 */
 	async function request( intent, target = null ) {
@@ -161,12 +169,15 @@ export function enhanceSubmission( form ) {
 		);
 		const body = new FormData( form );
 		body.set( 'logical_forms[intent]', intent );
+		const targetName = intent === 'edit_review'
+			? 'logical_forms[edit_review_step]'
+			: 'logical_forms[target_page]';
 		if ( target !== null )
-			body.set( 'logical_forms[target_page]', String( target ) );
-		// JS navigation shares native final submission with the page-reload mode.
+			body.set( targetName, String( target ) );
+		// Local steps stay local. Entering a review uses the server to format current answers.
 		if (
 			form.dataset.submissionMethod === 'reload' ||
-			form.dataset.submissionMethod === 'js'
+			( form.dataset.submissionMethod === 'js' && intent === 'submit' )
 		) {
 			let control = form.querySelector( '[data-request-intent]' );
 			if ( ! control ) {
@@ -180,8 +191,9 @@ export function enhanceSubmission( form ) {
 			if ( target !== null ) {
 				$( '<input>', {
 					type: 'hidden',
-					name: 'logical_forms[target_page]',
+					name: targetName,
 					value: target,
+					'data-request-target': '',
 				} ).appendTo( form );
 			}
 			busy = true;
@@ -196,7 +208,9 @@ export function enhanceSubmission( form ) {
 		const disabled = buttons.map( ( button ) => button.disabled );
 		const active = buttons.find(
 			( button ) =>
-				button.value === intent && ! button.closest( '[hidden]' )
+				( ( button.name === 'logical_forms[intent]' && button.value === intent ) ||
+					( button.name === targetName && button.value === String( target ) ) ) &&
+				! button.closest( '[hidden]' )
 		);
 		const text = active?.textContent;
 		form.setAttribute( 'aria-busy', 'true' );
@@ -296,10 +310,14 @@ export function enhanceSubmission( form ) {
 		)
 			return;
 		event.preventDefault();
-		request( 'submit' );
+		const button = event.originalEvent?.submitter;
+		if ( button?.name === 'logical_forms[edit_review_step]' )
+			request( 'edit_review', Number( button.value ) );
+		else request( 'submit' );
 	} );
 	$( window ).on( 'pageshow', () => {
 		busy = false;
 		form.removeAttribute( 'aria-busy' );
+		form.querySelector( '[data-request-target]' )?.remove();
 	} );
 }

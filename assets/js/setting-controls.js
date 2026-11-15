@@ -301,10 +301,10 @@ TomSelect.define( 'remove_button', removeButton );
 	} );
 	const multipleSelectAdapter = {
 		/**
-		 * Read exact selected country codes, including an empty list.
+		 * Read the selected values, including an empty list.
 		 *
 		 * @param {HTMLSelectElement} control Native multiple select.
-		 * @return {Array<string>} Selected codes.
+		 * @return {Array<string>} Selected values.
 		 */
 		read( control ) {
 			return Array.from( control.selectedOptions, ( option ) => option.value );
@@ -313,7 +313,7 @@ TomSelect.define( 'remove_button', removeButton );
 		 * Restore selection from the draft before mounting.
 		 *
 		 * @param {HTMLSelectElement} control Native multiple select.
-		 * @param {Array<string>} value Selected country codes.
+		 * @param {Array<string>} value Selected values.
 		 * @return {void}
 		 */
 		write( control, value ) {
@@ -324,13 +324,16 @@ TomSelect.define( 'remove_button', removeButton );
 			}
 		},
 		/**
-		 * Enhance the native country list for this settings-panel lifetime only.
+		 * Enhance the native list for this settings panel.
 		 *
 		 * @param {HTMLSelectElement} control Native selected codes and PHP options.
 		 * @return {Function} Destroy the widget before the panel is replaced.
 		 */
 		mount( control ) {
 			const label = control.labels[ 0 ];
+			const search = control.dataset.settingSearch || control.dataset.countrySearch;
+			const remove = control.dataset.settingRemove || control.dataset.countryRemove;
+			const noResults = control.dataset.settingNoResults || control.dataset.countryNoResults;
 
 			/**
 			 * Record each selection/removal separately rather than grouping it like typing.
@@ -357,14 +360,14 @@ TomSelect.define( 'remove_button', removeButton );
 			/**
 			 * Label removal controls for both new and initially selected chips.
 			 *
-			 * @param {string} value Country code supplied by Tom Select.
+			 * @param {string} value Selected value supplied by Tom Select.
 			 * @param {HTMLElement} item Selected chip with a remove button.
 			 * @return {void}
 			 */
 			function labelRemoval( value, item ) {
 				item.querySelector( '.remove' ).setAttribute(
 					'aria-label',
-					control.dataset.countryRemove.replace(
+					remove.replace(
 						'%s',
 						this.options[ value ].text
 					)
@@ -378,7 +381,7 @@ TomSelect.define( 'remove_button', removeButton );
 				searchField: [ 'text' ],
 				sortField: [ { field: '$order' } ],
 				closeAfterSelect: false,
-				placeholder: control.dataset.countrySearch,
+				placeholder: search,
 				plugins: {
 					remove_button: {
 						/** Return a keyboard-accessible, non-submitting remove control. */
@@ -396,7 +399,7 @@ TomSelect.define( 'remove_button', removeButton );
 					no_results() {
 						const message = document.createElement( 'div' );
 						message.className = 'no-results';
-						message.textContent = control.dataset.countryNoResults;
+						message.textContent = noResults;
 						message.setAttribute( 'role', 'status' );
 						return message;
 					},
@@ -409,7 +412,7 @@ TomSelect.define( 'remove_button', removeButton );
 			} );
 			select.control_input.setAttribute(
 				'aria-label',
-				label?.textContent || control.dataset.countrySearch
+				label?.textContent || search
 			);
 
 			for ( const attribute of [ 'aria-describedby', 'aria-invalid' ] ) {
@@ -433,6 +436,7 @@ TomSelect.define( 'remove_button', removeButton );
 	};
 	api.register( 'address_countries', multipleSelectAdapter );
 	api.register( 'upload_types', multipleSelectAdapter );
+	api.register( 'review_excluded_fields', multipleSelectAdapter );
 	document.addEventListener( 'logicalforms:options.unmount', ( event ) =>
 		api.unmount( event.detail.element )
 	);

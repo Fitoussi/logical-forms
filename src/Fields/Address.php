@@ -436,7 +436,7 @@ class Address extends Compound {
 	 */
 	public function render_input( $value, array $attributes, array $context = [] ): string {
 		$rows    = [ [ 'line1' ], [ 'line2' ], [ 'city', 'state' ], [ 'postal_code', 'country' ] ];
-		$inputs  = $this->get_inputs();
+		$inputs  = $this->render_inputs( $context );
 		$catalog = 'builder_preview' === ( $context['surface'] ?? '' ) ? ' data-address-countries="' . esc_attr( wp_json_encode( $this->get_countries( $context ) ) ) . '"' : '';
 		$html    = '<div class="logical-forms-address-inputs"' . $catalog . '>';
 

@@ -35,6 +35,20 @@ the current behavior. [Entry CSV tools](entry-export.md) now reuse the protected
 query API. Retention and public directories remain later work. No entry REST
 routes or `submit_form()` facade are registered.
 
+## Owner entry access
+
+The standalone front-end editor uses `API::get_owned_submission( $id )` and
+`API::query_owned_submissions( $form_id, $page )`. Both require a signed-in
+account and only read its accepted, non-test public submissions. The owner read
+returns a trusted PHP record. Select public values explicitly before rendering.
+
+`API::update_owned_submission( $id, $input, $entry_version, $form_version, $policy )`
+checks the current owner and expected versions under the shared write locks.
+The trusted PHP policy accepts `( $input, $form, $entry )` and returns either
+an authorized field patch or a `WP_Error`. The calling extension owns its
+nonce, editing deadline, visible-field allowlist and response. Core validates
+and persists the patch through the same entry writer as dashboard edits.
+
 ## Storage
 
 Database version **5** uses the current site's `$wpdb->prefix` followed by:

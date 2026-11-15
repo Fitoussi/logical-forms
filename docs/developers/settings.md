@@ -1,24 +1,61 @@
 # Settings extensibility
 
+## Load a standalone add-on
+
+Generate a copy of the shared bootstrap for the add-on's PHP namespace and
+translation domain from a Logical Forms source checkout:
+
+```sh
+php tools/build-addon-bootstrap.php /path/to/addon AddonNamespace logical-forms-example
+```
+
+Track the generated `bootstrap.php` beside the add-on's main plugin file and
+include it in the ZIP. The main file includes `bootstrap.php` and calls
+`Bootstrap::start( __FILE__, MyAddon::class )`. The helper loads Composer,
+waits for Logical Forms, then calls
+`AddOn::register( MyAddon::class )` before `init`. Its return value tells the
+plugin file whether Composer loaded so it can register activation callbacks.
+
+Front-end Editing, Help Scout and Pro regenerate their copies with
+`composer build:bootstrap` from a checkout next to Logical Forms. Installed
+add-ons use the generated copy. The bootstrap defaults to Add-On API version
+2. Pass a higher minimum as the third argument when the add-on depends on a
+newer API contract.
+
 ## Register an add-on
 
-Extend `LogicalForms\AddOn` and register one instance. Define a stable,
-prefixed `slug()` and override the methods the add-on needs. Each optional
-method defaults to an empty array.
+Create one `LogicalForms\AddOn` subclass per standalone add-on. Give it a stable
+`slug()` for its settings and a `title()` for its notices. Register the class
+name so core creates the instance, checks requirements and schedules settings
+and assets. Use these overrides as needed:
+
+- `minimum_core_version()` sets the minimum version when there is a published
+  version boundary. Use `required_core_classes()` and
+  `required_core_methods()` to declare the core APIs the add-on needs. Pass
+  `[ ClassName::class, 'method_name' ]` for each required public method.
+  Both static and instance methods are supported.
+- `register_hooks()` runs during core's setup on WordPress `init`, after
+  successful declaration registration and before the field, action, event and
+  merge tag hooks. Run any work needed for the current `init` directly here.
+- `setting_controls()` declares custom input renderers and submitted-value
+  adapters. Core registers them before it reads the form settings schema.
 
 - `site_settings()` returns a [site tab declaration](plugin-settings.md#site-settings-tabs-for-extensions).
 - `form_settings()` returns [per-form declarations](form-settings.md#register-per-form-settings)
   keyed by tab slug. It can define a tab or add settings to General. Use a
   `choices_callback` on a control when its options depend on the current form.
 - `scripts()` and `styles()` return asset declarations keyed by WordPress handle.
+- `validate_form_settings()` can validate the complete native settings for
+  a form and return `true` or a `WP_Error`. The default accepts values after
+  schema validation.
 
 Settings use the existing registries for permissions, validation and storage.
 The per-form registration uses the default `manage_options` capability. Use
 the direct registry for a custom per-form capability. Fields use their
 [field registration API](fields.md).
 
-Put the subclass in a file loaded once Logical Forms is available. This
-example declares site settings and a builder script.
+Load the subclass once Logical Forms is available. The example below declares
+site settings and a builder script.
 
 ```php
 final class AcmeGeoAddOn extends \LogicalForms\AddOn {
@@ -58,23 +95,24 @@ final class AcmeGeoAddOn extends \LogicalForms\AddOn {
 }
 ```
 
-From the plugin bootstrap, attach a named callback to
-`logical_forms_register_addons`. It runs after fields and settings controls are
-registered, before the per-form settings filter contributions are collected.
+The plugin bootstrap registers that class with one call:
 
 ```php
-function acme_register_addon(): void {
-	require_once __DIR__ . '/AcmeGeoAddOn.php';
-	\LogicalForms\AddOn::register( new AcmeGeoAddOn() );
-}
-
-add_action( 'logical_forms_register_addons', 'acme_register_addon' );
+Bootstrap::start( __FILE__, AcmeGeoAddOn::class );
 ```
 
-`register()` returns `true` or a `WP_Error`. The registries process their
-declarations independently, so one settings surface can register while the
-other reports an error. Asset callbacks attach after settings registration
-succeeds. An asset-only add-on can omit both settings methods.
+`AddOn::register( MyAddon::class )` validates requirements and queues one
+instance before `init`. Core attaches custom controls in its control phase
+and registers settings before starting the add-on's feature hooks. Failed
+declarations report an error to plugin administrators and skip those hooks.
+Starting with `AddOn::API_VERSION` 3, feature hooks attach before core builds
+its field and action schemas. Use `logical_forms_register_fields` and
+`logical_forms_register_actions` to register providers.
+Use `logical_forms_register_form_settings` for screens that need a registered
+provider, such as an integration's [action editor](actions.md).
+Existing integrations can pass their own instance to `AddOn::register()`
+to apply settings and assets immediately. Both calls return `true` or a
+`WP_Error`. An asset-only add-on can omit both settings methods.
 
 An optional `after_render` callback on a site settings declaration receives
 the prepared view after the native Save settings form closes. Use it for a
@@ -91,20 +129,23 @@ current context and returns whether to enqueue that handle. Optional
 - On a public form or saved Preview, the callback receives `form` (the
   public form configuration), `form_id`, `surface` (`frontend` or
   `preview`) and a boolean `preview`.
+- An owner editor render also provides `owner_entry_edit` and `has_steps`.
 - In admin, it receives `surface => 'admin'`, `screen` (`forms`,
   `builder`, `form_settings`, `entries`, `new`, `settings` or
   `tools`), `form_id` (zero for a site-wide screen), `section` (the
-  per-form settings section or an empty string), and `tabs` (the resolved
-  dashboard tab path).
+  per-form settings section or an empty string), `entry_surface` (the
+  authorized Entries surface, or an empty string on other screens), and
+  `tabs` (the resolved dashboard tab path).
 
 ### Direct asset hooks
 
 Snippets can use the same hooks and call `wp_enqueue_script()` or
 `wp_enqueue_style()` directly.
 
-- `logical_forms_enqueue_form_assets( $form, $context )` runs after core
+- `logical_forms_enqueue_form_assets( $form, $context, $fields )` runs after core
   queues the rendered form's assets, once per form ID and surface per request.
-  Its context contains `surface` and `preview`. The saved Preview renders
+  Its context contains `surface` and `preview`. The third argument contains
+  the configured field providers keyed by field ID. The saved Preview renders
   before the document head. Public embeds can render after the head, in
   which case WordPress prints late assets with the footer.
 - `logical_forms_admin_enqueue_assets( $context )` runs after the authorized

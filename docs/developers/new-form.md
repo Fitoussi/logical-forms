@@ -11,7 +11,7 @@ fields, each on its own row:
 | --- | --- |
 | Contact | Required Name, Email and Message |
 | Request a quote | Required Name, Email and Project details; optional Phone and Service dropdown |
-| Instant estimate | Required Name, Email and positive whole Quantity (default 1); calculated Estimated total |
+| Instant estimate (Pro) | Required Name, Email and positive whole Quantity (default 1); calculated Estimated total |
 | Feedback | Required Rating; optional Comments and Email |
 | Event registration | Required Name, Email and Number of attendees (minimum/default 1); optional Notes |
 | Newsletter signup | Required Email and subscription consent; optional Name |
@@ -22,7 +22,7 @@ fields, each on its own row:
 | Testimonial | Required Name, Email, Rating, testimonial and publishing consent; optional Company |
 | File submission | Required Name, Email, title and multiple-file upload; optional Notes |
 | Volunteer application | Required Name, Email, interest choices and availability; optional Phone, experience and additional information |
-| Client intake | Contact details on page one; service choices, required background and goals on page two |
+| Client intake | Contact and company details, service choices, required background and goals. Pro places the requirements on a second page. |
 | Customer satisfaction survey | Required overall/quality ratings and recommendation choice; optional service rating, comments and reply Email |
 
 All nonblank starters include tailored submit text, confirmation message and admin

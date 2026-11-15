@@ -220,7 +220,8 @@ final class FormSettings {
 						$raw_value = $raw[ $field['owner'] ][ $key ] ?? null;
 
 						if ( is_string( $raw_value ) ) {
-							$data['values'][ $field['owner'] ][ $key ] = $raw_value;
+							$data['values'][ $field['owner'] ][ $key ]       = $raw_value;
+							$data['raw_controls'][ $field['owner'] ][ $key ] = $raw_value;
 						}
 					}
 				}
@@ -330,6 +331,10 @@ final class FormSettings {
 			return new \WP_Error( 'logical_forms_settings_forbidden', __( 'You cannot change these form settings.', 'logical-forms' ), [ 'status' => 403 ] );
 		}
 
+		if ( isset( $tab['render'] ) ) {
+			return self::invalid_input();
+		}
+
 		$patch = $this->settings_patch( $input, SettingsRegistry::sections( $tab ), $id );
 		return is_wp_error( $patch ) ? $patch : API::update_form_settings( $id, $patch, (int) $version );
 	}
@@ -392,6 +397,14 @@ final class FormSettings {
 					return self::invalid_input();
 				}
 
+				$stored = $form['definition']['settings'][ $owner ] ?? [];
+
+				foreach ( $stored as $key => $value ) {
+					if ( isset( $fields[ $key ] ) ) {
+						$fields[ $key ]['saved_value'] = $value;
+					}
+				}
+
 				$values = SettingControls::submitted( $raw, $fields );
 
 				if ( ! is_wp_error( $values ) ) {
@@ -409,7 +422,6 @@ final class FormSettings {
 					return $values;
 				}
 
-				$stored             = $form['definition']['settings'][ $owner ] ?? [];
 				$settings[ $owner ] = array_replace( $stored, $values );
 			}
 		}

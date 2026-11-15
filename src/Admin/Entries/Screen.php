@@ -487,15 +487,43 @@ final class Screen {
 			exit;
 		}
 
-		$list_form = $state['form_id'] ? $form : null;
-		$args      = self::query_args( $state, $list_form, null, $entry );
-		$result    = is_wp_error( $args ) ? $args : API::query_entries( $args );
+		$context     = self::context( $state, $entry ? 'detail' : 'list' );
+		$detail_view = null;
+		$view_name   = $input['entry_view'] ?? '';
 
-		if ( is_wp_error( $result ) ) {
-			return $result;
+		if ( isset( $input['entry_view'] ) ) {
+			if ( ! $entry || ! is_string( $view_name ) || ! preg_match( '/^[a-z][a-z0-9_-]*$/D', $view_name ) ) {
+				return self::invalid();
+			}
+
+			/**
+			 * Prepare an alternate authorized entry view before admin output.
+			 *
+			 * @param callable|null $detail_view Prepared renderer.
+			 * @param string $view_name Requested view key.
+			 * @param array $entry Current entry.
+			 * @param array $form Owning form.
+			 * @param array $context Entries navigation context.
+			 */
+			$detail_view = Display::filter( 'logical_forms_entry_detail_view', null, $form['id'], $view_name, $entry, $form, $context );
+
+			if ( is_wp_error( $detail_view ) || ! is_callable( $detail_view ) ) {
+				return is_wp_error( $detail_view ) ? $detail_view : self::invalid();
+			}
 		}
 
-		$context      = self::context( $state, $entry ? 'detail' : 'list' );
+		$list_form = $state['form_id'] ? $form : null;
+		$result    = null;
+
+		if ( null === $detail_view ) {
+			$args   = self::query_args( $state, $list_form, null, $entry );
+			$result = is_wp_error( $args ) ? $args : API::query_entries( $args );
+
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+		}
+
 		$filters_open = '1' === ( $input['refresh_filters'] ?? '' );
 		$feedback     = null;
 		$receipt      = $input['receipt'] ?? '';
@@ -523,7 +551,7 @@ final class Screen {
 
 		Display::action( 'logical_forms_entry_admin_load', $entry ? $entry['form_id'] : $state['form_id'], $context );
 		return [
-			'data' => compact( 'state', 'entry', 'form', 'result', 'context', 'feedback', 'filters_open' ),
+			'data' => compact( 'state', 'entry', 'form', 'result', 'context', 'feedback', 'filters_open', 'detail_view' ),
 		];
 	}
 
@@ -621,7 +649,9 @@ final class Screen {
 			echo '</div>';
 		}
 
-		if ( $data['entry'] ) {
+		if ( $data['detail_view'] ) {
+			$data['detail_view']();
+		} elseif ( $data['entry'] ) {
 			$entry = $data['entry'];
 
 			if ( ! $data['feedback'] && ! $entry['is_read'] && 'trash' !== $entry['status'] && ! ActionRuns::receipt( $entry ) ) {
@@ -1003,6 +1033,18 @@ final class Screen {
 			exit;
 		}
 
+		self::redirect_with_feedback( $url, $result );
+	}
+
+	/**
+	 * Return to Entries with feedback scoped to the current user.
+	 *
+	 * @param string $url Validated Entries URL.
+	 * @param array  $result Message, successful IDs and failures.
+	 *
+	 * @return void
+	 */
+	public static function redirect_with_feedback( string $url, array $result ): void {
 		$token = bin2hex( random_bytes( 16 ) );
 		set_transient( 'lforms_entries_' . get_current_user_id() . '_' . $token, $result, 5 * MINUTE_IN_SECONDS );
 		wp_safe_redirect( add_query_arg( 'receipt', $token, $url ), 303 );

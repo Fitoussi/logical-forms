@@ -89,6 +89,13 @@ final class Activity {
 			$title = __( 'Entry created via API', 'logical-forms' );
 		} elseif ( 'submission' === $kind ) {
 			$title = __( 'Entry submitted', 'logical-forms' );
+		} elseif ( 'edited' === $kind ) {
+			$title = __( 'Entry edited', 'logical-forms' );
+			$actor = empty( $event['user_id'] ) ? false : get_userdata( (int) $event['user_id'] );
+
+			if ( $actor ) {
+				$detail = $actor->display_name;
+			}
 		} elseif ( 'notification' === $kind ) {
 			$title  = '' === $title ? __( 'Notification', 'logical-forms' ) : $title;
 			$detail = '' === $detail ? ActionRuns::status_label( $status ) : $detail;

@@ -10,8 +10,8 @@ namespace LogicalForms;
 use LogicalForms\Actions\Configuration as ActionConfiguration;
 use LogicalForms\Actions\Registry as ActionRegistry;
 use LogicalForms\Actions\RunStorage;
-use LogicalForms\Calculations\Fields as Calculations;
 use LogicalForms\Database\Installer;
+use LogicalForms\Fields\Number;
 use LogicalForms\Database\Transaction;
 use LogicalForms\Entries\Activity;
 use LogicalForms\Entries\Storage;
@@ -145,8 +145,8 @@ final class Forms {
 	 * @return Form|\WP_Error Public snapshot or unavailable form.
 	 */
 	public function get_public_object( int $id ) {
-		$form = $this->get_public( $id );
-		return is_wp_error( $form ) ? $form : new Form( $form, $this->fields, $this->actions );
+		$result = $this->submission_configuration( $id );
+		return is_wp_error( $result ) ? $result : $result['form'];
 	}
 
 	/**
@@ -257,18 +257,18 @@ final class Forms {
 	 * @return array|\WP_Error Bounded active-form rendering context or failure.
 	 */
 	public function get_public( int $id ) {
-		$result = $this->submission_configuration( $id );
-		return is_wp_error( $result ) ? $result : $result['form'];
+		$form = $this->get_public_object( $id );
+		return is_wp_error( $form ) ? $form : $form->to_array();
 	}
 
 	/**
-	 * Read a server-only action snapshot beside the unchanged public form projection.
+	 * Read a server-only action snapshot beside the public renderable form.
 	 *
 	 * @internal
 	 *
 	 * @param int $id Active form identity.
 	 *
-	 * @return array|\WP_Error Public form and private action configuration.
+	 * @return array|\WP_Error Public Form object and private action configuration.
 	 */
 	public function submission_configuration( int $id ) {
 		$ready = $this->storage_ready();
@@ -285,12 +285,48 @@ final class Forms {
 			if ( is_wp_error( $access ) ) {
 				return $access;
 			}
+
+			$availability = self::check_availability( $form );
+
+			if ( is_wp_error( $availability ) ) {
+				return $availability;
+			}
 		}
 
 		return is_wp_error( $form ) ? $form : [
-			'actions' => $form['definition']['actions'],
-			'form'    => ( new Form( $form, $this->fields, $this->actions ) )->to_public_array(),
+			'actions'    => $form['definition']['actions'],
+			'form'       => ( new Form( $form, $this->fields, $this->actions ) )->for_frontend( true ),
+			'saved_form' => $form,
 		];
+	}
+
+	/**
+	 * Apply availability rules to a full saved snapshot without exposing its settings.
+	 *
+	 * @param array $form Full saved form.
+	 * @return true|\WP_Error Public availability result.
+	 */
+	public static function check_availability( array $form ) {
+		try {
+			/**
+			 * Check enabled availability rules for a new public submission.
+			 *
+			 * Called during public reads and again under the form row lock before
+			 * entry insertion. Callbacks must only read state.
+			 *
+			 * @param true|\WP_Error $available Current result.
+			 * @param array          $form Full saved form, including private settings.
+			 */
+			$available = apply_filters( 'logical_forms_check_availability', true, $form );
+		} catch ( \Throwable $failure ) {
+			$available = null;
+		}
+
+		if ( true === $available || is_wp_error( $available ) ) {
+			return $available;
+		}
+
+		return new \WP_Error( 'logical_forms_availability_error', __( 'Form availability could not be checked. Please try again.', 'logical-forms' ), [ 'status' => 503 ] );
 	}
 
 	/**
@@ -1001,11 +1037,11 @@ final class Forms {
 
 		$field = $fields[ $field_id ] ?? null;
 
-		if ( ! is_array( $field ) || ! Calculations::enabled( $field ) ) {
+		if ( ! is_array( $field ) || ! Number::has_saved_formula( $field ) || ! has_filter( 'logical_forms_calculation_formula' ) ) {
 			return Storage::error( 'logical_forms_calculation_disabled', __( 'Enable calculation on this Number field first.', 'logical-forms' ), 400 );
 		}
 
-		return Calculations::validate_formula( $field_id, $fields, $layout );
+		return apply_filters( 'logical_forms_calculation_formula', true, $field_id, $fields, $layout );
 	}
 
 	/**

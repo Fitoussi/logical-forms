@@ -181,6 +181,17 @@ final class SettingControls {
 	}
 
 	/**
+	 * Withdraw a custom control from the current request.
+	 *
+	 * @param string $type Custom control name.
+	 *
+	 * @return void
+	 */
+	public static function unregister( string $type ): void {
+		unset( self::$controls[ $type ] );
+	}
+
+	/**
 	 * Identify built-in setting control contracts.
 	 *
 	 * @param string $type Control identity.

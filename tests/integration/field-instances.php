@@ -566,16 +566,36 @@ try {
 			'id' => $id,
 		]
 	);
-	$assert( $failed( API::delete_field( $id, 1, $form['version'] ), 400 ) && isset( API::get_form( $id )['definition']['fields'][1] ), 'An unrelated missing provider still blocks a partially validated save' );
-	$wpdb->update(
-		$table,
-		[
-			'definition' => Definition::json( $form['definition'] ),
-		],
-		[
-			'id' => $id,
-		]
+	$edited = API::update_field( $id, 1, [ 'settings' => [ 'label' => 'Edited with an inactive provider' ] ], $form['version'] );
+	$assert(
+		! is_wp_error( $edited ) && $missing['fields'][2] === $edited['form']['definition']['fields'][2] && 'Edited with an inactive provider' === $edited['form']['definition']['fields'][1]['settings']['label'],
+		'Editing another field retains the complete unavailable configuration'
 	);
+	$assert(
+		$failed( API::update_field( $id, 1, [ 'settings' => [ 'required' => 'wrong' ] ], $edited['form']['version'] ), 400 ) && $edited['form'] === API::get_form( $id ),
+		'An unavailable field does not bypass validation of an edited field'
+	);
+	$layout = $edited['form']['definition']['layout'];
+	$layout['rows'] = [
+		[
+			'id'     => 'r_combined',
+			'fields' => [ 1, 2 ],
+			'spans'  => [
+				1 => 6,
+				2 => 6,
+			],
+		],
+	];
+
+	$assert(
+		$failed( API::update_form( $id, [ 'definition' => array_replace( $edited['form']['definition'], [ 'layout' => $layout ] ) ], $edited['form']['version'] ), 400 )
+		&& $edited['form'] === API::get_form( $id ),
+		'An unavailable full-width field cannot be shrunk into a shared row'
+	);
+	$form    = $edited['form'];
+	$deleted = API::delete_field( $id, 1, $form['version'] );
+	$assert( ! is_wp_error( $deleted ) && ! isset( $deleted['form']['definition']['fields'][1] ) && $missing['fields'][2] === $deleted['form']['definition']['fields'][2], 'Deleting another field retains the unavailable configuration' );
+	$form = $deleted['form'];
 
 	foreach ( array_keys( $form['definition']['fields'] ) as $field_key ) {
 		$form = API::delete_field( $id, $field_key, $form['version'] )['form'];

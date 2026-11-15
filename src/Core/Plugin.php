@@ -14,7 +14,6 @@ use LogicalForms\Actions\Planner;
 use LogicalForms\Actions\Registry as ActionRegistry;
 use LogicalForms\Actions\Runner;
 use LogicalForms\Actions\Runs;
-use LogicalForms\Admin\ConditionsEditor;
 use LogicalForms\Admin\Dashboard;
 use LogicalForms\Admin\Entries\ActionRuns;
 use LogicalForms\Admin\Entries\Display as EntryDisplay;
@@ -22,8 +21,8 @@ use LogicalForms\Admin\Entries\Screen as EntriesScreen;
 use LogicalForms\Admin\Forms\Builder\FormBuilder;
 use LogicalForms\Admin\Forms\Embed;
 use LogicalForms\Admin\Forms\NewForm;
+use LogicalForms\Admin\Forms\Settings\AvailabilitySettings;
 use LogicalForms\Admin\Forms\Screen as FormsScreen;
-use LogicalForms\Admin\SettingControls;
 use LogicalForms\Admin\Tools;
 use LogicalForms\Database\Installer;
 use LogicalForms\Entries;
@@ -326,12 +325,12 @@ final class Plugin {
 		Fields\Name::register_control();
 		Fields\Address::register_control();
 		Fields\FileUpload::register_control();
-		SettingControls::register(
-			'next_button_logic',
-			[ ConditionsEditor::class, 'render_next_setting' ],
-			[ ConditionsEditor::class, 'submitted_next' ]
-		);
 		do_action( 'logical_forms_register_setting_controls' );
+
+		/**
+		 * Initialize registered add-ons before building provider schemas.
+		 */
+		do_action( 'logical_forms_initialize_addons' );
 		$this->action_registry->register_core();
 		$this->register_field_types();
 		$this->merge_tags = new MergeTagRegistry();
@@ -342,10 +341,11 @@ final class Plugin {
 		do_action( 'logical_forms_register_notification_events' );
 
 		/**
-		 * Register add-on settings after field providers and settings controls are available.
+		 * Register settings that depend on initialized providers.
 		 */
 		do_action( 'logical_forms_register_addons' );
 		do_action( 'logical_forms_register_form_settings' );
+		AvailabilitySettings::register_placeholder();
 		SettingsRegistry::register_contributions();
 		do_action( 'logical_forms_register_site_settings_tabs' );
 	}
@@ -360,8 +360,6 @@ final class Plugin {
 		$this->fields->register( new Fields\Captcha() );
 		$this->fields->register( new Fields\Content() );
 		$this->fields->register( new Fields\Section() );
-		$this->fields->register( new Fields\Repeater() );
-		$this->fields->register( new Fields\PageBreak() );
 		$this->fields->register( new Fields\Hidden() );
 		$this->fields->register( new Fields\Consent() );
 		$this->fields->register( new Fields\Email() );
@@ -370,10 +368,7 @@ final class Plugin {
 		$this->fields->register( new Fields\Number() );
 		$this->fields->register( new Fields\Slider() );
 		$this->fields->register( new Fields\Rating() );
-		$this->fields->register( new Fields\Date() );
-		$this->fields->register( new Fields\Time() );
 		$this->fields->register( new Fields\Paragraph() );
-		$this->fields->register( new Fields\RichText() );
 		$this->fields->register( new Fields\FileUpload() );
 		$this->fields->register( new Fields\Name() );
 		$this->fields->register( new Fields\Address() );

@@ -10,6 +10,7 @@ namespace LogicalForms\Submissions;
 use LogicalForms\Conditions;
 use LogicalForms\Form;
 use LogicalForms\Forms;
+use LogicalForms\Forms\Pages;
 use LogicalForms\Submissions;
 use LogicalForms\Uploads;
 
@@ -111,25 +112,48 @@ final class Navigation {
 			return is_wp_error( $resolved ) ? $resolved : $pages;
 		}
 
+		return [
+			'pages'    => array_values( $pages ),
+			'eligible' => self::eligible_pages( $pages, $fields, $resolved['visibility'] ),
+			'fields'   => $fields,
+			'resolved' => $resolved,
+		];
+	}
+
+	/**
+	 * List the pages that contain visible controls or a final action.
+	 *
+	 * @param array $pages Current saved pages.
+	 * @param array $fields Configured providers.
+	 * @param array $visibility Resolved field visibility.
+	 * @param bool  $owner_edit Whether to skip submission verification controls.
+	 * @return int[] Eligible page numbers.
+	 */
+	public static function eligible_pages( array $pages, array $fields, array $visibility, bool $owner_edit = false ): array {
 		$eligible = [];
 
 		foreach ( $pages as $page ) {
+			if ( Pages::is_empty_final_page( $page, $pages ) && ( $visibility[ $page['id'] ] ?? false ) ) {
+				$eligible[] = $page['number'];
+				continue;
+			}
+
 			foreach ( $page['field_ids'] as $id ) {
 				$field = $fields[ $id ];
+				$type  = $field->get_type();
 
-				if ( 'page_break' !== $field->get_type() && 'visible' === $field->get_visibility() && ( $resolved['visibility'][ $id ] ?? false ) ) {
+				if ( $owner_edit && 'captcha' === $type ) {
+					continue;
+				}
+
+				if ( 'page_break' !== $type && 'visible' === $field->get_visibility() && ( $visibility[ $id ] ?? false ) ) {
 					$eligible[] = $page['number'];
 					break;
 				}
 			}
 		}
 
-		return [
-			'pages'    => array_values( $pages ),
-			'eligible' => $eligible ? $eligible : [ 1 ],
-			'fields'   => $fields,
-			'resolved' => $resolved,
-		];
+		return $eligible ? $eligible : [ 1 ];
 	}
 
 	/**
@@ -154,10 +178,16 @@ final class Navigation {
 			return $context;
 		}
 
-		$intent  = isset( $input['review_page'] ) ? 'review' : ( $input['intent'] ?? 'submit' );
+		$intent  = $input['intent'] ?? 'submit';
 		$number  = $input['page'] ?? '1';
-		$intents = [ 'next', 'previous', 'submit', 'review' ];
+		$intents = [ 'next', 'previous', 'submit', 'review', 'edit_review', 'return_review' ];
 		$maps    = [ 'fields', 'confirmations', 'uploads', 'remove_uploads', 'verification' ];
+
+		if ( isset( $input['edit_review_step'] ) ) {
+			$intent = 'edit_review';
+		} elseif ( isset( $input['review_page'] ) ) {
+			$intent = 'review';
+		}
 
 		if ( ! in_array( $intent, $intents, true ) || ! is_string( $number ) || ! preg_match( '/^[1-9][0-9]{0,3}$/D', $number ) ) {
 			return $this->invalid();
@@ -173,8 +203,7 @@ final class Navigation {
 		$form  = is_wp_error( $model ) ? null : $model->to_public_array();
 
 		if ( ! $form || $form['version'] !== $context['form_version'] ) {
-			// The final workflow checks an existing attempt before availability/version.
-			// Do not stage new files against stale settings, or bypass that replay guard.
+			// The final workflow checks existing receipts before availability and version.
 			if ( 'submit' === $intent ) {
 				$values = array_replace( $feedback['values'], $input['uploads'] ?? [] );
 				return $this->submissions->submit( $feedback['request'], $values, $feedback['confirmations'], $input['verification'] ?? [] );
@@ -216,10 +245,27 @@ final class Navigation {
 		}
 
 		$feedback['eligible_pages'] = $state['eligible'];
+		$return                     = $this->page_number( $input['review_return'] ?? '' );
 
-		$cache_key = 'lforms_page_errors_' . Browser::key( $input['attempt'] );
-		$previous  = get_transient( $cache_key );
-		$error     = null;
+		if ( $return > $number && isset( $state['pages'][ $return - 1 ]['review_id'] ) && in_array( $return, $state['eligible'], true ) ) {
+			$feedback['review_return'] = $return;
+		}
+
+		$cache_key        = 'lforms_page_errors_' . Browser::key( $input['attempt'] );
+		$previous         = get_transient( $cache_key );
+		$error            = null;
+		$rechecked_fields = [];
+
+		if ( 'edit_review' === $intent ) {
+			$target = $this->page_number( $input['edit_review_step'] ?? '' );
+
+			if ( ! isset( $page['review_id'] ) || ! in_array( $number, $state['eligible'], true ) || $target >= $number || ! in_array( $target, $state['eligible'], true ) ) {
+				return $this->invalid();
+			}
+
+			$feedback['page']          = $target;
+			$feedback['review_return'] = $number;
+		}
 
 		if ( 'review' === $intent ) {
 			$target = $input['review_page'] ?? '';
@@ -248,25 +294,44 @@ final class Navigation {
 
 			$error    = $result;
 			$previous = false;
-		} elseif ( 'next' === $intent ) {
-			$group   = $page['next_button_logic'];
-			$matches = ! $group['enabled'] || Conditions::matches( $group, $state['resolved']['field_values'], $state['fields'], $form );
-			$allowed = ! $group['enabled'] || ( 'show' === $group['action'] ? $matches : ! $matches );
-
-			if ( ! $allowed ) {
-				return new \WP_Error( 'logical_forms_next_unavailable', __( 'Complete this page before continuing.', 'logical-forms' ), [ 'status' => 422 ] );
+		} elseif ( 'next' === $intent || 'return_review' === $intent ) {
+			if ( 'return_review' === $intent && empty( $feedback['review_return'] ) ) {
+				return $this->invalid();
 			}
 
-			$context['scope']     = 'page';
-			$context['page']      = $number;
-			$context['page_id']   = $page['id'];
-			$context['operation'] = 'page_validate';
-			$context['field_ids'] = $page['field_ids'];
-			$checked              = $this->submissions->validate_page( $form, $feedback['values'], $feedback['confirmations'], $page, $context );
-			$error                = is_wp_error( $checked ) ? $checked : null;
+			$limit = 'next' === $intent ? $number + 1 : $return;
+
+			foreach ( $state['pages'] as $candidate ) {
+				if ( $candidate['number'] < $number || $candidate['number'] >= $limit || ( $candidate['number'] !== $number && ! in_array( $candidate['number'], $state['eligible'], true ) ) ) {
+					continue;
+				}
+
+				$group   = $candidate['next_button_logic'];
+				$matches = ! $group['enabled'] || Conditions::matches( $group, $state['resolved']['field_values'], $state['fields'], $form );
+				$allowed = ! $group['enabled'] || ( 'show' === $group['action'] ? $matches : ! $matches );
+
+				if ( ! $allowed ) {
+					$feedback['page'] = $candidate['number'];
+					$error            = new \WP_Error( 'logical_forms_next_unavailable', __( 'Complete this page before continuing.', 'logical-forms' ), [ 'status' => 422 ] );
+					break;
+				}
+
+				$context['scope']     = 'page';
+				$context['page']      = $candidate['number'];
+				$context['page_id']   = $candidate['id'];
+				$context['operation'] = 'page_validate';
+				$context['field_ids'] = $candidate['field_ids'];
+				$checked              = $this->submissions->validate_page( $form, $feedback['values'], $feedback['confirmations'], $candidate, $context );
+				$rechecked_fields     = array_merge( $rechecked_fields, $candidate['field_ids'] );
+
+				if ( is_wp_error( $checked ) ) {
+					$feedback['page'] = $candidate['number'];
+					$error            = $checked;
+					break;
+				}
+			}
 		}
 
-		$rechecked_fields = 'next' === $intent ? $page['field_ids'] : [];
 		$validation_error = $this->store_validation_feedback( $cache_key, $previous, $error, $rechecked_fields, $state['resolved']['visibility'], $form['id'], (int) $input['expires'] );
 
 		if ( $validation_error ) {
@@ -287,6 +352,16 @@ final class Navigation {
 			}
 
 			return $feedback['error'] ?? $error;
+		}
+
+		if ( 'edit_review' === $intent || 'return_review' === $intent ) {
+			if ( 'return_review' === $intent ) {
+				$feedback['page'] = $return;
+				unset( $feedback['review_return'] );
+			}
+
+			$feedback['status'] = 200;
+			return [ 'navigated' => true ];
 		}
 
 		if ( 'previous' === $intent && isset( $input['target_page'] ) ) {
@@ -310,8 +385,22 @@ final class Navigation {
 			}
 		}
 
+		if ( $feedback['page'] >= ( $feedback['review_return'] ?? PHP_INT_MAX ) ) {
+			unset( $feedback['review_return'] );
+		}
+
 		$feedback['status'] = 200;
 		return [ 'navigated' => true ];
+	}
+
+	/**
+	 * Read a submitted one-based page number.
+	 *
+	 * @param mixed $value Untrusted page number.
+	 * @return int Valid page number, or zero.
+	 */
+	private function page_number( $value ): int {
+		return is_string( $value ) && preg_match( '/^[1-9][0-9]{0,3}$/D', $value ) ? (int) $value : 0;
 	}
 
 	/**

@@ -8,6 +8,7 @@
 use LogicalForms\Admin\Forms\Header as FormHeader;
 use LogicalForms\Admin\Forms\Settings\ActionSettings;
 use LogicalForms\Admin\Forms\Settings\FormSettings;
+use LogicalForms\Actions\Action;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -46,7 +47,7 @@ $strings             = [
 	FormHeader::render(
 		$form,
 		'settings',
-		static function () use ( $form, $screen, $data, $notifications, $built_in, $labels, $item, $saved, $header_save ): void {
+		static function () use ( $form, $screen, $data, $notifications, $confirmations, $built_in, $labels, $item, $saved, $header_save ): void {
 			echo '<div class="logical-forms-general-actions">';
 
 			if ( ( $built_in && $item ) || $header_save ) {
@@ -61,7 +62,7 @@ $strings             = [
 
 			if ( $header_save ) {
 				FormHeader::save_button( false, $built_in ? '' : ActionSettings::FORM_ID );
-			} elseif ( isset( $screen['action_type'] ) && '' === $data['selection'] ) {
+			} elseif ( isset( $screen['action_type'] ) && '' === $data['selection'] && ( ! $confirmations || Action::conditional_actions_available() ) ) {
 				$url = ActionSettings::url( $form['id'], $data['section'], 'new' );
 				echo '<a class="logical-forms-general-save" href="' . esc_url( $url ) . '"' . ( $notifications ? ' data-notification-add' : '' ) . '><span aria-hidden="true">+</span> ' . esc_html( $labels['add'] ?? __( 'Add new', 'logical-forms' ) ) . '</a>';
 			}

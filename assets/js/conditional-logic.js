@@ -23,7 +23,7 @@ function initializeConditions() {
 			continue;
 		}
 		const configuration =
-			window.logicalFormsConditions[ root.dataset.logicalForm ];
+			window.logicalFormsConditions[ root.dataset.conditionKey || root.dataset.logicalForm ];
 		const submitLogic = configuration.submit;
 		const submitButton = submitLogic && root.querySelector( '.logical-forms-actions button' );
 		// Expand omitted defaults into fresh per-instance metadata for hooks/state.
@@ -62,6 +62,7 @@ function initializeConditions() {
 						'logical_forms[fields][' + id + ']'
 					) ||
 					control.name === 'logical_forms[confirmations][' + id + ']' ||
+					control.name === 'logical_forms[present][' + id + ']' ||
 					( control.hasAttribute( 'data-calculation' ) &&
 						control.closest( '[data-field-id]' ) === wrapper )
 			);
@@ -118,9 +119,14 @@ function initializeConditions() {
 		 */
 		function readValue( id ) {
 			const source = fields[ id ];
+			const fixedValue = wrappers[ id ]?.dataset.conditionFixedValue;
+			if ( fixedValue !== undefined ) {
+				return JSON.parse( fixedValue );
+			}
 			const nodes = ( controls[ id ] || [] ).filter(
 				( node ) =>
 					! node.disabled &&
+					! node.hasAttribute( 'data-entry-edit-presence' ) &&
 					! node.hasAttribute( 'data-email-confirmation' )
 			);
 			const input = source.inputs[ '' ];
@@ -245,7 +251,7 @@ function initializeConditions() {
 				String( ! visible || fields[ id ].visibility === 'hidden' )
 			);
 			for ( const control of controls[ id ] ) {
-				if ( ! visible ) {
+				if ( ! visible && ! root.hasAttribute( 'data-preserve-condition-values' ) ) {
 					clearControl( control );
 				}
 				control.disabled =
@@ -357,6 +363,7 @@ function initializeConditions() {
 					if (
 						visible &&
 						! fields[ id ].display_only &&
+						( ! root.hasAttribute( 'data-entry-edit' ) || wrappers[ id ] ) &&
 						fields[ id ].inputs[ '' ]
 					) {
 						const value = readValue( id );

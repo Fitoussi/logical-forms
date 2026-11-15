@@ -1,4 +1,4 @@
-.logical-forms .logical-forms-choice-select select.ts-hidden-accessible {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) select.ts-hidden-accessible {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -10,17 +10,17 @@
   overflow: hidden;
   white-space: nowrap;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select {
   position: relative;
   width: 100%;
   min-width: 0;
   font: inherit;
   line-height: 1.5;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select.dropdown-active {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select.dropdown-active {
   z-index: 20;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .ts-control {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-control {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -33,7 +33,7 @@
   color: #252723;
   cursor: text;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .ts-control > input {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-control > input {
   flex: 1 1 8rem;
   width: auto;
   min-width: 0;
@@ -50,20 +50,20 @@
   box-shadow: none;
   outline: none;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .ts-control > input[type=search]::-webkit-search-cancel-button {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-control > input[type=search]::-webkit-search-cancel-button {
   display: none;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select.input-hidden .ts-control > input {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select.input-hidden .ts-control > input {
   position: absolute;
   inset-inline-start: -10000px;
   opacity: 0;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select:focus-within {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select:focus-within {
   outline: 2px solid var(--logical-forms-accent);
   outline-offset: 2px;
   border-radius: 4px;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .item {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .item {
   display: inline-flex;
   gap: 6px;
   align-items: center;
@@ -76,15 +76,15 @@
   color: #252723;
   overflow-wrap: anywhere;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .item.active {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .item.active {
   border-color: var(--logical-forms-accent);
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select.single .item {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select.single .item {
   border: 0;
   padding: 0;
   background: transparent;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .remove {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .remove {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -102,14 +102,14 @@
   font-size: 18px;
   cursor: pointer;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .remove:hover {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .remove:hover {
   background: #eeeae1;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .remove:focus-visible {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .remove:focus-visible {
   outline: 2px solid var(--logical-forms-accent);
   outline-offset: -3px;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .ts-dropdown {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-dropdown {
   position: absolute;
   top: 100%;
   inset-inline-start: 0;
@@ -120,40 +120,40 @@
   background: #fff;
   color: #252723;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .ts-dropdown-content {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-dropdown-content {
   max-height: 240px;
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .option, .logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .no-results {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .option, .logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .no-results {
   padding: 9px 12px;
   overflow-wrap: anywhere;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .option {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .option {
   border-inline-start: 3px solid transparent;
   cursor: pointer;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .option.active {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .option.active {
   border-inline-start-color: var(--logical-forms-accent);
   background: #f6f3ec;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .highlight {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .highlight {
   background: #f6f3ec;
   color: inherit;
   font-weight: 700;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .no-results, .logical-forms .logical-forms-choice-select .logical-forms-enhanced-select [data-disabled] {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .no-results, .logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select [data-disabled] {
   color: #6d7068;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select.disabled .ts-control {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select.disabled .ts-control {
   background: #f3f3ef;
   cursor: default;
 }
-.logical-forms .logical-forms-choice-select .logical-forms-enhanced-select.disabled .remove {
+.logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select.disabled .remove {
   display: none;
 }
 @media (max-width: 600px) {
-  .logical-forms .logical-forms-choice-select .logical-forms-enhanced-select, .logical-forms .logical-forms-choice-select .logical-forms-enhanced-select .ts-control > input {
+  .logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select, .logical-forms :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-control > input {
     font-size: 16px;
   }
 }
@@ -581,6 +581,10 @@
   font-size: 0.85em;
   line-height: 1.5;
   opacity: 0.75;
+}
+.logical-forms .logical-forms-upload .logical-forms-upload-selection:not(:empty), .logical-forms-form-builder .logical-forms-upload .logical-forms-upload-selection:not(:empty) {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
 }
 .logical-forms .logical-forms-upload .logical-forms-upload-list, .logical-forms-form-builder .logical-forms-upload .logical-forms-upload-list {
   display: flex;
@@ -1202,8 +1206,8 @@
 .logical-forms.logical-forms-theme-soft .logical-forms-upload-dropzone > p {
   margin: 0;
 }
-.logical-forms.logical-forms-theme-clean .logical-forms-choice-select .logical-forms-enhanced-select .ts-control,
-.logical-forms.logical-forms-theme-soft .logical-forms-choice-select .logical-forms-enhanced-select .ts-control {
+.logical-forms.logical-forms-theme-clean :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-control,
+.logical-forms.logical-forms-theme-soft :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-control {
   font: inherit;
   min-height: var(--logical-forms-input-height);
   padding: var(--logical-forms-input-padding-y) var(--logical-forms-input-padding-x);
@@ -1212,55 +1216,55 @@
   background: var(--logical-forms-input-background);
   color: var(--logical-forms-text);
 }
-.logical-forms.logical-forms-theme-clean .logical-forms-choice-select .logical-forms-enhanced-select .ts-control > input,
-.logical-forms.logical-forms-theme-soft .logical-forms-choice-select .logical-forms-enhanced-select .ts-control > input {
+.logical-forms.logical-forms-theme-clean :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-control > input,
+.logical-forms.logical-forms-theme-soft :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-control > input {
   min-height: 0;
   height: 1.5em;
   padding: 0;
   border: 0;
   background: transparent;
 }
-.logical-forms.logical-forms-theme-clean .logical-forms-choice-select .logical-forms-enhanced-select .ts-control > input:focus-visible,
-.logical-forms.logical-forms-theme-soft .logical-forms-choice-select .logical-forms-enhanced-select .ts-control > input:focus-visible {
+.logical-forms.logical-forms-theme-clean :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-control > input:focus-visible,
+.logical-forms.logical-forms-theme-soft :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-control > input:focus-visible {
   outline: none;
   box-shadow: none;
 }
-.logical-forms.logical-forms-theme-clean .logical-forms-choice-select .logical-forms-enhanced-select .item, .logical-forms.logical-forms-theme-clean .logical-forms-choice-select .logical-forms-enhanced-select .ts-dropdown,
-.logical-forms.logical-forms-theme-soft .logical-forms-choice-select .logical-forms-enhanced-select .item,
-.logical-forms.logical-forms-theme-soft .logical-forms-choice-select .logical-forms-enhanced-select .ts-dropdown {
+.logical-forms.logical-forms-theme-clean :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .item, .logical-forms.logical-forms-theme-clean :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-dropdown,
+.logical-forms.logical-forms-theme-soft :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .item,
+.logical-forms.logical-forms-theme-soft :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-dropdown {
   color: var(--logical-forms-text);
   border-color: var(--logical-forms-border);
   border-radius: var(--logical-forms-radius);
 }
-.logical-forms.logical-forms-theme-clean .logical-forms-choice-select .logical-forms-enhanced-select .item, .logical-forms.logical-forms-theme-clean .logical-forms-choice-select .logical-forms-enhanced-select .option.active,
-.logical-forms.logical-forms-theme-soft .logical-forms-choice-select .logical-forms-enhanced-select .item,
-.logical-forms.logical-forms-theme-soft .logical-forms-choice-select .logical-forms-enhanced-select .option.active {
+.logical-forms.logical-forms-theme-clean :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .item, .logical-forms.logical-forms-theme-clean :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .option.active,
+.logical-forms.logical-forms-theme-soft :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .item,
+.logical-forms.logical-forms-theme-soft :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .option.active {
   background: var(--logical-forms-input-background);
 }
-.logical-forms.logical-forms-theme-clean .logical-forms-choice-select .logical-forms-enhanced-select .ts-dropdown,
-.logical-forms.logical-forms-theme-soft .logical-forms-choice-select .logical-forms-enhanced-select .ts-dropdown {
+.logical-forms.logical-forms-theme-clean :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-dropdown,
+.logical-forms.logical-forms-theme-soft :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .ts-dropdown {
   background: var(--logical-forms-input-background);
 }
-.logical-forms.logical-forms-theme-clean .logical-forms-choice-select .logical-forms-enhanced-select.multi .item,
-.logical-forms.logical-forms-theme-soft .logical-forms-choice-select .logical-forms-enhanced-select.multi .item {
+.logical-forms.logical-forms-theme-clean :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select.multi .item,
+.logical-forms.logical-forms-theme-soft :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select.multi .item {
   gap: 4px;
   padding: 3px 8px;
   border: 0;
   background: #eef1f5;
 }
-.logical-forms.logical-forms-theme-clean .logical-forms-choice-select .logical-forms-enhanced-select .remove,
-.logical-forms.logical-forms-theme-soft .logical-forms-choice-select .logical-forms-enhanced-select .remove {
+.logical-forms.logical-forms-theme-clean :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .remove,
+.logical-forms.logical-forms-theme-soft :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .remove {
   width: 20px;
   min-height: 20px;
   border: 0;
 }
-.logical-forms.logical-forms-theme-clean .logical-forms-choice-select .logical-forms-enhanced-select .remove:hover,
-.logical-forms.logical-forms-theme-soft .logical-forms-choice-select .logical-forms-enhanced-select .remove:hover {
+.logical-forms.logical-forms-theme-clean :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .remove:hover,
+.logical-forms.logical-forms-theme-soft :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .remove:hover {
   background: transparent;
   color: var(--logical-forms-accent);
 }
-.logical-forms.logical-forms-theme-clean .logical-forms-choice-select .logical-forms-enhanced-select .option.active,
-.logical-forms.logical-forms-theme-soft .logical-forms-choice-select .logical-forms-enhanced-select .option.active {
+.logical-forms.logical-forms-theme-clean :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .option.active,
+.logical-forms.logical-forms-theme-soft :is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select .option.active {
   border-inline-start-color: transparent;
   background: #eef1f5;
 }

@@ -13,7 +13,6 @@ use LogicalForms\Actions\Registry as ActionRegistry;
 use LogicalForms\Actions\Responses;
 use LogicalForms\Database\Installer;
 use LogicalForms\Entries\Creation;
-use LogicalForms\Entries\Duplicates;
 use LogicalForms\Entries\FieldValues;
 use LogicalForms\Entries\Storage;
 use LogicalForms\Fields\Registry;
@@ -134,7 +133,7 @@ final class Submissions {
 			}
 
 			if ( ! SubmissionCaptcha::is_required( $form ) ) {
-				$duplicate = Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'], false, 0, [], false );
+				$duplicate = apply_filters( 'logical_forms_check_duplicate_values', true, $form, $prepared['field_values'], $prepared['unique_fields'], false, 0, [], false );
 
 				if ( is_wp_error( $duplicate ) ) {
 					return $duplicate;
@@ -225,20 +224,31 @@ final class Submissions {
 		}
 
 		$configuration = $this->forms->submission_configuration( $context['form_id'] );
-		$form          = is_wp_error( $configuration ) ? $configuration : $configuration['form'];
+		$model         = is_wp_error( $configuration ) ? $configuration : $configuration['form'];
 
-		if ( is_wp_error( $form ) ) {
-			if ( 'logical_forms_login_required' === $form->get_error_code() ) {
-				return $form;
+		if ( is_wp_error( $model ) ) {
+			$availability_codes = [
+				'logical_forms_form_closed',
+				'logical_forms_availability_error',
+			];
+
+			if ( in_array( $model->get_error_code(), $availability_codes, true ) ) {
+				$replay = Creation::replay( $context['form_id'], 'submission', $key, $fingerprint );
+				return null === $replay ? $model : ( is_wp_error( $replay ) ? $replay : $this->success() );
+			}
+
+			if ( 'logical_forms_login_required' === $model->get_error_code() ) {
+				return $model;
 			}
 
 			return Storage::error( 'logical_forms_form_unavailable', __( 'This form is currently unavailable.', 'logical-forms' ), 404 );
 		}
 
-		if ( $form['version'] !== $context['form_version'] ) {
+		if ( $model->get_version() !== $context['form_version'] ) {
 			return Storage::error( 'logical_forms_form_conflict', __( 'The form has changed. Review the refreshed form and submit again.', 'logical-forms' ), 409 );
 		}
 
+		$form     = $model->to_public_array();
 		$honeypot = $form['definition']['settings']['honeypot'];
 
 		if ( $honeypot && ! is_string( $request['website'] ?? null ) ) {
@@ -300,7 +310,7 @@ final class Submissions {
 
 		// Protected forms check uniqueness only in the locked save after verification.
 		if ( ! SubmissionCaptcha::is_required( $form ) ) {
-			$duplicate = Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'], false, 0, [], false );
+			$duplicate = apply_filters( 'logical_forms_check_duplicate_values', true, $form, $prepared['field_values'], $prepared['unique_fields'], false, 0, [], false );
 
 			if ( is_wp_error( $duplicate ) ) {
 				return $duplicate;
@@ -344,6 +354,9 @@ final class Submissions {
 					],
 					$context
 				);
+			},
+			static function () use ( $configuration ) {
+				return Forms::check_availability( $configuration['saved_form'] );
 			}
 		);
 

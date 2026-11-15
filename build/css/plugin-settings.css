@@ -213,7 +213,7 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen #wpfoote
   display: none;
 }
 body.logical-forms-settings-screen.logical-forms-plugin-settings-screen .logical-forms-app {
-  --logical-forms-plugin-section-label: 140px;
+  --logical-forms-plugin-section-label: 150px;
   --logical-forms-plugin-section-gap: 20px;
 }
 body.logical-forms-settings-screen.logical-forms-plugin-settings-screen .logical-forms-app .logical-forms-content {
@@ -221,7 +221,7 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen .logical
   padding-top: 38px;
 }
 body.logical-forms-settings-screen.logical-forms-plugin-settings-screen .logical-forms-app .logical-forms-settings-layout {
-  grid-template-columns: 170px minmax(0, 1fr);
+  grid-template-columns: 190px minmax(0, 1fr);
   gap: 0;
   align-items: start;
 }

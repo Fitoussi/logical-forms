@@ -65,6 +65,15 @@ for ( const form of document.querySelectorAll( '[data-general-settings]' ) ) {
 			emit( 'change', { name: event.target.name, dirty: dirty() } );
 		} );
 	}
+	// Keep native validation reachable when an invalid draft was hidden by a toggle.
+	form.addEventListener( 'invalid', ( event ) => {
+		const field = event.target.closest( '[data-settings-visible-when][hidden]' );
+
+		if ( field ) {
+			field.removeAttribute( 'data-settings-visible-when' );
+			field.hidden = false;
+		}
+	}, true );
 	// Retain the native event for submitter/defaultPrevented and later vetoes.
 	form.addEventListener( 'submit', ( event ) => {
 		if ( submitting || ! emit( 'save.before', {}, true ) ) {

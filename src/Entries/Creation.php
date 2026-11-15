@@ -32,10 +32,11 @@ final class Creation {
 	 * @param array         $identity Internal origin, actor and request hashes.
 	 *
 	 * @param callable|null $tasks Internal pure planner/persistence composed by the submission workflow.
+	 * @param callable|null $check_availability Read-only final check for a new public entry.
 	 *
 	 * @return array|\WP_Error Entry and whether this call created it.
 	 */
-	public static function save( array $form, array $prepared, array $identity, ?callable $tasks = null ) {
+	public static function save( array $form, array $prepared, array $identity, ?callable $tasks = null, ?callable $check_availability = null ) {
 		$form_id               = $form['id'];
 		$expected_form_version = $form['version'];
 		$json                  = $prepared['json'];
@@ -69,7 +70,15 @@ final class Creation {
 				return Storage::error( 'logical_forms_form_conflict', __( 'The form changed. Review it before submitting again.', 'logical-forms' ), 409 );
 			}
 
-			$unique = Duplicates::check( $form, $prepared['field_values'], $prepared['unique_fields'] ?? [], (bool) $identity['is_test'] );
+			if ( $check_availability ) {
+				$availability = $check_availability();
+
+				if ( is_wp_error( $availability ) ) {
+					return $availability;
+				}
+			}
+
+			$unique = apply_filters( 'logical_forms_check_duplicate_values', true, $form, $prepared['field_values'], $prepared['unique_fields'] ?? [], (bool) $identity['is_test'], 0, [], true );
 
 			if ( is_wp_error( $unique ) ) {
 				return $unique;

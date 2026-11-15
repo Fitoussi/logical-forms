@@ -7,6 +7,7 @@
 
 namespace LogicalForms;
 
+use LogicalForms\Admin\SettingControls;
 use LogicalForms\Forms\SettingsRegistry;
 use LogicalForms\Settings\SiteTabs;
 
@@ -20,11 +21,91 @@ if ( ! defined( 'ABSPATH' ) ) {
 abstract class AddOn {
 
 	/**
+	 * Class registration API supported by the standalone bootstrap.
+	 *
+	 * @var int
+	 */
+	public const API_VERSION = 3;
+
+	/**
+	 * Results of class-based registration, keyed by add-on class.
+	 *
+	 * @var array
+	 */
+	private static array $registered = [];
+
+	/**
+	 * Failure to show to a plugin administrator.
+	 *
+	 * @var \WP_Error|null
+	 */
+	private ?\WP_Error $registration_error = null;
+
+	/**
+	 * Custom settings controls registered by this instance in the current request.
+	 *
+	 * @var string[]
+	 */
+	private array $registered_controls = [];
+
+	/**
 	 * Identify this add-on in the settings registries.
 	 *
 	 * @return string Stable, prefixed settings slug.
 	 */
 	abstract protected function slug(): string;
+
+	/**
+	 * Display name used in add-on notices.
+	 *
+	 * @return string Add-on name.
+	 */
+	protected function title(): string {
+		return $this->slug();
+	}
+
+	/**
+	 * Minimum supported version of Logical Forms, if the add-on declares one.
+	 *
+	 * @return string Version or an empty string.
+	 */
+	protected function minimum_core_version(): string {
+		return '';
+	}
+
+	/**
+	 * Declare core classes required by this add-on's providers.
+	 *
+	 * @return string[] Required class names.
+	 */
+	protected function required_core_classes(): array {
+		return [];
+	}
+
+	/**
+	 * Declare core APIs that the add-on needs to start.
+	 *
+	 * @return array Core class and public method pairs (static or instance).
+	 */
+	protected function required_core_methods(): array {
+		return [];
+	}
+
+	/**
+	 * Declare custom settings controls keyed by their registered type.
+	 *
+	 * @return array Control declarations with render and submitted callbacks.
+	 */
+	protected function setting_controls(): array {
+		return [];
+	}
+
+	/**
+	 * Start features during init after the add-on's settings register.
+	 *
+	 * @return void
+	 */
+	protected function register_hooks(): void {}
 
 	/**
 	 * Declare the site settings tab.
@@ -42,6 +123,17 @@ abstract class AddOn {
 	 */
 	protected function form_settings(): array {
 		return [];
+	}
+
+	/**
+	 * Validate the add-on's complete native form settings.
+	 *
+	 * @param array $values Form settings after schema validation.
+	 *
+	 * @return true|\WP_Error Validation result.
+	 */
+	public function validate_form_settings( array $values ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Optional add-on override.
+		return true;
 	}
 
 	/**
@@ -63,33 +155,205 @@ abstract class AddOn {
 	}
 
 	/**
-	 * Register one add-on instance during Logical Forms initialization.
+	 * Register an add-on class before init or register an existing instance's declarations.
 	 *
-	 * @param AddOn $addon Add-on supplying settings and assets.
+	 * @param class-string<AddOn>|AddOn $addon Add-on class or existing instance.
 	 *
-	 * @return true|\WP_Error Registration outcome. The settings registries accept declarations independently.
+	 * @return true|\WP_Error Startup or declaration registration result.
 	 */
-	final public static function register( AddOn $addon ) {
-		$slug          = $addon->slug();
-		$site_settings = $addon->site_settings();
-		$form_settings = $addon->form_settings();
-		$site          = $site_settings ? SiteTabs::register( $slug, $site_settings ) : true;
-		$form          = $form_settings ? SettingsRegistry::register( $slug, $form_settings ) : true;
+	final public static function register( $addon ) {
+		if ( is_string( $addon ) && is_subclass_of( $addon, self::class ) ) {
+			return self::register_class( $addon );
+		}
 
-		if ( is_wp_error( $site ) ) {
-			if ( is_wp_error( $form ) ) {
-				$site->merge_from( $form );
+		if ( $addon instanceof self ) {
+			return $addon->register_declarations();
+		}
+
+		return new \WP_Error( 'logical_forms_invalid_addon', __( 'Register a valid Logical Forms add-on class or instance.', 'logical-forms' ) );
+	}
+
+	/**
+	 * Create one add-on and schedule its declarations.
+	 *
+	 * @param string $addon_class Add-on class.
+	 *
+	 * @return true|\WP_Error Registration result.
+	 */
+	private static function register_class( string $addon_class ) {
+		if ( isset( self::$registered[ $addon_class ] ) ) {
+			return self::$registered[ $addon_class ];
+		}
+
+		if ( did_action( 'init' ) ) {
+			return new \WP_Error( 'logical_forms_addon_late', __( 'Register Logical Forms add-on classes before init.', 'logical-forms' ) );
+		}
+
+		$addon   = new $addon_class();
+		$minimum = $addon->minimum_core_version();
+
+		if ( '' !== $minimum && ( ! defined( 'LFORMS_VERSION' ) || version_compare( LFORMS_VERSION, $minimum, '<' ) ) ) {
+			/* translators: 1: Add-on name. 2: Minimum supported version. */
+			$message = sprintf( __( '%1$s requires Logical Forms %2$s or later.', 'logical-forms' ), $addon->title(), $minimum );
+			$error   = $addon->report_registration_error( new \WP_Error( 'logical_forms_addon_version', $message ) );
+
+			self::$registered[ $addon_class ] = $error;
+			return $error;
+		}
+
+		if ( ! $addon->has_required_core_apis() ) {
+			/* translators: %s: Add-on name. */
+			$message = sprintf( __( '%s requires an active, compatible version of Logical Forms.', 'logical-forms' ), $addon->title() );
+			$error   = $addon->report_registration_error( new \WP_Error( 'logical_forms_addon_requirements', $message ) );
+
+			self::$registered[ $addon_class ] = $error;
+			return $error;
+		}
+
+		self::$registered[ $addon_class ] = true;
+		add_action( 'logical_forms_register_setting_controls', [ $addon, 'register_setting_controls' ] );
+		add_action( 'logical_forms_initialize_addons', [ $addon, 'initialize' ] );
+		return true;
+	}
+
+	/**
+	 * Check dependencies before any declarations or feature hooks run.
+	 *
+	 * @return bool Whether the required core APIs are available.
+	 */
+	private function has_required_core_apis(): bool {
+		foreach ( $this->required_core_classes() as $class ) {
+			if ( ! class_exists( $class ) ) {
+				return false;
+			}
+		}
+
+		foreach ( $this->required_core_methods() as $requirement ) {
+			if ( ! is_array( $requirement ) ) {
+				return false;
 			}
 
+			$class  = $requirement[0] ?? null;
+			$method = $requirement[1] ?? null;
+
+			if ( ! is_string( $class ) || ! is_string( $method ) || ! method_exists( $class, $method ) ) {
+				return false;
+			}
+
+			$reflection = new \ReflectionMethod( $class, $method );
+
+			if ( ! $reflection->isPublic() ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Register custom controls before add-ons declare settings.
+	 *
+	 * @return void
+	 */
+	final public function register_setting_controls(): void {
+		foreach ( $this->setting_controls() as $type => $control ) {
+			$result = SettingControls::register( $type, $control['render'], $control['submitted'] );
+
+			if ( is_wp_error( $result ) ) {
+				$this->fail_initialization( $result );
+				return;
+			}
+
+			$this->registered_controls[] = $type;
+		}
+	}
+
+	/**
+	 * Apply the add-on declarations before allowing its feature hooks to run.
+	 *
+	 * @return void
+	 */
+	final public function initialize(): void {
+		if ( $this->registration_error ) {
+			return;
+		}
+
+		$result = $this->register_declarations();
+
+		if ( is_wp_error( $result ) ) {
+			$this->fail_initialization( $result );
+			return;
+		}
+
+		$this->register_hooks();
+	}
+
+	/**
+	 * Withdraw this add-on's custom controls and retain its registration error.
+	 *
+	 * @param \WP_Error $error Registration error.
+	 *
+	 * @return void
+	 */
+	private function fail_initialization( \WP_Error $error ): void {
+		foreach ( $this->registered_controls as $type ) {
+			SettingControls::unregister( $type );
+		}
+
+		self::$registered[ static::class ] = $this->report_registration_error( $error );
+	}
+
+	/**
+	 * Report a startup or declaration failure in the WordPress admin.
+	 *
+	 * @param \WP_Error $error Registration error.
+	 *
+	 * @return \WP_Error The same registration error.
+	 */
+	private function report_registration_error( \WP_Error $error ): \WP_Error {
+		$this->registration_error = $error;
+		add_action( 'admin_notices', [ $this, 'registration_notice' ] );
+		return $error;
+	}
+
+	/**
+	 * Show the registration failure to plugin administrators.
+	 *
+	 * @return void
+	 */
+	final public function registration_notice(): void {
+		if ( $this->registration_error && current_user_can( 'activate_plugins' ) ) {
+			echo '<div class="notice notice-error"><p>' . esc_html( $this->registration_error->get_error_message() ) . '</p></div>';
+		}
+	}
+
+	/**
+	 * Register settings and asset declarations for this instance.
+	 *
+	 * @return true|\WP_Error Registration result.
+	 */
+	private function register_declarations() {
+		$slug          = $this->slug();
+		$site_settings = $this->site_settings();
+		$form_settings = $this->form_settings();
+		$site          = $site_settings ? SiteTabs::register( $slug, $site_settings ) : true;
+
+		if ( is_wp_error( $site ) ) {
 			return $site;
 		}
 
+		$form = $form_settings ? SettingsRegistry::register( $slug, $form_settings, 'manage_options', [ $this, 'validate_form_settings' ] ) : true;
+
 		if ( is_wp_error( $form ) ) {
+			if ( $site_settings ) {
+				SiteTabs::unregister( $slug );
+			}
+
 			return $form;
 		}
 
-		add_action( 'logical_forms_enqueue_form_assets', [ $addon, 'enqueue_form_assets' ], 10, 2 );
-		add_action( 'logical_forms_admin_enqueue_assets', [ $addon, 'enqueue_admin_assets' ] );
+		add_action( 'logical_forms_enqueue_form_assets', [ $this, 'enqueue_form_assets' ], 10, 2 );
+		add_action( 'logical_forms_admin_enqueue_assets', [ $this, 'enqueue_admin_assets' ] );
 
 		return true;
 	}

@@ -7,8 +7,7 @@
 
 use LogicalForms\API;
 use LogicalForms\Loader;
-use LogicalForms\Fields\Date;
-use LogicalForms\Fields\Time;
+use LogicalForms\Fields\Temporal;
 use LogicalForms\Submissions\Browser;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
@@ -31,7 +30,7 @@ $ok = static function ( $value ) {
 	return $value;
 };
 $registry = Loader::fields();
-$assert( [] === $registry->errors(), 'All types register with the existing settings contract' );
+$assert( [] === $registry->errors() && $registry->get( 'date' ) && $registry->get( 'time' ), 'Date and Time register from Pro with the existing settings contract' );
 $vectors = [
 	[ 'date', 'Y-m-d', '2028-02-29', '2028-02-29' ],
 	[ 'date', 'Y-m-d', '1900-02-29', null ],
@@ -77,7 +76,7 @@ $vectors = [
 
 foreach ( $vectors as $vector ) {
 	list( $type, $format, $raw, $expected ) = $vector;
-	$result = 'date' === $type ? Date::canonical( $raw, $format ) : Time::canonical( $raw, $format );
+	$result = 'date' === $type ? Temporal::date( $raw, $format ) : Temporal::time( $raw, $format );
 	$assert( $result === $expected, 'Strict parser: ' . wp_json_encode( $vector ) );
 }
 

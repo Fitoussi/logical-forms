@@ -39,18 +39,25 @@ final class SettingsRegistry {
 	/**
 	 * Register an owner's settings and their placement across tabs.
 	 *
-	 * @param string $slug Stable, prefixed extension owner.
-	 * @param array  $tabs Tab declarations keyed by tab slug.
-	 * @param string $capability Required to edit this owner's settings.
+	 * @param string        $slug Stable, prefixed extension owner.
+	 * @param array         $tabs Tab declarations keyed by tab slug.
+	 * @param string        $capability Required to edit this owner's settings.
+	 * @param callable|null $validate Optional validator returning true or WP_Error for the complete native group.
 	 *
 	 * @return true|\WP_Error Registration outcome.
 	 */
-	public static function register( string $slug, array $tabs, string $capability = 'manage_options' ) {
+	public static function register( string $slug, array $tabs, string $capability = 'manage_options', ?callable $validate = null ) {
 		if ( isset( self::$owners[ $slug ] ) ) {
 			return Schema::error( __( 'Invalid or duplicate form settings owner.', 'logical-forms' ) );
 		}
 
-		return self::add_settings( $slug, $tabs, $capability );
+		$result = self::add_settings( $slug, $tabs, $capability );
+
+		if ( true === $result && null !== $validate ) {
+			self::$owners[ $slug ]['validate'] = $validate;
+		}
+
+		return $result;
 	}
 
 	/**
@@ -352,7 +359,7 @@ final class SettingsRegistry {
 		self::$owners[ $slug ] = [
 			'fields'     => ( self::$owners[ $slug ]['fields'] ?? [] ) + $fields,
 			'capability' => $capability,
-		];
+		] + ( self::$owners[ $slug ] ?? [] );
 		return true;
 	}
 
@@ -446,6 +453,11 @@ final class SettingsRegistry {
 		}
 
 		$valid = self::validate_choices( $values, $fields, $form );
+
+		if ( ! is_wp_error( $valid ) && isset( $owner['validate'] ) ) {
+			$valid = call_user_func( $owner['validate'], $values );
+		}
+
 		return is_wp_error( $valid ) ? $valid : $values;
 	}
 
@@ -602,6 +614,10 @@ final class SettingsRegistry {
 
 			if ( ! is_wp_error( $settings ) ) {
 				$valid = self::validate_choices( $settings, $fields, $form, $previous[ $slug ] ?? [] );
+
+				if ( ! is_wp_error( $valid ) && isset( $owner['validate'] ) ) {
+					$valid = call_user_func( $owner['validate'], $settings );
+				}
 
 				if ( is_wp_error( $valid ) ) {
 					$settings = $valid;

@@ -13,6 +13,7 @@ $root  = dirname( __DIR__ );
 $files = [
 	$root . '/logical-forms.php',
 	$root . '/uninstall.php',
+	__DIR__ . '/build-addon-bootstrap.php',
 	__FILE__,
 ];
 $directories = [
@@ -20,6 +21,7 @@ $directories = [
 	'templates',
 	'tests',
 	'examples',
+	'tools/AddonBootstrap',
 	'tools/Standards',
 ];
 

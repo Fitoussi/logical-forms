@@ -218,7 +218,18 @@ final class Configuration {
 				}
 			}
 
-			$old = $previous['items'][ $id ] ?? null;
+			$old   = $previous['items'][ $id ] ?? null;
+			$saved = $old ?? ( $source['items'][ $id ] ?? null );
+
+			if ( ! $portable && ! Action::conditional_actions_available() ) {
+				$conditions          = $item['conditional_logic'] ?? Action::condition_defaults();
+				$previous_conditions = $saved['conditional_logic'] ?? Action::condition_defaults();
+				$alternative         = 'confirmations' === $item['area'] && $id !== $collection['default_confirmation_id'];
+
+				if ( ( $alternative && ! $saved ) || $conditions !== $previous_conditions ) {
+					return Storage::error( 'logical_forms_action_pro_required', __( 'Logical Forms Pro is required to add confirmation alternatives or change action conditions.', 'logical-forms' ), 400 );
+				}
+			}
 
 			if ( $old === $item ) {
 				continue;
@@ -239,13 +250,15 @@ final class Configuration {
 			}
 
 			$instance   = $registry->create( $item );
-			$conditions = is_wp_error( $instance ) ? $instance : $instance->validate_conditions( $fields );
+			$conditions = is_wp_error( $instance ) ? $instance : true;
+
+			if ( true === $conditions && Action::conditional_actions_available() ) {
+				$conditions = $instance->validate_conditions( $fields );
+			}
 
 			if ( is_wp_error( $conditions ) ) {
 				return $conditions;
 			}
-
-			$saved = $old ?? ( $source['items'][ $id ] ?? null );
 
 			if ( ! $portable && ( $saved['event'] ?? null ) !== $item['event'] && ! isset( Events::choices()[ $item['event'] ] ) ) {
 				return Storage::error( 'logical_forms_event_missing', __( 'Choose an available notification event.', 'logical-forms' ), 400 );

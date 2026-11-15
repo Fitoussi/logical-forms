@@ -251,7 +251,7 @@ body.logical-forms-form-settings-screen {
 	--logical-forms-admin-canvas:var(--logical-forms-form-settings-canvas);
 	--logical-forms-form-settings-width:1110px;
 	--logical-forms-form-settings-gutter:32px;
-	--logical-forms-form-settings-sidebar:170px;
+	--logical-forms-form-settings-sidebar:190px;
 	--logical-forms-form-header-content-width:calc(var(--logical-forms-form-settings-width) - 2 * var(--logical-forms-form-settings-gutter));
 	.logical-forms-app {
 		--logical-forms-admin-canvas:var(--logical-forms-form-settings-canvas);
@@ -434,9 +434,48 @@ body.logical-forms-form-settings-screen {
 		border-radius: 0;
 		background: transparent;
 	}
+	.logical-forms-availability-locked {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+	}
+	.logical-forms-general .logical-forms-availability-toggle > .logical-forms-settings-field {
+		margin: 0;
+	}
+	.logical-forms-availability-pro {
+		min-width: 0;
+
+		> summary {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 6px;
+			width: fit-content;
+			cursor: pointer;
+
+			&::-webkit-details-marker {
+				display: none;
+			}
+		}
+		.logical-forms-locked-option-pro,
+		.logical-forms-locked-option-saved {
+			margin-inline-start: 0;
+		}
+	}
+	.logical-forms-availability-notice {
+		flex-basis: 100%;
+
+		> .logical-forms-notice {
+			margin: 0;
+		}
+	}
+	.logical-forms-availability-pro:not([open]) + .logical-forms-availability-notice {
+		display: none;
+	}
 	.logical-forms-general-section {
 		display: grid;
-		grid-template-columns: 140px minmax(0,1fr);
+		grid-template-columns: 150px minmax(0,1fr);
 		gap: 20px;
 		padding: 24px 0;
 		&:first-child {

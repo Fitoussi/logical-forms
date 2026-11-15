@@ -9,6 +9,7 @@ use LogicalForms\API;
 use LogicalForms\Conditions;
 use LogicalForms\Database\Installer;
 use LogicalForms\Forms\Pages;
+use LogicalForms\Submissions\Navigation;
 
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 	exit;
@@ -179,7 +180,16 @@ $assert( [ 0, $first, $last ] === array_keys( $pages ), 'Derived pages retain bo
 $assert( $last === $ok( $model->get_field_page( 7 ) ), 'Section descendants inherit page membership without changing parent or names' );
 $assert( $first === $ok( $model->get_field_page( 2 ) ), 'Ordinary fields map to the following page' );
 $assert( is_wp_error( $model->get_page( 999999 ) ), 'Unknown page IDs return an API error' );
-$assert( is_wp_error( API::add_field( $form['id'], [ 'type' => 'page_break' ], [], $form['version'] ) ), 'Trailing empty pages are rejected at persistence' );
+$with_final_page = $ok( API::add_field( $form['id'], [ 'type' => 'page_break' ], [], $form['version'] ) );
+$final_page_id   = $with_final_page['field_id'];
+$form            = $with_final_page['form'];
+$with_final      = $ok( API::get_form_object( $form['id'] ) );
+$final_state     = $ok( Navigation::state( $with_final, [ 1 => 'yes' ] ) );
+$assert( [ 1, 2, 3, 4 ] === $final_state['eligible'], 'A saved final page without fields remains navigable' );
+$assert( is_wp_error( API::add_field( $form['id'], [ 'type' => 'page_break' ], [], $form['version'] ) ), 'A page between consecutive breaks still requires content' );
+$deleted = $ok( API::delete_field( $form['id'], $final_page_id, $form['version'] ) );
+$form    = $deleted['form'];
+$model   = $ok( API::get_form_object( $form['id'] ) );
 $assert( is_wp_error( API::move_field( $form['id'], $first, [
 	'kind'   => 'row',
 	'group'  => 6,
@@ -211,7 +221,7 @@ $bad['fields'][ $first ]['conditional_logic']['rules'][0]['field'] = 5;
 $assert( is_wp_error( API::update_form( $form['id'], [ 'definition' => $bad ], $form['version'] ) ), 'Page rules reject later-page sources' );
 $assert( is_wp_error( API::update_form_settings( $form['id'], [ 'settings' => [ 'pagination' => Pages::settings() ] ], $form['version'] - 1 ) ), 'Pagination writes retain version conflict protection' );
 $html = $ok( LogicalForms\Loader::renderer()->render( $form['id'] ) );
-$assert( 3 === substr_count( $html, 'data-logical-page=' ) && str_contains( $html, 'logical_forms[fields][7]' ), 'Renderer includes every page and real Section child controls' );
+$assert( 3 === substr_count( $html, 'data-logical-page=' ) && false !== strpos( $html, 'logical_forms[fields][7]' ), 'Renderer includes every page and real Section child controls' );
 
 $form_settings = new LogicalForms\Admin\Forms\Settings\FormSettings();
 $native = [

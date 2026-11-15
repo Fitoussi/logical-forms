@@ -490,7 +490,7 @@ abstract class Field {
 	 * @return array Native settings, or no controls for unsupported providers.
 	 */
 	protected function unique_settings(): array {
-		if ( ! $this->supports_unique_values() ) {
+		if ( ! $this->supports_unique_values() || ! has_filter( 'logical_forms_check_duplicate_values' ) ) {
 			return [];
 		}
 
@@ -837,9 +837,11 @@ abstract class Field {
 		$field            = $this->to_array();
 		$prefix           = $context['id_prefix'] ?? wp_unique_id( 'logical-forms-field-' );
 		$surface          = $context['surface'] ?? 'frontend';
+		$show_label       = $this->has_input_label() || 'builder_preview' === $surface || ( 'entry_edit' === $surface && $this instanceof Hidden );
 		$allowed_surfaces = [
 			'frontend',
 			'builder_preview',
+			'entry_edit',
 		];
 
 		if (
@@ -903,7 +905,7 @@ abstract class Field {
 				}
 			}
 
-			if ( ! $this->is_display_only() && ( 'builder_preview' === $surface || $this->has_input_label() ) ) {
+			if ( ! $this->is_display_only() && $show_label ) {
 				$input = '<div class="' . esc_attr( implode( ' ', array_unique( $control_classes ) ) ) . '">' . $input . '</div>';
 			}
 		} catch ( \Throwable $failure ) {
@@ -918,7 +920,7 @@ abstract class Field {
 			$classes .= ' logical-forms-' . str_replace( '_', '-', $kind ) . '-' . $this->get_text_position( $kind, $context );
 		}
 
-		$classes                            .= $this->get_setting( 'hide_label', false ) ? ' logical-forms-label-hidden' : '';
+		$classes                            .= 'entry_edit' !== $surface && $this->get_setting( 'hide_label', false ) ? ' logical-forms-label-hidden' : '';
 		$classes                            .= ' ' . $this->get_setting( 'css_class', '' );
 		$wrapper_attributes['class']         = trim( $classes . ' ' . ( is_string( $wrapper_attributes['class'] ?? null ) ? $wrapper_attributes['class'] : '' ) );
 		$wrapper_attributes['id']            = $group ? $id : $id . '-field';
@@ -957,13 +959,14 @@ abstract class Field {
 		$label                              .= ' class="logical-forms-label"' . ( $bindings ? ' data-preview-label' : '' ) . '>';
 		$html                                = '<' . $wrapper . $this->attributes( $wrapper_attributes ) . '>';
 
-		if ( ! $this->is_display_only() && ( $bindings || $this->has_input_label() ) ) {
-			$html .= $label . '<span class="logical-forms-label-text"' . ( $bindings ? ' data-preview-label-text' : '' ) . '>' . esc_html( $field['settings']['label'] ) . '</span><span class="logical-forms-required"' . ( $bindings ? ' data-preview-required' : '' ) . ( $this->get_setting( 'required', false ) ? '' : ' hidden' ) . '> *</span>' . ( $group ? '</legend>' : '</label>' );
+		if ( ! $this->is_display_only() && $show_label ) {
+			$label_text = 'entry_edit' === $surface ? $this->get_admin_label() : $field['settings']['label'];
+			$html      .= $label . '<span class="logical-forms-label-text"' . ( $bindings ? ' data-preview-label-text' : '' ) . '>' . esc_html( $label_text ) . '</span><span class="logical-forms-required"' . ( $bindings ? ' data-preview-required' : '' ) . ( $this->get_setting( 'required', false ) ? '' : ' hidden' ) . '> *</span>' . ( $group ? '</legend>' : '</label>' );
 		}
 
 		$description_html = '';
 
-		if ( ! $this->is_display_only() && ( $bindings || $this->has_input_label() ) ) {
+		if ( ! $this->is_display_only() && $show_label ) {
 			$description_html = $this->render_description( $id, $bindings );
 		}
 
@@ -978,6 +981,10 @@ abstract class Field {
 		$html .= $input;
 		$html .= 'below' === $this->get_text_position( 'description', $context ) ? $description_html : '';
 		$html .= 'below' === $this->get_text_position( 'validation', $context ) ? $error_html : '';
+
+		if ( ! empty( $context['owner_entry_edit'] ) && empty( $context['repeater_id'] ) && ! $this->is_display_only() ) {
+			$html .= '<input type="hidden" data-entry-edit-presence name="logical_forms[present][' . esc_attr( (string) $key ) . ']" value="1">';
+		}
 
 		$html .= '</' . $wrapper . '>';
 
@@ -1242,6 +1249,19 @@ abstract class Field {
 	 * @return string Input markup.
 	 */
 	abstract public function render_input( $value, array $attributes, array $context = [] ): string;
+
+	/**
+	 * Render an editable saved value, using the normal field markup by default.
+	 *
+	 * @param mixed $value Saved value or draft.
+	 * @param array $context Entry editor rendering context.
+	 *
+	 * @return string|\WP_Error Escaped field markup or failure.
+	 */
+	public function render_edit_input( $value, array $context = [] ) {
+		$context['surface'] = 'entry_edit';
+		return $this->render( $value, $context );
+	}
 
 	/**
 	 * Reuse visitor input markup unless a field needs a distinct builder preview.
@@ -1695,6 +1715,15 @@ abstract class Field {
 	}
 
 	/**
+	 * Render any extra field options after the standard builder controls.
+	 *
+	 * @param UI $ui Scoped presentation helpers.
+	 *
+	 * @return void
+	 */
+	public function render_builder_settings_footer( UI $ui ): void {} // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Optional field override.
+
+	/**
 	 * Convert only declared native checkbox transport values to booleans.
 	 *
 	 * @param array $input  Unslashed settings map.
@@ -1850,6 +1879,10 @@ abstract class Field {
 				$this->render_builder_setting( $ui, $key, $option, $schema, $errors );
 			}
 
+			if ( 'general' === $group && $this->supports_unique_values() && ! isset( $schema['unique'] ) ) {
+				$this->render_locked_option( $ui, __( 'No duplicates', 'logical-forms' ), 'unique' );
+			}
+
 			echo '</div></details>';
 		}
 	}
@@ -1861,6 +1894,32 @@ abstract class Field {
 	 */
 	protected function get_builder_setting_rows(): array {
 		return [];
+	}
+
+	/**
+	 * Show a Pro option without adding an editable setting to the builder.
+	 *
+	 * @param UI     $ui Scoped controls.
+	 * @param string $label Option label.
+	 * @param string $key Saved setting that indicates the option was enabled.
+	 * @return void
+	 */
+	protected function render_locked_option( UI $ui, string $label, string $key ): void {
+		$id = $ui->id( 'field-' . $this->id . '-locked-' . $key );
+		echo '<div class="logical-forms-builder-locked-option" data-locked-option="' . esc_attr( $key ) . '">';
+
+		$ui->checkbox(
+			[
+				'id'         => $id,
+				'name'       => null,
+				'label'      => $label,
+				'attributes' => [ 'disabled' => true ],
+			]
+		);
+
+		echo '<span class="logical-forms-builder-pro-badge" data-locked-option-badge>' . esc_html__( 'Pro', 'logical-forms' ) . '</span>';
+		echo '<span class="logical-forms-config-help" data-locked-option-status hidden>' . esc_html__( 'Saved · Inactive', 'logical-forms' ) . '</span>';
+		echo '</div>';
 	}
 
 	/**

@@ -10,6 +10,7 @@ namespace LogicalForms\Http;
 use LogicalForms\Forms;
 use LogicalForms\Submissions;
 use LogicalForms\Submissions\Browser;
+use LogicalForms\Submissions\Navigation;
 use LogicalForms\Frontend\Renderer;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -104,7 +105,7 @@ final class SubmissionsController {
 	}
 
 	/**
-	 * Return safe feedback without returning entry IDs, values or internal errors.
+	 * Return safe feedback and public review markup for the verified attempt.
 	 *
 	 * @param \WP_REST_Request $request Browser navigation/submission.
 	 *
@@ -119,7 +120,8 @@ final class SubmissionsController {
 
 		$route  = $request->get_url_params();
 		$id     = (int) $route['form_id'];
-		$result = $this->submissions->request( $this->input( $request ), $request->get_file_params()['logical_forms'] ?? [] );
+		$input  = $this->input( $request );
+		$result = $this->submissions->request( $input, $request->get_file_params()['logical_forms'] ?? [] );
 		$error  = $result['error'] ?? null;
 		$status = $result['status'] ?? ( is_wp_error( $error ) ? ( $error->get_error_data()['status'] ?? 422 ) : 200 );
 		$body   = [
@@ -131,7 +133,25 @@ final class SubmissionsController {
 			'error_html'     => '',
 			'message'        => is_wp_error( $error ) ? $error->get_error_message() : '',
 		];
-		$model  = $this->forms->get_public_object( $id );
+
+		if ( isset( $input['review_return'], $body['eligible_pages'][0] ) ) {
+			$body['review_return'] = $result['review_return'] ?? 0;
+		}
+
+		$model = $this->forms->get_public_object( $id );
+
+		if ( $body['eligible_pages'] && ! is_wp_error( $model ) ) {
+			$pages = $model->get_pages();
+			$page  = ! is_wp_error( $pages ) ? ( array_values( $pages )[ $body['page'] - 1 ] ?? [] ) : [];
+
+			if ( isset( $page['review_id'] ) ) {
+				$state = Navigation::state( $model, $result['values'] );
+
+				if ( ! is_wp_error( $state ) ) {
+					$body['review_html'] = $this->renderer->review_html( $model, $page, $state['resolved'], Browser::key( $result['request']['attempt'] ) );
+				}
+			}
+		}
 
 		if ( is_wp_error( $error ) && ! is_wp_error( $model ) ) {
 			$body['error_html'] = $this->renderer->error_summary( $model, $error );

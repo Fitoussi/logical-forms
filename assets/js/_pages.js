@@ -15,13 +15,16 @@ export function enhancePages( root ) {
 	const pages = Array.from( root.querySelectorAll( '[data-logical-page]' ) );
 	const finalActions = root.querySelector( '.logical-forms-actions' );
 	const progress = root.querySelector( '[data-page-progress]' );
+	const reviewReturn = root.querySelector( '[name="logical_forms[review_return]"]' );
 	let current =
 		pages[ Number( root.dataset.currentPage || 1 ) - 1 ] || pages[ 0 ];
 	let eligible = pages.slice();
 	let eligibleSignature = '';
+	let submittingNavigation = false;
+	const ownerEdit = root.hasAttribute( 'data-entry-edit' );
 	const nextGroups = JSON.parse(
 		JSON.stringify(
-			window.logicalFormsConditions?.[ root.dataset.logicalForm ]
+			window.logicalFormsConditions?.[ root.dataset.conditionKey || root.dataset.logicalForm ]
 				?.pages || {}
 		)
 	);
@@ -45,6 +48,23 @@ export function enhancePages( root ) {
 		if ( ! root.logicalFormsConditions ) return false;
 		const match = root.logicalFormsConditions.matches( group );
 		return group.action === 'show' ? match : ! match;
+	}
+
+	/**
+	 * Ask the owner route to render a review from the current draft.
+	 * @param {string} selector Native navigation submitter.
+	 * @return {boolean} Whether the browser submitted the navigation request.
+	 */
+	function submitOwnerNavigation( selector ) {
+		const button = current.querySelector( selector );
+		if ( ! button ) return false;
+		submittingNavigation = true;
+		try {
+			root.requestSubmit( button );
+		} finally {
+			submittingNavigation = false;
+		}
+		return true;
 	}
 
 	/**
@@ -89,6 +109,10 @@ export function enhancePages( root ) {
 		);
 		if ( pageControl )
 			pageControl.value = String( pages.indexOf( current ) + 1 );
+		const returnPage = pages[ Number( reviewReturn?.value ) - 1 ];
+		const canReturn =
+			eligible.includes( returnPage ) &&
+			pages.indexOf( returnPage ) > pages.indexOf( current );
 		for ( const page of pages ) {
 			page.hidden = page !== current;
 			const navigation = page.querySelector( '[data-page-navigation]' );
@@ -101,6 +125,8 @@ export function enhancePages( root ) {
 				canAdvance( page );
 			navigation.querySelector( '[data-page-next]' ).hidden =
 				! nextVisible;
+			const returnButton = navigation.querySelector( '[data-review-return]' );
+			if ( returnButton ) returnButton.hidden = page !== current || ! canReturn;
 			if ( nextVisibility.get( page ) !== nextVisible ) {
 				nextVisibility.set( page, nextVisible );
 				emit( 'next_visibility_changed', {
@@ -257,10 +283,12 @@ export function enhancePages( root ) {
 		const destination = eligible[ eligible.indexOf( current ) + 1 ];
 		if ( ! destination || ! canAdvance() || ! validate( current ) )
 			return false;
+		if ( ownerEdit && destination.querySelector( '[data-review-answers]' ) )
+			return submitOwnerNavigation( '[data-page-next]' );
 		// Local mode keeps Next entirely in this mounted form; PHP checks at Submit.
 		if (
 			root.logicalFormsSubmission &&
-			root.dataset.submissionMethod !== 'js'
+			( root.dataset.submissionMethod !== 'js' || destination.querySelector( '[data-review-answers]' ) )
 		)
 			return root.logicalFormsSubmission.request( 'next' );
 		return show( destination, 'next' );
@@ -276,6 +304,7 @@ export function enhancePages( root ) {
 		eligible = pages.filter( ( page ) => {
 			const id = Number( page.dataset.logicalPage );
 			if ( id && visibility[ id ] === false ) return false;
+			if ( page.dataset.pageSubmitOnly === 'true' ) return true;
 			return Array.from(
 				page.querySelectorAll( '.logical-forms-field' )
 			).some(
@@ -318,12 +347,14 @@ export function enhancePages( root ) {
 		);
 		if ( ! target ) return false;
 		while ( eligible.indexOf( current ) < eligible.indexOf( target ) ) {
+			const start = current;
 			if ( ! ( await next() ) ) return false;
+			if ( ownerEdit && start === current ) return true;
 		}
 		if (
 			root.logicalFormsSubmission &&
-			root.dataset.submissionMethod === 'reload' &&
-			target !== current
+			target !== current &&
+			( root.dataset.submissionMethod === 'reload' || target.querySelector( '[data-review-answers]' ) )
 		)
 			return root.logicalFormsSubmission.request(
 				'previous',
@@ -364,15 +395,15 @@ export function enhancePages( root ) {
 			return page ? Number( page.dataset.logicalPage ) : null;
 		},
 		previous: () => {
+			const destination = eligible[ eligible.indexOf( current ) - 1 ];
+			if ( ownerEdit && destination?.querySelector( '[data-review-answers]' ) )
+				return submitOwnerNavigation( '[data-page-previous]' );
 			if (
 				root.logicalFormsSubmission &&
-				root.dataset.submissionMethod === 'reload'
+				( root.dataset.submissionMethod === 'reload' || destination?.querySelector( '[data-review-answers]' ) )
 			)
 				return root.logicalFormsSubmission.request( 'previous' );
-			return show(
-				eligible[ eligible.indexOf( current ) - 1 ],
-				'previous'
-			);
+			return show( destination, 'previous' );
 		},
 		getCurrentPage: () => Number( current.dataset.logicalPage ),
 		getEligiblePages: () =>
@@ -388,11 +419,16 @@ export function enhancePages( root ) {
 	};
 	$( root ).on(
 		'click',
-		'[data-page-next],[data-page-previous]',
+		'[data-page-next],[data-page-previous],[data-review-return]',
 		function ( event ) {
 			event.preventDefault();
 			if ( this.hasAttribute( 'data-page-next' ) ) next();
-			else root.logicalFormsPages.previous();
+			else if ( this.hasAttribute( 'data-review-return' ) ) {
+			if ( validate( current ) ) {
+				if ( ownerEdit ) submitOwnerNavigation( '[data-review-return]' );
+				else root.logicalFormsSubmission?.request( 'return_review' );
+			}
+			} else root.logicalFormsPages.previous();
 		}
 	);
 	$( root ).on(
@@ -425,6 +461,8 @@ export function enhancePages( root ) {
 	root.addEventListener(
 		'submit',
 		( event ) => {
+		if ( submittingNavigation || event.submitter?.name === 'logical_forms[edit_review_step]' || ( ownerEdit && event.submitter?.name === 'logical_forms[review_page]' ) )
+				return;
 			if ( event.submitter?.value === 'previous' ) {
 				event.preventDefault();
 				event.stopImmediatePropagation();

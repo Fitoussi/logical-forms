@@ -271,6 +271,8 @@ final class RunStorage {
 			return __( 'The action could not be prepared. Review its current settings before trying again.', 'logical-forms' );
 		} elseif ( 'conditions_not_met' === $code ) {
 			return __( 'Conditions not met.', 'logical-forms' );
+		} elseif ( 'action_conditions_unavailable' === $code ) {
+			return __( 'This conditional action was skipped because Logical Forms Pro is inactive.', 'logical-forms' );
 		} elseif ( 'notification_rate_limited' === $code ) {
 			return __( 'Visitor notification skipped because a sending limit was reached.', 'logical-forms' );
 		} elseif ( 'notification_rate_unavailable' === $code ) {

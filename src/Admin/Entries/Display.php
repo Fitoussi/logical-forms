@@ -10,7 +10,6 @@ namespace LogicalForms\Admin\Entries;
 use LogicalForms\Fields\Consent;
 use LogicalForms\Fields\FileUpload;
 use LogicalForms\Fields\Registry;
-use LogicalForms\Fields\Repeater;
 use LogicalForms\Fields\Values;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -161,7 +160,9 @@ final class Display {
 			'multiselect',
 		];
 
-		if ( $provider ) {
+		if ( 'repeater' === $type && is_array( $value ) && $detail ) {
+			$html = $this->repeater_value( $value, $entry, $form, $context );
+		} elseif ( $provider || 'repeater' === $type ) {
 			try {
 				$format = 'html';
 
@@ -172,14 +173,16 @@ final class Display {
 				}
 
 				$html     = $this->fields->format( $value, $field, $format, $form, $id );
-				$class    = get_class( $provider );
-				$instance = new $class( 0, $field );
+				$instance = null;
+
+				if ( $provider && $detail ) {
+					$class    = get_class( $provider );
+					$instance = new $class( 0, $field );
+				}
 
 				if ( $detail && $instance instanceof Consent ) {
 					$html = $instance->format_entry_value( $value, $this->label( $field, '#' . $id ) );
-				} elseif ( $detail && $instance instanceof Repeater ) {
-					$html = $this->repeater_value( $value, $entry, $form, $context );
-				} elseif ( $detail && $instance->get_inputs() ) {
+				} elseif ( $detail && $instance && $instance->get_inputs() ) {
 					$parts = '';
 
 					foreach ( $instance->get_inputs() as $key => $input ) {
@@ -195,7 +198,7 @@ final class Display {
 			} catch ( \Throwable $error ) {
 				$html .= '<small>' . esc_html__( 'Field formatting is unavailable; showing the saved value.', 'logical-forms' ) . '</small>';
 			}
-		} else {
+		} elseif ( 'list' !== $surface && '' !== $html ) {
 			$html .= '<small>' . esc_html__( 'Field provider unavailable; showing the saved value.', 'logical-forms' ) . '</small>';
 		}
 
@@ -262,7 +265,7 @@ final class Display {
 			return false;
 		}
 
-		if ( $for_print && $provider instanceof Repeater ) {
+		if ( $for_print && 'repeater' === ( $field['type'] ?? '' ) ) {
 			foreach ( $value['rows'] ?? [] as $row ) {
 				foreach ( $row['fields'] as $child_id => $saved ) {
 					if ( ! $this->is_empty( $saved, $form['definition']['fields'][ $child_id ] ?? [], $form, (int) $child_id, true ) ) {

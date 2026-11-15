@@ -526,6 +526,48 @@ final class API {
 	}
 
 	/**
+	 * Read an accepted public submission owned by the current signed-in user.
+	 *
+	 * @param int $id Entry identity.
+	 *
+	 * @return array|\WP_Error Saved record for trusted PHP callers.
+	 */
+	public static function get_owned_submission( int $id ) {
+		$entries = self::entries();
+		return is_wp_error( $entries ) ? $entries : $entries->get_owned_submission( $id );
+	}
+
+	/**
+	 * List the current user's accepted public submissions for one form.
+	 *
+	 * @param int $form_id Form identity.
+	 * @param int $page Requested page.
+	 *
+	 * @return array|\WP_Error Paginated owner summaries.
+	 */
+	public static function query_owned_submissions( int $form_id, int $page = 1 ) {
+		$entries = self::entries();
+		return is_wp_error( $entries ) ? $entries : $entries->query_owned_submissions( $form_id, $page );
+	}
+
+	/**
+	 * Apply a trusted extension's field policy to a versioned owner edit.
+	 *
+	 * @param int      $id Entry identity.
+	 * @param array    $input Unslashed extension input.
+	 * @param int      $expected_version Held entry version.
+	 * @param int      $expected_form_version Held form version.
+	 * @param callable $policy Return authorized field values or a WP_Error from raw input, locked form and entry.
+	 * @param string   $upload_owner Server-derived owner of staged files for this edit.
+	 *
+	 * @return array|\WP_Error Saved record or failure.
+	 */
+	public static function update_owned_submission( int $id, array $input, int $expected_version, int $expected_form_version, callable $policy, string $upload_owner = '' ) {
+		$entries = self::entries();
+		return is_wp_error( $entries ) ? $entries : $entries->update_owned_submission( $id, $input, $expected_version, $expected_form_version, $policy, $upload_owner );
+	}
+
+	/**
 	 * Record validated field values without triggering submission actions.
 	 *
 	 * @param int   $form_id Form identity.

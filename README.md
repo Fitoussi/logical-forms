@@ -38,10 +38,10 @@ submission APIs keep their existing identities, native shapes and version checks
 [File Upload](docs/developers/file-upload.md) supports owned REST staging,
 single/multiple selection, progress/retries and native multipart submissions.
 Files use ordinary public-by-link URLs; entry claims and cleanup follow the
-existing transactional lifecycle. [Rich Text](docs/developers/rich-text.md)
+existing transactional lifecycle. Pro's [Rich Text](docs/developers/rich-text.md)
 provides a WordPress editor with a native fallback and one sanitized HTML value.
 
-[Multi-page forms](docs/developers/multi-page.md) use full-row Page Breaks,
+[Multi-page forms](docs/developers/multi-page.md) use Pro's full-row Page Breaks,
 AJAX navigation by default, optional page reload or local JavaScript navigation,
 eligible-step progress and cross-page error feedback. Server modes validate in
 PHP before Next; every mode validates the final submission in PHP. All real

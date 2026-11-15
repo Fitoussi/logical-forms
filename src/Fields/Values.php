@@ -117,7 +117,7 @@ final class Values {
 	 *
 	 * @return array Ordered native tree.
 	 */
-	private static function ordered_map( array $value ): array {
+	public static function ordered_map( array $value ): array {
 		if ( ! array_is_list( $value ) ) {
 			ksort( $value, SORT_STRING );
 		}

@@ -1,10 +1,12 @@
 # Date and Time fields
 
-`Fields\Date` and `Fields\Time` extend Text, use the Personal palette group and
+`LogicalFormsPro\Fields\Date` and `LogicalFormsPro\Fields\Time` extend the core
+Text field, use the Personal palette group and
 keep one numeric field ID and one scalar string value each. Date stores
 `YYYY-MM-DD`; Time stores 24-hour `HH:MM`. Neither represents a timezone, UTC
 instant or timestamp. Existing Field, Form, Entry and submission APIs remain the
-entry points; no new table or database migration is required.
+entry points. The shared parser and calendar and clock controls live in core.
+The picker assets load when the rendered form uses them.
 
 ## Input styles and component transport
 

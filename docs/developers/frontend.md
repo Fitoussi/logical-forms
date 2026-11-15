@@ -66,7 +66,8 @@ apply; conditionally configured public fields render, with PHP applying current
 conditions. Enhanced controls initialize before initial hiding. Compact public
 field/source metadata and enabled Next-button groups are localized once in
 `logicalFormsConditions`, keyed by form ID; `data-conditions` is only an activation
-marker. Repeated roots clone their state. Private Actions remain server-side.
+marker. An owner editor identifies its own metadata with `data-condition-key`.
+Repeated roots clone their state. Private Actions remain server-side.
 
 [Shared validation](validation.md) likewise uses an empty `data-validation` marker
 and one localized `logicalFormsValidation` map with common defaults and per-form,
@@ -77,6 +78,17 @@ The renderer also supports [Name and structured values](name.md): a semantic
 fieldset with enabled, ordered named inputs, per-input descriptions/validation,
 predictable IDs and native `logical_forms[fields][ID][part]` transport. Existing
 layout classes, saved Preview and public rendering filters apply unchanged.
+
+## Render an authorized owner edit
+
+Front-end Editing calls `Renderer::render_entry_edit( $model, $edit )` after
+authorizing the owner and preparing an approved draft. It supplies the public
+form snapshot, resolved visibility, editable field IDs, and a read-only field
+renderer. The same renderer builds the pages, progress, Sections and field
+controls. The extension supplies the form action, Cancel link and hidden
+request controls and handles navigation and saving. Navigation requests carry
+the draft to the next render. The entry update API authorizes the final save.
+The `owner_entry_edit` rendering context is available to markup and asset hooks.
 
 October 27, 2026. Saved-form rendering and the first native submission milestone
 on gmwdev.local. See the [submission flow and hooks](submissions.md).
@@ -96,6 +108,12 @@ Shortcodes render **active** saved forms for visitors. Inactive, trashed, missin
 or invalid forms do not expose their fields; the shortcode returns a generic
 unavailable notice. Invalid/missing shortcode ID syntax returns no markup.
 Unknown shortcode attributes are ignored through WordPress shortcode_atts.
+
+On the native public POST path, the
+`logical_forms_handle_native_submission` filter lets an extension decline
+core processing for a request it handles itself. The default is `true`.
+The extension owns authorization, validation and output for requests it takes.
+Saved Preview and REST submissions use their own handlers.
 
 New forms default to active. Existing forms retain their saved status; inactive
 forms, duplicates and restored forms are not activated by this default change.
@@ -129,8 +147,8 @@ The builder's Preview link opens the **last saved version** in a separate tab.
 Its accessible label and title identify that behavior; the preview header says
 Saved version. Save changes before previewing them. The standalone Preview
 requires `manage_options` and a form-bound nonce, sends no-cache/noindex
-headers and excludes trash. Active forms can submit through their saved
-submission method. Inactive forms and the Appearance iframe are read-only.
+headers and excludes trash. Active forms that can accept submissions use their
+saved submission method. Inactive forms and the Appearance iframe are read-only.
 A copied URL still requires an authorized WordPress session.
 
 ## Public PHP rendering API
@@ -157,8 +175,8 @@ active form. Management get/query/create/update and field-instance methods retai
 their existing manage_options requirement; management REST routes remain private.
 There is no public JSON definition or REST submission endpoint in this pass.
 
-`Forms::get_public_object()` wraps the existing `get_public()` rendering read path
-in a [configured Form](forms.md#configured-form-objects). It filters active
+`Forms::get_public_object()` provides a [configured Form](forms.md#configured-form-objects)
+for public rendering. It filters active
 status in SQL before decoding, checks the stored definition format and projects
 only id, version, title, fields, layout and the allowlisted native presentation
 settings described in [General Settings](form-settings.md).
@@ -167,6 +185,17 @@ first uses the protected Forms::get_object() path, then passes the same bounded 
 to the common markup renderer. Field extensions receive that context through the
 existing logical_forms_field_attributes filter, rendering filters below and their
 render methods. The public settings include the native honeypot boolean.
+
+### Unavailable field providers
+
+Public embeds and Saved Preview omit fields whose types are unregistered for
+the current request, including required fields. Navigation, upload staging,
+validation and submission use the same available fields and layout. An
+unavailable Page Break joins its adjoining pages. A rule that references an
+unavailable field follows the normal missing-source behavior and does not match.
+
+Saved Preview explains the omission. The saved definition and existing entries
+are retained, and reactivating the provider restores the fields.
 
 ## Rendering and styles
 

@@ -359,6 +359,13 @@ final class Runner {
 				];
 			}
 
+			if ( ! empty( $action['conditional_logic']['enabled'] ) && ! Action::conditional_actions_available() ) {
+				return [
+					'stop' => 'skipped',
+					'code' => 'action_conditions_unavailable',
+				];
+			}
+
 			$provider = $this->registry->get( $run['type'] );
 
 			if ( ! $provider instanceof TaskAction || ( $this->registry->all()[ $run['type'] ]['payload_version'] ?? 0 ) !== $run['payload_version'] ) {

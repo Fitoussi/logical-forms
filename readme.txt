@@ -2,7 +2,7 @@
 Tags: forms
 Requires at least: 6.5
 Requires PHP: 7.4
-Stable tag: trunk
+Stable tag: 0.1.0-beta.27
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -34,6 +34,13 @@ Submitting a form in Preview creates a regular entry and runs its configured
 notifications.
 
 == Changelog ==
+
+= 0.1.0-beta.27 =
+* Use the shared File Upload drop area for front-end entry edits, with files applied on Save changes.
+
+= 0.1.0-beta.26 =
+* Add the owner entry API and shared renderer for the Front-end Editing add-on.
+* Support authorized Repeater and File Upload changes through the same versioned entry save.
 
 = 0.1.0-beta.21 =
 * Choose the event that triggers a notification. Form submission remains the default.

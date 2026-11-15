@@ -191,7 +191,7 @@ class Email extends Text {
 		$builder                          = 'builder_preview' === ( $context['surface'] ?? '' );
 		$enabled                          = $this->get_setting( 'confirmation' ) && ( $builder || 'visible' === $this->get_visibility() );
 
-		if ( ! $enabled && ! $builder ) {
+		if ( 'entry_edit' === ( $context['surface'] ?? '' ) || ! empty( $context['owner_entry_edit'] ) || ( ! $enabled && ! $builder ) ) {
 			return $html;
 		}
 

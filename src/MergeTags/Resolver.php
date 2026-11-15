@@ -8,7 +8,7 @@
 namespace LogicalForms\MergeTags;
 
 use LogicalForms\Admin\Entries\Screen as EntriesScreen;
-use LogicalForms\Fields\Repeater;
+use LogicalForms\Fields\RepeaterField;
 use LogicalForms\Fields\Values;
 use LogicalForms\Forms\FieldIds;
 use LogicalForms\Forms\Layout;
@@ -313,7 +313,7 @@ final class Resolver {
 
 			$instance = null !== $registry ? $registry->for_saved_value( (int) $id, $field, $form ) : null;
 
-			if ( $instance instanceof Repeater && $instance->is_empty( $saved ) ) {
+			if ( $instance instanceof RepeaterField && $instance->is_empty( $saved ) ) {
 				continue;
 			}
 

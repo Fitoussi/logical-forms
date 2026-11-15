@@ -1,5 +1,24 @@
 # Logical Forms tests
 
+## Pro field options
+
+On isolated loopback WordPress, run `tests/integration/pro-field-options.php`
+via WP-CLI as an administrator. Set `LFORMS_OPTIONS_FIXTURE` to a private JSON
+path and run with `LFORMS_OPTIONS_MODE=setup` and Pro active, then with `free`
+after deactivation and `reactivated` after reactivation. Use a disposable
+database. The fixture creates a form, entries and a published shortcode page.
+
+## Unavailable field providers
+
+On a disposable WordPress copy with a loopback URL, set
+`LFORMS_AVAILABILITY_FIXTURE` to a new private JSON path and run
+`tests/integration/unavailable-fields.php` as an administrator via WP-CLI
+with `LFORMS_AVAILABILITY_MODE=setup` and Pro active. Run again with
+`LFORMS_AVAILABILITY_MODE=pro`, deactivate Pro and repeat with `free`, then
+reactivate Pro and repeat with `pro`. Use the same fixture path for each run.
+The suite creates test forms, shortcode pages and entries to verify submission
+and preservation. Discard the isolated copy when finished.
+
 ## Merge tags
 
 With the standalone Logical Forms Reference extension active, run
@@ -26,7 +45,7 @@ Run `tests/integration/entries-admin-fixtures.php` with
 `tests/integration/new-form.php` as administrator and
 `node tests/browser/new-form.cjs`. They track every created form in the existing
 private ledger. PHP covers all sixteen native definitions, tailored actions,
-RSVP conditions, two-page Client intake, date/upload/consent validation, naming
+RSVP conditions, one-page Client intake in Free and two pages with Pro, date/upload/consent validation, naming
 defaults, provider validation, extension catalog, escaped failed drafts, permissions and nonces.
 Chrome covers both entry points, keyboard cards, name suggestions/user edits,
 responsive layout, combined local search/categories, retained filtered selection,
@@ -323,6 +342,9 @@ Finish with navigation helper `cleanup` and `preserve` modes. Evidence is in
 
 ## Server-backed navigation and final submission
 
+Activate the matching Logical Forms Pro build for integration fixtures that use
+Date, Time or Rich Text, including the upload/editor and navigation suites.
+
 On the named local site, capture original-row fingerprints with
 `LFORMS_NAV_QA=baseline bash tools/wp-local --user=1 eval-file tests/integration/navigation.php`.
 Use modes `setup`, `single`, then `auth` to create only disposable fixtures and
@@ -522,6 +544,9 @@ Remove owned fixtures afterward. The earlier scalar/picker suites below remain
 regressions with hidden plain-fallback controls replacing the removed toggle.
 
 ## Date and Time acceptance
+
+Activate Logical Forms Pro alongside the matching Logical Forms build before
+running the temporal field suites.
 
 Start fresh integration/choice-fixtures.php, then integration/date-time.php,
 browser/date-time.cjs, integration/date-time-storage.php and

@@ -944,6 +944,19 @@ body.logical-forms-settings-screen.logical-forms-entries-detail-screen .logical-
 		font-size: 16px;
 		line-height: 1.4;
 	}
+	#logical-forms-entry-information:has(> .inside > .logical-forms-entry-information-header) > .postbox-header {
+		display: none;
+	}
+	.logical-forms-entry-information-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 8px;
+		border-bottom: 1px solid var(--logical-forms-admin-border);
+		padding-bottom: 14px;
+		margin-bottom: 6px;
+	}
 	#logical-forms-entry-field_values {
 		> .postbox-header {
 			position: absolute;
@@ -1077,6 +1090,33 @@ body.logical-forms-settings-screen.logical-forms-entries-detail-screen .logical-
 		flex-wrap: wrap;
 		gap: 8px;
 		margin-block-start: 12px;
+	}
+	.logical-forms-entry-edit-locked {
+		position: relative;
+
+		> summary {
+			list-style: none;
+		}
+
+		> summary::-webkit-details-marker {
+			display: none;
+		}
+
+		> .logical-forms-notice {
+			position: absolute;
+			inset-inline-end: 0;
+			z-index: 1;
+			box-sizing: border-box;
+			width: min(240px, 70vw);
+			margin: 8px 0 0;
+		}
+	}
+	.logical-forms-entry-pro-badge {
+		padding: 2px 5px;
+		border-radius: 4px;
+		background: var(--logical-forms-admin-soft);
+		font-size: 11px;
+		font-weight: 600;
 	}
 	.logical-forms-entry-note {
 		padding-block: 12px;

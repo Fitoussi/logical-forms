@@ -24,6 +24,11 @@ retained when another field fails PHP validation. Pending/failed JS uploads bloc
 submission and page navigation. Each widget reads signed credentials from its own
 actual form root; repeated forms do not share staged references.
 
+Front-end Editing uses the same picker markup, styling and drop handling. Dropped
+files populate the native multipart input and their names appear beside the
+picker. The editor's authenticated draft owns the file changes and applies them
+to the entry on Save changes. The native chooser also works without JavaScript.
+
 Page navigation checks selection and removal counts against each field’s file
 limit before querying upload metadata. Pending references must belong to the
 current form, field and signed browser attempt. A native response also checks

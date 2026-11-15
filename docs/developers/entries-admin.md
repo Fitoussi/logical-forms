@@ -8,7 +8,7 @@ labels, merge-tag syntax or the free view/basic-management boundary.
 Structured Name values display compactly in lists and with current input labels
 in entry detail. Provider empty-value semantics drive detail empty states. Saved
 hidden parts remain readable; unavailable providers use escaped JSON fallback.
-No answer editor is added. See [Name](name.md).
+See [Name](name.md).
 
 Repeater entry details show one mini card per saved row, with separate child labels
 and formatted values. Existing child detail formatters handle compound inputs and
@@ -21,8 +21,7 @@ The free Entries screen is available at `admin.php?page=logical-forms-entries`.
 The Forms list, saved builder and General Settings link to a selected-form workspace
 with `form_id` and `context=form`. List and detail use
 the existing protected [entry APIs](entries.md), current form configuration and
-Field API formatting. No table, database version, field value-edit endpoint or
-submission/notification action was added.
+Field API formatting.
 
 ## Pages and edition boundary
 
@@ -94,9 +93,58 @@ styling is unchanged.
   the entry unread after the action. Print preview is read-only. With JavaScript
   disabled, use Mark read.
 - Free includes read/unread, spam/inbox, trash, restore-to-inbox/restore-to-spam and
-  confirmed permanent deletion. Value editing in dashboard/frontend is reserved
-  for Pro. The existing trusted PHP field value-update API is unchanged; eventual
-  distribution packaging and Pro controllers remain separate decisions.
+  confirmed permanent deletion. Logical Forms Pro adds dashboard value editing
+  through the existing protected PHP entry update API.
+
+### Edit entry in Pro
+
+Open a saved entry and choose **Edit entry** beside the **Entry details** card
+title. The editor loads the current field controls with saved values and
+includes available blank fields.
+It submits changed values with the loaded entry and form versions. Successful
+changes return to the same entry and record the editor in **Activity**. A stale
+entry or form must be reopened before saving again.
+
+In an editable Repeater, change saved row values, add a blank row after an
+existing row, or remove a row. **Save changes** applies the collection as one
+update. The editor preserves surviving row identities and order, enforces the
+configured row limits, and retains the draft with errors beside the affected
+child controls. A Repeater with a protected or unavailable child is read-only.
+
+Name and Address show all parts in the editor, including inside Repeater rows.
+Saved values are prefilled. Parts disabled in the builder are optional here
+and can be added, edited, or cleared without changing the public form settings.
+
+In a File Upload field, download an existing file or mark it for removal.
+Use the picker beside a file to replace it, or the picker at the end to add
+files when available. **Save changes** applies the final list to the entry.
+Failed saves retain the original files and ask staff to select file changes
+again. The normal field limits and protected upload storage apply.
+
+Hidden fields appear as labeled text inputs with their saved values. Admins
+can change or clear those values in Edit entry. Internal values remain
+read-only.
+
+Saved consent, unavailable fields and
+calculated values are read-only here. Editing a calculation input recalculates
+affected results through the core API. Saving changes leaves the original entry
+and its submission actions in place. Frontend entry editing is a separate
+milestone.
+
+Field providers can override `render_edit_input( $value, $context )` to render
+custom markup in Edit entry, including inside editable Repeater rows. The
+default calls `render()` with the `entry_edit` surface. Return escaped field
+markup or a `WP_Error`. Preserve the input name from the render context when
+provided so Repeater values are submitted under the correct row. The method
+customizes rendering for fields the editor already allows. File Upload uses
+its dedicated controls and save flow.
+
+Add-ons can render controls in the Actions card through
+`logical_forms_entry_detail_actions`. For a separate screen inside the Entries
+shell, link to an entry with an `entry_view` key and return a renderer from
+`logical_forms_entry_detail_view`. Both hooks also have a form-ID variant.
+The view filter runs after Entries access and entry ownership checks, before
+admin output. Each view owns its POST nonce and any additional permission checks.
 
 ## Selected-form workspace and shared header
 
@@ -319,7 +367,7 @@ document.addEventListener('logicalforms:entry.action.before', (event) => {
 });
 ```
 
-Stars, analytics, role/access-control UI and Pro editing remain
+Stars, analytics, role/access-control UI and frontend entry editing remain
 separate milestones. The initial list/detail milestone added no tables; the
 Notifications follow-up below adds operational task runs.
 

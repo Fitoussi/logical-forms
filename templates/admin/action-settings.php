@@ -27,10 +27,12 @@ $confirmations = 'confirmations' === $data['area'];
 $built_in      = $notifications || $confirmations;
 $default_id    = $data['default_id'];
 $fields        = $data['fields'];
+$pro_actions   = Action::conditional_actions_available();
 
 if ( ! $item ) {
 	if ( $confirmations ) {
-		echo '<p class="logical-forms-action-intro">' . esc_html__( 'The first matching enabled alternative is used. The default confirmation is the fallback.', 'logical-forms' ) . '</p>';
+		$intro = $pro_actions ? __( 'The first matching enabled alternative is used. The default confirmation is the fallback.', 'logical-forms' ) : __( 'The default confirmation is used for all submissions. Alternatives require Logical Forms Pro.', 'logical-forms' );
+		echo '<p class="logical-forms-action-intro">' . esc_html( $intro ) . '</p>';
 	}
 
 	if ( ! $data['items'] && ! $data['error'] ) {
@@ -46,9 +48,14 @@ if ( ! $item ) {
 		$editable      = $data['tab']['action_type'] === $listed_action['type'];
 		$title_id      = $ui->id( 'action-' . $action_id );
 		$conditions    = $listed_action['conditional_logic'] ?? Action::condition_defaults();
+		$paused        = ! $pro_actions && ( ( $confirmations && ! $default ) || $conditions['enabled'] );
 		$rule_count    = count( $conditions['rules'] );
 		/* translators: %s: number of conditional rules. */
 		$summary = $conditions['enabled'] ? sprintf( _n( 'Conditional · %s rule', 'Conditional · %s rules', $rule_count, 'logical-forms' ), number_format_i18n( $rule_count ) ) : __( 'Always', 'logical-forms' );
+
+		if ( $paused ) {
+			$summary = __( 'Paused · Requires Pro', 'logical-forms' );
+		}
 
 		if ( $notifications && Events::SUBMISSION !== $listed_action['event'] ) {
 			$event_label = Events::choices()[ $listed_action['event'] ] ?? __( 'Event unavailable', 'logical-forms' );
@@ -57,7 +64,7 @@ if ( ! $item ) {
 
 		if ( $default ) {
 			$summary = __( 'Default · Used when no alternative matches', 'logical-forms' );
-		} elseif ( ! $listed_action['enabled'] ) {
+		} elseif ( ! $listed_action['enabled'] && ! $paused ) {
 			/* translators: %s: action conditions summary. */
 			$summary = sprintf( __( 'Disabled · %s', 'logical-forms' ), $summary );
 		}
@@ -70,6 +77,8 @@ if ( ! $item ) {
 			<?php
 			if ( $default ) {
 				echo '<button type="button" class="logical-forms-action-toggle" role="switch" aria-checked="true" aria-label="' . esc_attr__( 'Default confirmation is always enabled', 'logical-forms' ) . '" disabled></button>';
+			} elseif ( $paused ) {
+				echo '<button type="button" class="logical-forms-action-toggle" role="switch" aria-checked="false" aria-label="' . esc_attr__( 'Paused · Requires Pro', 'logical-forms' ) . '" disabled></button>';
 			} else {
 				ActionList::command( $data, $listed_action, 'toggle', $toggle_label );
 			}
@@ -103,7 +112,7 @@ if ( ! $item ) {
 				/* translators: %s: action name. */
 				$duplicate_label = sprintf( __( 'Duplicate %s', 'logical-forms' ), $listed_action['name'] );
 				?>
-				<?php if ( $editable ) : ?>
+				<?php if ( $editable && ( $pro_actions || ( ! $confirmations && ! $conditions['rules'] && ! $conditions['enabled'] ) ) ) : ?>
 					<a class="logical-forms-action-icon" href="<?php echo esc_url( add_query_arg( 'duplicate', '1', $edit_url ) ); ?>" aria-label="<?php echo esc_attr( $duplicate_label ); ?>" title="<?php echo esc_attr( $duplicate_label ); ?>" data-action-duplicate <?php echo $built_in ? 'data-notification-duplicate' : ''; ?>>
 						<?php echo Icons::render( 'logical-forms-icon-duplicate' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shared escaped icon markup. ?>
 					</a>
@@ -269,8 +278,17 @@ $groups += [ 'general' => __( 'Settings', 'logical-forms' ) ];
 		?>
 	</div>
 	<?php
-	if ( ! $default ) {
+	if ( ! $default && $pro_actions ) {
 		ConditionsEditor::render_action( $form, $item );
+	} elseif ( ! $default ) {
+		$conditions    = $item['conditional_logic'] ?? Action::condition_defaults();
+		$editor_class  = 'logical-forms-conditions-editor';
+		$trigger_class = 'logical-forms-condition-trigger';
+		$icon          = 'logical-forms-icon-settings';
+		$label         = __( 'Conditional logic', 'logical-forms' );
+		$notice        = __( 'Conditional logic for actions is available in Logical Forms Pro. Activate Pro to use it.', 'logical-forms' );
+		$option_saved  = $conditions['enabled'] || ! empty( $conditions['rules'] );
+		require __DIR__ . '/locked-option-row.php';
 	}
 	?>
 	<input type="hidden" name="complete" value="1">

@@ -18,6 +18,7 @@ $path      = LFORMS_PATH . '.cache/entries-admin-fixtures.json';
 $fixture   = json_decode( file_get_contents( $path ), true );
 $screen    = new NewForm( Loader::forms() );
 $templates = Templates::all();
+$has_pages = null !== Loader::fields()->get( 'page_break' );
 $checks    = 0;
 $assert    = static function ( bool $condition, string $label ) use ( &$checks ): void {
 	if ( ! $condition ) {
@@ -36,21 +37,27 @@ $expected = [
 	'blank'        => 0,
 	'contact'      => 3,
 	'quote'        => 5,
-	'estimate'     => 4,
 	'feedback'     => 3,
 	'event'        => 4,
 	'newsletter'   => 3,
 	'support'      => 6,
 	'job'          => 7,
-	'appointment'  => 7,
 	'rsvp'         => 5,
 	'testimonial'  => 6,
 	'files'        => 5,
 	'volunteer'    => 7,
-	'intake'       => 10,
+	'intake'       => $has_pages ? 10 : 9,
 	'satisfaction' => 6,
 ];
 $created = [];
+
+if ( isset( $templates['estimate'] ) ) {
+	$expected['estimate'] = 4;
+}
+
+if ( isset( $templates['appointment'] ) ) {
+	$expected['appointment'] = 7;
+}
 
 foreach ( $expected as $slug => $count ) {
 	$input['template'] = $slug;
@@ -66,7 +73,8 @@ foreach ( $expected as $slug => $count ) {
 	$created[ $slug ] = $saved;
 	$assert( $templates[ $slug ]['name'] === $saved['title'], $slug . ': empty name uses the starter name' );
 	$assert( $count === count( $saved['definition']['fields'] ) && $count === count( $saved['definition']['layout']['rows'] ), $slug . ': native fields have independent layout rows' );
-	$assert( 1 === $saved['version'] && $count + 1 === $saved['next_field_id'] && 'active' === $saved['status'], $slug . ': canonical identity and Active defaults' );
+	$highest_id = max( array_keys( $saved['definition']['fields'] ) ?: [ 0 ] );
+	$assert( 1 === $saved['version'] && $highest_id + 1 === $saved['next_field_id'] && 'active' === $saved['status'], $slug . ': canonical identity and Active defaults' );
 	$assert( 2 === count( $saved['definition']['actions']['items'] ) && ! isset( $saved['definition']['template'] ), $slug . ': ordinary actions without a saved template dependency' );
 	$object = API::get_form_object( $form['id'] );
 	$assert( ! is_wp_error( $object ), $slug . ': saved form loads through the configured Form API' );
@@ -112,9 +120,14 @@ $assert( true === $yes[4] && true === $yes[5] && false === $no[4] && false === $
 $assert( is_wp_error( $rsvp->get_field( 4 )->process( '0' ) ) && ! is_wp_error( $rsvp->get_field( 4 )->process( '2' ) ), 'RSVP attendance uses normal positive whole-number validation' );
 $intake = API::get_form_object( $created['intake']['id'] );
 $pages = $intake->get_pages();
-$assert( 2 === count( $pages ) && 7 === $intake->get_field_page( 8 ), 'Client intake derives two pages from its ordinary Page Break' );
-$appointment = API::get_form_object( $created['appointment']['id'] );
-$assert( ! is_wp_error( $appointment->get_field( 5 )->process( '2027-01-15' ) ) && is_wp_error( $appointment->get_field( 5 )->process( 'not a date' ) ), 'Appointment uses normal canonical Date validation' );
+$assert( ( $has_pages ? [ 0, 7 ] : [ 0 ] ) === array_keys( $pages ), 'Client intake uses a second page only when Page Break is registered' );
+$assert( ( $has_pages ? 7 : 0 ) === $intake->get_field_page( 8 ), 'Client intake retains the Services needed field ID in both editions' );
+
+if ( isset( $created['appointment'] ) ) {
+	$appointment = API::get_form_object( $created['appointment']['id'] );
+	$assert( ! is_wp_error( $appointment->get_field( 5 )->process( '2027-01-15' ) ) && is_wp_error( $appointment->get_field( 5 )->process( 'not a date' ) ), 'Appointment uses normal canonical Date validation' );
+}
+
 $job = API::get_form_object( $created['job']['id'] );
 $assert( [ 'pdf', 'doc', 'docx' ] === $job->get_field( 6 )->get_setting( 'allowed_types' ) && is_wp_error( $job->get_field( 6 )->process( [] ) ), 'Application resume uses native PDF/document types and required validation' );
 $newsletter = API::get_form_object( $created['newsletter']['id'] );
@@ -176,7 +189,7 @@ if ( is_wp_error( $form ) ) {
 $fixture['forms'][] = $form['id'];
 file_put_contents( $path, wp_json_encode( $fixture ) );
 $assert( 'Custom name' === $form['title'] && 3 === count( $form['definition']['fields'] ), 'Filtered starter uses sanitized custom name and ignores client definitions' );
-$assert( 16 === count( Templates::all() ), 'Removing extension restores the catalog without changing created forms' );
+$assert( $templates === Templates::all(), 'Removing the test filter restores the original catalog for this edition' );
 $data = [
 	'templates' => $templates,
 	'title'     => '<script>draft</script>',

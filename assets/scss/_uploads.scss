@@ -61,6 +61,11 @@
 		opacity: .75;
 	}
 
+	.logical-forms-upload-selection:not(:empty) {
+		margin-top: 10px;
+		overflow-wrap: anywhere;
+	}
+
 	.logical-forms-upload-list {
 		display: flex;
 		flex-direction: column;

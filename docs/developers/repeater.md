@@ -1,11 +1,22 @@
 # Repeater
 
-`Fields\Repeater` extends the existing `Group` base. One configured parent owns
+`LogicalFormsPro\Fields\Repeater` extends Free's abstract `RepeaterField`
+base. One configured parent owns
 an ordered collection of submitted rows; its children remain ordinary configured
 Field objects with stable numeric IDs. It creates **one entry**, not child forms
 or child entries. Section retains its independent, flat child values.
 
 ## Builder and limits
+
+Logical Forms Pro ships and registers the concrete Repeater field. Free retains the saved
+configuration, row display, search indexes and CSV export. With Pro inactive,
+the public form accepts submissions without the Repeater or its children.
+The Builder retains the unavailable field and its layout.
+
+Use **Disable field** to stop collecting new rows for a specific Repeater.
+The setting can be saved in Free and stays in effect when Pro returns.
+Re-enable the field with Pro active to resume collecting rows under the same ID.
+Historical rows remain available in Entries and CSV throughout.
 
 Add Repeater, then move supported fields into its child grid. The container always
 occupies its own full row. Moving, copying and deleting it use the existing group

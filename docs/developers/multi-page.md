@@ -1,10 +1,25 @@
 # Multi-page forms
 
-Add **Page Break** from Layout between main rows. Each break configures the page
-following it. It occupies its own full-width row and cannot enter a Section.
+With Logical Forms Pro active, add **Page Break** from Layout & Content between
+main rows. Each break configures the page following it. It occupies its own
+full-width row and cannot enter a Section.
 Sections retain independent child fields. Deleting a break merges adjacent pages
-and preserves every following field and saved value. Leading, trailing and adjacent
-empty pages are rejected at Save; drafts can temporarily contain unfinished pages.
+and preserves every following field and saved value. A Page Break at the end
+can create a final page with just its title and the Previous and Submit buttons.
+The first page and pages between consecutive breaks still need content.
+
+Deactivating Pro retains saved Page Breaks and Review Answers fields and their
+settings. Available fields render and submit together in Free.
+
+Add **Review Answers** from Layout & Content as a full-width main row. It creates
+a page at its position unless it already opens a page. Multiple reviews can cover
+answers since the previous review or all preceding answers. **Exclude fields**
+applies to each review separately and leaves submitted values intact.
+**Show unanswered fields** is on by default and marks visible, unanswered
+fields in that review as **Left blank**. Answers are grouped by their original
+step. **Edit** opens that step, and **Return to review** checks the edited and
+intervening steps before returning to the same review. If a newly shown field
+needs attention, the form opens its step first.
 
 The fixed first-page builder header is the single editor for form-owned pagination
 controls: first-page title, None/Bar/Steps
@@ -29,8 +44,12 @@ if ( ! is_wp_error( $form ) ) {
 }
 ```
 
-The implicit first page has derived ID `0`; subsequent pages use the existing Page
-Break field ID. Display numbers change with order. Records contain `id`, `number`,
+The implicit first page has derived ID `0`. Subsequent pages use the Page Break
+or Review Answers field ID that created the boundary. A page with a review also
+has a `review_id`. The review field key is `review_answers`. Its settings are
+`review_scope` (`since_previous` or `all_previous`), `show_unanswered_fields`
+(boolean, default `true`), and `excluded_fields` (a list of field IDs as strings).
+Display numbers change with order. Records contain `id`, `number`,
 `title`, `rows`, `field_ids` (including Section descendants), `next_label`,
 `previous_label`, `css_class` and `next_button_logic`. Unknown lookups return `WP_Error`.
 `Forms\Pages` derives this configuration without another repository or Page object.
@@ -60,6 +79,8 @@ repeated copies retain the existing caveat about duplicate predictable DOM IDs.
 - General → Submission selects AJAX (default), Page reload or JS navigation.
   AJAX uses REST for Next and final Submit; Page reload uses native POST for both.
   JS navigation keeps Next/Previous local, then uses native POST at final Submit.
+  Visiting a review uses the existing PHP navigation request in all modes so
+  the current summary can use the server's field formatters and calculations.
   Without JavaScript all three selections use PHP-backed native POST pagination.
 - Next runs current-page shared, email-confirmation, upload and temporal JS checks,
   then, in AJAX/Page reload modes, PHP Field/provider validation, email confirmation

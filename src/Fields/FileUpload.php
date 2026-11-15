@@ -352,6 +352,10 @@ class FileUpload extends Field {
 	 * @return string Escaped field markup.
 	 */
 	public function render_input( $value, array $attributes, array $context = [] ): string {
+		if ( ! empty( $context['owner_entry_edit'] ) ) {
+			return $this->render_owner_upload( $value, $attributes, $context['owner_saved_uploads'] ?? [] );
+		}
+
 		$files                           = Uploads::browser_files( $this, $value, $context['form']['id'] ?? 0, $context['upload_owner'] ?? '' );
 		$attributes['type']              = 'file';
 		$attributes['name']             .= '[]';
@@ -359,21 +363,83 @@ class FileUpload extends Field {
 		$attributes['accept']            = '.' . implode( ',.', $this->get_setting( 'allowed_types' ) );
 		$attributes['required']          = $this->get_setting( 'required' ) && ! $files;
 		$attributes['data-upload-input'] = '';
-		$instructions_id                 = $attributes['id'] . '-upload-instructions';
-		$limits_id                       = $attributes['id'] . '-upload-limits';
-		$attributes['aria-describedby']  = trim( ( $attributes['aria-describedby'] ?? '' ) . ' ' . $instructions_id . ' ' . $limits_id );
 		$preview_class                   = ! empty( $context['read_only'] ) || 'builder_preview' === ( $context['surface'] ?? '' ) ? ' is-preview' : '';
-		$html                            = '<div class="logical-forms-upload' . esc_attr( $preview_class ) . '" data-upload-field data-limit="' . esc_attr( $this->file_limit() ) . '" data-max-bytes="' . esc_attr( $this->byte_limit() ) . '"><div class="logical-forms-upload-dropzone" data-upload-dropzone>';
-		$html                           .= '<svg class="logical-forms-upload-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="' . esc_url( LFORMS_URL . 'assets/icons.svg#upload' ) . '"></use></svg>';
-		$html                           .= '<div id="' . esc_attr( $instructions_id ) . '" data-upload-instructions>' . esc_html( $this->get_setting( 'instructions' ) ) . '</div>';
-		$html                           .= '<span class="logical-forms-upload-select" data-upload-select data-single-label="' . esc_attr__( 'Select file', 'logical-forms' ) . '" data-multiple-label="' . esc_attr__( 'Select files', 'logical-forms' ) . '">' . ( $this->get_setting( 'multiple' ) ? esc_html__( 'Select files', 'logical-forms' ) : esc_html__( 'Select file', 'logical-forms' ) ) . '</span>';
-		$html                           .= '<div class="logical-forms-upload-limits" id="' . esc_attr( $limits_id ) . '">' . esc_html( implode( ', ', $this->get_setting( 'allowed_types' ) ) . ' · ' . size_format( $this->byte_limit() ) ) . '</div><input' . $this->attributes( $attributes ) . '></div><div data-upload-feedback role="status" aria-live="polite"></div><ul class="logical-forms-upload-list" data-upload-list>';
+		$html                            = '<div class="logical-forms-upload' . esc_attr( $preview_class ) . '" data-upload-field data-limit="' . esc_attr( $this->file_limit() ) . '" data-max-bytes="' . esc_attr( $this->byte_limit() ) . '">';
+		$html                           .= $this->upload_picker( $attributes, $this->get_setting( 'instructions' ) );
+		$html                           .= '<div data-upload-feedback role="status" aria-live="polite"></div><ul class="logical-forms-upload-list" data-upload-list>';
 
 		foreach ( $files as $id => $file ) {
 			$html .= '<li class="logical-forms-upload-file" data-upload-id="' . esc_attr( (string) $id ) . '"><div class="logical-forms-upload-details"><span class="logical-forms-upload-name">' . esc_html( $file['name'] ) . '</span><span class="logical-forms-upload-size">' . esc_html( size_format( $file['size'] ) ) . '</span></div><input type="hidden" name="logical_forms[uploads][' . esc_attr( $this->id ) . '][]" value="' . esc_attr( (string) $id ) . '"><label data-upload-remove-native><input type="checkbox" name="logical_forms[remove_uploads][' . esc_attr( $this->id ) . '][]" value="' . esc_attr( (string) $id ) . '">' . esc_html__( 'Remove file', 'logical-forms' ) . '</label><progress max="100" value="100" aria-label="' . esc_attr( $file['name'] ) . '"></progress></li>';
 		}
 
 		return $html . '</ul></div>';
+	}
+
+	/**
+	 * Render the picker on both submission and owner edit surfaces.
+	 *
+	 * @param array  $attributes Native input attributes.
+	 * @param string $instructions Picker description.
+	 * @return string Escaped drop area.
+	 */
+	private function upload_picker( array $attributes, string $instructions ): string {
+		$instructions_id                = $attributes['id'] . '-upload-instructions';
+		$limits_id                      = $attributes['id'] . '-upload-limits';
+		$attributes['aria-describedby'] = trim( ( $attributes['aria-describedby'] ?? '' ) . ' ' . $instructions_id . ' ' . $limits_id );
+		$html                           = '<div class="logical-forms-upload-dropzone" data-upload-dropzone>';
+		$html                          .= '<svg class="logical-forms-upload-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="' . esc_url( LFORMS_URL . 'assets/icons.svg#upload' ) . '"></use></svg>';
+		$html                          .= '<div id="' . esc_attr( $instructions_id ) . '" data-upload-instructions>' . esc_html( $instructions ) . '</div>';
+		$html                          .= '<span class="logical-forms-upload-select" data-upload-select data-single-label="' . esc_attr__( 'Select file', 'logical-forms' ) . '" data-multiple-label="' . esc_attr__( 'Select files', 'logical-forms' ) . '">' . ( ! empty( $attributes['multiple'] ) ? esc_html__( 'Select files', 'logical-forms' ) : esc_html__( 'Select file', 'logical-forms' ) ) . '</span>';
+		return $html . '<div class="logical-forms-upload-limits" id="' . esc_attr( $limits_id ) . '">' . esc_html( implode( ', ', $this->get_setting( 'allowed_types' ) ) . ' · ' . size_format( $this->byte_limit() ) ) . '</div><input' . $this->attributes( $attributes ) . '></div>';
+	}
+
+	/**
+	 * Render native file changes that travel with the rest of the owner's draft.
+	 *
+	 * @param array $value Authorized saved and staged IDs.
+	 * @param array $attributes Standard input attributes.
+	 * @param array $saved The entry's current file IDs.
+	 * @return string Escaped owner controls.
+	 */
+	private function render_owner_upload( array $value, array $attributes, array $saved ): string {
+		$field_id               = esc_attr( (string) $this->get_id() );
+		$references             = 'logical_forms[edit_files][' . $field_id . '][]';
+		$uploads                = 'logical_forms[edit_uploads][' . $field_id . ']';
+		$multiple               = $this->get_setting( 'multiple' );
+		$primary_slot           = ! $multiple && $value ? reset( $value ) : '0';
+		$attributes['type']     = 'file';
+		$attributes['accept']   = '.' . implode( ',.', $this->get_setting( 'allowed_types' ) );
+		$attributes['name']     = $uploads . '[' . $primary_slot . '][]';
+		$attributes['multiple'] = $multiple;
+		$attributes['required'] = false;
+		$html                   = '<div class="logical-forms-upload" data-upload-native="true"><input type="hidden" name="' . esc_attr( $references ) . '" value=""><ul class="logical-forms-upload-list">';
+
+		foreach ( $value as $id ) {
+			$file  = Uploads::descriptor( (int) $id );
+			$name  = $file['name'] ?? __( 'File unavailable', 'logical-forms' );
+			$html .= '<li class="logical-forms-upload-file"><div class="logical-forms-upload-details"><span class="logical-forms-upload-name">' . esc_html( $name ) . '</span>';
+
+			if ( ! in_array( $id, $saved, true ) ) {
+				$html .= '<span class="logical-forms-upload-size">' . esc_html__( 'Pending save', 'logical-forms' ) . '</span>';
+			}
+
+			$html .= '</div><input type="hidden" name="' . esc_attr( $references ) . '" value="' . esc_attr( $id ) . '"><label data-upload-remove-native><input type="checkbox" name="logical_forms[edit_remove_uploads][' . $field_id . '][]" value="' . esc_attr( $id ) . '">' . esc_html__( 'Remove', 'logical-forms' ) . '<span class="screen-reader-text"> ' . esc_html( $name ) . '</span></label>';
+
+			if ( $primary_slot !== $id ) {
+				$replacement = [
+					'id'       => $attributes['id'] . '-replace-' . $id,
+					'name'     => $uploads . '[' . $id . '][]',
+					'multiple' => false,
+				];
+				$picker      = array_replace( $attributes, $replacement );
+				$html       .= '<label>' . esc_html__( 'Replace file', 'logical-forms' ) . '<span class="screen-reader-text"> ' . esc_html( $name ) . '</span><input' . $this->attributes( $picker ) . '></label>';
+			}
+
+			$html .= '</li>';
+		}
+
+		$label = '0' === $primary_slot ? $this->get_setting( 'instructions' ) : __( 'Replace file', 'logical-forms' );
+		return $html . '</ul>' . $this->upload_picker( $attributes, $label ) . '<div class="logical-forms-upload-selection" data-upload-selection role="status" aria-live="polite"></div></div>';
 	}
 
 	/**

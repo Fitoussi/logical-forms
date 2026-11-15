@@ -152,6 +152,27 @@ final class Layout {
 	}
 
 	/**
+	 * Read the column span of a field from its layout collection.
+	 *
+	 * @param array    $layout Prepared layout.
+	 * @param int      $id Field identity.
+	 * @param int|null $parent_id Parent container, or null for the main layout.
+	 *
+	 * @return int Column span or zero when the field is absent.
+	 */
+	public static function span( array $layout, int $id, ?int $parent_id ): int {
+		$rows = null === $parent_id ? $layout['rows'] : $layout['groups'][ $parent_id ]['rows'];
+
+		foreach ( $rows as $row ) {
+			if ( isset( $row['spans'][ $id ] ) ) {
+				return $row['spans'][ $id ];
+			}
+		}
+
+		return 0;
+	}
+
+	/**
 	 * Read fields in visual order, expanding containers when requested.
 	 *
 	 * @param array    $layout Form layout.

@@ -8,7 +8,6 @@
 namespace LogicalForms\Fields;
 
 use LogicalForms\Admin\Dashboard\UI\Controls as UI;
-use LogicalForms\Calculations\Formula;
 use LogicalForms\Messages;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -94,7 +93,7 @@ class Number extends Text {
 
 		$settings['step']['tooltip'] = __( 'Use any for unrestricted decimals, 1 for whole-number increments, or a positive decimal such as 0.01.', 'logical-forms' );
 
-		if ( 'number' === $this->type ) {
+		if ( 'number' === $this->type && has_filter( 'logical_forms_calculation_plan' ) ) {
 			$settings['calculation_enabled'] = $this->toggle_setting(
 				[
 					'label' => __( 'Enable calculation', 'logical-forms' ),
@@ -161,6 +160,12 @@ class Number extends Text {
 		$schema = parent::get_builder_settings_fields();
 
 		if ( array_diff( self::CALCULATION_SETTINGS, array_keys( $schema ) ) ) {
+			$editor_class  = 'logical-forms-calculation-editor';
+			$trigger_class = 'logical-forms-calculation-trigger';
+			$icon          = 'logical-forms-icon-number';
+			$label         = __( 'Calculation', 'logical-forms' );
+			$option_saved  = false;
+			include LFORMS_PATH . 'templates/admin/locked-option-row.php';
 			return;
 		}
 
@@ -261,6 +266,16 @@ class Number extends Text {
 	}
 
 	/**
+	 * Identify a calculated output in stored definitions even when Pro is inactive.
+	 *
+	 * @param array $field Saved field definition.
+	 * @return bool Whether the saved field uses a formula.
+	 */
+	public static function has_saved_formula( array $field ): bool {
+		return 'number' === ( $field['type'] ?? '' ) && true === ( $field['settings']['calculation_enabled'] ?? false );
+	}
+
+	/**
 	 * Parse an ordinary decimal without stripping malformed characters.
 	 *
 	 * @param mixed $raw Unslashed candidate.
@@ -312,7 +327,7 @@ class Number extends Text {
 				unset( $attributes['name'] );
 				$program = array_key_exists( 'calculation_program', $context )
 					? $context['calculation_program']
-					: Formula::compile( $this->get_setting( 'formula' ) );
+					: apply_filters( 'logical_forms_compile_calculation', null, $this->get_setting( 'formula' ) );
 
 				if ( null !== $program ) {
 					$attributes['data-calculation']        = wp_json_encode( $program );

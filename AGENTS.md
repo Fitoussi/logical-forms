@@ -10,7 +10,7 @@ New form uses a dedicated PHP chooser at logical-forms-new, reached from Add for
 and the New form submenu immediately below Forms. Blank is initially selected;
 Fifteen starters use ordinary native definitions and tailored submit text,
 confirmation messages and notification subjects, with no saved template dependency.
-RSVP uses native conditions; Client intake uses two pages. Local search/categories
+RSVP uses native conditions. Client intake uses one page in Free and two with Pro. Local search/categories
 filter PHP cards while keeping Blank available and retaining selection/name.
 No-JS shows every card. Keep optional name fallback,
 user-edited name retention, read-only browsing/Cancel and explicit nonce/capability

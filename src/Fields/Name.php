@@ -195,7 +195,7 @@ class Name extends Compound {
 			'last'   => 'family-name',
 		];
 
-		foreach ( $this->get_inputs() as $key => $input ) {
+		foreach ( $this->render_inputs( $context ) as $key => $input ) {
 			if ( ! $input['enabled'] ) {
 				continue;
 			}

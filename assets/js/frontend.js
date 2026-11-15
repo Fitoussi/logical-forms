@@ -7,7 +7,6 @@ import { enhanceFieldValidation } from './_validation.js';
 import { enhancePages } from './_pages.js';
 import { enhanceSubmission } from './_submission.js';
 import { enhanceRepeaters } from './_repeater.js';
-import { enhanceCalculations } from './_calculations.js';
 
 for ( const root of document.querySelectorAll(
 	'.logical-forms[data-logical-form]'
@@ -21,11 +20,29 @@ for ( const root of document.querySelectorAll(
  * Progressive feedback for native POSTs; validation and acceptance stay on PHP.
  */
 for ( const form of document.querySelectorAll(
-	'form.logical-forms[data-processing-label]'
+	'form.logical-forms[data-processing-label], form.logical-forms[data-entry-edit]'
 ) ) {
+	const entryEdit = form.hasAttribute( 'data-entry-edit' );
 	enhanceUsPhones( form );
-	enhanceEmailConfirmation( form );
-	enhanceFieldValidation( form );
+	if ( ! entryEdit ) {
+		enhanceEmailConfirmation( form );
+		enhanceFieldValidation( form );
+	} else if ( form.enctype === 'multipart/form-data' ) {
+		// PHP can truncate a multipart request at its file count limit.
+		form.addEventListener( 'formdata', function ( event ) {
+			let selected = 0;
+			for ( const [ name, value ] of event.formData ) {
+				if (
+					name.startsWith( 'logical_forms[edit_uploads]' ) &&
+					value instanceof File &&
+					value.name
+				) {
+					selected++;
+				}
+			}
+			event.formData.set( 'logical_forms[upload_count]', String( selected ) );
+		} );
+	}
 	enhanceRepeaters( form, function ( row ) {
 		enhanceTemporalInputs( form );
 		enhanceRatings( row );
@@ -99,7 +116,6 @@ for ( const form of document.querySelectorAll(
 		}
 	}
 
-	enhanceCalculations( form );
 
 	for ( const clear of form.querySelectorAll( '[data-clear-choice]' ) ) {
 		clear.hidden = false;
@@ -182,6 +198,8 @@ for ( const root of document.querySelectorAll(
 	enhancePages( root );
 }
 
-for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
+for ( const form of document.querySelectorAll(
+	'form.logical-forms:not([data-entry-edit])'
+) ) {
 	enhanceSubmission( form );
 }

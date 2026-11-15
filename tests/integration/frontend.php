@@ -13,7 +13,9 @@ use LogicalForms\Tests\FieldOperations;
 use LogicalForms\Fields\Registry;
 use LogicalForms\Fields\Text;
 
-if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+$test_hosts = [ 'gmwdev.local', '127.0.0.1' ];
+
+if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI || ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), $test_hosts, true ) ) {
 	exit;
 }
 
@@ -275,9 +277,10 @@ try {
 			'id' => $id,
 		]
 	);
-	$assert( is_wp_error( API::render_form( $id ) ), 'A missing provider fails the complete render instead of dropping a field' );
-	$notice = do_shortcode( '[logical_forms id="' . $id . '"]' );
-	$assert( str_contains( $notice, 'currently unavailable' ) && ! str_contains( $notice, 'missing_provider' ) && ! str_contains( $notice, 'Contact email' ), 'Public shortcode errors are generic and expose no partial form' );
+	$partial = API::render_form( $id );
+	$assert( is_string( $partial ) && str_contains( $partial, 'Contact email' ) && ! str_contains( $partial, 'Your message' ), 'Render omits the missing field and keeps the available fields' );
+	$embed = do_shortcode( '[logical_forms id="' . $id . '"]' );
+	$assert( str_contains( $embed, 'logical_forms[token]' ) && ! str_contains( $embed, 'missing_provider' ) && ! str_contains( $embed, 'Your message' ), 'The public shortcode can submit without the unavailable required field' );
 	$wpdb->update(
 		Installer::table(),
 		[

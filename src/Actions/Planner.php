@@ -67,6 +67,9 @@ final class Planner {
 				if ( ! $provider instanceof TaskAction ) {
 					$status = 'blocked';
 					$code   = 'provider_unavailable';
+				} elseif ( $provider->get_conditional_logic()['enabled'] && ! Action::conditional_actions_available() ) {
+					$status = 'skipped';
+					$code   = 'action_conditions_unavailable';
 				} else {
 					$matches = true;
 

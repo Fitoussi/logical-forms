@@ -77,8 +77,107 @@ final class Entries {
 			return $ready;
 		}
 
+		return $this->record( $id );
+	}
+
+	/**
+	 * Decode an entry after the caller has selected an access policy.
+	 *
+	 * @param int $id Entry identity.
+	 *
+	 * @return array|\WP_Error Saved record.
+	 */
+	private function record( int $id ) {
 		$row = $this->read( $id );
 		return is_wp_error( $row ) ? $row : Storage::decode( $row );
+	}
+
+	/**
+	 * Read a signed-in owner's accepted public submission.
+	 *
+	 * @param int $id Entry identity.
+	 *
+	 * @return array|\WP_Error Saved record for trusted server-side use.
+	 */
+	public function get_owned_submission( int $id ) {
+		if ( ! get_current_user_id() ) {
+			return $this->owner_unavailable();
+		}
+
+		if ( Installer::VERSION !== get_option( 'lforms_db_version' ) ) {
+			return Storage::error();
+		}
+
+		$entry = $this->record( $id );
+		return ! is_wp_error( $entry ) && $this->is_owned_submission( $entry ) ? $entry : $this->owner_unavailable();
+	}
+
+	/**
+	 * List the signed-in owner's accepted public submissions for one form.
+	 *
+	 * @param int $form_id Form identity.
+	 * @param int $page Requested page.
+	 *
+	 * @return array|\WP_Error Owner's summaries and pagination.
+	 */
+	public function query_owned_submissions( int $form_id, int $page = 1 ) {
+		$user_id = get_current_user_id();
+
+		if ( ! $user_id ) {
+			return $this->owner_unavailable();
+		}
+
+		if ( Installer::VERSION !== get_option( 'lforms_db_version' ) ) {
+			return Storage::error();
+		}
+
+		$args = [
+			'form_id' => $form_id,
+			'user_id' => $user_id,
+			'origin'  => 'submission',
+			'page'    => $page,
+		];
+		return ( new Query() )->run( $args );
+	}
+
+	/**
+	 * Check ownership and entry provenance for the current request.
+	 *
+	 * @param array $entry Decoded entry.
+	 *
+	 * @return bool Whether owner access is possible.
+	 */
+	private function is_owned_submission( array $entry ): bool {
+		$user_id = get_current_user_id();
+		return $user_id > 0 && $user_id === $entry['user_id'] && 'submission' === $entry['origin'] && 'accepted' === $entry['status'] && ! $entry['is_test'];
+	}
+
+	/**
+	 * Return one response for missing and inaccessible entries.
+	 *
+	 * @return \WP_Error Access error.
+	 */
+	private function owner_unavailable(): \WP_Error {
+		return Storage::error( 'logical_forms_owner_entry_unavailable', __( 'This submission is unavailable.', 'logical-forms' ), 404 );
+	}
+
+	/**
+	 * Update a public submission through a trusted extension's field policy.
+	 *
+	 * The policy receives raw input and the locked form and entry in that order.
+	 * It must return only authorized field values, or a WP_Error.
+	 *
+	 * @param int      $id Entry identity.
+	 * @param array    $input Unslashed extension input.
+	 * @param int      $expected_version Entry version presented to the owner.
+	 * @param int      $expected_form_version Form version presented to the owner.
+	 * @param callable $policy Trusted extension's field patch callback.
+	 * @param string   $upload_owner Server-derived owner of staged files for this edit.
+	 *
+	 * @return array|\WP_Error Saved record or failure.
+	 */
+	public function update_owned_submission( int $id, array $input, int $expected_version, int $expected_form_version, callable $policy, string $upload_owner = '' ) {
+		return $this->write( $id, [], $expected_version, false, null, $expected_form_version, $policy, $input, $upload_owner );
 	}
 
 	/**
@@ -330,17 +429,20 @@ final class Entries {
 	/**
 	 * Share consistent lock order for entry edits and permanent erasure.
 	 *
-	 * @param int        $id Entry identity.
-	 * @param array      $changes Valid metadata accompanying the optional field value patch.
-	 * @param int        $expected_version Held edit version.
-	 * @param bool       $delete Permanently erase instead of updating.
-	 * @param array|null $patch Validated partial field values and projections.
-	 * @param int|null   $expected_form_version Held current form version for field values.
+	 * @param int           $id Entry identity.
+	 * @param array         $changes Valid metadata accompanying the optional field value patch.
+	 * @param int           $expected_version Held edit version.
+	 * @param bool          $delete Permanently erase instead of updating.
+	 * @param array|null    $patch Validated partial field values and projections.
+	 * @param int|null      $expected_form_version Held current form version for field values.
+	 * @param callable|null $owner_policy Optional owner-only field patch callback.
+	 * @param array         $owner_input Unslashed input for that callback.
+	 * @param string        $upload_owner Server-derived upload owner, or the default API actor.
 	 *
 	 * @return array|true|\WP_Error Mutation result.
 	 */
-	private function write( int $id, array $changes, int $expected_version, bool $delete, ?array $patch = null, ?int $expected_form_version = null ) {
-		$current = $this->get( $id );
+	private function write( int $id, array $changes, int $expected_version, bool $delete, ?array $patch = null, ?int $expected_form_version = null, ?callable $owner_policy = null, array $owner_input = [], string $upload_owner = '' ) {
+		$current = $owner_policy ? $this->get_owned_submission( $id ) : $this->get( $id );
 
 		if ( is_wp_error( $current ) ) {
 			return $current;
@@ -362,7 +464,11 @@ final class Entries {
 				return Storage::error();
 			}
 
-			if ( null !== $patch && ( ! $locked_form || (int) $locked_form['version'] !== $expected_form_version || 'trash' === $locked_form['status'] ) ) {
+			if ( $owner_policy && ( ! $locked_form || 'active' !== $locked_form['status'] ) ) {
+				return $this->owner_unavailable();
+			}
+
+			if ( ( null !== $patch || $owner_policy ) && ( ! $locked_form || (int) $locked_form['version'] !== $expected_form_version || 'trash' === $locked_form['status'] ) ) {
 				return $this->form_conflict();
 			}
 
@@ -378,8 +484,36 @@ final class Entries {
 				return $current;
 			}
 
+			if ( $owner_policy && ! $this->is_owned_submission( $current ) ) {
+				return $this->owner_unavailable();
+			}
+
 			if ( $expected_version < 1 || $current['version'] !== $expected_version ) {
 				return Storage::error( 'logical_forms_entry_conflict', __( 'This entry changed. Reload it before trying again.', 'logical-forms' ), 409 );
+			}
+
+			if ( $owner_policy ) {
+				$form = $this->forms->get_configuration( $current['form_id'] );
+
+				if ( is_wp_error( $form ) ) {
+					return $form;
+				}
+
+				$owner_values = call_user_func( $owner_policy, $owner_input, $form, $current );
+
+				if ( is_wp_error( $owner_values ) || [] === $owner_values ) {
+					return [] === $owner_values ? $current : $owner_values;
+				}
+
+				if ( ! is_array( $owner_values ) ) {
+					return $this->arguments();
+				}
+
+				$patch = $this->prepare_values( $owner_values, $form, true, $current['field_values'] );
+
+				if ( is_wp_error( $patch ) ) {
+					return $patch;
+				}
 			}
 
 			$saved           = array_replace( $current, $changes );
@@ -400,20 +534,20 @@ final class Entries {
 			}
 
 			if ( ! $delete && 'accepted' === $saved['status'] && ( null !== $patch || 'accepted' !== $current['status'] ) ) {
-				$form = $this->forms->get( $current['form_id'] );
+				$form = $owner_policy ? $form : $this->forms->get( $current['form_id'] );
 
 				if ( is_wp_error( $form ) ) {
 					return $form;
 				}
 
 				$restoring = 'accepted' !== $current['status'];
-				$fields    = $restoring ? Entries\Duplicates::fields( $this->fields, $form, $saved['field_values'] ) : ( $patch['unique_fields'] ?? [] );
+				$fields    = $restoring ? apply_filters( 'logical_forms_restore_duplicate_fields', [], $this->fields, $form, $saved['field_values'] ) : ( $patch['unique_fields'] ?? [] );
 
 				if ( is_wp_error( $fields ) ) {
 					return $fields;
 				}
 
-				$unique = Entries\Duplicates::check( $form, $saved['field_values'], $fields, $saved['is_test'], $id, $restoring ? [] : $current['field_values'] );
+				$unique = apply_filters( 'logical_forms_check_duplicate_values', true, $form, $saved['field_values'], $fields, $saved['is_test'], $id, $restoring ? [] : $current['field_values'], true );
 
 				if ( is_wp_error( $unique ) ) {
 					return $unique;
@@ -474,6 +608,10 @@ final class Entries {
 				if ( 1 !== $wpdb->update( Installer::entries_table(), $data, $expected_entry ) ) {
 					return Storage::error();
 				}
+
+				if ( $saved['field_values'] !== $current['field_values'] && ! Entries\Activity::edited( $saved, get_current_user_id() ) ) {
+					return Storage::error();
+				}
 			}
 
 			$allowed_status_2 = [
@@ -481,7 +619,7 @@ final class Entries {
 				'spam',
 			];
 
-			if ( $delete || in_array( $saved['status'], $allowed_status_2, true ) ) {
+			if ( $delete || ( $current['status'] !== $saved['status'] && in_array( $saved['status'], $allowed_status_2, true ) ) ) {
 				$canceled = Actions\RunStorage::cancel_owned( 'entry_id', $id, $delete );
 
 				if ( is_wp_error( $canceled ) ) {
@@ -490,8 +628,9 @@ final class Entries {
 			}
 
 			if ( null !== $patch ) {
-				$upload_form     = $this->forms->get( $current['form_id'] );
-				$claimed_uploads = is_wp_error( $upload_form ) ? $upload_form : Uploads::claim( $saved, $upload_form, Uploads::api_owner() );
+				$upload_form     = $owner_policy ? $form : $this->forms->get( $current['form_id'] );
+				$upload_entry    = array_replace( $saved, [ 'field_values' => $patch['field_values'] ] );
+				$claimed_uploads = is_wp_error( $upload_form ) ? $upload_form : Uploads::claim( $upload_entry, $upload_form, '' === $upload_owner ? Uploads::api_owner() : $upload_owner );
 
 				if ( is_wp_error( $claimed_uploads ) ) {
 					return $claimed_uploads;
@@ -514,7 +653,7 @@ final class Entries {
 		Actions\RunStorage::flush();
 
 		if ( $claimed_uploads ) {
-			Uploads::committed( $claimed_uploads, $saved, $form );
+			Uploads::committed( $claimed_uploads, $saved, $upload_form );
 		}
 
 		Storage::notify( $delete ? 'logical_forms_entry_deleted' : 'logical_forms_entry_updated', $delete ? $current : $saved, $current );

@@ -247,6 +247,11 @@ Use a stable prefixed owner and unique, prefixed setting keys across the form
 settings registry. Keys use lowercase letters, digits and underscores, starting
 with a letter. Registration returns `true` or `WP_Error`.
 
+A field rendered with the shared Settings UI controls can declare
+`show_when_checked` with the key of a toggle in the same section and owner.
+This changes visibility only. Values still submit and receive server validation,
+and controls with validation errors stay visible so the owner can correct them.
+
 Use `SettingsRegistry::register_screen( $slug, $screen )` on the same hook
 when a tab edits a collection or needs its own commands. Pass a `title` and
 a `render` callable, with optional `description`, `position`,
@@ -316,6 +321,10 @@ capability still governs access to complete definitions and exports.
 The stored path is `definition.settings[slug][key]`. Use a stable, prefixed
 group slug. Core form setting keys are reserved. Moving a control between
 sections or tabs preserves its value when the slug and key stay the same.
+`SettingsRegistry::register()` accepts an optional fourth argument for
+validating the complete native group. Return `true` or a `WP_Error`.
+Use error data `[ 'fields' => [ $key => $message ] ]` to highlight the relevant
+controls in the native settings editor.
 `SettingsRegistry::values( $slug, $form )` reads effective values through the active
 schema and fills defaults for a form without saved values. It returns a
 `WP_Error` if the provider is unavailable or the stored data fails the current
@@ -326,6 +335,25 @@ values for the group you are editing. Omitted groups survive both settings
 patches and full definition saves. A group without an active registration
 cannot be changed on an existing form. Reads, writes and form transfers
 require the flat settings structure.
+
+### Public form availability
+
+`logical_forms_check_availability` receives the current decision and the full
+saved form. Registered providers can return a `WP_Error` with code
+`logical_forms_form_closed`, a visitor-safe message and HTTP status 409 to
+close the form. The same decision runs on public reads and under the form lock
+before a new browser entry is inserted. A callback should only read state.
+Existing successfully accepted requests can replay their receipt, and protected
+entry management uses its own access path.
+
+Pro registers the `lforms_availability` settings group. Opening and closing
+times are UTC strings in `YYYY-MM-DDTHH:MM:SSZ` format, with an empty string
+for an optional boundary. The native editor converts them to and from the
+WordPress site timezone. The cap is a positive whole number stored as a
+decimal string. Each toggle hides its dependent controls while off and keeps
+their values in the settings form. Core preserves the group and displays only
+the locked toggles when Pro is inactive. Public availability then follows the
+core access rules.
 
 These settings are portable configuration. They travel with protected form
 exports and stay recoverable while the add-on is absent. Import validates

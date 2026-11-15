@@ -1,5 +1,9 @@
 # No duplicates
 
+Logical Forms Pro runs the uniqueness checks. The Free builder shows a locked
+option and retains any saved configuration. New submissions can repeat values
+while Pro is inactive.
+
 This is implemented in the development core. **Its release edition is undecided;
 it may move to Pro before release.** See the maintained
 [edition review](../internal/edition-review.md). There are no edition gates now.

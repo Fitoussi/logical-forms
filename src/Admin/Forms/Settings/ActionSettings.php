@@ -429,6 +429,10 @@ final class ActionSettings {
 			$conditions = Action::condition_defaults();
 		}
 
+		if ( ! Action::conditional_actions_available() && ! array_key_exists( 'conditional_logic', $post ) ) {
+			$conditions = $item['conditional_logic'] ?? Action::condition_defaults();
+		}
+
 		if ( ! is_array( $input ) || ! is_array( $conditions ) || ! in_array( $enabled, $allowed, true ) ) {
 			return Schema::error( __( 'Invalid action settings or conditional rules.', 'logical-forms' ) );
 		}

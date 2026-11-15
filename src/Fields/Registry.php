@@ -303,7 +303,7 @@ final class Registry {
 			$instance = new $class( $id, $field );
 			$result   = $instance->prepare( $definition );
 
-			if ( ! is_wp_error( $result ) && $instance instanceof Repeater && $form ) {
+			if ( ! is_wp_error( $result ) && $instance instanceof RepeaterField && $form ) {
 				$children = [];
 
 				foreach ( Layout::ids( $form['definition']['layout'], (int) $id, false ) as $child_id ) {
@@ -410,11 +410,35 @@ final class Registry {
 	public function for_saved_value( int $id, array $field, array $form = [] ): ?Field {
 		$type = $this->get( $field['type'] ?? '' );
 
+		if ( 'repeater' === ( $field['type'] ?? '' ) && $form ) {
+			if ( $type instanceof RepeaterField ) {
+				$instance = $this->create_from_saved( $id, $field, $form );
+
+				if ( ! is_wp_error( $instance ) ) {
+					return $instance;
+				}
+			}
+
+			$repeater = new SavedRepeater( $id, $field );
+			$children = [];
+
+			foreach ( Layout::ids( $form['definition']['layout'], $id, false ) as $child_id ) {
+				$child = $this->for_saved_value( $child_id, $form['definition']['fields'][ $child_id ] );
+
+				if ( $child ) {
+					$children[ $child_id ] = $child;
+				}
+			}
+
+			$repeater->set_children( $children );
+			return $repeater;
+		}
+
 		if ( ! $type ) {
 			return null;
 		}
 
-		if ( $type instanceof Repeater ) {
+		if ( $type instanceof RepeaterField ) {
 			$instance = $this->create_from_saved( $id, $field, $form );
 			return is_wp_error( $instance ) ? null : $instance;
 		}

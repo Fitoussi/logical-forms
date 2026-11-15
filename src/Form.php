@@ -8,6 +8,7 @@
 namespace LogicalForms;
 
 use LogicalForms\Actions\Registry as ActionRegistry;
+use LogicalForms\Forms\Layout;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -54,6 +55,13 @@ class Form {
 	private array $actions = [];
 
 	/**
+	 * Whether this frontend snapshot omits unavailable fields.
+	 *
+	 * @var bool
+	 */
+	private bool $has_unavailable_fields = false;
+
+	/**
 	 * Bind an already loaded record without hooks, queries or normalization.
 	 *
 	 * @param array           $data    Native record or public projection.
@@ -64,6 +72,66 @@ class Form {
 		$this->data            = $data;
 		$this->field_registry  = $fields;
 		$this->action_registry = $actions;
+	}
+
+	/**
+	 * Build a request-only view of the fields the registry can provide.
+	 *
+	 * @internal
+	 *
+	 * @param bool $public_only Strip administrative metadata and actions from the result.
+	 *
+	 * @return self Renderable snapshot.
+	 */
+	public function for_frontend( bool $public_only = false ): self {
+		$definition  = $this->data['definition'];
+		$omitted     = [];
+		$unavailable = false;
+
+		foreach ( $definition['fields'] as $id => $field ) {
+			$disabled = 'repeater' === $field['type'] && true === ( $field['settings']['disabled'] ?? false );
+
+			if ( ! $disabled && $this->field_registry->get( $field['type'] ) ) {
+				continue;
+			}
+
+			$omitted[ $id ] = true;
+			$unavailable    = $unavailable || ! $disabled;
+
+			foreach ( Layout::ids( $definition['layout'], $id ) as $child_id ) {
+				$omitted[ $child_id ] = true;
+			}
+		}
+
+		if ( ! $omitted ) {
+			return $public_only ? new self( $this->to_public_array(), $this->field_registry, $this->action_registry ) : $this;
+		}
+
+		foreach ( array_keys( $omitted ) as $id ) {
+			$definition['layout'] = Layout::remove( $definition['layout'], $id );
+			unset( $definition['fields'][ $id ] );
+		}
+
+		$data               = $this->data;
+		$data['definition'] = $definition;
+		$model              = new self( $data, $this->field_registry, $this->action_registry );
+
+		if ( $public_only ) {
+			$model->data = $model->to_public_array();
+		}
+
+		$model->has_unavailable_fields = $unavailable;
+
+		return $model;
+	}
+
+	/**
+	 * Tell whether unavailable fields were omitted from this frontend snapshot.
+	 *
+	 * @return bool Whether the preview should explain omitted fields.
+	 */
+	public function has_unavailable_fields(): bool {
+		return $this->has_unavailable_fields;
 	}
 
 	/**

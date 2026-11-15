@@ -213,7 +213,9 @@ export function enhanceTemporalInputs( root ) {
 		);
 		validate();
 	}
-	if ( root.logicalFormsTemporalValidation ) return;
+	// Entry edits validate the changed values through the protected save API.
+	if ( root.logicalFormsTemporalValidation || root.hasAttribute( 'data-entry-edit' ) )
+		return;
 	root.logicalFormsTemporalValidation = true;
 	/**
 	 * Reveal errors only after a deliberate submission attempt.

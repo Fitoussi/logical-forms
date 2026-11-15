@@ -142,7 +142,7 @@ an item. Failed resolution leaves the original snapshot intact.
 
 `Forms::get_object()` backs protected object access. Internally,
 `Forms::get_public_object()` uses the active-only public loading path and retains
-only the existing visitor projection. Such an object has no private action
+only the visitor projection of available fields. Such an object has no private action
 collection or administrative columns: `get_status()` returns null, `get_actions()`
 returns an empty array, and nothing fetches omitted data implicitly.
 `to_public_array()` produces the bounded public identity, fields, layout and display
@@ -296,9 +296,12 @@ layout are unchanged by update_field; layout edits still use update_form.
 
 Delete removes both configuration and its row reference, cleans an empty row, and
 preserves the remaining order and IDs. Removing the last field leaves valid empty
-fields/rows while retaining form settings. Explicit deletion of an unavailable
-provider works when the remaining form validates. Another unavailable provider
-still blocks the save, preserving the whole-form validation contract.
+fields/rows while retaining form settings. A saved field whose provider is
+unavailable keeps its configuration when the rest of the form is edited. The
+builder shows it as read-only until its provider is active again. The saved
+field can be removed explicitly when the remaining form validates. The frontend
+uses a temporary view of the available fields for rendering and submission.
+See [Unavailable field providers](frontend.md#unavailable-field-providers).
 
 All three mutations first reject a stale held version, then delegate the complete
 candidate definition to Forms::update. Its final conditional SQL write also checks

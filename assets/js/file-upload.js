@@ -26,6 +26,57 @@ function fileSize( bytes ) {
 }
 
 /**
+ * Handle file drops on the picker shared by submissions and entry edits.
+ *
+ * @param {HTMLElement} dropzone Picker surrounding the native file input.
+ * @param {HTMLInputElement} input File input associated with the picker.
+ * @param {Function} choose Handler for the dropped files.
+ * @return {void}
+ */
+function bindDropzone( dropzone, input, choose ) {
+	dropzone.addEventListener( 'dragover', ( event ) => {
+		if ( ! event.dataTransfer.types.includes( 'Files' ) ) return;
+		event.preventDefault();
+		if ( ! input.disabled ) dropzone.classList.add( 'is-dragging' );
+	} );
+	dropzone.addEventListener( 'dragleave', () =>
+		dropzone.classList.remove( 'is-dragging' )
+	);
+	dropzone.addEventListener( 'drop', ( event ) => {
+		dropzone.classList.remove( 'is-dragging' );
+		if ( ! event.dataTransfer.types.includes( 'Files' ) ) return;
+		event.preventDefault();
+		if ( ! input.disabled ) choose( event.dataTransfer.files );
+	} );
+}
+
+for ( const container of document.querySelectorAll( '[data-upload-native]' ) ) {
+	const dropzone = container.querySelector( '[data-upload-dropzone]' );
+	const input = dropzone.querySelector( 'input[type="file"]' );
+	const selection = container.querySelector( '[data-upload-selection]' );
+
+	/** Keep the filenames visible while the native input covers the picker. */
+	function showSelection() {
+		selection.textContent = Array.from( input.files, ( file ) => file.name ).join( ', ' );
+	}
+
+	bindDropzone( dropzone, input, ( files ) => {
+		if ( ! files.length ) return;
+		if ( input.multiple || files.length === 1 ) {
+			input.files = files;
+		} else {
+			const single = new DataTransfer();
+			single.items.add( files[ 0 ] );
+			input.files = single.files;
+		}
+		input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+	} );
+	input.addEventListener( 'change', showSelection );
+	showSelection();
+	container.classList.add( 'is-enhanced' );
+}
+
+/**
  * Enhance native file controls with browser-bound REST staging and progress.
  *
  * Files remain separate from entry acceptance. Every widget is scoped to its
@@ -356,20 +407,7 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 		}
 
 		input.addEventListener( 'change', () => choose( input.files ) );
-		dropzone.addEventListener( 'dragover', ( event ) => {
-			if ( input.disabled ) return;
-			event.preventDefault();
-			dropzone.classList.add( 'is-dragging' );
-		} );
-		dropzone.addEventListener( 'dragleave', () =>
-			dropzone.classList.remove( 'is-dragging' )
-		);
-		dropzone.addEventListener( 'drop', ( event ) => {
-			if ( input.disabled ) return;
-			event.preventDefault();
-			dropzone.classList.remove( 'is-dragging' );
-			choose( event.dataTransfer.files );
-		} );
+		bindDropzone( dropzone, input, choose );
 
 		/**
 		 * Gate navigation/submission until active files have completed references.

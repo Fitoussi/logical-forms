@@ -75,6 +75,17 @@ final class Controller {
 
 		$posted = isset( $_POST['logical_forms'] ) || ( 'POST' === $method && isset( $_GET['logical_forms_submit'] ) );
 
+		/**
+		 * Let an extension take ownership of its native form POST.
+		 *
+		 * @param bool $handle Whether core should process this submission.
+		 */
+		$handle = ! $posted || apply_filters( 'logical_forms_handle_native_submission', true );
+
+		if ( ! $handle ) {
+			return;
+		}
+
 		if ( ! $posted && ! isset( $_GET['lforms_receipt'] ) && ! ( $post instanceof \WP_Post && has_shortcode( $post->post_content, 'logical_forms' ) ) ) {
 			return;
 		}

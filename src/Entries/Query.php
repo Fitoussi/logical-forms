@@ -9,10 +9,9 @@ namespace LogicalForms\Entries;
 
 use LogicalForms\Database\Installer;
 use LogicalForms\Fields\Decimal;
+use LogicalForms\Fields\Temporal;
 use LogicalForms\Forms\FieldIds;
 use LogicalForms\Settings\Schema;
-use LogicalForms\Fields\Date;
-use LogicalForms\Fields\Time;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -48,6 +47,7 @@ final class Query {
 			'is_read'            => null,
 			'include_read_entry' => null,
 			'user_id'            => null,
+			'origin'             => null,
 			'created_after'      => null,
 			'created_before'     => null,
 			'field_query'        => [],
@@ -83,6 +83,10 @@ final class Query {
 			'summary',
 			'full',
 		];
+		$allowed_origins      = [
+			'submission',
+			'api',
+		];
 
 		if (
 			! is_int( $args['page'] )
@@ -99,6 +103,7 @@ final class Query {
 			|| ! in_array( $args['orderby'], $allowed_order_fields, true )
 			|| ! in_array( $args['order'], $allowed_orders, true )
 			|| ! in_array( $args['include'], $allowed_includes, true )
+			|| ( null !== $args['origin'] && ! in_array( $args['origin'], $allowed_origins, true ) )
 			|| ! is_array( $args['field_query'] )
 		) {
 			return $this->invalid();
@@ -143,6 +148,10 @@ final class Query {
 
 		if ( 'all' !== $args['status'] ) {
 			$where[] = $wpdb->prepare( 'e.status=%s', $args['status'] );
+		}
+
+		if ( null !== $args['origin'] ) {
+			$where[] = $wpdb->prepare( 'e.origin=%s', $args['origin'] );
 		}
 
 		if ( null !== $args['include_read_entry'] ) {
@@ -336,7 +345,7 @@ final class Query {
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Operator is selected from the fixed numeric operator list above; only the bound operand is cast.
 				$filter .= $wpdb->prepare( " AND i.value_kind='number' AND i.value_number {$compare} CAST(%s AS DECIMAL(65,30))", $value );
 			} elseif ( $temporal ) {
-				$canonical = 'date' === $clause['type'] ? Date::canonical( $value ) : Time::canonical( $value );
+				$canonical = 'date' === $clause['type'] ? Temporal::date( $value ) : Temporal::time( $value );
 
 				if ( '' === $value || $canonical !== $value ) {
 					return $this->invalid();

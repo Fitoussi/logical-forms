@@ -278,11 +278,13 @@ final class Uploads {
 			return self::error( __( 'You cannot manage uploads.', 'logical-forms' ), 403 );
 		}
 
-		$form = $browser ? Loader::forms()->get_public( $form_id ) : Loader::forms()->get( $form_id );
+		$model = $browser ? Loader::forms()->get_public_object( $form_id ) : Loader::forms()->get( $form_id );
 
-		if ( is_wp_error( $form ) ) {
-			return $form;
+		if ( is_wp_error( $model ) ) {
+			return $model;
 		}
+
+		$form = $browser ? $model->to_array() : $model;
 
 		if ( $form['version'] !== $version || ( ! $browser && 'trash' === $form['status'] ) ) {
 			return self::error( __( 'The form changed. Reload it before uploading.', 'logical-forms' ), 409 );
@@ -308,10 +310,11 @@ final class Uploads {
 	 * @param array  $file PHP upload record.
 	 * @param string $owner Verified browser attempt or API actor.
 	 * @param bool   $browser Whether identical accepted browser retries may reuse a file.
+	 * @param bool   $entry_edit Whether a verified editor may stage replacements alongside its current draft.
 	 *
 	 * @return array|\WP_Error Safe descriptor or upload failure.
 	 */
-	public static function stage( array $target, array $file, string $owner, bool $browser = false ) {
+	public static function stage( array $target, array $file, string $owner, bool $browser = false, bool $entry_edit = false ) {
 		if ( $browser ) {
 			$access = Forms::check_public_access( $target['form'] );
 
@@ -324,7 +327,7 @@ final class Uploads {
 		$form       = $target['form'];
 		$context    = [
 			'owner'   => $owner,
-			'surface' => $browser ? 'submission' : 'api',
+			'surface' => $entry_edit ? 'entry_edit' : ( $browser ? 'submission' : 'api' ),
 		];
 		$permission = apply_filters( 'logical_forms_upload_permission', true, $field, $form, $context );
 
@@ -435,7 +438,9 @@ final class Uploads {
 				}
 			}
 
-			if ( $pending >= $field->file_limit() ) {
+			$pending_limit = $field->file_limit() * ( $entry_edit ? 2 : 1 );
+
+			if ( $pending >= $pending_limit ) {
 				return self::error( __( 'Remove a selected file before uploading another.', 'logical-forms' ) );
 			}
 

@@ -1,6 +1,6 @@
 /**
  * Project HTML into readable text without executing markup or fetching resources.
- * Matches RichText::plain_text: block boundaries and Unicode whitespace become
+ * Matches HtmlText::plain_text: block boundaries and Unicode whitespace become
  * one space; entities are decoded once and emoji remain Unicode code points.
  *
  * @param {string} html Editor or native textarea content.

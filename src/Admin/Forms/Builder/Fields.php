@@ -8,16 +8,15 @@
 namespace LogicalForms\Admin\Forms\Builder;
 
 use LogicalForms\Admin\ConditionsEditor;
-
-use LogicalForms\Forms;
-use LogicalForms\Forms\Definition;
-use LogicalForms\Forms\FieldIds;
-use LogicalForms\Fields\Registry;
 use LogicalForms\Admin\Dashboard\UI\Controls;
 use LogicalForms\Conditions;
 use LogicalForms\Fields\Captcha;
 use LogicalForms\Fields\Hidden;
-use LogicalForms\Fields\PageBreak;
+use LogicalForms\Fields\Registry;
+use LogicalForms\Fields\ReviewStep;
+use LogicalForms\Forms;
+use LogicalForms\Forms\Definition;
+use LogicalForms\Forms\FieldIds;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -197,14 +196,11 @@ final class Fields {
 		try {
 			$instance->render_builder_settings( $ui );
 
-			if ( ! $instance instanceof Captcha ) {
-				ConditionsEditor::render( $id, $field['conditional_logic'] ?? Conditions::defaults(), $instance instanceof Hidden, $instance instanceof PageBreak );
+			if ( ! $instance instanceof Captcha && ! $instance instanceof ReviewStep ) {
+				ConditionsEditor::render( $id, $field['conditional_logic'] ?? Conditions::defaults(), $instance instanceof Hidden, 'page_break' === $instance->get_type() );
 			}
 
-			if ( $instance instanceof PageBreak ) {
-				$instance->render_next_button_settings( $ui );
-			}
-
+			$instance->render_builder_settings_footer( $ui );
 			$html = ob_get_contents();
 		} finally {
 			ob_end_clean();

@@ -2,8 +2,6 @@ import Sortable from 'sortablejs';
 import { mountChoices, choiceShape } from './_builder-choices.js';
 import { updateImageChoiceSettings } from './_choice-images.js';
 import { updateFieldPreview } from './_builder-preview.js';
-import { formulaSources } from './_calculations.js';
-import { mountCalculationEditor } from './_calculation-editor.js';
 import { updateFieldTextLayout } from './_field-layout.js';
 import { updateTemporalSettings } from './_temporal-preview.js';
 import { conditionDependents, conditionOrder, emptyConditions } from './_conditions.js';
@@ -111,6 +109,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		},
 	} );
 	let state = normalize( form.definition );
+	let savedDefinition = state;
 	let version = form?.version;
 	let saving = false;
 	let savedNoticeTimer = null;
@@ -222,7 +221,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	);
 
 	/**
-	 * Derive boundary membership from draft rows, including Section descendants.
+	 * Derive page membership from Page Breaks and reviews in the draft.
 	 *
 	 * @param {Object} document Current or proposed builder draft.
 	 * @return {Object} Field-ID to page-boundary ID map.
@@ -230,10 +229,18 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	function pageMembership( document ) {
 		const result = {};
 		let page = 0;
+		let started = false;
 		for ( const row of document.layout.rows ) {
 			for ( const id of row.fields ) {
-				if ( document.fields[ id ]?.type === 'page_break' )
+				const type = document.fields[ id ]?.type;
+				if ( type === 'page_break' ) {
 					page = Number( id );
+					started = false;
+				} else {
+					if ( types[ type ]?.review_step && started )
+						page = Number( id );
+					started = true;
+				}
 				result[ id ] = page;
 				if ( document.layout.groups?.[ id ] ) {
 					for ( const child of fieldOrder( document, id ) )
@@ -242,6 +249,59 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			}
 		}
 		return result;
+	}
+
+	/**
+	 * Read stable page IDs in draft order, including pages created by reviews.
+	 *
+	 * @param {Object} document Draft configuration.
+	 * @param {Object} membership Derived page membership.
+	 * @return {number[]} Page boundary IDs.
+	 */
+	function orderedPages( document, membership ) {
+		const ids = document.layout.rows.flatMap( ( row ) => row.fields );
+		return [ ...new Set( [ 0, ...ids.map( ( id ) => membership[ id ] ) ] ) ];
+	}
+
+	/**
+	 * Offer only public answer fields within the selected review's draft range.
+	 *
+	 * @param {Object} field Selected review configuration.
+	 * @return {void}
+	 */
+	function updateReviewExclusions( field ) {
+		const control = options.querySelector( '[data-setting-control="review_excluded_fields"]' );
+		if ( ! control ) return;
+		let candidates = [];
+		for ( const id of fieldOrder( state ) ) {
+			if ( String( id ) === selectedKey ) break;
+			const source = state.fields[ id ];
+			const type = types[ source.type ];
+			const parent = state.fields[ fieldParent( state, id ) ];
+			if ( type?.review_step && field.settings.review_scope === 'since_previous' ) {
+				candidates = [];
+			} else if (
+				type && ! type.display_only && source.type !== 'hidden' &&
+				! parent?.settings.disabled && ! source.settings.disabled &&
+				( source.settings.visibility ?? 'visible' ) === 'visible'
+			) {
+				candidates.push( { value: String( id ), text: describe( id ) } );
+			}
+		}
+
+		const excluded = field.settings.excluded_fields || [];
+		const active = new Set( candidates.map( ( candidate ) => candidate.value ) );
+		control.logicalFormsDormantExclusions = excluded.filter( ( id ) => ! active.has( id ) );
+		if ( control.tomselect ) {
+			control.tomselect.clear( true );
+			control.tomselect.clearOptions();
+			control.tomselect.addOptions( candidates );
+			control.tomselect.setValue( excluded.filter( ( id ) => active.has( id ) ), true );
+		} else {
+			control.replaceChildren( ...candidates.map( ( { value, text } ) =>
+				new Option( text, value, false, excluded.includes( value ) )
+			) );
+		}
 	}
 
 	/**
@@ -555,9 +615,18 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				element(
 					'p',
 					'',
-					template ? strings.editorMissing : strings.missing
+					types[ field.type ] ? strings.editorMissing : field.type === 'repeater' ? strings.missingRepeater : strings.missing
 				)
 			);
+			if ( field.type === 'repeater' ) {
+				const label = element( 'label', '', strings.disableField );
+				const toggle = element( 'input' );
+				toggle.type = 'checkbox';
+				toggle.dataset.settingKey = 'disabled';
+				toggle.checked = field.settings.disabled === true;
+				label.prepend( toggle, ' ' );
+				options.append( label );
+			}
 			return;
 		}
 
@@ -618,17 +687,30 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				}
 			}
 		}
+		for ( const row of fragment.querySelectorAll( '[data-locked-option]' ) ) {
+			const enabled = field.settings[ row.dataset.lockedOption ] === true;
+			const badge = row.querySelector( '[data-locked-option-badge]' );
+			const status = row.querySelector( '[data-locked-option-status]' );
+			row.querySelector( 'label > span' ).append( badge, status );
+			row.querySelector( 'input[type="checkbox"]' ).checked = enabled;
+			status.hidden = ! enabled;
+		}
+		const savedCalculation = fragment.querySelector( '.logical-forms-calculation-editor [data-locked-option-saved]' );
+		if ( savedCalculation ) {
+			savedCalculation.hidden = ! ( field.settings.calculation_enabled || field.settings.formula );
+		}
 		options.append( fragment );
+		updateReviewExclusions( field );
 		updateTemporalSettings( options, field );
 		updateImageChoiceSettings( options, field );
 		updatePrefillSettings( field );
 		if ( options.querySelector( '[data-calculation-editor]' ) ) {
-			calculationEditor = mountCalculationEditor( options, {
+			calculationEditor = window.logicalFormsCalculationEditor?.mount( options, {
 				sources: calculationSources(),
 				validate: validateCalculation,
 				strings: { ...conditionStrings, ...strings },
 			} );
-			calculationEditor.update( field.settings.calculation_enabled === true );
+			calculationEditor?.update( field.settings.calculation_enabled === true );
 		}
 		updateLabelHint( field );
 
@@ -702,16 +784,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 						}
 					}
 					if ( field.type !== 'page_break' ) return sources;
-					const order = [
-						0,
-						...state.layout.rows
-							.flatMap( ( row ) => row.fields )
-							.filter(
-								( id ) =>
-									state.fields[ id ].type === 'page_break'
-							)
-							.map( Number ),
-					];
+					const order = orderedPages( state, membership );
 					return Object.fromEntries(
 						Object.entries( sources ).filter(
 							( [ id ] ) =>
@@ -767,15 +840,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 					renderCache
 				);
 				const membership = pageMembership( state );
-				const order = [
-					0,
-					...state.layout.rows
-						.flatMap( ( row ) => row.fields )
-						.filter(
-							( id ) => state.fields[ id ].type === 'page_break'
-						)
-						.map( Number ),
-				];
+				const order = orderedPages( state, membership );
 				return Object.fromEntries(
 					Object.entries( sources ).filter(
 						( [ id ] ) =>
@@ -795,15 +860,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				);
 				control.value = JSON.stringify( group );
 				render( false );
-				const pages = [
-					0,
-					...state.layout.rows
-						.flatMap( ( row ) => row.fields )
-						.filter(
-							( id ) => state.fields[ id ].type === 'page_break'
-						)
-						.map( Number ),
-				];
+				const pages = orderedPages( state, pageMembership( state ) );
 				emit( 'next_button_logic.updated', {
 					fieldId: pageId,
 					pageId: pages[ pages.indexOf( pageId ) - 1 ],
@@ -1044,14 +1101,28 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		if ( checkInstanceLimit( next ) ) return false;
 		// Containers are dependencies even though display-only fields are not rule sources.
 		const membership = pageMembership( next );
-		const pageOrder = [
-			0,
-			...next.layout.rows
-				.flatMap( ( row ) => row.fields )
-				.filter( ( id ) => next.fields[ id ].type === 'page_break' )
-				.map( Number ),
-		];
+		const pageOrder = orderedPages( next, membership );
 		for ( const [ id, field ] of Object.entries( next.fields ) ) {
+			if ( ! types[ field.type ] && savedDefinition.fields[ id ] ) {
+				const parent = fieldParent( savedDefinition, id );
+				const savedSpan = rowSpans( fieldRow( savedDefinition, id ) )[ id ];
+				const savedChildren = fieldOrder( savedDefinition, id );
+
+				if (
+					fieldParent( next, id ) !== parent ||
+					fieldOrder( next, id ).some( ( child ) => ! savedChildren.includes( child ) ) ||
+					( savedSpan === 12 && rowSpans( fieldRow( next, id ) )[ id ] !== 12 )
+				) {
+					showFieldMessage( strings.missingPlacement, true );
+					return false;
+				}
+			}
+
+			if ( types[ field.type ]?.review_step && fieldParent( next, id ) !== null ) {
+				showFieldMessage( strings.reviewPlacement, true );
+				return false;
+			}
+
 			if ( field.type === 'captcha' ) {
 				const parent = fieldParent( next, id );
 				const pageId = membership[ id ];
@@ -1428,8 +1499,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	function calculationSources() {
 		const membership = pageMembership( state );
 		const order = fieldOrder( state );
-		const pages = [ 0, ...order
-			.filter( ( id ) => state.fields[ id ].type === 'page_break' ).map( Number ) ];
+		const pages = orderedPages( state, membership );
 		const position = pages.indexOf( membership[ selectedKey ] );
 		const sources = [];
 
@@ -1665,7 +1735,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 
 			const dependents = Object.entries( next.fields ).filter( ( [ id, field ] ) =>
 				field.type === 'number' && field.settings.calculation_enabled &&
-				formulaSources( field.settings.formula )?.some( ( fieldId ) => removed.includes( String( fieldId ) ) )
+				window.logicalFormsCalculationEditor?.sources( field.settings.formula )?.some( ( fieldId ) => removed.includes( String( fieldId ) ) )
 			);
 
 			if ( dependents.length ) {
@@ -2625,6 +2695,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 
 				for ( const key of row.fields ) {
 					const field = state.fields[ key ];
+					const type = types[ field.type ];
 					const card = element(
 						'div',
 						'logical-forms-drag-card' +
@@ -2660,8 +2731,8 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 					handle.setAttribute( 'aria-hidden', 'true' );
 					header.append( handle );
 					if (
-						field.type !== 'section' &&
-						field.type !== 'page_break'
+						! type ||
+						( field.type !== 'section' && field.type !== 'page_break' )
 					) {
 						header.append(
 							element(
@@ -2669,6 +2740,15 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 								'',
 								field.settings.label +
 									( field.settings.required ? ' *' : '' )
+							)
+						);
+					}
+					if ( field.type === 'repeater' && field.settings.disabled === true ) {
+						header.append(
+							element(
+								'span',
+								'logical-forms-visibility-badge',
+								strings.disabledField
 							)
 						);
 					}
@@ -2701,13 +2781,16 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 					serverTemplate.innerHTML =
 						renderCache.get( String( key ) )?.preview || '';
 
+					const unavailableRepeater = ! type && field.type === 'repeater';
 					const preview =
 						serverTemplate.content.firstElementChild?.cloneNode( true ) ||
-						element( 'div', '', strings.editorMissing );
+							element( 'div', '', unavailableRepeater ? strings.missingRepeater : type ? strings.editorMissing : strings.missing );
 					preview.className =
 						'logical-forms-drag-field-preview ' +
 						( field.settings.css_class || '' );
-					preview.setAttribute( 'aria-hidden', 'true' );
+					if ( ! unavailableRepeater ) {
+						preview.setAttribute( 'aria-hidden', 'true' );
+					}
 					updateFieldPreview(
 						preview,
 						field,
@@ -2804,7 +2887,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 					actions.append( duplicate, remove );
 					card.append( header, preview, actions );
 
-					if ( ! types[ field.type ]?.full_row ) {
+					if ( type && ! type.full_row ) {
 						card.append(
 							resizeHandle( key, resizeBounds( state, key ) )
 						);
@@ -2812,7 +2895,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 
 					if (
 						field.type !== 'consent' && field.settings.help &&
-						! types[ field.type ]?.display_only
+						! type?.display_only
 					) {
 						const description = element(
 							'div',
@@ -2830,21 +2913,15 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 						}
 					}
 
-					if ( ! types[ field.type ] ) {
-						card.append(
-							element(
-								'p',
-								'logical-forms-builder-option-error',
-								strings.missing
-							)
-						);
-					}
-					duplicate.disabled = ! types[ field.type ];
-					if ( state.layout.groups?.[ key ] ) {
+					duplicate.disabled = ! type;
+					if ( state.layout.groups?.[ key ] && ! unavailableRepeater ) {
 						card.classList.add( 'logical-forms-builder-group' );
-						const children = preview.querySelector(
+						let children = preview.querySelector(
 							'[data-group-fields]'
 						);
+						if ( ! children && ! type ) {
+							children = element( 'div', '' );
+						}
 						if ( children ) {
 							children.className = 'logical-forms-builder-group-fields';
 							children.dataset.dragGroup = key;
@@ -2885,11 +2962,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				);
 			}
 		}
-		if (
-			Object.values( state.fields ).some(
-				( field ) => field.type === 'page_break'
-			)
-		) {
+		if ( orderedPages( state, pageMembership( state ) ).length > 1 ) {
 			const header = root
 				.querySelector( '[data-builder-page-header]' )
 				.content.cloneNode( true );
@@ -3194,9 +3267,20 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	}
 
 	palette.addEventListener( 'click', ( event ) => {
-		const button = event.target.closest( '[data-drag-type]' );
+		const button = event.target.closest( '[data-builder-field-label]' );
 
-		if ( button && performance.now() >= ignoreClickUntil && ! drag ) {
+		if ( ! button || performance.now() < ignoreClickUntil || drag ) {
+			return;
+		}
+
+		if ( button.hasAttribute( 'data-builder-pro-field' ) ) {
+			showFieldMessage(
+				strings.proField.replace(
+					'%s',
+					() => button.dataset.builderFieldLabel
+				)
+			);
+		} else {
 			append( button.dataset.dragType );
 		}
 	} );
@@ -3354,9 +3438,9 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			let count = 0;
 
 			for ( const button of palette.querySelectorAll(
-				'[data-drag-type]'
+				'[data-builder-field-label]'
 			) ) {
-				button.hidden = ! types[ button.dataset.dragType ].label
+				button.hidden = ! button.dataset.builderFieldLabel
 					.toLocaleLowerCase()
 					.includes( query );
 
@@ -3369,7 +3453,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				'[data-field-category]'
 			) ) {
 				group.hidden = ! [
-					...group.querySelectorAll( '[data-drag-type]' ),
+					...group.querySelectorAll( '[data-builder-field-label]' ),
 				].some( ( button ) => ! button.hidden );
 				group.open = query
 					? ! group.hidden
@@ -3427,6 +3511,12 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			next.focus();
 		} );
 	}
+	options.addEventListener( 'click', ( event ) => {
+		if ( event.target.closest( '[data-builder-pro-calculation]' ) ) {
+			showFieldMessage( strings.proCalculation );
+		}
+	} );
+
 	options.addEventListener( 'focusin', ( event ) => {
 		if ( editingControl !== event.target ) {
 			editingControl = null;
@@ -3535,12 +3625,14 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		}
 
 		const next = normalize( state );
+		const settingValue = window.logicalFormsSettingControls.read( control );
 		next.fields[ selectedKey ] = {
 			...state.fields[ selectedKey ],
 			settings: {
 				...state.fields[ selectedKey ].settings,
-				[ control.dataset.settingKey ]:
-					window.logicalFormsSettingControls.read( control ),
+				[ control.dataset.settingKey ]: control.logicalFormsDormantExclusions
+					? [ ...settingValue, ...control.logicalFormsDormantExclusions ]
+					: settingValue,
 			},
 		};
 
@@ -3576,6 +3668,9 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			return;
 		}
 		editingControl = control;
+		if ( control.dataset.settingKey === 'review_scope' ) {
+			updateReviewExclusions( state.fields[ selectedKey ] );
+		}
 		updateTemporalSettings( options, state.fields[ selectedKey ] );
 		updateImageChoiceSettings( options, state.fields[ selectedKey ] );
 		updatePrefillSettings( state.fields[ selectedKey ] );
@@ -3691,6 +3786,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				throw new Error( body.message || strings.failed );
 			}
 			state = normalize( body.definition );
+			savedDefinition = state;
 			version = body.version;
 			savedFieldIds = new Set( Object.keys( state.fields ) );
 			removalApprovals.clear();

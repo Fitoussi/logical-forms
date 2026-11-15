@@ -345,7 +345,7 @@ final class Detail {
 	 *
 	 * @return void
 	 */
-	public function information( array $entry, array $form, array $context ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Stable meta-box extension signature.
+	public function information( array $entry, array $form, array $context ): void {
 		$user     = $entry['user_id'] ? get_userdata( $entry['user_id'] ) : false;
 		$statuses = [
 			'accepted' => __( 'Inbox', 'logical-forms' ),
@@ -358,6 +358,9 @@ final class Detail {
 			__( 'Account', 'logical-forms' )    => $user ? $user->display_name : __( 'Visitor', 'logical-forms' ),
 			__( 'Origin', 'logical-forms' )     => 'api' === $entry['origin'] ? __( 'API', 'logical-forms' ) : __( 'Form submission', 'logical-forms' ),
 		];
+		echo '<div class="logical-forms-entry-information-header"><h2 class="hndle">' . esc_html__( 'Entry details', 'logical-forms' ) . '</h2>';
+		$this->edit_action( $entry, $form, $context );
+		echo '</div>';
 		$this->render_information( $values );
 		$this->management( $entry, $context );
 	}
@@ -371,14 +374,46 @@ final class Detail {
 	 *
 	 * @return void
 	 */
-	public function actions( array $entry, array $form, array $context ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Stable meta-box extension signature.
+	public function actions( array $entry, array $form, array $context ): void {
 		$print_url = add_query_arg( 'print_entry', '1', Screen::url( $context['list'], $entry['id'] ) );
 		echo '<div class="logical-forms-entry-actions">';
+
+		/**
+		 * Render additional buttons in the authorized entry Actions card.
+		 *
+		 * @param array $entry Current entry.
+		 * @param array $form Owning form.
+		 * @param array $context Entries navigation context.
+		 */
+		Display::action( 'logical_forms_entry_detail_actions', $form['id'], $entry, $form, $context );
 		echo '<a class="button logical-forms-entry-print-link" href="' . esc_url( $print_url ) . '">' . esc_html__( 'Print entry', 'logical-forms' ) . '</a>';
 		echo '<form class="logical-forms-entry-csv" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		echo '<input type="hidden" name="action" value="lforms_entry_csv"><input type="hidden" name="entry_id" value="' . esc_attr( (string) $entry['id'] ) . '">';
 		wp_nonce_field( 'lforms_entry_csv_' . $entry['id'], '_wpnonce', false );
 		echo '<button class="button" type="submit">' . esc_html__( 'Download CSV', 'logical-forms' ) . '</button></form></div>';
+	}
+
+	/**
+	 * Render the entry editor control beside the Entry details card title.
+	 *
+	 * @param array $entry Saved entry.
+	 * @param array $form Current form.
+	 * @param array $context Authorized list context.
+	 * @return void
+	 */
+	private function edit_action( array $entry, array $form, array $context ): void {
+		if ( ! current_user_can( 'manage_options' ) || 'trash' === $entry['status'] || 'trash' === $form['status'] ) {
+			return;
+		}
+
+		if ( apply_filters( 'logical_forms_entry_editor_available', false ) ) {
+			Display::action( 'logical_forms_entry_detail_edit_action', $form['id'], $entry, $form, $context );
+			return;
+		}
+
+		echo '<details class="logical-forms-entry-edit-locked">';
+		echo '<summary class="button">' . esc_html__( 'Edit entry', 'logical-forms' ) . ' <span class="logical-forms-entry-pro-badge">' . esc_html__( 'Pro', 'logical-forms' ) . '</span></summary>';
+		echo '<div class="logical-forms-notice logical-forms-notice--info"><p>' . esc_html__( 'Entry editing is available in Logical Forms Pro. Activate Pro to use it.', 'logical-forms' ) . '</p></div></details>';
 	}
 
 	/**

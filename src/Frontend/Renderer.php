@@ -8,7 +8,6 @@
 namespace LogicalForms\Frontend;
 
 use LogicalForms\Actions\Responses;
-use LogicalForms\Calculations\Fields as Calculations;
 use LogicalForms\Conditions;
 use LogicalForms\Fields;
 use LogicalForms\Form;
@@ -59,13 +58,6 @@ final class Renderer {
 	private static array $validation_forms = [];
 
 	/**
-	 * Editor settings indexed by saved form and field, without visitor values.
-	 *
-	 * @var array
-	 */
-	private static array $editor_forms = [];
-
-	/**
 	 * Shared upload strings are identical across rendered form instances.
 	 *
 	 * @var bool
@@ -78,15 +70,6 @@ final class Renderer {
 	 * @var bool
 	 */
 	private static bool $submission_localized = false;
-
-	/**
-	 * Print all collected editor configurations before the enhancement script.
-	 *
-	 * @return void
-	 */
-	public static function localize_editors(): void {
-		wp_localize_script( 'logical-forms-rich-text', 'logicalFormsRichText', self::$editor_forms );
-	}
 
 	/**
 	 * Print common messages and collected field constraints before frontend scripts.
@@ -153,7 +136,12 @@ final class Renderer {
 			return self::confirmation( $this->responses[ $id ]['confirmation'] );
 		}
 
-		$form = $this->forms->get_public_object( $id );
+		$form  = $this->forms->get_public_object( $id );
+		$error = is_wp_error( $form ) ? $form : ( $this->responses[ $id ]['error'] ?? null );
+
+		if ( is_wp_error( $error ) && 'logical_forms_form_closed' === $error->get_error_code() ) {
+			return self::availability_notice( $error );
+		}
 
 		if ( is_wp_error( $form ) && 'logical_forms_login_required' === $form->get_error_code() ) {
 			Browser::no_cache();
@@ -172,6 +160,17 @@ final class Renderer {
 		}
 
 		return is_wp_error( $form ) ? $form : $this->markup( $form, false, $field_values );
+	}
+
+	/**
+	 * Render an entry already authorized by the caller using the public layout.
+	 *
+	 * @param Form  $model Public rendering snapshot for the entry.
+	 * @param array $edit Authorized values, visibility, editable IDs, feedback and save controls.
+	 * @return string|\WP_Error Complete editor markup or failure.
+	 */
+	public function render_entry_edit( Form $model, array $edit ) {
+		return $this->markup( $model, false, [], false, $edit );
 	}
 
 	/**
@@ -197,7 +196,23 @@ final class Renderer {
 			);
 		}
 
-		return $this->markup( $form, true, [], $appearance || 'active' !== $form->get_status() );
+		$read_only    = $appearance || 'active' !== $form->get_status();
+		$availability = $read_only || isset( $this->responses[ $id ]['confirmation'] ) ? true : Forms::check_availability( $form->to_array() );
+		$html         = $this->markup( $form->for_frontend(), true, [], $read_only || is_wp_error( $availability ) );
+
+		return is_wp_error( $availability ) && is_string( $html ) ? self::availability_notice( $availability ) . $html : $html;
+	}
+
+	/**
+	 * Display the visitor message while an availability rule closes a form.
+	 *
+	 * @param \WP_Error $closure Public closure reason.
+	 * @return string Escaped visitor notice.
+	 */
+	private static function availability_notice( \WP_Error $closure ): string {
+		Browser::no_cache();
+		self::enqueue();
+		return '<div class="logical-forms logical-forms-unavailable" role="status"><p>' . nl2br( esc_html( $closure->get_error_message() ) ) . '</p></div>';
 	}
 
 	/**
@@ -235,9 +250,7 @@ final class Renderer {
 	 * @return void
 	 */
 	public static function enqueue(): void {
-		self::enqueue_styles();
-		$file = 'build/js/frontend.min.js';
-		wp_enqueue_script( 'logical-forms-frontend', LFORMS_URL . $file, [ 'jquery' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
+		self::enqueue_controls();
 
 		if ( ! self::$submission_localized ) {
 			self::$submission_localized = wp_localize_script(
@@ -253,14 +266,59 @@ final class Renderer {
 	}
 
 	/**
+	 * Enqueue shared field controls without enabling public form submission.
+	 *
+	 * @param string $html Rendered field controls for optional enhancements.
+	 *
+	 * @return void
+	 */
+	public static function enqueue_controls( string $html = '' ): void {
+		self::enqueue_styles();
+		$file = 'build/js/frontend.min.js';
+		wp_enqueue_script( 'logical-forms-frontend', LFORMS_URL . $file, [ 'jquery' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
+
+		if ( str_contains( $html, 'data-input-mask="' ) ) {
+			$file = 'build/js/input-mask.min.js';
+			wp_enqueue_script( 'logical-forms-input-mask', LFORMS_URL . $file, [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
+		}
+
+		if ( str_contains( $html, 'data-temporal-enhanced="true"' ) ) {
+			$file = 'build/js/temporal-picker.min.js';
+			wp_enqueue_script( 'logical-forms-temporal-picker', LFORMS_URL . $file, [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
+			$file = 'build/css/temporal-picker.min.css';
+			wp_enqueue_style( 'logical-forms-temporal-picker', LFORMS_URL . $file, [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ) );
+		}
+
+		if ( str_contains( $html, 'data-choice-enhanced="true"' ) ) {
+			$file = 'build/js/choice-select.min.js';
+			wp_enqueue_script( 'logical-forms-choice-select', LFORMS_URL . $file, [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
+		}
+	}
+
+	/**
+	 * Supply the settings needed by enhanced field controls on the current screen.
+	 *
+	 * @param int    $form_id Form identity used by the rendered controls.
+	 * @param array  $fields Configured field providers keyed by ID.
+	 * @param string $footer_hook Hook before the screen prints its footer scripts.
+	 *
+	 * @return void
+	 */
+	public static function enqueue_control_settings( int $form_id, array $fields, string $footer_hook = 'wp_print_footer_scripts' ): void {
+		add_action( $footer_hook, [ self::class, 'localize_validation' ], 1, 0 );
+		self::$validation_forms[ $form_id ] = (object) self::validation_options( $fields );
+	}
+
+	/**
 	 * Render transport-independent feedback grouped by saved page boundaries.
 	 *
 	 * @param Form      $model Configured form.
 	 * @param \WP_Error $error Validation or request failure.
+	 * @param string    $edit_prefix Unique field prefix for an owner edit.
 	 *
 	 * @return string Escaped summary with links to applicable public controls.
 	 */
-	public function error_summary( Form $model, \WP_Error $error ): string {
+	public function error_summary( Form $model, \WP_Error $error, string $edit_prefix = '' ): string {
 		$data  = $error->get_error_data() ?? [];
 		$pages = $model->get_pages();
 		$html  = '<div class="logical-forms-errors" role="alert" tabindex="-1"><div>' . esc_html( $error->get_error_message() ) . '</div>';
@@ -276,7 +334,7 @@ final class Renderer {
 					continue;
 				}
 
-				$target = $model->get_field_html_id( $id );
+				$target = '' === $edit_prefix ? $model->get_field_html_id( $id ) : $edit_prefix . '-' . $id;
 
 				foreach ( $field->get_inputs() as $key => $input ) {
 					if ( isset( $details['inputs'][ $key ] ) && ! empty( $input['enabled'] ) ) {
@@ -285,8 +343,14 @@ final class Renderer {
 					}
 				}
 
-				$label  = $field->get_settings()['label'] ?? '';
-				$items .= '<li><button type="submit" name="logical_forms[review_page]" value="' . esc_attr( (string) $page['number'] ) . '" data-error-field="' . esc_attr( (string) $id ) . '" data-error-target="' . esc_attr( $target ) . '" formnovalidate>' . esc_html( ( '' !== $label ? $label . ': ' : '' ) . $details['message'] ) . '</button></li>';
+				$label = $field->get_settings()['label'] ?? '';
+				$text  = esc_html( ( '' !== $label ? $label . ': ' : '' ) . $details['message'] );
+
+				if ( '' !== $edit_prefix && 1 === count( $pages ) ) {
+					$items .= '<li><a href="#' . esc_attr( $target ) . '">' . $text . '</a></li>';
+				} else {
+					$items .= '<li><button type="submit" name="logical_forms[review_page]" value="' . esc_attr( (string) $page['number'] ) . '" data-error-field="' . esc_attr( (string) $id ) . '" data-error-target="' . esc_attr( $target ) . '" formnovalidate>' . $text . '</button></li>';
+				}
 			}
 
 			if ( $items ) {
@@ -304,17 +368,43 @@ final class Renderer {
 	}
 
 	/**
+	 * Render only the requested review with the same resolved values across transports.
+	 *
+	 * @param Form   $model Current public form.
+	 * @param array  $page Destination page.
+	 * @param array  $resolved Current visibility and normalized values.
+	 * @param string $upload_owner Verified browser upload owner.
+	 *
+	 * @return string Escaped summary markup.
+	 */
+	public function review_html( Form $model, array $page, array $resolved, string $upload_owner ): string {
+		$field = $model->get_field( $page['review_id'] ?? 0 );
+
+		if ( ! $field instanceof Fields\ReviewStep ) {
+			return '';
+		}
+
+		try {
+			return $field->render_review( $model, $resolved, $upload_owner );
+		} catch ( \Throwable $failure ) {
+			return '<p>' . esc_html__( 'The answers could not be prepared for review.', 'logical-forms' ) . '</p>';
+		}
+	}
+
+	/**
 	 * Build the same visitor markup on both authorized rendering surfaces.
 	 *
 	 * @param Form  $model Loaded form snapshot.
 	 * @param bool  $preview Whether this is private Preview.
 	 * @param array $field_values Initial embed values keyed by configured parameter name.
 	 * @param bool  $read_only Whether to render without submission controls.
+	 * @param array $edit Owner edit state, or empty for a new submission.
 	 *
 	 * @return string|\WP_Error Complete component or failure, never partial output.
 	 */
-	private function markup( Form $model, bool $preview = false, array $field_values = [], bool $read_only = false ) {
-		$response = $read_only ? [] : ( $this->responses[ $model->get_id() ] ?? [] );
+	private function markup( Form $model, bool $preview = false, array $field_values = [], bool $read_only = false, array $edit = [] ) {
+		$owner_edit = (bool) $edit;
+		$response   = $edit['response'] ?? ( $read_only ? [] : ( $this->responses[ $model->get_id() ] ?? [] ) );
 
 		if ( isset( $response['confirmation'] ) ) {
 			return self::confirmation( $response['confirmation'] );
@@ -331,15 +421,15 @@ final class Renderer {
 			);
 		}
 
-		$label        = $settings['submit_label'];
-		$id_prefix    = 'logical-forms-' . $model->get_id();
+		$label        = $owner_edit ? __( 'Save changes', 'logical-forms' ) : $settings['submit_label'];
+		$id_prefix    = $owner_edit ? wp_unique_id( 'logical-forms-owner-edit-' ) : 'logical-forms-' . $model->get_id();
 		$error        = $response['error'] ?? null;
 		$data         = is_wp_error( $error ) && is_array( $error->get_error_data() ) ? $error->get_error_data() : [];
 		$errors       = is_array( $data ) ? ( $data['fields'] ?? [] ) : [];
 		$request      = null;
 		$upload_owner = '';
 
-		if ( ! $read_only ) {
+		if ( ! $read_only && ! $owner_edit ) {
 			$request = isset( $response['request'] ) ? Browser::controls( $response['request'] ) : null;
 
 			if ( ! is_array( $request ) || is_wp_error( Browser::verify( $request ) ) || (int) $request['form_id'] !== $form['id'] || (int) $request['version'] !== $form['version'] ) {
@@ -360,7 +450,7 @@ final class Renderer {
 			return $fields;
 		}
 
-		$initial = [] === $response;
+		$initial = ! $owner_edit && [] === $response;
 
 		if ( $initial ) {
 			$values = Prefill::resolve( $model, $field_values, $preview );
@@ -372,7 +462,7 @@ final class Renderer {
 			$response['values'] = $values;
 		}
 
-		$conditional = $settings['submit_button_logic']['enabled'];
+		$conditional = $owner_edit || $settings['submit_button_logic']['enabled'];
 		$pages       = $model->get_pages();
 		$pagination  = Pages::settings( $settings['pagination'] ?? [] );
 
@@ -381,13 +471,21 @@ final class Renderer {
 		}
 
 		$paged = count( $pages ) > 1;
-		$state = $paged ? Navigation::state( $model, $response['values'] ?? [], $initial ) : [ 'eligible' => [ 1 ] ];
+
+		if ( $owner_edit ) {
+			$state = [
+				'eligible' => Navigation::eligible_pages( $pages, $fields, $edit['resolved']['visibility'], true ),
+				'resolved' => $edit['resolved'],
+			];
+		} else {
+			$state = $paged || isset( $pages[0]['review_id'] ) ? Navigation::state( $model, $response['values'] ?? [], $initial ) : [ 'eligible' => [ 1 ] ];
+		}
 
 		if ( is_wp_error( $state ) ) {
 			return $state;
 		}
 
-		$plan = Calculations::plan( $form['definition']['fields'] );
+		$plan = $owner_edit ? [] : apply_filters( 'logical_forms_calculation_plan', [], $form['definition']['fields'] );
 
 		if ( is_wp_error( $plan ) ) {
 			return $plan;
@@ -400,13 +498,29 @@ final class Renderer {
 				return $resolved;
 			}
 
-			foreach ( Calculations::evaluate( $plan, $resolved, $fields, $form ) as $id => $value ) {
+			foreach ( apply_filters( 'logical_forms_evaluate_calculations', [], $plan, $resolved, $fields, $form ) as $id => $value ) {
 				$response['values'][ $id ] = is_wp_error( $value ) ? '' : $value;
 			}
 		}
 
 		$current_page = (int) ( $response['page'] ?? $state['eligible'][0] );
-		$last_page    = end( $state['eligible'] );
+
+		if ( $owner_edit ) {
+			if ( ! in_array( $current_page, $state['eligible'], true ) ) {
+				$current_page = $state['eligible'][0];
+			}
+
+			foreach ( $pages as $page ) {
+				if ( in_array( $page['number'], $state['eligible'], true ) && array_intersect_key( $errors, array_fill_keys( $page['field_ids'], true ) ) ) {
+					$current_page = $page['number'];
+					break;
+				}
+			}
+		}
+
+		$last_page     = end( $state['eligible'] );
+		$has_review    = $paged && (bool) array_column( $pages, 'review_id' );
+		$review_return = $response['review_return'] ?? 0;
 
 		foreach ( $fields as $field ) {
 			$conditional = $conditional || ( 'internal' !== $field->get_visibility() && $field->get_conditional_logic()['enabled'] );
@@ -423,11 +537,11 @@ final class Renderer {
 
 		if ( $conditional ) {
 			$manifest = [
-				'fields' => (object) Conditions::manifest( $fields, $model->get_layout() ),
+				'fields' => (object) Conditions::manifest( $fields, $model->get_layout(), $owner_edit ),
 				'rows'   => [],
 			];
 
-			if ( $settings['submit_button_logic']['enabled'] ) {
+			if ( ! $owner_edit && $settings['submit_button_logic']['enabled'] ) {
 				$manifest['submit'] = Conditions::public_group( $settings['submit_button_logic'], $fields );
 			}
 
@@ -441,7 +555,7 @@ final class Renderer {
 
 			foreach ( $pages as $page ) {
 				if ( $paged && $page['next_button_logic']['enabled'] ) {
-					$next_groups[ $page['id'] ] = Conditions::public_group( $page['next_button_logic'], $fields );
+					$next_groups[ $page['id'] ] = Conditions::public_group( $page['next_button_logic'], $fields, $owner_edit );
 				}
 			}
 
@@ -450,13 +564,17 @@ final class Renderer {
 			}
 
 			$condition_attributes = ' data-conditions';
+
+			if ( $owner_edit ) {
+				$condition_attributes .= ' data-condition-key="' . esc_attr( $id_prefix ) . '" data-preserve-condition-values';
+			}
 		}
 
 		$tag               = $read_only ? 'div' : 'form';
 		$upload_attributes = '';
 
 		foreach ( $fields as $upload_field ) {
-			if ( $upload_field instanceof Fields\FileUpload && 'internal' !== $upload_field->get_visibility() && ! $read_only ) {
+			if ( $upload_field instanceof Fields\FileUpload && 'internal' !== $upload_field->get_visibility() && ! $read_only && ! $owner_edit ) {
 				$upload_attributes = ' enctype="multipart/form-data" action="' . esc_url( add_query_arg( 'logical_forms_submit', $form['id'], remove_query_arg( 'lforms_receipt' ) ) ) . '"';
 
 				self::enqueue_upload();
@@ -466,13 +584,38 @@ final class Renderer {
 		}
 
 		$appearance_class = 'logical-forms logical-forms-form-' . $form['id'] . ' logical-forms-theme-' . $settings['appearance']['preset'];
-		$html             = '<' . $tag . ' id="' . esc_attr( $model->get_html_id() ) . '" class="' . esc_attr( trim( $appearance_class . ' ' . $settings['form_class'] ) ) . '" aria-labelledby="' . esc_attr( $id_prefix . '-title' ) . '"' . ( $description ? ' aria-describedby="' . esc_attr( $id_prefix . '-description' ) . '"' : '' ) . ' data-logical-form="' . esc_attr( (string) $form['id'] ) . '"' . ( $read_only ? ' role="form"' : ' method="post" novalidate data-processing-label="' . esc_attr( $settings['processing_label'] ) . '"' ) . $condition_attributes . $page_attributes . '>';
+		$identity         = $owner_edit ? $id_prefix : $model->get_html_id();
+
+		if ( $owner_edit ) {
+			$appearance_class .= ' lforms-owner-editor';
+		}
+
+		$html = '<' . $tag . ' id="' . esc_attr( $identity ) . '" class="' . esc_attr( trim( $appearance_class . ' ' . $settings['form_class'] ) ) . '" aria-labelledby="' . esc_attr( $id_prefix . '-title' ) . '"' . ( $description ? ' aria-describedby="' . esc_attr( $id_prefix . '-description' ) . '"' : '' ) . ' data-logical-form="' . esc_attr( (string) $form['id'] ) . '"';
+
+		if ( $owner_edit ) {
+			$enctype = empty( $edit['saved_uploads'] ) ? '' : ' enctype="multipart/form-data"';
+			$html   .= ' method="post"' . $enctype . ' novalidate data-entry-edit action="' . esc_url( $edit['url'] ) . '"';
+		} elseif ( $read_only ) {
+			$html .= ' role="form"';
+		} else {
+			$html .= ' method="post" novalidate data-processing-label="' . esc_attr( $settings['processing_label'] ) . '"';
+		}
+
+		$html .= $condition_attributes . $page_attributes . '>';
 
 		if ( $upload_attributes ) {
 			$html = str_replace( ' method="post"', ' method="post"' . $upload_attributes, $html );
 		}
 
 		$html .= '<h2 class="logical-forms-title' . ( $settings['show_title'] ? '' : ' logical-forms-title--hidden' ) . '" id="' . esc_attr( $id_prefix . '-title' ) . '">' . esc_html( $form['title'] ) . '</h2>';
+
+		if ( $owner_edit ) {
+			$html .= '<p>' . esc_html__( 'Edit your submission', 'logical-forms' ) . '</p>';
+		}
+
+		if ( $preview && $model->has_unavailable_fields() ) {
+			$html .= '<p class="logical-forms-notice" role="status">' . esc_html__( 'Unavailable fields are omitted from this preview. Reactivate the plugins that provide them to see the complete form.', 'logical-forms' ) . '</p>';
+		}
 
 		if ( $preview && ! $read_only ) {
 			$html .= '<p class="logical-forms-availability">' . esc_html__( 'Submitting this preview creates a real entry and runs the form’s configured actions, including email notifications.', 'logical-forms' ) . '</p>';
@@ -482,9 +625,17 @@ final class Renderer {
 			$html .= '<p class="logical-forms-description" id="' . esc_attr( $id_prefix . '-description' ) . '">' . esc_html( $settings['description'] ) . '</p>';
 		}
 
-		$html .= '<div data-submission-feedback>' . ( is_wp_error( $error ) ? $this->error_summary( $model, $error ) : '' ) . '</div>';
+		$html .= '<div data-submission-feedback>' . ( is_wp_error( $error ) ? $this->error_summary( $model, $error, $owner_edit ? $id_prefix : '' ) : '' ) . '</div>';
 
-		if ( ! $read_only ) {
+		if ( $owner_edit ) {
+			if ( ! empty( $edit['saved'] ) ) {
+				$html .= '<p class="logical-forms-notice" role="status">' . esc_html__( 'Changes saved.', 'logical-forms' ) . '</p>';
+			}
+
+			foreach ( $edit['hidden'] as $name => $value ) {
+				$html .= '<input type="hidden" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $value ) . '">';
+			}
+		} elseif ( ! $read_only ) {
 			$allowed_names = [
 				'complete',
 				'website',
@@ -501,20 +652,31 @@ final class Renderer {
 			if ( $settings['honeypot'] ) {
 				$html .= '<div class="logical-forms-honeypot" aria-hidden="true"><label>Leave this field empty<input type="text" name="logical_forms[website]" value="" tabindex="-1" autocomplete="off"></label></div>';
 			}
+		}
 
+		if ( ! $read_only ) {
 			$html .= '<input type="hidden" name="logical_forms[page]" value="' . esc_attr( (string) $current_page ) . '">';
+
+			if ( $has_review ) {
+				$html .= '<input type="hidden" name="logical_forms[review_return]" value="' . esc_attr( (string) $review_return ) . '">';
+			}
 		}
 
 		$context = [
-			'id_prefix'    => $id_prefix,
-			'surface'      => 'frontend',
-			'initial'      => $initial,
-			'preview'      => $preview,
-			'read_only'    => $read_only,
-			'form'         => $form,
-			'upload_owner' => $upload_owner,
-			'calculations' => $plan,
+			'id_prefix'             => $id_prefix,
+			'surface'               => 'frontend',
+			'initial'               => $initial,
+			'preview'               => $preview,
+			'read_only'             => $read_only,
+			'form'                  => $form,
+			'upload_owner'          => $upload_owner,
+			'calculations'          => $plan,
+			'inactive_calculations' => $owner_edit || has_filter( 'logical_forms_calculation_plan' ) ? [] : array_filter( $form['definition']['fields'], [ Fields\Number::class, 'has_saved_formula' ] ),
 		];
+
+		if ( $owner_edit ) {
+			$context['owner_entry_edit'] = true;
+		}
 
 		if ( $paged ) {
 			$html .= $this->progress( $pages, $pagination, $form, $current_page, $state['eligible'], array_keys( $errors ) );
@@ -522,7 +684,12 @@ final class Renderer {
 
 		foreach ( $pages as $page ) {
 			$page_context = array_replace( $context, [ 'page_id' => $page['id'] ] );
-			$content      = $this->render_rows( $model, $page['rows'], $response, $errors, $page_context );
+
+			if ( isset( $page['review_id'] ) && $page['number'] === $current_page && ! $read_only && isset( $state['resolved'] ) ) {
+				$page_context['review_html'] = $this->review_html( $model, $page, $state['resolved'], $upload_owner );
+			}
+
+			$content = self::render_rows( $model, $page['rows'], $response, $errors, $page_context, $edit );
 
 			if ( is_wp_error( $content ) ) {
 				return $content;
@@ -547,7 +714,12 @@ final class Renderer {
 
 				$attributes['data-logical-page'] = (string) $page['id'];
 				$attributes['data-page-title']   = $page['title'];
-				$wrapper                         = '';
+
+				if ( Pages::is_empty_final_page( $page, $pages ) && ( ! empty( $state['resolved']['visibility'][ $page['id'] ] ) || $fields[ $page['id'] ]->get_conditional_logic()['enabled'] ) ) {
+					$attributes['data-page-submit-only'] = 'true';
+				}
+
+				$wrapper = '';
 
 				foreach ( $attributes as $key => $value ) {
 					if ( preg_match( '/^(?:id|class|aria-[a-z-]+|data-[a-z-]+)$/D', $key ) && is_scalar( $value ) ) {
@@ -559,9 +731,17 @@ final class Renderer {
 				/* translators: %d: Page display number. */
 				$accessible_title = '' !== $page['title'] ? $page['title'] : sprintf( __( 'Page %d', 'logical-forms' ), $page['number'] );
 				$content          = '<section' . $wrapper . ( $page['number'] !== $current_page ? ' hidden' : '' ) . '><h3 tabindex="-1" class="logical-forms-page-title' . $title_class . '" id="' . esc_attr( $page_id . '-title' ) . '">' . esc_html( $accessible_title ) . '</h3>' . $content;
+
 				// Keep a no-JS route to evaluate newly entered gate values on PHP.
-				$content .= '<div data-page-navigation class="logical-forms-page-navigation logical-forms-navigation-' . esc_attr( $pagination['button_alignment'] ) . '"><button type="submit" name="logical_forms[intent]" value="previous" formnovalidate data-page-previous' . ( $current_page === $state['eligible'][0] ? ' hidden' : '' ) . '>' . esc_html( $page['previous_label'] ) . '</button><button type="submit" name="logical_forms[intent]" value="next" data-page-next' . ( $page['number'] === $last_page ? ' hidden' : '' ) . '>' . esc_html( $page['next_label'] ) . '</button></div></section>';
-				$content  = apply_filters( 'logical_forms_page_html', $content, $page, $form, $page_context );
+				$content .= '<div data-page-navigation class="logical-forms-page-navigation logical-forms-navigation-' . esc_attr( $pagination['button_alignment'] ) . '"><button type="submit" name="logical_forms[intent]" value="previous" formnovalidate data-page-previous' . ( $current_page === $state['eligible'][0] ? ' hidden' : '' ) . '>' . esc_html( $page['previous_label'] ) . '</button><button type="submit" name="logical_forms[intent]" value="next" data-page-next' . ( $page['number'] === $last_page ? ' hidden' : '' ) . '>' . esc_html( $page['next_label'] ) . '</button>';
+
+				if ( $has_review && ! $read_only ) {
+					$content .= '<button type="submit" name="logical_forms[intent]" value="return_review" data-review-return' . ( $review_return > $page['number'] ? '' : ' hidden' ) . '>' . esc_html__( 'Return to review', 'logical-forms' ) . '</button>';
+				}
+
+				$content .= '</div>';
+
+				$content = apply_filters( 'logical_forms_page_html', $content . '</section>', $page, $form, $page_context );
 			}
 
 			$html .= $content;
@@ -571,13 +751,15 @@ final class Renderer {
 
 		if ( $read_only ) {
 			$html .= '<div class="' . esc_attr( $actions_class ) . '"><button class="' . esc_attr( $settings['button_class'] ) . '" type="button" disabled>' . esc_html( $label ) . '</button><p class="logical-forms-availability">' . esc_html__( 'Preview only. Submissions are disabled.', 'logical-forms' ) . '</p></div></div>';
+		} elseif ( $owner_edit ) {
+			$html .= '<input type="hidden" name="logical_forms[complete]" value="1"><div class="' . esc_attr( $actions_class ) . '"' . ( $current_page !== $last_page ? ' hidden' : '' ) . '><button type="submit" name="logical_forms[intent]" value="submit" class="' . esc_attr( $settings['button_class'] ) . '">' . esc_html( $label ) . '</button></div><p class="logical-forms-entry-edit-cancel"><a href="' . esc_url( $edit['cancel'] ) . '">' . esc_html__( 'Cancel', 'logical-forms' ) . '</a></p></form>';
 		} else {
 			// Last control detects PHP input truncation before any field values are saved.
 			$html .= '<input type="hidden" name="logical_forms[complete]" value="' . esc_attr( $request['token'] ) . '"><div class="' . esc_attr( $actions_class ) . '"' . ( $current_page !== $last_page ? ' hidden' : '' ) . '><button type="submit" name="logical_forms[intent]" value="submit" class="' . esc_attr( $settings['button_class'] ) . '">' . esc_html( $label ) . '</button></div></form>';
 		}
 
 		try {
-			$html = apply_filters( 'logical_forms_form_markup', $html, $form, [ 'preview' => $preview ] );
+			$html = apply_filters( 'logical_forms_form_markup', $html, $form, [ 'preview' => $preview ] + array_intersect_key( $context, [ 'owner_entry_edit' => true ] ) );
 		} catch ( \Throwable $failure ) {
 			return new \WP_Error( 'logical_forms_render_failed', __( 'The form markup could not be prepared.', 'logical-forms' ) );
 		}
@@ -590,21 +772,27 @@ final class Renderer {
 			return new \WP_Error( 'logical_forms_render_failed', __( 'The form markup filter must return HTML or an error.', 'logical-forms' ) );
 		}
 
-		return $this->enqueue_form_assets( $form, $fields, $settings['appearance'], $html, $manifest, $preview );
+		$assets = $owner_edit ? [
+			'owner_entry_edit' => true,
+			'condition_key'    => $id_prefix,
+		] : [];
+		return $this->enqueue_form_assets( $form, $fields, $settings['appearance'], $html, $manifest, $preview, $assets );
 	}
 
 	/**
 	 * Queue the shared upload enhancement for a form that accepts files.
 	 *
+	 * @param bool $stage_uploads Whether the form stages files through REST.
 	 * @return void
 	 */
-	private static function enqueue_upload(): void {
-		if ( self::$upload_assets ) {
+	private static function enqueue_upload( bool $stage_uploads = true ): void {
+		wp_enqueue_script( 'logical-forms-upload', LFORMS_URL . 'build/js/file-upload.min.js', [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . 'build/js/file-upload.min.js' ), true );
+
+		if ( ! $stage_uploads || self::$upload_assets ) {
 			return;
 		}
 
 		self::$upload_assets = true;
-		wp_enqueue_script( 'logical-forms-upload', LFORMS_URL . 'build/js/file-upload.min.js', [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . 'build/js/file-upload.min.js' ), true );
 		wp_localize_script(
 			'logical-forms-upload',
 			'logicalFormsUploads',
@@ -629,63 +817,30 @@ final class Renderer {
 	 * @param string     $html Filtered form markup.
 	 * @param array|null $manifest Public conditional rules, when enabled.
 	 * @param bool       $preview Whether this is private Preview.
+	 * @param array      $context Extra asset flags for the current render.
 	 *
 	 * @return string Form markup with any late appearance styles.
 	 */
-	private function enqueue_form_assets( array $form, array $fields, array $appearance, string $html, ?array $manifest, bool $preview ): string {
+	private function enqueue_form_assets( array $form, array $fields, array $appearance, string $html, ?array $manifest, bool $preview, array $context = [] ): string {
 		self::enqueue();
+		self::enqueue_controls( $html );
 		$html = Appearance::enqueue( $form['id'], $appearance ) . $html;
 
-		if ( ! self::$validation_forms ) {
-			add_action( 'wp_print_footer_scripts', [ self::class, 'localize_validation' ], 1, 0 );
+		if ( ! empty( $context['owner_entry_edit'] ) && str_contains( $html, 'data-upload-native="true"' ) ) {
+			self::enqueue_upload( false );
 		}
 
-		self::$validation_forms[ $form['id'] ] = (object) $this->validation_options( $fields );
-
-		foreach ( $fields as $field_id => $editor_field ) {
-			if ( ! $editor_field instanceof Fields\RichText || 'internal' === $editor_field->get_visibility() ) {
-				continue;
-			}
-
-			if ( ! self::$editor_forms ) {
-				add_action( 'wp_print_footer_scripts', [ self::class, 'localize_editors' ], 1, 0 );
-			}
-
-			self::$editor_forms[ $form['id'] ][ $field_id ] = $editor_field->editor_settings(
-				[
-					'surface' => 'frontend',
-					'form'    => $form,
-				]
-			);
-			wp_enqueue_editor();
-			wp_enqueue_style( 'editor-buttons' );
-			$file = 'build/js/rich-text.min.js';
-			wp_enqueue_script( 'logical-forms-rich-text', LFORMS_URL . $file, [ 'logical-forms-frontend', 'editor' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
-		}
-
-		$masked = str_contains( $html, 'data-input-mask="' );
-
-		if ( $masked ) {
-			$file = 'build/js/input-mask.min.js';
-			wp_enqueue_script( 'logical-forms-input-mask', LFORMS_URL . $file, [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
-		}
-
-		if ( str_contains( $html, 'data-temporal-enhanced="true"' ) ) {
-			$file = 'build/js/temporal-picker.min.js';
-			wp_enqueue_script( 'logical-forms-temporal-picker', LFORMS_URL . $file, [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
-			$file = 'build/css/temporal-picker.min.css';
-			wp_enqueue_style( 'logical-forms-temporal-picker', LFORMS_URL . $file, [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ) );
-		}
+		self::enqueue_control_settings( $form['id'], $fields );
 
 		if ( null !== $manifest ) {
 			if ( ! self::$condition_forms ) {
 				add_action( 'wp_print_footer_scripts', [ self::class, 'localize_conditions' ], 1, 0 );
 			}
 
-			self::$condition_forms[ $form['id'] ] = $manifest;
-			$dependencies                         = [ 'logical-forms-frontend' ];
+			self::$condition_forms[ $context['condition_key'] ?? $form['id'] ] = $manifest;
+			$dependencies = [ 'logical-forms-frontend' ];
 
-			if ( $masked ) {
+			if ( str_contains( $html, 'data-input-mask="' ) ) {
 				$dependencies[] = 'logical-forms-input-mask';
 			}
 
@@ -701,21 +856,18 @@ final class Renderer {
 			wp_enqueue_script( 'logical-forms-conditions', LFORMS_URL . $file, $dependencies, LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
 		}
 
-		if ( str_contains( $html, 'data-choice-enhanced="true"' ) ) {
-			$file = 'build/js/choice-select.min.js';
-			wp_enqueue_script( 'logical-forms-choice-select', LFORMS_URL . $file, [ 'logical-forms-frontend' ], LFORMS_VERSION . '-' . filemtime( LFORMS_PATH . $file ), true );
-		}
+		$surface   = $preview ? 'preview' : 'frontend';
+		$asset_key = ! empty( $context['owner_entry_edit'] ) ? 'owner_entry_edit' : $surface;
 
-		$surface = $preview ? 'preview' : 'frontend';
-
-		if ( ! isset( $this->enqueued_forms[ $surface ][ $form['id'] ] ) ) {
-			$this->enqueued_forms[ $surface ][ $form['id'] ] = true;
+		if ( ! isset( $this->enqueued_forms[ $asset_key ][ $form['id'] ] ) ) {
+			$this->enqueued_forms[ $asset_key ][ $form['id'] ] = true;
 
 			/**
 			 * Enqueue add-on assets after the rendered form's assets are queued.
 			 *
 			 * @param array $form Public form configuration.
-			 * @param array $context Rendering surface and saved-preview flag.
+			 * @param array $context Rendering surface, saved-preview flag and any owner editor flags.
+			 * @param array $fields Configured field providers keyed by field ID.
 			 */
 			do_action(
 				'logical_forms_enqueue_form_assets',
@@ -723,7 +875,8 @@ final class Renderer {
 				[
 					'surface' => $surface,
 					'preview' => $preview,
-				]
+				] + $context,
+				$fields
 			);
 		}
 
@@ -737,7 +890,7 @@ final class Renderer {
 	 *
 	 * @return array Compact public field metadata keyed by numeric field ID.
 	 */
-	private function validation_options( array $fields ): array {
+	private static function validation_options( array $fields ): array {
 		$result   = [];
 		$defaults = Fields\Field::validation_defaults();
 		$bounds   = [
@@ -817,32 +970,46 @@ final class Renderer {
 	 * @param array $response Prior submitted values.
 	 * @param array $errors Field validation errors.
 	 * @param array $context Public render context.
+	 * @param array $edit Owner edit visibility and rendering policy.
 	 *
 	 * @return string|\WP_Error Complete collection or field failure.
 	 */
-	private function render_rows( Form $model, array $rows, array $response, array $errors, array $context ) {
-		$html = '';
+	private static function render_rows( Form $model, array $rows, array $response, array $errors, array $context, array $edit = [] ) {
+		$html      = '';
+		$dashboard = 'entry_edit' === ( $context['surface'] ?? '' );
+		$editing   = $dashboard || ! empty( $context['owner_entry_edit'] );
 
 		foreach ( $rows as $row ) {
 			$spans = Grid::spans( $row );
 			$first = true;
 
 			foreach ( $row['fields'] as $id ) {
+				if ( isset( $context['inactive_calculations'][ $id ] ) ) {
+					continue;
+				}
+
 				$field = $model->get_field( $id );
 
 				if ( is_wp_error( $field ) ) {
 					return $field;
 				}
 
+				$visibility = $field->get_visibility();
+
+				if ( $edit && ( 'visible' !== $visibility || 'captcha' === $field->get_type() ) ) {
+					continue;
+				}
+
+				$visible = 'visible' === $visibility && ( ! $edit || ! empty( $edit['resolved']['visibility'][ $id ] ) );
 				$classes = 'logical-forms-span-' . $spans[ $id ];
 
-				if ( $first && 'visible' === $field->get_visibility() ) {
+				if ( $first && $visible ) {
 					$classes .= ' logical-forms-row-start';
 					$first    = false;
 				}
 
-				$attributes    = [
-					'initial_value_resolved' => ! empty( $context['initial'] ) && array_key_exists( $id, $response['values'] ?? [] ),
+				$attributes = [
+					'initial_value_resolved' => $editing || ( ! empty( $context['initial'] ) && array_key_exists( $id, $response['values'] ?? [] ) ),
 					'calculation_program'    => $context['calculations'][ $id ]['program'] ?? null,
 					'field_id'               => $id,
 					'group_id'               => $model->get_field_parent( $id ),
@@ -852,19 +1019,39 @@ final class Renderer {
 					'confirmation'           => $response['confirmations'][ $id ] ?? '',
 					'wrapper_attributes'     => [ 'class' => $classes ],
 				];
+
+				if ( $edit ) {
+					$attributes['wrapper_attributes']['class']      .= $visible ? '' : ' logical-forms-condition-hidden';
+					$attributes['wrapper_attributes']['aria-hidden'] = $visible ? 'false' : 'true';
+				}
+
 				$field_context = array_replace( $context, $attributes );
+				$value         = $response['values'][ $id ] ?? ( $editing ? $field->empty_value() : '' );
+
+				if ( isset( $edit['saved_uploads'][ $id ] ) ) {
+					$field_context['owner_saved_uploads'] = $edit['saved_uploads'][ $id ];
+				}
 
 				if ( isset( $context['repeater_name'] ) ) {
 					$field_context['input_name'] = $context['repeater_name'] . '[' . $id . ']';
 				}
 
-				if ( $field->supports_children() ) {
-					$children = $field instanceof Fields\Repeater
-						? $this->render_repeater( $model, $field, $response, $errors, $context )
-						: $this->render_rows( $model, $model->get_layout()['groups'][ $id ]['rows'], $response, $errors, $context );
-					$output   = is_wp_error( $children ) ? $children : $field->render_group( $children, $field_context );
+				if ( $edit && ! isset( $edit['editable'][ $id ] ) && ( $field instanceof Fields\RepeaterField || ( ! $field->supports_children() && ! $field->is_display_only() ) ) ) {
+					$output = call_user_func( $edit['read_only'], $field, $value, $field_context );
+				} elseif ( $field->supports_children() ) {
+					$children = $field instanceof Fields\RepeaterField
+						? self::render_repeater( $model, $field, $response, $errors, $context )
+						: self::render_rows( $model, $model->get_layout()['groups'][ $id ]['rows'], $response, $errors, $context, $edit );
+
+					if ( $edit && '' === $children ) {
+						continue;
+					}
+
+					$output = is_wp_error( $children ) ? $children : $field->render_group( $children, $field_context );
 				} else {
-					$output = $field->render( $response['values'][ $id ] ?? '', $field_context );
+					$output = $dashboard
+						? $field->render_edit_input( $value, $field_context )
+						: $field->render( $value, $field_context );
 				}
 
 				if ( is_wp_error( $output ) ) {
@@ -879,17 +1066,35 @@ final class Renderer {
 	}
 
 	/**
+	 * Render a saved Repeater with the shared row controls in the entry editor.
+	 *
+	 * @param Form                 $model Form snapshot.
+	 * @param Fields\RepeaterField $field Configured repeater.
+	 * @param array                $value Saved collection or submitted draft.
+	 * @param array                $error Validation errors for this collection.
+	 * @param array                $context Entry editor rendering context.
+	 *
+	 * @return string|\WP_Error Field markup or render failure.
+	 */
+	public static function render_entry_repeater( Form $model, Fields\RepeaterField $field, array $value, array $error, array $context ) {
+		$id       = $field->get_id();
+		$children = self::render_repeater( $model, $field, [ 'values' => [ $id => $value ] ], [ $id => $error ], $context );
+
+		return is_wp_error( $children ) ? $children : $field->render_group( $children, $context );
+	}
+
+	/**
 	 * Render real rows and one inert PHP template using the ordinary child renderer.
 	 *
-	 * @param Form            $model Form snapshot.
-	 * @param Fields\Repeater $field Configured repeater.
-	 * @param array           $response Current or recovered submission state.
-	 * @param array           $errors Field validation errors.
-	 * @param array           $context Render context.
+	 * @param Form                 $model Form snapshot.
+	 * @param Fields\RepeaterField $field Configured repeater.
+	 * @param array                $response Current or recovered submission state.
+	 * @param array                $errors Field validation errors.
+	 * @param array                $context Render context.
 	 *
 	 * @return string|\WP_Error Complete repeating-row body.
 	 */
-	private function render_repeater( Form $model, Fields\Repeater $field, array $response, array $errors, array $context ) {
+	private static function render_repeater( Form $model, Fields\RepeaterField $field, array $response, array $errors, array $context ) {
 		$id     = $field->get_id();
 		$layout = $model->get_layout()['groups'][ $id ]['rows'];
 		$value  = $field->normalize_value( $response['values'][ $id ] ?? $field->empty_value() );
@@ -907,9 +1112,16 @@ final class Renderer {
 			}
 		}
 
+		$entry_edit        = 'entry_edit' === ( $context['surface'] ?? '' );
+		$owner_edit        = ! empty( $context['owner_entry_edit'] );
 		$html              = '<div data-repeater-rows>';
 		$button_attributes = ! empty( $context['read_only'] ) ? ' disabled' : ' hidden';
-		$rows[]            = [
+
+		if ( $entry_edit ) {
+			$button_attributes .= ' class="button logical-forms-button"';
+		}
+
+		$rows[] = [
 			'id'     => 'rowtemplate',
 			'fields' => [],
 		];
@@ -930,12 +1142,12 @@ final class Renderer {
 			];
 			$row_context    = array_replace( $context, $row_attributes );
 
-			if ( $template ) {
+			if ( $template && ! $entry_edit && ! $owner_edit ) {
 				$row_context['initial'] = true;
 			}
 
 			$row_errors = $errors[ $id ]['rows'][ $row_id ] ?? [];
-			$children   = $this->render_rows( $model, $layout, [ 'values' => $row['fields'] ?? [] ], $row_errors, $row_context );
+			$children   = self::render_rows( $model, $layout, [ 'values' => $row['fields'] ?? [] ], $row_errors, $row_context );
 
 			if ( is_wp_error( $children ) ) {
 				return $children;
@@ -950,6 +1162,10 @@ final class Renderer {
 			if ( $template ) {
 				$html .= '</template>';
 			}
+		}
+
+		if ( $entry_edit || $owner_edit ) {
+			$html .= '<div class="logical-forms-repeater-actions" data-repeater-empty hidden><button type="button" class="button logical-forms-button" data-repeater-add>' . esc_html( $field->get_setting( 'add_label' ) ) . '</button></div>';
 		}
 
 		return $html . '<span class="screen-reader-text" data-repeater-status aria-live="polite"></span>';

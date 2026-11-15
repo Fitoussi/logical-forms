@@ -280,7 +280,17 @@ abstract class Action {
 	 * @return bool Whether this action is eligible.
 	 */
 	public function matches_conditions( array $field_values, array $fields, array $form = [] ): bool {
-		return Conditions::matches( $this->get_conditional_logic(), $field_values, $fields, $form );
+		$group = $this->get_conditional_logic();
+		return ! $group['enabled'] || true === apply_filters( 'logical_forms_match_action_conditions', false, $group, $field_values, $fields, $form );
+	}
+
+	/**
+	 * Whether the extension that evaluates action rules is loaded.
+	 *
+	 * @return bool Whether conditional actions and confirmation alternatives can run.
+	 */
+	public static function conditional_actions_available(): bool {
+		return false !== has_filter( 'logical_forms_match_action_conditions' );
 	}
 
 	/**

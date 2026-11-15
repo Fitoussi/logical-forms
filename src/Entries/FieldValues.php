@@ -7,12 +7,12 @@
 
 namespace LogicalForms\Entries;
 
-use LogicalForms\Calculations\Fields as Calculations;
 use LogicalForms\Conditions;
+use LogicalForms\Fields\Number;
 use LogicalForms\Fields\Registry;
 use LogicalForms\Forms\FieldIds;
 use LogicalForms\Fields\Consent;
-use LogicalForms\Fields\Repeater;
+use LogicalForms\Fields\RepeaterField;
 use LogicalForms\Fields\Values;
 use LogicalForms\Forms\Layout;
 
@@ -47,13 +47,14 @@ final class FieldValues {
 			return self::arguments();
 		}
 
-		$plan = Calculations::plan( $form['definition']['fields'] );
+		$plan = apply_filters( 'logical_forms_calculation_plan', [], $form['definition']['fields'] );
 
 		if ( is_wp_error( $plan ) ) {
 			return $plan;
 		}
 
-		$field_values = array_diff_key( $field_values, $plan );
+		$calculated   = array_filter( $form['definition']['fields'], [ Number::class, 'has_saved_formula' ] );
+		$field_values = array_diff_key( $field_values, $calculated );
 
 		foreach ( $field_values as $id => $value ) {
 			$parent = Layout::parent( $form['definition']['layout'], (int) $id );
@@ -85,7 +86,7 @@ final class FieldValues {
 		}
 
 		if ( $partial ) {
-			$plan = Calculations::affected( $plan, $field_values, $existing );
+			$plan = apply_filters( 'logical_forms_affected_calculations', $plan, $field_values, $existing );
 		}
 
 		$instances = [];
@@ -93,15 +94,34 @@ final class FieldValues {
 		$derived   = [];
 
 		if ( $submission || $plan ) {
-			foreach ( $form['definition']['fields'] as $id => $field ) {
-				$instances[ $id ] = $registry->create_from_saved( $id, $field, $form );
+			$evaluation_form = $form;
+
+			if ( $partial ) {
+				foreach ( $form['definition']['fields'] as $id => $field ) {
+					if ( $registry->get( $field['type'] ) ) {
+						continue;
+					}
+
+					$layout                                  = $evaluation_form['definition']['layout'];
+					$omitted                                 = Layout::ids( $layout, $id );
+					$evaluation_form['definition']['layout'] = Layout::remove( $layout, $id );
+					unset( $evaluation_form['definition']['fields'][ $id ] );
+
+					foreach ( $omitted as $child_id ) {
+						unset( $evaluation_form['definition']['fields'][ $child_id ] );
+					}
+				}
+			}
+
+			foreach ( $evaluation_form['definition']['fields'] as $id => $field ) {
+				$instances[ $id ] = $registry->create_from_saved( $id, $field, $evaluation_form );
 
 				if ( is_wp_error( $instances[ $id ] ) ) {
 					return $instances[ $id ];
 				}
 			}
 
-			$resolved = Conditions::resolve( $instances, array_replace( $existing, $field_values ), $form );
+			$resolved = Conditions::resolve( $instances, array_replace( $existing, $field_values ), $evaluation_form );
 
 			if ( is_wp_error( $resolved ) ) {
 				return $resolved;
@@ -109,7 +129,7 @@ final class FieldValues {
 		}
 
 		if ( $plan ) {
-			$derived = Calculations::evaluate( $plan, $resolved, $instances, $form );
+			$derived = apply_filters( 'logical_forms_evaluate_calculations', [], array_intersect_key( $plan, $instances ), $resolved, $instances, $evaluation_form );
 		}
 
 		$provided = $field_values + $derived;
@@ -130,6 +150,10 @@ final class FieldValues {
 			$parent = Layout::parent( $form['definition']['layout'], $id );
 
 			if ( null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type'] ) {
+				continue;
+			}
+
+			if ( isset( $calculated[ $id ] ) && ! isset( $plan[ $id ] ) ) {
 				continue;
 			}
 
@@ -199,7 +223,7 @@ final class FieldValues {
 			$canonical[ $id ] = $result['value'];
 			$values[ $id ]    = $result['query_values'];
 
-			if ( $instance instanceof Repeater ) {
+			if ( $instance instanceof RepeaterField ) {
 				foreach ( Layout::ids( $form['definition']['layout'], $id, false ) as $child_id ) {
 					$values[ $child_id ] = $result['child_query_values'][ $child_id ] ?? [];
 				}

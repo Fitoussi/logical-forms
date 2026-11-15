@@ -347,7 +347,7 @@
 	.logical-forms-upload-dropzone > p {
 		margin: 0;
 	}
-	.logical-forms-choice-select .logical-forms-enhanced-select {
+	:is(.logical-forms-choice-select, .logical-forms-address-input) .logical-forms-enhanced-select {
 		.ts-control {
 			font: inherit;
 			min-height: var(--logical-forms-input-height);

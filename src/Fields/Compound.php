@@ -334,6 +334,67 @@ abstract class Compound extends Field {
 	}
 
 	/**
+	 * Expose all parts in the entry editor, retaining existing requirements.
+	 *
+	 * @param array $context Render context.
+	 *
+	 * @return array Input metadata keyed by part.
+	 */
+	protected function render_inputs( array $context ): array {
+		return 'entry_edit' === ( $context['surface'] ?? '' ) ? $this->entry_edit_inputs() : $this->get_inputs();
+	}
+
+	/**
+	 * Make disabled parts available as optional inputs for saved entry edits.
+	 *
+	 * @return array Input metadata keyed by part.
+	 */
+	private function entry_edit_inputs(): array {
+		$inputs = $this->get_inputs();
+
+		foreach ( $inputs as $key => $input ) {
+			if ( ! $input['enabled'] ) {
+				$inputs[ $key ]['enabled']  = true;
+				$inputs[ $key ]['required'] = false;
+			}
+		}
+
+		return $inputs;
+	}
+
+	/**
+	 * Process edits with all parts available on a temporary field instance.
+	 *
+	 * @param mixed $raw Raw field value.
+	 * @param array $form Form context.
+	 * @param array $context Validation context.
+	 *
+	 * @return array|\WP_Error Validated value or error.
+	 */
+	public function process( $raw, array $form = [], array $context = [] ) {
+		if ( 'entry_update' === ( $context['operation'] ?? '' ) && empty( $context['submission'] ) && ( $this instanceof Name || $this instanceof Address ) ) {
+			$editor                     = clone $this;
+			$editor->settings['inputs'] = array_values( $this->entry_edit_inputs() );
+			return $editor->process_entry_value( $raw, $form, $context );
+		}
+
+		return parent::process( $raw, $form, $context );
+	}
+
+	/**
+	 * Run the shared field lifecycle on the temporary editor instance.
+	 *
+	 * @param mixed $raw Raw field value.
+	 * @param array $form Form context.
+	 * @param array $context Validation context.
+	 *
+	 * @return array|\WP_Error Validated value or error.
+	 */
+	private function process_entry_value( $raw, array $form, array $context ) {
+		return parent::process( $raw, $form, $context );
+	}
+
+	/**
 	 * Render a semantic group with separately labeled inputs.
 	 *
 	 * @return bool Whether the field uses fieldset/legend.

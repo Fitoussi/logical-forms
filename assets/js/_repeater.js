@@ -16,6 +16,7 @@ export function enhanceRepeaters( form, enhance ) {
 			'template[data-repeater-template]'
 		);
 		const status = repeater.querySelector( '[data-repeater-status]' );
+		const empty = repeater.querySelector( '[data-repeater-empty]' );
 		const minimum = Number( repeater.dataset.minRows );
 		const maximum = Number( repeater.dataset.maxRows );
 		let nextId = 1;
@@ -32,6 +33,7 @@ export function enhanceRepeaters( form, enhance ) {
 		/** Keep controls and accessible counts consistent with configured bounds. */
 		function refresh() {
 			const count = rows().length;
+			if ( empty ) empty.hidden = count !== 0;
 			for ( const row of rows() ) {
 				const add = row.querySelector( '[data-repeater-add]' );
 				const remove = row.querySelector( '[data-repeater-remove]' );
@@ -97,7 +99,11 @@ export function enhanceRepeaters( form, enhance ) {
 				}
 			}
 			row.querySelector( '[data-repeater-identity]' ).value = identity;
-			previous.after( row );
+			if ( previous ) {
+				previous.after( row );
+			} else {
+				body.append( row );
+			}
 			enhance( row );
 			refresh();
 			emit( 'row_added', row );
@@ -106,7 +112,7 @@ export function enhanceRepeaters( form, enhance ) {
 			)?.focus();
 		}
 
-		body.addEventListener( 'click', function ( event ) {
+		repeater.addEventListener( 'click', function ( event ) {
 			const add = event.target.closest( '[data-repeater-add]' );
 			if ( add ) {
 				addRow( add.closest( '[data-repeater-row]' ) );

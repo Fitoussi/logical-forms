@@ -55,7 +55,7 @@ final class Dispatcher {
 			foreach ( $actions['order']['confirmations'] as $id ) {
 				$item = $actions['items'][ $id ];
 
-				if ( ! $item['enabled'] || $id === $default['id'] ) {
+				if ( ! $item['enabled'] || $id === $default['id'] || ! Action::conditional_actions_available() ) {
 					continue;
 				}
 

@@ -14,6 +14,7 @@ use LogicalForms\Http\Routes;
 
 use LogicalForms\Settings\Schema;
 use LogicalForms\Fields\Registry;
+use LogicalForms\Fields\ReviewStep;
 use LogicalForms\Forms;
 use LogicalForms\Forms\Settings;
 use LogicalForms\Admin\Dashboard\UI\Controls;
@@ -106,6 +107,7 @@ final class FormBuilder {
 					'logical-forms-setting-controls',
 					'wp-hooks',
 				];
+				$dependencies = apply_filters( 'logical_forms_builder_script_dependencies', $dependencies );
 				wp_enqueue_script( 'logical-forms-form-builder', LFORMS_URL . $file, $dependencies, $version, true );
 			}
 		}
@@ -172,6 +174,46 @@ final class FormBuilder {
 	}
 
 	/**
+	 * Describe the Pro fields the palette can show before their providers register.
+	 *
+	 * @return array Palette metadata keyed by field type.
+	 */
+	private function pro_fields(): array {
+		return [
+			'date'           => [
+				'label'    => __( 'Date', 'logical-forms' ),
+				'icon'     => 'logical-forms-icon-calendar',
+				'category' => 'personal',
+			],
+			'time'           => [
+				'label'    => __( 'Time', 'logical-forms' ),
+				'icon'     => 'logical-forms-icon-clock',
+				'category' => 'personal',
+			],
+			'rich_text'      => [
+				'label'    => __( 'Rich Text', 'logical-forms' ),
+				'icon'     => 'logical-forms-icon-paragraph',
+				'category' => 'advanced',
+			],
+			'page_break'     => [
+				'label'    => __( 'Page Break', 'logical-forms' ),
+				'icon'     => 'logical-forms-icon-file',
+				'category' => 'layout',
+			],
+			'review_answers' => [
+				'label'    => __( 'Review Answers', 'logical-forms' ),
+				'icon'     => 'logical-forms-icon-file',
+				'category' => 'layout',
+			],
+			'repeater'       => [
+				'label'    => __( 'Repeater', 'logical-forms' ),
+				'icon'     => 'logical-forms-icon-repeat',
+				'category' => 'layout',
+			],
+		];
+	}
+
+	/**
 	 * Render the shared editor shell with provider-generated field options.
 	 *
 	 * @param array $view Loaded saved-form view.
@@ -201,6 +243,7 @@ final class FormBuilder {
 				'value_kind'        => $definition['value_kind'],
 				'display_only'      => $definition['display_only'],
 				'full_row'          => $definition['full_row'] ?? false,
+				'review_step'       => $this->fields->get( $key ) instanceof ReviewStep,
 				'max_instances'     => $definition['max_instances'],
 				'supports_children' => $definition['supports_children'] ?? false,
 				'repeater_child'    => $this->fields->get( $key )->supports_repeater(),
@@ -210,6 +253,14 @@ final class FormBuilder {
 			$category                            = $definition['category'];
 			$categories[ $category ]           ??= ucwords( str_replace( '_', ' ', $category ) );
 			$category_types[ $category ][ $key ] = $types[ $key ];
+		}
+
+		foreach ( $this->pro_fields() as $key => $type ) {
+			if ( ! isset( $types[ $key ] ) ) {
+				$category                            = $type['category'];
+				$categories[ $category ]           ??= ucwords( str_replace( '_', ' ', $category ) );
+				$category_types[ $category ][ $key ] = $type;
+			}
 		}
 
 		$rendered  = [];
@@ -285,7 +336,15 @@ final class FormBuilder {
 				'confirmFieldsDelete' => __( 'Delete these fields? Their saved entry data will be permanently deleted when you save the form.', 'logical-forms' ),
 				'removalCancelled'    => __( 'Removal canceled. The fields and your other edits are still here.', 'logical-forms' ),
 				'deletionCancelled'   => __( 'Save canceled. Your unsaved changes are still here.', 'logical-forms' ),
-				'missing'             => __( 'This field provider is unavailable. Its saved settings have been retained.', 'logical-forms' ),
+				'missing'             => __( 'This field is unavailable. The rest of the form can still be edited and submitted. Reactivate its provider to restore this field.', 'logical-forms' ),
+				'missingRepeater'     => __( 'Repeater is unavailable. This form can still accept submissions. Previously submitted rows are available in Entries.', 'logical-forms' ),
+				'missingPlacement'    => __( 'Reactivate the field provider to change its placement or add fields to it.', 'logical-forms' ),
+				'reviewPlacement'     => __( 'Place Review Answers between main rows, outside Sections and Repeaters.', 'logical-forms' ),
+				'disableField'        => __( 'Disable field', 'logical-forms' ),
+				'disabledField'       => __( 'Disabled for new submissions', 'logical-forms' ),
+				/* translators: %s: Field type title. */
+				'proField'            => __( '%s is available in Logical Forms Pro. Activate Pro to add this field.', 'logical-forms' ),
+				'proCalculation'      => __( 'Calculation is available in Logical Forms Pro. Activate Pro to use it.', 'logical-forms' ),
 				'editorMissing'       => __( 'An option editor is unavailable. Its saved settings have been retained.', 'logical-forms' ),
 				'empty'               => __( 'Build your form', 'logical-forms' ),
 				'emptyHelp'           => __( 'Choose a field from the sidebar, or drag one here.', 'logical-forms' ),
@@ -366,8 +425,16 @@ final class FormBuilder {
 							echo '<details class="logical-forms-builder-category" data-field-category="' . esc_attr( $category ) . '" open><summary>' . esc_html( $label ) . '</summary><div class="logical-forms-builder-category-fields" data-drag-palette-items>';
 
 							foreach ( $buttons as $key => $type ) {
+									$locked    = ! isset( $types[ $key ] );
+									$attribute = $locked ? 'data-builder-pro-field' : 'data-drag-type';
 								?>
-							<button type="button" class="logical-forms-drag-type" data-drag-type="<?php echo esc_attr( $key ); ?>"><?php echo Icons::render( $type['icon'], 'logical-forms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?><span><?php echo esc_html( $type['label'] ); ?></span></button>
+								<button type="button" class="logical-forms-drag-type" data-builder-field-label="<?php echo esc_attr( $type['label'] ); ?>" <?php echo esc_attr( $attribute ); ?>="<?php echo esc_attr( $key ); ?>">
+									<?php echo Icons::render( $type['icon'], 'logical-forms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?>
+									<span><?php echo esc_html( $type['label'] ); ?></span>
+									<?php if ( $locked ) : ?>
+										<span class="logical-forms-builder-pro-badge"><?php esc_html_e( 'Pro', 'logical-forms' ); ?></span>
+									<?php endif; ?>
+								</button>
 								<?php
 							}
 

@@ -193,7 +193,7 @@ final class Conditions {
 			}
 
 			if ( $operator['value'] && ( 'date' === $input['type'] || 'time' === $input['type'] ) ) {
-				$value = 'date' === $input['type'] ? Fields\Date::canonical( $rule['value'] ) : Fields\Time::canonical( $rule['value'] );
+				$value = 'date' === $input['type'] ? Fields\Temporal::date( $rule['value'] ) : Fields\Temporal::time( $rule['value'] );
 
 				if ( '' === $rule['value'] || $value !== $rule['value'] ) {
 					return self::error( __( 'Use YYYY-MM-DD for a date condition or HH:MM for a time condition.', 'logical-forms' ) );
@@ -209,12 +209,15 @@ final class Conditions {
 	 *
 	 * @param array $group Prepared navigation group.
 	 * @param array $fields Configured source fields.
+	 * @param bool  $visible_only Exclude hidden sources in owner editing.
 	 *
 	 * @return array Public group; unavailable sources remain nonmatching rules.
 	 */
-	public static function public_group( array $group, array $fields ): array {
+	public static function public_group( array $group, array $fields, bool $visible_only = false ): array {
 		foreach ( $group['rules'] as $index => $rule ) {
-			if ( isset( $fields[ $rule['field'] ] ) && 'internal' === $fields[ $rule['field'] ]->get_visibility() ) {
+			$visibility = isset( $fields[ $rule['field'] ] ) ? $fields[ $rule['field'] ]->get_visibility() : 'visible';
+
+			if ( 'internal' === $visibility || ( $visible_only && 'visible' !== $visibility ) ) {
 				$group['rules'][ $index ] = [
 					'field'    => $rule['field'],
 					'input'    => '',
@@ -438,11 +441,11 @@ final class Conditions {
 
 		if ( 'number' === $type || 'date' === $type || 'time' === $type ) {
 			if ( 'date' === $type ) {
-				$left  = Fields\Date::canonical( $value );
-				$right = Fields\Date::canonical( $target );
+				$left  = Fields\Temporal::date( $value );
+				$right = Fields\Temporal::date( $target );
 			} elseif ( 'time' === $type ) {
-				$left  = Fields\Time::canonical( $value );
-				$right = Fields\Time::canonical( $target );
+				$left  = Fields\Temporal::time( $value );
+				$right = Fields\Temporal::time( $target );
 			} else {
 				$left  = Decimal::normalize( $value );
 				$right = Decimal::normalize( $target );
@@ -518,41 +521,31 @@ final class Conditions {
 	 *
 	 * @param array $fields Configured fields.
 	 * @param array $layout Form-owned container membership.
+	 * @param bool  $visible_only Exclude hidden fields and operands in owner editing.
 	 *
 	 * @return array Public frontend metadata; omitted properties use runtime defaults.
 	 */
-	public static function manifest( array $fields, array $layout = [] ): array {
+	public static function manifest( array $fields, array $layout = [], bool $visible_only = false ): array {
 		$result   = [];
 		$page_ids = Forms\Pages::membership( $fields, $layout );
 
 		foreach ( $fields as $id => $field ) {
-			if ( 'internal' === $field->get_visibility() ) {
+			$visibility = $field->get_visibility();
+
+			if ( 'internal' === $visibility || ( $visible_only && 'visible' !== $visibility ) ) {
 				continue;
 			}
 
 			$parent = Forms\Layout::parent( $layout, $id );
 
-			if ( null !== $parent && $fields[ $parent ] instanceof Fields\Repeater ) {
+			if ( null !== $parent && $fields[ $parent ] instanceof Fields\RepeaterField ) {
 				continue;
 			}
 
-			$logic = $field->get_conditional_logic();
-
-			// An unavailable internal source never matches; do not export its operands.
-			foreach ( $logic['rules'] as $index => $rule ) {
-				if ( isset( $fields[ $rule['field'] ] ) && 'internal' === $fields[ $rule['field'] ]->get_visibility() ) {
-					$logic['rules'][ $index ] = [
-						'field'    => $rule['field'],
-						'input'    => '',
-						'operator' => 'is',
-						'value'    => '',
-					];
-				}
-			}
-
+			$logic    = self::public_group( $field->get_conditional_logic(), $fields, $visible_only );
 			$metadata = [ 'label' => $field->get_setting( 'label' ) ];
 
-			if ( $field instanceof Fields\Repeater ) {
+			if ( $field instanceof Fields\RepeaterField ) {
 				$metadata['repeater'] = true;
 			}
 

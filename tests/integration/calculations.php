@@ -7,7 +7,7 @@
 
 use LogicalForms\Admin\Forms\Screen;
 use LogicalForms\API;
-use LogicalForms\Calculations\Formula;
+use LogicalFormsPro\Calculations\Formula;
 use LogicalForms\Forms\Layout;
 use LogicalForms\Http\Routes;
 use LogicalForms\Loader;

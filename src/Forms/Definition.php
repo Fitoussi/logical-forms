@@ -9,9 +9,9 @@ namespace LogicalForms\Forms;
 
 use LogicalForms\Actions\Configuration as ActionConfiguration;
 use LogicalForms\Actions\Registry as ActionRegistry;
-use LogicalForms\Calculations\Fields as Calculations;
 use LogicalForms\Conditions;
 use LogicalForms\Fields;
+use LogicalForms\Settings\Schema;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -99,6 +99,7 @@ final class Definition {
 		$fields    = [];
 		$instances = [];
 		$errors    = [];
+		$retained  = [];
 		$saved     = $previous ?? $source;
 
 		foreach ( $input['fields'] as $key => $field ) {
@@ -106,7 +107,24 @@ final class Definition {
 				return $this->error( __( 'Invalid field identity or configuration.', 'logical-forms' ) );
 			}
 
-			$prepared = $this->fields->prepare_configuration( $key, $field, $saved['fields'] ?? [], $portable );
+			$original = $previous['fields'][ $key ] ?? null;
+
+			if ( $original && ! $this->fields->get( $original['type'] ) ) {
+				if ( 'repeater' === $original['type'] && is_bool( $field['settings']['disabled'] ?? null ) ) {
+					$original['settings']['disabled'] = $field['settings']['disabled'];
+				}
+
+				if ( $field === $original || ( Schema::json_value( $field ) && Fields\Values::ordered_map( $field ) === Fields\Values::ordered_map( $original ) ) ) {
+					$retained[ $key ]  = Layout::parent( $previous['layout'], $key );
+					$fields[ $key ]    = $original;
+					$instances[ $key ] = new Fields\Unavailable( $key, $original, isset( $previous['layout']['groups'][ $key ] ) );
+					continue;
+				}
+
+				$prepared = $this->error( __( 'Restore the field provider to edit its settings or replace the field type.', 'logical-forms' ) );
+			} else {
+				$prepared = $this->fields->prepare_configuration( $key, $field, $saved['fields'] ?? [], $portable );
+			}
 
 			if ( is_wp_error( $prepared ) ) {
 				$data           = $prepared->get_error_data();
@@ -161,14 +179,28 @@ final class Definition {
 			return $layout;
 		}
 
-		$calculations = Calculations::validate( $fields, $instances, $layout );
+		foreach ( $retained as $id => $parent ) {
+			$old_children = Layout::ids( $previous['layout'], $id, false );
+			$new_children = Layout::ids( $layout, $id, false );
+
+			if (
+				Layout::parent( $layout, $id ) !== $parent
+				|| ( null !== $parent && $previous['fields'][ $parent ]['type'] !== $fields[ $parent ]['type'] )
+				|| array_diff( $new_children, $old_children )
+				|| ( 12 === Layout::span( $previous['layout'], $id, $parent ) && 12 !== Layout::span( $layout, $id, $parent ) )
+			) {
+				return $this->error( __( 'Reactivate the field provider to change its placement or add fields to it.', 'logical-forms' ) );
+			}
+		}
+
+		$calculations = apply_filters( 'logical_forms_validate_calculations', true, $fields, $instances, $layout );
 
 		if ( is_wp_error( $calculations ) ) {
 			return $calculations;
 		}
 
 		$order      = Conditions::order( $instances, $layout );
-		$repetition = Fields\Repeater::validate_children( $instances, $layout );
+		$repetition = Fields\RepeaterField::validate_children( $instances, $layout );
 
 		if ( is_wp_error( $repetition ) ) {
 			return $repetition;

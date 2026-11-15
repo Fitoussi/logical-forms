@@ -8,6 +8,7 @@
 namespace LogicalForms\Forms;
 
 use LogicalForms\Actions\Configuration;
+use LogicalForms\Loader;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -24,6 +25,15 @@ final class Templates {
 	 * @return array Templates keyed by stable slug, with title, name, description and definition.
 	 */
 	public static function all(): array {
+		$intake_description = __( 'Collect contact and company details and project requirements.', 'logical-forms' );
+		$intake_page_break  = [];
+		$registry           = Loader::fields();
+
+		if ( $registry && $registry->get( 'page_break' ) ) {
+			$intake_description   = __( 'Collect contact and company details, then requirements on a second page.', 'logical-forms' );
+			$intake_page_break[7] = self::field( 'page_break', __( 'Your requirements', 'logical-forms' ) );
+		}
+
 		$required    = [ 'required' => true ];
 		$service     = [
 			'choices' => [
@@ -246,26 +256,6 @@ final class Templates {
 					__( 'New job application: {form_title}', 'logical-forms' )
 				),
 			],
-			'appointment'  => [
-				'category'    => 'business',
-				'title'       => __( 'Appointment request', 'logical-forms' ),
-				'name'        => __( 'Appointment request', 'logical-forms' ),
-				'description' => __( 'Collect a preferred date and time. Appointments are confirmed separately.', 'logical-forms' ),
-				'definition'  => self::definition(
-					[
-						1 => self::field( 'name', __( 'Name', 'logical-forms' ), $required ),
-						2 => self::field( 'email', __( 'Email', 'logical-forms' ), $required ),
-						3 => self::field( 'phone', __( 'Phone', 'logical-forms' ) ),
-						4 => self::field( 'text', __( 'Service requested', 'logical-forms' ), $required ),
-						5 => self::field( 'date', __( 'Preferred date', 'logical-forms' ), $required ),
-						6 => self::field( 'time', __( 'Preferred time', 'logical-forms' ) ),
-						7 => self::field( 'paragraph', __( 'Notes', 'logical-forms' ) ),
-					],
-					__( 'Request appointment', 'logical-forms' ),
-					__( 'Thank you. We have received your appointment request. Your appointment is not confirmed until we contact you.', 'logical-forms' ),
-					__( 'New appointment request: {form_title}', 'logical-forms' )
-				),
-			],
 			'rsvp'         => [
 				'category'    => 'events',
 				'title'       => __( 'RSVP', 'logical-forms' ),
@@ -356,16 +346,16 @@ final class Templates {
 				'category'    => 'business',
 				'title'       => __( 'Client intake', 'logical-forms' ),
 				'name'        => __( 'Client intake', 'logical-forms' ),
-				'description' => __( 'Collect contact and company details, then requirements on a second page.', 'logical-forms' ),
+				'description' => $intake_description,
 				'definition'  => self::definition(
 					[
-						1  => self::field( 'name', __( 'Name', 'logical-forms' ), $required ),
-						2  => self::field( 'email', __( 'Email', 'logical-forms' ), $required ),
-						3  => self::field( 'phone', __( 'Phone', 'logical-forms' ) ),
-						4  => self::field( 'text', __( 'Company', 'logical-forms' ) ),
-						5  => self::field( 'url', __( 'Website', 'logical-forms' ) ),
-						6  => self::field( 'address', __( 'Address', 'logical-forms' ) ),
-						7  => self::field( 'page_break', __( 'Your requirements', 'logical-forms' ) ),
+						1 => self::field( 'name', __( 'Name', 'logical-forms' ), $required ),
+						2 => self::field( 'email', __( 'Email', 'logical-forms' ), $required ),
+						3 => self::field( 'phone', __( 'Phone', 'logical-forms' ) ),
+						4 => self::field( 'text', __( 'Company', 'logical-forms' ) ),
+						5 => self::field( 'url', __( 'Website', 'logical-forms' ) ),
+						6 => self::field( 'address', __( 'Address', 'logical-forms' ) ),
+					] + $intake_page_break + [
 						8  => self::field(
 							'checkboxes',
 							__( 'Services needed', 'logical-forms' ),
@@ -415,6 +405,10 @@ final class Templates {
 				),
 			],
 		];
+
+		if ( ! has_filter( 'logical_forms_calculation_plan' ) ) {
+			unset( $templates['estimate'] );
+		}
 
 		$templates['intake']['definition']['settings']['pagination'] = [ 'first_page_title' => __( 'Contact details', 'logical-forms' ) ];
 
@@ -476,7 +470,7 @@ final class Templates {
 	 *
 	 * @return array Native field candidate.
 	 */
-	private static function field( string $type, string $label, array $settings = [] ): array {
+	public static function field( string $type, string $label, array $settings = [] ): array {
 		return [
 			'type'     => $type,
 			'settings' => [ 'label' => $label ] + $settings,
@@ -493,7 +487,7 @@ final class Templates {
 	 *
 	 * @return array Editable native definition.
 	 */
-	private static function definition( array $fields, string $submit = '', string $message = '', string $subject = '' ): array {
+	public static function definition( array $fields, string $submit = '', string $message = '', string $subject = '' ): array {
 		$rows = [];
 
 		foreach ( $fields as $id => $field ) {

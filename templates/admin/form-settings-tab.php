@@ -104,6 +104,15 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 							'value'       => $value,
 							'error'       => $owner === $error_owner ? ( $control_errors[ $key ] ?? '' ) : '',
 						];
+						$toggle_key = $field['show_when_checked'] ?? '';
+						$toggle     = is_string( $toggle_key ) ? ( $section['fields'][ $toggle_key ] ?? [] ) : [];
+
+						if ( '' === $args['error'] && 'toggle' === ( $toggle['type'] ?? '' ) && ( $toggle['owner'] ?? '' ) === $owner ) {
+							$args['visible_when'] = [
+								'field'    => $ui->id( $tab_slug . '-' . $toggle_key ),
+								'operator' => 'checked',
+							];
+						}
 
 						if ( isset( $field['choices_callback'] ) ) {
 							$options          = SettingsRegistry::choices( $field, $form );
@@ -122,7 +131,16 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 							}
 						}
 
-						SettingControls::render( $ui, $args, $field, [ 'surface' => 'form-settings' ] );
+						$context = [
+							'surface' => 'form-settings',
+							'form'    => $form,
+						];
+
+						if ( isset( $data['raw_controls'][ $owner ][ $key ] ) ) {
+							$context['posted'] = true;
+						}
+
+						SettingControls::render( $ui, $args, $field, $context );
 					}
 
 					if ( 'general' === $tab_slug ) {

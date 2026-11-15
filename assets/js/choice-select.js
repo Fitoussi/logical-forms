@@ -100,6 +100,12 @@ function initializeChoiceSelects( root = document ) {
 								button.type = 'button';
 								button.className = options.className;
 								button.textContent = '×';
+								// Focus only for a user removal, since sync also removes items.
+								button.addEventListener( 'click', () => {
+									if ( ! control.isLocked ) {
+										control.focus();
+									}
+								} );
 								return button;
 							},
 						},
@@ -132,17 +138,6 @@ function initializeChoiceSelects( root = document ) {
 				},
 			},
 			onItemAdd: labelRemoval,
-
-			/**
-			 * Restore search focus using the select library’s callback instance.
-			 *
-			 * @return {void}
-			 */
-			onItemRemove() {
-				if ( multiple ) {
-					this.focus();
-				}
-			},
 
 			/**
 			 * Restore native associations and remove the exact listeners registered for enhancement.

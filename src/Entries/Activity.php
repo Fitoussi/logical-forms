@@ -78,6 +78,22 @@ final class Activity {
 	}
 
 	/**
+	 * Record an entry value change inside its transaction.
+	 *
+	 * @param array $entry Updated entry.
+	 * @param int   $user_id WordPress account that made the change.
+	 *
+	 * @return bool Whether the event was saved.
+	 */
+	public static function edited( array $entry, int $user_id ): bool {
+		$event = [
+			'kind'    => 'edited',
+			'user_id' => $user_id,
+		];
+		return self::insert( $entry['id'], $entry['form_id'], 'edited:' . $entry['version'], $entry['updated_at'], $event );
+	}
+
+	/**
 	 * Record a committed outcome before notifying external observers.
 	 *
 	 * @param array $run Safe run metadata.

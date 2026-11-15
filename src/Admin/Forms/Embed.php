@@ -8,6 +8,7 @@
 namespace LogicalForms\Admin\Forms;
 
 use LogicalForms\Forms;
+use LogicalForms\Frontend\Shortcodes;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -236,7 +237,7 @@ final class Embed {
 		$shortcode = self::shortcode( $form_id );
 
 		if ( ! get_current_screen()->is_block_editor() ) {
-			if ( ! $this->has_form( $post->post_content, $form_id ) ) {
+			if ( ! Shortcodes::contains_form( $post->post_content, 'logical_forms', 'id', $form_id ) ) {
 				$this->classic_shortcode = $shortcode;
 				add_filter( 'wp_editor_settings', [ $this, 'target_classic_editor' ], 10, 2 );
 			}
@@ -286,27 +287,5 @@ final class Embed {
 	public function append_classic_shortcode( string $content ): string {
 		remove_filter( 'the_editor_content', [ $this, 'append_classic_shortcode' ], 9 );
 		return '' === $content ? $this->classic_shortcode : $content . "\n\n" . $this->classic_shortcode;
-	}
-
-	/**
-	 * Recognize an existing shortcode for this form, including alternate quote styles.
-	 *
-	 * @param string $content Existing page content.
-	 * @param int    $form_id Saved form ID.
-	 * @return bool Whether the content already embeds the form.
-	 */
-	private function has_form( string $content, int $form_id ): bool {
-		preg_match_all( '/' . get_shortcode_regex( [ 'logical_forms' ] ) . '/s', $content, $matches, PREG_SET_ORDER );
-
-		foreach ( $matches as $match ) {
-			$attributes = shortcode_parse_atts( $match[3] );
-			$id         = $attributes['id'] ?? '';
-
-			if ( ! ( '[' === $match[1] && ']' === $match[6] ) && ctype_digit( $id ) && $form_id === (int) $id ) {
-				return true;
-			}
-		}
-
-		return false;
 	}
 }

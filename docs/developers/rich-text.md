@@ -1,9 +1,10 @@
 # Rich Text
 
-`Fields\RichText` (type `rich_text`) collects a visitor value. It extends
+Logical Forms Pro registers `LogicalFormsPro\Fields\RichText` under the
+`rich_text` field key. It extends
 Paragraph's configured settings/length lifecycle and stores **one sanitized HTML
 string** in the existing entry document. Content remains administrator-authored,
-display-only, and unchanged.
+display-only, and available in Free. Free also provides the admin message editors.
 
 General contains Label, Description and Required. Appearance contains Basic/Full
 toolbar, Rows, Show Code tab (default off), CSS and Hide label. Advanced contains
@@ -15,7 +16,8 @@ admin label and validation messages. No masks or No duplicates option is exposed
 The native `logical_forms[fields][ID]` textarea is the submitted value. WordPress's
 Classic editor API progressively enhances it; media buttons are disabled. The
 separate block-editor bundle is not a dependency. Assets load only for rendered
-Rich Text forms. Editor options are localized once in a form/field map, without
+Rich Text forms. Pro loads the visitor editor through the form assets hook.
+Editor options are localized once in a form/field map, without
 visitor values.
 
 The actual form owns its editor state. Visual/Code edits synchronize before

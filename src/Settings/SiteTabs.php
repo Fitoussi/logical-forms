@@ -98,6 +98,17 @@ final class SiteTabs {
 	}
 
 	/**
+	 * Withdraw a tab declaration from the current request without changing stored values.
+	 *
+	 * @param string $slug Extension tab slug.
+	 *
+	 * @return void
+	 */
+	public static function unregister( string $slug ): void {
+		unset( self::$tabs[ $slug ] );
+	}
+
+	/**
 	 * List declared tabs keyed by slug.
 	 *
 	 * @return array Registered tabs.
