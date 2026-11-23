@@ -502,6 +502,12 @@ definition with a new form ID, its own field counter, and an empty entries list.
 It uses the source at the held version to retain unchanged settings with
 unavailable declarations. Current settings are validated before the copy is
 inserted, including active add-on choices and built-in actions.
+Copied integration actions start disabled, matching individual action duplication.
+Their mappings and conditions are retained, but each integration must be reviewed
+and enabled through its normal protected save before use. This gives site-bound
+account/post authorizations a valid approval for the new form identity. Confirmation
+and Notification enabled states are preserved; activating the copied form alone
+does not enable its integrations.
 Trash retains definitions, entries and their values. Restore explicitly uses
 inactive; there is no inferred previous-status history. New/source data remain
 subject to existing provider validation. Native management works without JS.

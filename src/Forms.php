@@ -535,11 +535,19 @@ final class Forms {
 	 * @return array|\WP_Error Created form or failure.
 	 */
 	public function duplicate( array $form ) {
+		$definition = $form['definition'];
+
+		foreach ( $definition['actions']['items'] as $id => $action ) {
+			if ( 'integrations' === $action['area'] ) {
+				$definition['actions']['items'][ $id ]['enabled'] = false;
+			}
+		}
+
 		return $this->create_record(
 			[
 				'title'      => mb_substr( $form['title'], 0, 240 ) . __( ' (copy)', 'logical-forms' ),
 				'status'     => 'inactive',
-				'definition' => $form['definition'],
+				'definition' => $definition,
 			],
 			false,
 			$form['definition']

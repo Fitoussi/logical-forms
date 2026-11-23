@@ -147,6 +147,10 @@ final class Forms {
 				unset( $field );
 
 				foreach ( $definition['actions']['items'] as $id => &$action ) {
+					if ( 'integrations' === $action['area'] ) {
+						$action['enabled'] = false;
+					}
+
 					if ( ! $this->actions->get( $action['type'] ) ) {
 						/* translators: 1: provider type, 2: action ID. */
 						$errors[] = sprintf( __( 'Missing action provider %1$s for action #%2$d.', 'logical-forms' ), $action['type'], $id );
@@ -178,6 +182,11 @@ final class Forms {
 				}
 
 				unset( $action );
+
+				if ( ! empty( $definition['actions']['order']['integrations'] ) ) {
+					$warnings[] = __( 'Imported integration actions start disabled. Review and enable them before use.', 'logical-forms' );
+				}
+
 				try {
 					$candidate = apply_filters(
 						'logical_forms_form_import_prepare',

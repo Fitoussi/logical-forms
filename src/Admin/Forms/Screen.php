@@ -392,7 +392,9 @@ final class Screen {
 		}
 
 		if ( 'duplicate' === $command ) {
-			$message = __( 'Form duplicated.', 'logical-forms' );
+			$message = empty( $result['definition']['actions']['order']['integrations'] )
+				? __( 'Form duplicated.', 'logical-forms' )
+				: __( 'Form duplicated. Review and enable its integration actions before use.', 'logical-forms' );
 		} elseif ( $skipped ) {
 			$message = __( 'Form already has the requested status.', 'logical-forms' );
 		} elseif ( 'activate' === $command ) {

@@ -104,6 +104,12 @@ Field/action/group maps remain JSON objects, including empty maps. Export uses
 saved configuration; unsaved builder changes, entries, uploads, task runs, global
 credentials and source database/edit metadata are excluded.
 
+Imported integration actions start disabled, with an explicit review warning.
+Their mappings and conditions remain available for review. Enable each integration
+through its ordinary protected settings save to approve the destination site's
+new form identity. Confirmation and Notification enabled states are preserved.
+The exported file and source form are not changed by import review.
+
 Existing local media and Page destinations resolve by matching URL, not numeric
 ID alone. Explicit mappings must resolve to valid local images or published public
 Pages. Foreign image IDs cannot accidentally select unrelated local media. No
