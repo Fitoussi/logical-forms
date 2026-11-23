@@ -598,6 +598,20 @@ final class API {
 	}
 
 	/**
+	 * Append an integration outcome to an existing entry's activity.
+	 *
+	 * @param int    $entry_id Entry identity.
+	 * @param int    $form_id Owning form identity.
+	 * @param string $key Provider-prefixed event identity, stable if the event is retried.
+	 * @param string $title Safe display title.
+	 * @param string $detail Safe display detail.
+	 * @return bool Whether the activity was recorded.
+	 */
+	public static function record_entry_activity( int $entry_id, int $form_id, string $key, string $title, string $detail ): bool {
+		return Entries\Activity::record( $entry_id, $form_id, $key, $title, $detail );
+	}
+
+	/**
 	 * Move an entry to trash without erasing its data.
 	 *
 	 * @param int $id Entry identity.

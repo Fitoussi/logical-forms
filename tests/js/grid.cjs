@@ -1,4 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
+const { writeTestResult } = require( '../support/js-fixtures.cjs' );
 (async()=>{
  const uri=file=>'data:text/javascript;base64,'+Buffer.from(fs.readFileSync(file,'utf8')).toString('base64');
  const model=fs.readFileSync(path.join(__dirname,'../../assets/js/_builder-grid.js'),'utf8').replace("'./_builder-state.js'",JSON.stringify(uri(path.join(__dirname,'../../assets/js/_builder-state.js'))));
@@ -34,5 +35,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('n
  check(removed.layout.rows[0].spans[1]===5&&removed.layout.rows[0].spans[3]===4&&!removed.layout.rows[0].spans[2],'Deletion retains remaining widths and clears removed reference');
  check(resizeField(initial,'1',4.5)===initial,'Programmatic resize rejects fractional columns');
  check(resizeField(initial,'absent',6)===initial,'Unknown field resize is inert');
- const out=path.join(__dirname,'../../artifacts/grid/model.json');fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify({passed:checks.length,checks},null,2));console.log(JSON.stringify({passed:checks.length}));
+	writeTestResult(
+		'artifacts/grid/model.json',
+		JSON.stringify( { passed: checks.length, checks }, null, 2 )
+	);
+	console.log( JSON.stringify( { passed: checks.length } ) );
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -10,12 +10,16 @@ use LogicalForms\Loader;
 use LogicalForms\Database\Installer;
 use LogicalForms\Admin\Forms\Builder\FormBuilder;
 
-if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+use function LogicalForms\Tests\javascript_fixture_path;
+
+if ( ! defined( 'WP_CLI' ) || ! WP_CLI || ( ! defined( 'LFORMS_JS_FIXTURE_ROOT' ) && 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) ) {
 	exit;
 }
 
+require_once dirname( __DIR__ ) . '/support/JavaScriptFixtures.php';
+
 umask( 0077 );
-$directory = LFORMS_PATH . '.cache/image-choices/';
+$directory = dirname( javascript_fixture_path( '.cache/image-choices/fixture.json' ) ) . '/';
 $path = $directory . 'fixture.json';
 $mode = getenv( 'LFORMS_IMAGE_QA_MODE' );
 $checks = [];
@@ -125,29 +129,33 @@ if ( 'setup' === $mode ) {
 	], true ) );
 	$fixture['page'] = $page;
 	$fixture['url'] = get_permalink( $page );
-	$admins = get_users( [ 'role' => 'administrator' ] );
-	$user = $admins[0];
-	$expiration = time() + HOUR_IN_SECONDS;
-	$fixture['user_id'] = $user->ID;
-	$fixture['session'] = WP_Session_Tokens::get_instance( $user->ID )->create( $expiration );
-	$fixture['cookies'] = [
-		[
-			'name'     => LOGGED_IN_COOKIE,
-			'value'    => wp_generate_auth_cookie( $user->ID, $expiration, 'logged_in', $fixture['session'] ),
-			'domain'   => 'gmwdev.local',
-			'path'     => '/',
-			'httpOnly' => true,
-			'secure'   => true,
-		],
-		[
-			'name'     => SECURE_AUTH_COOKIE,
-			'value'    => wp_generate_auth_cookie( $user->ID, $expiration, 'secure_auth', $fixture['session'] ),
-			'domain'   => 'gmwdev.local',
-			'path'     => '/wp-admin',
-			'httpOnly' => true,
-			'secure'   => true,
-		],
-	];
+
+	if ( ! defined( 'LFORMS_JS_FIXTURE_ROOT' ) ) {
+		$admins = get_users( [ 'role' => 'administrator' ] );
+		$user = $admins[0];
+		$expiration = time() + HOUR_IN_SECONDS;
+		$fixture['user_id'] = $user->ID;
+		$fixture['session'] = WP_Session_Tokens::get_instance( $user->ID )->create( $expiration );
+		$fixture['cookies'] = [
+			[
+				'name'     => LOGGED_IN_COOKIE,
+				'value'    => wp_generate_auth_cookie( $user->ID, $expiration, 'logged_in', $fixture['session'] ),
+				'domain'   => 'gmwdev.local',
+				'path'     => '/',
+				'httpOnly' => true,
+				'secure'   => true,
+			],
+			[
+				'name'     => SECURE_AUTH_COOKIE,
+				'value'    => wp_generate_auth_cookie( $user->ID, $expiration, 'secure_auth', $fixture['session'] ),
+				'domain'   => 'gmwdev.local',
+				'path'     => '/wp-admin',
+				'httpOnly' => true,
+				'secure'   => true,
+			],
+		];
+	}
+
 	file_put_contents( $path, wp_json_encode( $fixture ) );
 	echo 'Disposable form ' . $form['id'] . ' and owned media/page created.';
 	return;
@@ -173,9 +181,18 @@ if ( 'cleanup' === $mode ) {
 		wp_delete_attachment( $id, true );
 	}
 
-	wp_delete_post( $fixture['page'], true );
-	WP_Session_Tokens::get_instance( $fixture['user_id'] )->destroy( $fixture['session'] );
-	$wpdb->delete( Installer::table(), [ 'id' => $form['id'] ] );
+	if ( isset( $fixture['page'] ) ) {
+		wp_delete_post( $fixture['page'], true );
+	}
+
+	if ( isset( $fixture['session'] ) ) {
+		WP_Session_Tokens::get_instance( $fixture['user_id'] )->destroy( $fixture['session'] );
+	}
+
+	if ( false === $wpdb->delete( Installer::table(), [ 'id' => $form['id'] ] ) ) {
+		throw new RuntimeException( 'Cannot remove the Image Choices fixture form.' );
+	}
+
 	unset( $fixture['session'], $fixture['cookies'] );
 	$fixture['cleaned'] = true;
 	file_put_contents( $path, wp_json_encode( $fixture ) );

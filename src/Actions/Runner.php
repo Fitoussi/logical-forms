@@ -368,7 +368,7 @@ final class Runner {
 
 			$provider = $this->registry->get( $run['type'] );
 
-			if ( ! $provider instanceof TaskAction || ( $this->registry->all()[ $run['type'] ]['payload_version'] ?? 0 ) !== $run['payload_version'] ) {
+			if ( ! $provider instanceof TaskAction || $provider instanceof RequestAction || ( $this->registry->all()[ $run['type'] ]['payload_version'] ?? 0 ) !== $run['payload_version'] ) {
 				return [
 					'stop' => 'blocked',
 					'code' => 'provider_unavailable',

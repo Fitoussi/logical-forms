@@ -3,7 +3,8 @@ const fs = require( 'node:fs' );
 const assert = require( 'node:assert/strict' );
 const { JSDOM } = require( 'jsdom' );
 const { buildSync } = require( 'esbuild' );
-const dom = new JSDOM( fs.readFileSync( '.cache/settings-help/controls.html', 'utf8' ), {
+const { fixturePath, wordpressJQuery } = require( '../support/js-fixtures.cjs' );
+const dom = new JSDOM( fs.readFileSync( fixturePath( '.cache/settings-help/controls.html' ), 'utf8' ), {
 	url: 'https://gmwdev.local/wp-admin/',
 	runScripts: 'outside-only',
 	pretendToBeVisual: true,
@@ -18,7 +19,7 @@ const bundle = buildSync( {
 	globalName: 'HelpProbe',
 } );
 window.eval( bundle.outputFiles[ 0 ].text );
-window.eval( fs.readFileSync( '../../../wp-includes/js/jquery/jquery.js', 'utf8' ) );
+window.eval( wordpressJQuery() );
 window.eval( fs.readFileSync( 'build/js/setting-controls.min.js', 'utf8' ) );
 const root = document.querySelector( '[data-settings-owner]' );
 const help = root.querySelector( '[data-settings-tooltip]' );

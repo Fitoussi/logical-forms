@@ -2,20 +2,18 @@
 const fs = require( 'node:fs' );
 const path = require( 'node:path' );
 const assert = require( 'node:assert/strict' );
+const { fixturePath } = require( '../support/js-fixtures.cjs' );
 const root = path.resolve( __dirname, '../..' );
 require( 'esbuild' ).buildSync( {
 	entryPoints: [ path.join( root, 'assets/js/_temporal.js' ) ],
-	outfile: path.join( root, '.cache/date-time/model.cjs' ),
+	outfile: fixturePath( '.cache/date-time/model.cjs' ),
 	platform: 'node',
 	format: 'cjs',
 	bundle: true,
 } );
-const { canonicalTemporal, validTemporal, formatTemporal } = require( path.join(
-	root,
-	'.cache/date-time/model.cjs'
-) );
+const { canonicalTemporal, validTemporal, formatTemporal } = require( fixturePath( '.cache/date-time/model.cjs' ) );
 const vectors = JSON.parse(
-	fs.readFileSync( path.join( root, 'artifacts/date-time/parser-vectors.json' ) )
+	fs.readFileSync( fixturePath( 'artifacts/date-time/parser-vectors.json' ) )
 );
 for ( const [ type, format, raw, expected ] of vectors ) {
 	assert.equal( canonicalTemporal( type, raw, format ), expected );
@@ -32,16 +30,16 @@ assert.equal( formatTemporal( 'time', '12:00', 'g:i A' ), '12:00 PM' );
 assert.equal( formatTemporal( 'date', 'bad', 'd/m/Y' ), 'bad' );
 console.log( vectors.length + 9 + ' Date/Time JavaScript checks passed.' );
 
-const conditionPath = path.join( root, 'artifacts/date-time/condition-vectors.json' );
-if ( fs.existsSync( conditionPath ) ) {
+const conditionPath = fixturePath( 'artifacts/date-time/condition-vectors.json' );
+if ( process.env.LFORMS_JS_FIXTURE_ROOT || fs.existsSync( conditionPath ) ) {
 	require( 'esbuild' ).buildSync( {
 		entryPoints: [ path.join( root, 'assets/js/_conditions.js' ) ],
-		outfile: path.join( root, '.cache/date-time/conditions.cjs' ),
+		outfile: fixturePath( '.cache/date-time/conditions.cjs' ),
 		platform: 'node',
 		format: 'cjs',
 		bundle: true,
 	} );
-	const { compareCondition } = require( path.join( root, '.cache/date-time/conditions.cjs' ) );
+	const { compareCondition } = require( fixturePath( '.cache/date-time/conditions.cjs' ) );
 	const comparisons = JSON.parse( fs.readFileSync( conditionPath ) );
 	for ( const { value, rule, input, expected } of comparisons ) {
 		assert.equal( compareCondition( value, rule, input ), expected );

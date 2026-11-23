@@ -391,13 +391,6 @@ final class Uploads {
 			return self::error( __( 'Upload storage is temporarily unavailable. Please try again.', 'logical-forms' ), 503 );
 		}
 
-		global $wpdb;
-		$transactional = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (%s,%s) AND ENGINE=%s', $wpdb->posts, $wpdb->postmeta, 'InnoDB' ) );
-
-		if ( 2 !== (int) $transactional ) {
-			return self::error( __( 'Upload storage is temporarily unavailable. Please try again.', 'logical-forms' ), 503 );
-		}
-
 		self::cleanup();
 		$started = Transaction::begin();
 
@@ -405,6 +398,7 @@ final class Uploads {
 			return $started;
 		}
 
+		global $wpdb;
 		$committed  = false;
 		$quota_lock = '';
 		$id         = 0;
@@ -1081,7 +1075,6 @@ final class Uploads {
 	public static function claim( array $entry, array $form, string $owner ) {
 		global $wpdb;
 		$claimed = [];
-		$engine  = null;
 
 		foreach ( $form['definition']['fields'] as $field_id => $field ) {
 			if ( 'file_upload' !== $field['type'] ) {
@@ -1089,15 +1082,10 @@ final class Uploads {
 			}
 
 			foreach ( $entry['field_values'][ $field_id ] ?? [] as $id ) {
-				if ( null === $engine ) {
-					$engine = $wpdb->get_var( $wpdb->prepare( 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s', $wpdb->postmeta ) );
-				}
-
 				$meta = self::metadata( (int) $id, true );
 
 				if (
-					'InnoDB' !== $engine
-					|| ! $meta
+					! $meta
 					|| ! in_array( $meta['storage'] ?? '', self::STORAGE_MODES, true )
 					|| $meta['form_id'] !== $form['id']
 					|| $meta['field_id'] !== $field_id
@@ -1267,12 +1255,6 @@ final class Uploads {
 
 		if ( ! $ids ) {
 			return [];
-		}
-
-		$engine = $wpdb->get_var( $wpdb->prepare( 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s', $wpdb->postmeta ) );
-
-		if ( 'InnoDB' !== $engine ) {
-			return Storage::error();
 		}
 
 		$owned = [];

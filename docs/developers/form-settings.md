@@ -11,6 +11,20 @@ General, [Appearance](appearance.md), [Confirmations](actions.md) and [Notificat
 pages, backed by the shared Actions API. An integration can register its own
 tab using the shared action settings editor.
 
+Settings sidebar icons are presentation metadata owned by each registration.
+Both `SettingsRegistry::register_action_screen()` / `register_screen()` and a new
+tab declared through `SettingsRegistry::register()` accept an optional `icon`
+CSS class string, such as `logical-forms-icon-user-plus`. Core escapes the classes,
+renders a decorative icon beside the retained text label and owns its 20px sizing,
+muted/selected color and spacing. Omitted icons use `logical-forms-icon-settings`;
+extension classes remain supported. Core's built-in destinations own their icons.
+The shared set includes `user-plus`, `user-update` and `file-plus` variants.
+
+A native `select` declaration may opt into `searchable => true`. The shared
+setting-control adapter mounts Tom Select without changing the field type, value,
+native name or save route. It retains explicit empty options as selectable choices;
+without JavaScript the native select remains usable. Other selects are unchanged.
+
 Confirmations now has an ordered alternatives list and protected default fallback;
 Notifications evaluates each enabled action independently. Both use bordered
 horizontal rows with switches and icon commands, with Add in the shared header.

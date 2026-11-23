@@ -33,6 +33,13 @@ class Url extends Text {
 	protected string $type = 'url';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 50;
+
+	/**
 	 * Contact fields belong to the Personal palette.
 	 *
 	 * @var string

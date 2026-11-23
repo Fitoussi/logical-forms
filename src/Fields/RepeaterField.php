@@ -183,26 +183,26 @@ abstract class RepeaterField extends Group {
 
 				if (
 					! $child->supports_repeater()
-					|| $child->get_conditional_logic()['enabled']
 					|| $child->get_setting( 'unique', false )
 					|| $child->get_setting( 'confirmation', false )
 					|| 'none' !== $child->get_setting( 'prefill_source', 'none' )
 					|| 'internal' === $child->get_visibility()
 				) {
-					return new \WP_Error( 'logical_forms_repeater_child', __( 'This field or its enabled features cannot be used inside a Repeater yet. Move it outside or disable its conditions, prefill, confirmation and No duplicates options.', 'logical-forms' ) );
+					return new \WP_Error( 'logical_forms_repeater_child', __( 'This field or its enabled features cannot be used inside a Repeater yet. Move it outside or disable its prefill, confirmation and No duplicates options.', 'logical-forms' ) );
 				}
 
-				$repeated[ $id ] = true;
+				$repeated[ $id ] = $parent;
 			}
 		}
 
-		foreach ( $fields as $field ) {
+		foreach ( $fields as $id => $field ) {
+			$parent = $repeated[ $id ] ?? null;
 			$groups = [ $field->get_conditional_logic(), $field->get_setting( 'next_button_logic', [] ) ];
 
 			foreach ( $groups as $conditions ) {
 				foreach ( $conditions['rules'] ?? [] as $rule ) {
-					if ( isset( $repeated[ $rule['field'] ] ) && ! empty( $conditions['enabled'] ) ) {
-						return new \WP_Error( 'logical_forms_repeater_source', __( 'Fields inside a Repeater cannot be used in conditional logic. Choose a field outside the Repeater.', 'logical-forms' ) );
+					if ( isset( $repeated[ $rule['field'] ] ) && $repeated[ $rule['field'] ] !== $parent && ! empty( $conditions['enabled'] ) ) {
+						return new \WP_Error( 'logical_forms_repeater_source', __( 'Choose an ordinary form field or a field in this same Repeater row for conditional logic.', 'logical-forms' ) );
 					}
 				}
 			}

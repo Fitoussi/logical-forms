@@ -158,6 +158,20 @@ without the candidate or error content. No automatic value logging is introduced
 
 ## Caching and tests
 
+`logical_forms_initial_values( $values, Form $model, $preview )` runs after normal
+field population on initial rendering only. Trusted account integrations may
+overlay their mapped values here, including fields without a manual prefill source.
+The owner must normalize candidates through the field provider and return a complete
+field-ID map or `WP_Error`; never place credentials in that map. Recovered responses
+and entry editing bypass this hook. User Registration's Update User consumer uses
+it for the current account, with no separate value-loading renderer.
+
+`logical_forms_browser_issued( $request, $form )` observes freshly signed native
+controls. Consumers must not mutate them or transport secrets through ordinary
+values. Verified request context includes `attempt_key`, the browser-bound attempt
+hash. Update User retains only an expiring HMAC of account state under that key
+for stale-write checks; it does not cache profile or password values.
+
 Personalized HTML needs a per-visitor PHP render. Reuse the Browser no-cache startup
 and exclude form pages from shared full-page caching. Programmatic embeds must
 start Browser early enough to issue cookies/headers. A cache that bypasses PHP

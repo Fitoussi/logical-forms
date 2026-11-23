@@ -69,8 +69,9 @@ final class SettingControls {
 				$ui->checkbox( $args );
 			}
 		} elseif ( 'select' === $option['type'] || 'multiselect' === $option['type'] ) {
-			$args['options']                = $option['options'];
-			$args['attributes']['multiple'] = 'multiselect' === $option['type'];
+			$args['options']                               = $option['options'];
+			$args['attributes']['multiple']                = 'multiselect' === $option['type'];
+			$args['attributes']['data-setting-searchable'] = ! empty( $option['searchable'] ) ? 'true' : null;
 			$ui->select( $args );
 		} elseif ( 'radio' === $option['type'] || 'checkboxes' === $option['type'] ) {
 			$args['type']    = $option['type'];

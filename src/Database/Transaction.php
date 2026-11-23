@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Transaction state and owned engines require fresh connection reads.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Transaction state must be read from the current connection.
 
 /**
  * Refuse an ambient transaction rather than committing another caller's work.
@@ -19,26 +19,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Transaction {
 
 	/**
-	 * Start a short transaction only on verified transactional storage.
+	 * Start a short transaction on the current connection.
 	 *
 	 * SET TRANSACTION fails inside an active MySQL/MariaDB transaction. Unlike
 	 * START TRANSACTION alone, it cannot implicitly commit the caller's work.
 	 *
-	 * @return true|\WP_Error Readiness or connection failure.
+	 * @return true|\WP_Error Connection or transaction state failure.
 	 */
 	public static function begin() {
 		global $wpdb;
 
 		if ( '1' !== (string) $wpdb->get_var( 'SELECT @@session.autocommit' ) ) {
 			return self::error();
-		}
-
-		foreach ( Installer::tables() as $table ) {
-			$engine = $wpdb->get_var( $wpdb->prepare( 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s', $table ) );
-
-			if ( 'InnoDB' !== $engine ) {
-				return self::error();
-			}
 		}
 
 		$previous = $wpdb->suppress_errors();

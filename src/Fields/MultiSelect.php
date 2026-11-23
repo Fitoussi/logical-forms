@@ -24,6 +24,13 @@ class MultiSelect extends Choice {
 	protected string $type = 'multiselect';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 70;
+
+	/**
 	 * Shared palette icon.
 	 *
 	 * @var string
@@ -94,7 +101,7 @@ class MultiSelect extends Choice {
 		$attributes             = $this->enhanced_attributes( $attributes );
 		$html                   = '<select' . $this->attributes( $attributes ) . '>';
 
-		foreach ( $this->get_setting( 'choices' ) as $choice ) {
+		foreach ( $this->get_choices() as $choice ) {
 			$option = $this->choice_attributes(
 				[
 					'value'    => $choice['value'],

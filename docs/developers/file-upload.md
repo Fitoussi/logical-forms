@@ -24,10 +24,15 @@ retained when another field fails PHP validation. Pending/failed JS uploads bloc
 submission and page navigation. Each widget reads signed credentials from its own
 actual form root; repeated forms do not share staged references.
 
-Front-end Editing uses the same picker markup, styling and drop handling. Dropped
-files populate the native multipart input and their names appear beside the
-picker. The editor's authenticated draft owns the file changes and applies them
-to the entry on Save changes. The native chooser also works without JavaScript.
+Front-end Editing uses the same picker and upload script as public forms. The
+owner can select or drop files and see progress in the same file rows. Its
+authenticated REST route stages files for the current owner, entry and form
+versions. The entry claims those files on **Save changes**.
+
+In both forms, the drop area stays visible at the file limit. Once the last
+file is ready, the uploader announces the limit, disables the picker and
+ignores extra drops. Removing a file clears the status and enables the
+picker. Native multipart forms validate the limit on submit.
 
 Page navigation checks selection and removal counts against each field’s file
 limit before querying upload metadata. Pending references must belong to the
@@ -42,8 +47,8 @@ Each upload source can hold **25 staged files and 64 MiB** within the site's
 staging budget. The limits apply across forms, fields and browser attempts to
 REST uploads, native multipart submissions and the authenticated PHP API. A
 site-scoped database lock covers the checks and the write, so competing
-requests share the same remaining capacity. Staging requires the WordPress
-posts and postmeta tables to use InnoDB.
+requests share the same remaining capacity. Staging uses WordPress attachment
+storage and relies on transactional tables for rollback.
 
 A source is the authenticated WordPress account when available. For anonymous
 requests, it is the client IPv4 address or IPv6 /64 prefix from the server's

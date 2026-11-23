@@ -8,9 +8,13 @@
 use LogicalForms\Loader;
 use LogicalForms\Fields\Field;
 
+use function LogicalForms\Tests\javascript_fixture_path;
+
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 	exit;
 }
+
+require_once dirname( __DIR__ ) . '/support/JavaScriptFixtures.php';
 
 $checks = 0;
 $assert = static function ( $valid, $message ) use ( &$checks ) {
@@ -182,5 +186,5 @@ $html = $create( 'text', [
 ] )->render( '😀😀😀' );
 $assert( str_contains( $html, 'data-validation=""' ) && ! str_contains( $html, ' maxlength=' ), 'Public markup has a validation marker and no UTF-16 maxlength silently truncates Unicode values' );
 $assert( str_contains( $html, '😀😀😀' ), 'Invalid candidates are not truncated in redisplay' );
-file_put_contents( LFORMS_PATH . '.cache/shared-validation/vectors.json', wp_json_encode( $vectors ) );
+file_put_contents( javascript_fixture_path( '.cache/shared-validation/vectors.json' ), wp_json_encode( $vectors ) );
 echo $checks . " shared validation PHP checks passed.\n";

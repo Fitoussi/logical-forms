@@ -20,6 +20,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class MergeTags {
 
 	/**
+	 * Load the shared action editor and its merge-tag pickers.
+	 *
+	 * @return void
+	 */
+	public static function enqueue_action_picker(): void {
+		wp_enqueue_editor();
+		$file = 'build/js/action-merge-tags.min.js';
+		wp_enqueue_script( 'logical-forms-action-merge-tags', LFORMS_URL . $file, [ 'jquery' ], (string) filemtime( LFORMS_PATH . $file ), true );
+	}
+
+	/**
 	 * Render supported tags from current form configuration, never submitted field values.
 	 *
 	 * @param array  $form Protected form context.
@@ -45,7 +56,7 @@ final class MergeTags {
 		foreach ( $form['definition']['fields'] as $id => $field ) {
 			$provider = null !== $registry ? $registry->get( $field['type'] ) : null;
 
-			if ( null !== $provider && $provider->is_display_only() ) {
+			if ( null !== $provider && ( $provider->is_display_only() || $provider->is_sensitive() ) ) {
 				continue;
 			}
 

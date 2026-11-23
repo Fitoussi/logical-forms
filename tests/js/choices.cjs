@@ -1,8 +1,9 @@
 /** Verify bulk label/value syntax and the existing insertion/default contract. */
 const path = require( 'node:path' );
 const assert = require( 'node:assert/strict' );
+const { fixturePath } = require( '../support/js-fixtures.cjs' );
 const root = path.resolve( __dirname, '../..' );
-const target = path.join( root, '.cache/choices-modal/model.cjs' );
+const target = fixturePath( '.cache/choices-modal/model.cjs' );
 require( 'esbuild' ).buildSync( {
 	entryPoints: [ path.join( root, 'assets/js/_builder-choices.js' ) ],
 	outfile: target,

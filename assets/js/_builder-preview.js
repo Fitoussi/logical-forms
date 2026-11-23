@@ -389,6 +389,11 @@ export function updateFieldPreview( preview, field, baseline = {}, strings = {} 
 		} else {
 			$( clearButton ).remove();
 		}
+	} else if ( field.type === 'password' ) {
+		$preview.find( '.logical-forms-password-confirmation' ).prop( 'hidden', settings.purpose === 'current' || ! settings.confirmation );
+		$preview.find( '[data-password-toggle]' ).prop( 'hidden', ! settings.show_password );
+		$preview.find( 'input' ).prop( { value: '', required: settings.required === true } );
+		$preview.find( '[data-password-primary]' ).prop( 'placeholder', settings.placeholder || '' );
 	} else if ( field.type === 'date' || field.type === 'time' ) {
 		updateTemporalPreview( preview, field );
 	} else if ( ! nameGroup ) {

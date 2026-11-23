@@ -131,7 +131,7 @@ final class Settings {
 				'title'    => __( 'Access', 'logical-forms' ),
 				'priority' => 40,
 				'fields'   => [
-					'require_login' => [
+					'require_login'     => [
 						'label'       => __( 'Require login', 'logical-forms' ),
 						'type'        => 'checkbox',
 						'value_type'  => 'boolean',
@@ -139,7 +139,7 @@ final class Settings {
 						'description' => __( 'Any logged-in user can use this form. Logged-out visitors see the message and a login link.', 'logical-forms' ),
 						'priority'    => 10,
 					],
-					'login_message' => [
+					'login_message'     => [
 						'label'       => __( 'Logged-out message', 'logical-forms' ),
 						'type'        => 'textarea',
 						'value_type'  => 'string',
@@ -147,6 +147,25 @@ final class Settings {
 						'description' => __( 'Plain text. Leave blank to use the default message. A login link is added automatically.', 'logical-forms' ),
 						'priority'    => 20,
 						'attributes'  => [
+							'rows'      => 3,
+							'maxlength' => 1000,
+						],
+					],
+					'hide_signed_in'    => [
+						'label'       => __( 'Hide form for signed-in visitors', 'logical-forms' ),
+						'type'        => 'checkbox',
+						'value_type'  => 'boolean',
+						'default'     => false,
+						'priority'    => 30,
+						'description' => __( 'Signed-in visitors see the message below and cannot submit this form.', 'logical-forms' ),
+					],
+					'signed_in_message' => [
+						'label'      => __( 'Signed-in message', 'logical-forms' ),
+						'type'       => 'textarea',
+						'value_type' => 'string',
+						'default'    => __( 'You’re already signed in.', 'logical-forms' ),
+						'priority'   => 40,
+						'attributes' => [
 							'rows'      => 3,
 							'maxlength' => 1000,
 						],
@@ -490,6 +509,10 @@ final class Settings {
 
 		if ( null !== $pagination ) {
 			$values['pagination'] = $pagination + ( $retained['pagination'] ?? [] );
+		}
+
+		if ( $values['require_login'] && $values['hide_signed_in'] ) {
+			$errors['hide_signed_in'] = __( 'Choose either Require login or Hide form for signed-in visitors.', 'logical-forms' );
 		}
 
 		return $errors ? self::error( $errors, __( 'Check the highlighted form settings.', 'logical-forms' ) ) : $values + $groups;

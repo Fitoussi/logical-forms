@@ -4,7 +4,7 @@
  *
  * Plugin Name:       Logical Forms
  * Description:       Build forms, collect entries and manage confirmations and notifications.
- * Version:           0.1.0-beta.27
+ * Version:           0.1.0-beta.30
  * Author:            Oddly Logical
  * Author URI:        https://oddlylogical.com/
  * Requires at least: 6.5
@@ -19,17 +19,19 @@
  * @since 0.1.0
  */
 
+use LogicalForms\Accounts\PendingAccess;
 use LogicalForms\Actions\Runner;
 use LogicalForms\Core\DependencyNotice;
 use LogicalForms\Database\Installer;
 use LogicalForms\Loader;
+use LogicalForms\Retention\Runner as RetentionRunner;
 use LogicalForms\Uploads;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LFORMS_VERSION', '0.1.0-beta.27' );
+define( 'LFORMS_VERSION', '0.1.0-beta.30' );
 define( 'LFORMS_PLUGIN_FILE', __FILE__ );
 define( 'LFORMS_BASENAME', plugin_basename( __FILE__ ) );
 define( 'LFORMS_PLUGIN_NAME', 'Logical Forms' );
@@ -53,13 +55,10 @@ if ( ! is_readable( $lforms_autoload ) ) {
 require_once $lforms_autoload;
 unset( $lforms_autoload );
 
-register_activation_hook(
-	__FILE__,
-	[
-		Installer::class,
-		'install',
-	]
-);
+// Authentication resolves before init; enforce durable restrictions even without an add-on.
+PendingAccess::register();
+
+register_activation_hook( __FILE__, [ Installer::class, 'activate' ] );
 
 register_deactivation_hook(
 	__FILE__,
@@ -69,6 +68,7 @@ register_deactivation_hook(
 	]
 );
 register_deactivation_hook( __FILE__, [ Uploads::class, 'unschedule' ] );
+register_deactivation_hook( __FILE__, [ RetentionRunner::class, 'unschedule' ] );
 
 if ( did_action( 'plugins_loaded' ) ) {
 	Loader::load();

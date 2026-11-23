@@ -436,6 +436,10 @@ final class Runs {
 				return self::arguments();
 			}
 
+			if ( $this->registry->get( $action['type'] ) instanceof RequestAction ) {
+				return Storage::error( 'logical_forms_request_only', __( 'Use the integration’s registration controls. Account creation cannot be replayed from an entry.', 'logical-forms' ), 400 );
+			}
+
 			if ( Events::SUBMISSION !== $action['event'] ) {
 				return Storage::error( 'logical_forms_run_event_required', __( 'This notification runs when its configured event occurs. Retry a failed attempt from its run history.', 'logical-forms' ), 400 );
 			}

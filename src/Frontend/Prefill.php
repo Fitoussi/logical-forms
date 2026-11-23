@@ -109,7 +109,7 @@ final class Prefill {
 			$values[ $id ] = $value;
 		}
 
-		return $values;
+		return apply_filters( 'logical_forms_initial_values', $values, $model, $preview );
 	}
 
 	/**

@@ -3,8 +3,9 @@ const fs = require( 'node:fs' );
 const path = require( 'node:path' );
 const assert = require( 'node:assert/strict' );
 const { JSDOM } = require( 'jsdom' );
+const { fixturePath, wordpressJQuery } = require( '../support/js-fixtures.cjs' );
 const root = path.resolve( __dirname, '../..' );
-const cache = path.join( root, '.cache/input-mask' );
+const cache = fixturePath( '.cache/input-mask' );
 require( 'esbuild' ).buildSync( {
 	entryPoints: [ path.join( root, 'assets/js/_input-mask.js' ) ],
 	outfile: path.join( cache, 'model.cjs' ),
@@ -42,12 +43,7 @@ const { window } = dom;
 window.logicalFormsValidation = JSON.parse(
 	fs.readFileSync( path.join( cache, 'validation.json' ) )
 );
-window.eval(
-	fs.readFileSync(
-		path.join( root, '../../../wp-includes/js/jquery/jquery.js' ),
-		'utf8'
-	)
-);
+window.eval( wordpressJQuery() );
 // Isolate the real shared validator from unrelated browser-only selector features.
 const validation = require( 'esbuild' ).buildSync( {
 	stdin: {

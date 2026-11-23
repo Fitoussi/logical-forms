@@ -1,5 +1,14 @@
 # Login-required forms
 
+General → Access also offers **Hide form for signed-in visitors** and a plain
+**Signed-in message** (up to 1000 characters). `hide_signed_in` defaults to false;
+`signed_in_message` defaults to “You’re already signed in.” Blank text uses that
+default. Signed-in visitors are denied by the same public access service before
+rendering, public configuration, validation, uploads or submission; management
+and entry editing APIs retain their own permissions. Conflicting Require login
+and Hide form for signed-in visitors settings are rejected on Save. No existing
+records are rewritten; the User Registration starter opts in explicitly.
+
 General → Access contains **Require login** and **Logged-out message**. This is
 a form-wide WordPress authentication requirement: every logged-in role may use
 the form. It does not grant entry-management capabilities or add field role rules.
@@ -68,6 +77,12 @@ section key is `access`. The presentation filter
 the logged-out notice. It receives escaped built-in markup and a local return
 destination. Extension output is trusted HTML and should be escaped appropriately.
 Changing the notice does not bypass PHP access checks.
+
+`logical_forms_public_access( $access, $form )` runs before the general access
+rules and may return `WP_Error` to impose an integration requirement. It cannot
+override the native Require login or Hide signed-in checks with a true result.
+Update User uses the existing login-required error/renderer and editable General
+message to require its authenticated audience independently of the general toggle.
 
 Role restrictions, schedules, quotas and CAPTCHA remain separate milestones.
 This feature adds no table, schema migration, entitlement gate or compatibility

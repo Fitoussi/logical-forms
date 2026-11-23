@@ -2,7 +2,7 @@
 Tags: forms
 Requires at least: 6.5
 Requires PHP: 7.4
-Stable tag: 0.1.0-beta.27
+Stable tag: 0.1.0-beta.30
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -34,6 +34,17 @@ Submitting a form in Preview creates a regular entry and runs its configured
 notifications.
 
 == Changelog ==
+
+= 0.1.0-beta.30 =
+* Refresh taxonomy choices, shared upload controls and owner list presentation.
+
+= 0.1.0-beta.29 =
+* Surface storage errors during activation.
+* Reduce database queries during entry saves, uploads and notifications.
+* Add entry update and Activity APIs for linked post synchronization.
+
+= 0.1.0-beta.28 =
+* Include the verified saved Preview origin in submission action context.
 
 = 0.1.0-beta.27 =
 * Use the shared File Upload drop area for front-end entry edits, with files applied on Save changes.

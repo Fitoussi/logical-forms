@@ -61,9 +61,18 @@
 		opacity: .75;
 	}
 
-	.logical-forms-upload-selection:not(:empty) {
+	&.is-at-limit {
+		.logical-forms-upload-select {
+			opacity: .6;
+		}
+
+		.logical-forms-upload-dropzone input[type="file"] {
+			cursor: default;
+		}
+	}
+
+	[data-upload-limit-status]:not(:empty) {
 		margin-top: 10px;
-		overflow-wrap: anywhere;
 	}
 
 	.logical-forms-upload-list {

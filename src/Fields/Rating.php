@@ -24,6 +24,13 @@ class Rating extends Number {
 	protected string $type = 'rating';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 100;
+
+	/**
 	 * Shared palette artwork.
 	 *
 	 * @var string

@@ -11,8 +11,43 @@ use LogicalForms\Conditions;
 use LogicalForms\Database\Installer;
 use LogicalForms\MergeTags\Resolver;
 
-if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+use function LogicalForms\Tests\javascript_fixture_path;
+
+if ( ! defined( 'WP_CLI' ) || ! WP_CLI || ( ! defined( 'LFORMS_JS_FIXTURE_ROOT' ) && 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) ) {
 	exit;
+}
+
+require_once dirname( __DIR__ ) . '/support/JavaScriptFixtures.php';
+
+$condition_vectors = [];
+$sources = [
+	'date' => [ '2028-02-29', '2026-02-30', '' ],
+	'time' => [ '13:45', '24:00', '' ]
+];
+$operators = [ 'is', 'is_not', 'less', 'less_or_equal', 'greater', 'greater_or_equal', 'is_empty', 'is_not_empty' ];
+
+foreach ( $sources as $type => $values ) {
+	foreach ( $values as $value ) {
+		foreach ( $operators as $operator ) {
+			$rule = [
+				'operator' => $operator,
+				'value'    => 'date' === $type ? '2027-01-01' : '12:00'
+			];
+			$input = [ 'type' => $type ];
+			$condition_vectors[] = [
+				'value'    => $value,
+				'rule'     => $rule,
+				'input'    => $input,
+				'expected' => Conditions::compare( $value, $rule, $input )
+			];
+		}
+	}
+}
+
+file_put_contents( javascript_fixture_path( 'artifacts/date-time/condition-vectors.json' ), wp_json_encode( $condition_vectors, JSON_PRETTY_PRINT ) );
+
+if ( defined( 'LFORMS_JS_FIXTURE_ROOT' ) ) {
+	return;
 }
 
 $checks = [];
@@ -88,34 +123,8 @@ $query['field_query']['clauses'][0] = [
 $assert( $entries['total'] + 1 === $ok( API::query_entries( $query ) )['total'], 'Typed time comparisons include valid canonical wall-clock projections' );
 $query['field_query']['clauses'][0]['value'] = '24:00';
 $assert( is_wp_error( API::query_entries( $query ) ), 'Ordered queries reject impossible temporal operands' );
-$condition_vectors = [];
-$sources = [
-	'date' => [ '2028-02-29', '2026-02-30', '' ],
-	'time' => [ '13:45', '24:00', '' ]
-];
-$operators = [ 'is', 'is_not', 'less', 'less_or_equal', 'greater', 'greater_or_equal', 'is_empty', 'is_not_empty' ];
-
-foreach ( $sources as $type => $values ) {
-	foreach ( $values as $value ) {
-		foreach ( $operators as $operator ) {
-			$rule = [
-				'operator' => $operator,
-				'value'    => 'date' === $type ? '2027-01-01' : '12:00'
-			];
-			$input = [ 'type' => $type ];
-			$condition_vectors[] = [
-				'value'    => $value,
-				'rule'     => $rule,
-				'input'    => $input,
-				'expected' => Conditions::compare( $value, $rule, $input )
-			];
-		}
-	}
-}
-
-file_put_contents( LFORMS_PATH . 'artifacts/date-time/condition-vectors.json', wp_json_encode( $condition_vectors, JSON_PRETTY_PRINT ) );
 $plan = $wpdb->get_results( $wpdb->prepare( "EXPLAIN SELECT entry_id FROM %i WHERE form_id=%d AND field_id=4 AND component='' AND value_text >= %s AND value_text <= %s", Installer::index_table(), $form['id'], '2026-01-01', '2028-12-31' ), ARRAY_A );
-file_put_contents( LFORMS_PATH . 'artifacts/date-time/search-plan.json', wp_json_encode( $plan, JSON_PRETTY_PRINT ) );
+file_put_contents( javascript_fixture_path( 'artifacts/date-time/search-plan.json' ), wp_json_encode( $plan, JSON_PRETTY_PRINT ) );
 $assert( ! $wpdb->last_error && [] !== $plan, 'The existing text index supports the representative canonical-range query plan' );
 $user = get_current_user_id();
 
@@ -126,5 +135,5 @@ try {
 	wp_set_current_user( $user );
 }
 
-file_put_contents( LFORMS_PATH . 'artifacts/date-time/storage.json', wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
+file_put_contents( javascript_fixture_path( 'artifacts/date-time/storage.json' ), wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
 echo count( $checks ) . " Date/Time storage checks passed.\n";

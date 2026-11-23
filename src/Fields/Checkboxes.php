@@ -24,6 +24,13 @@ class Checkboxes extends Choice {
 	protected string $type = 'checkboxes';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 60;
+
+	/**
 	 * Shared palette icon.
 	 *
 	 * @var string

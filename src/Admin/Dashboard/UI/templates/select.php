@@ -14,6 +14,7 @@ $selected_values = array_map(
 	is_array( $control['value'] ) ? $control['value'] : [ $control['value'] ]
 );
 $disabled_values = array_map( 'strval', $control['disabled_options'] );
+$multiple        = ! empty( $control['attributes']['multiple'] );
 ?>
 <div class="<?php echo esc_attr( $this->field_classes( $control, 'select' ) ); ?>"<?php $this->visibility_attributes( $control['visible_when'] ); ?>>
 	<?php require $shared_templates . '/label.php'; ?>
@@ -35,8 +36,14 @@ $disabled_values = array_map( 'strval', $control['disabled_options'] );
 			}
 
 			foreach ( $options as $option_value => $option_label ) {
+				$selected = in_array( (string) $option_value, $selected_values, true );
+
+				if ( $selected && ! $multiple ) {
+					$selected_values = [];
+				}
+
 				?>
-				<option value="<?php echo esc_attr( (string) $option_value ); ?>" <?php selected( in_array( (string) $option_value, $selected_values, true ) ); ?> <?php disabled( in_array( (string) $option_value, $disabled_values, true ) ); ?>><?php echo esc_html( $option_label ); ?></option>
+				<option value="<?php echo esc_attr( (string) $option_value ); ?>" <?php selected( $selected ); ?> <?php disabled( in_array( (string) $option_value, $disabled_values, true ) ); ?>><?php echo esc_html( $option_label ); ?></option>
 				<?php
 			}
 

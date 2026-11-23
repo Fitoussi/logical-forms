@@ -24,6 +24,13 @@ class Radio extends Choice {
 	protected string $type = 'radio';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 50;
+
+	/**
 	 * Shared palette icon.
 	 *
 	 * @var string

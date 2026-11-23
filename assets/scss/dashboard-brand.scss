@@ -15,3 +15,24 @@
 		white-space: nowrap;
 	}
 }
+
+.logical-forms-app .logical-forms-select.multi .ts-control > .item {
+	gap: 0;
+	padding: 2px 0;
+	padding-inline-start: 10px;
+	border-inline-start: 2px solid var(--logical-forms-admin-accent);
+	border-radius: 3px;
+	background: var(--logical-forms-admin-canvas, #f7f7f4);
+
+	&.active {
+		border-color: var(--logical-forms-admin-link);
+	}
+
+	.remove {
+		border-inline-start: 0;
+
+		&:hover {
+			background: transparent;
+		}
+	}
+}

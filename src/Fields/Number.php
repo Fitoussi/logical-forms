@@ -41,6 +41,13 @@ class Number extends Text {
 	protected string $type = 'number';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 30;
+
+	/**
 	 * Shared palette artwork.
 	 *
 	 * @var string
@@ -318,12 +325,17 @@ class Number extends Text {
 		$attributes['step']                = $this->get_setting( 'step', 'any' );
 		$attributes['data-number-default'] = $this->default_value();
 
+		if ( ! empty( $context['calculation_read_only'] ) ) {
+			$attributes['readonly'] = true;
+			unset( $attributes['name'] );
+		}
+
 		if ( $this->is_calculated() ) {
 			$attributes['step']     = 'any';
 			$attributes['readonly'] = true;
 			$surface                = $context['surface'] ?? 'frontend';
 
-			if ( 'frontend' === $surface || 'preview' === $surface ) {
+			if ( 'frontend' === $surface || 'preview' === $surface || 'entry_edit' === $surface ) {
 				unset( $attributes['name'] );
 				$program = array_key_exists( 'calculation_program', $context )
 					? $context['calculation_program']

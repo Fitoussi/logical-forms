@@ -2,8 +2,9 @@
 const fs = require( 'node:fs' );
 const path = require( 'node:path' );
 const assert = require( 'node:assert/strict' );
+const { fixturePath } = require( '../support/js-fixtures.cjs' );
 const root = path.resolve( __dirname, '../..' );
-const target = path.join( root, '.cache/shared-validation/validation.cjs' );
+const target = fixturePath( '.cache/shared-validation/validation.cjs' );
 require( 'esbuild' ).buildSync( {
 	entryPoints: [ path.join( root, 'assets/js/_validation.js' ) ],
 	outfile: target,
@@ -14,7 +15,7 @@ require( 'esbuild' ).buildSync( {
 const { textProblem, validEmail, validPhone, validUrl } = require( target );
 const vectors = JSON.parse(
 	fs.readFileSync(
-		path.join( root, '.cache/shared-validation/vectors.json' )
+		fixturePath( '.cache/shared-validation/vectors.json' )
 	)
 );
 const codes = {

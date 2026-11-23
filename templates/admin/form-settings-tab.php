@@ -9,6 +9,7 @@ use LogicalForms\Admin\Forms\Settings\FormSettings;
 use LogicalForms\Admin\Forms\Header as FormHeader;
 use LogicalForms\Admin\SettingControls;
 use LogicalForms\Forms\SettingsRegistry;
+use LogicalForms\Retention\Policy as RetentionPolicy;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -19,6 +20,7 @@ $tab_details    = $data['tab'];
 $tab_slug       = $data['section'];
 $values         = $data['values'];
 $settings_error = $data['error'];
+$has_draft      = (bool) $settings_error || isset( $data['retention_preview'] );
 $error_data     = $settings_error ? ( $settings_error->get_error_data() ?? [] ) : [];
 $error_owner    = $error_data['settings_owner'] ?? '';
 $control_errors = $error_data['settings'] ?? $error_data['fields'] ?? [];
@@ -33,7 +35,7 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 	$control_errors['title'] = $settings_error->get_error_message();
 }
 ?>
-<form class="logical-forms-general" method="post" action="<?php echo esc_url( $url ); ?>" data-settings-section="<?php echo esc_attr( $tab_slug ); ?>" data-general-settings data-form-id="<?php echo esc_attr( (string) $form['id'] ); ?>" data-saved="<?php echo $data['saved'] ? 'true' : 'false'; ?>" data-has-error="<?php echo $settings_error ? 'true' : 'false'; ?>" data-strings="<?php echo esc_attr( wp_json_encode( $strings ) ); ?>">
+<form class="logical-forms-general" method="post" action="<?php echo esc_url( $url ); ?>" data-settings-section="<?php echo esc_attr( $tab_slug ); ?>" data-general-settings data-form-id="<?php echo esc_attr( (string) $form['id'] ); ?>" data-saved="<?php echo $data['saved'] ? 'true' : 'false'; ?>" data-has-error="<?php echo $has_draft ? 'true' : 'false'; ?>" data-strings="<?php echo esc_attr( wp_json_encode( $strings ) ); ?>">
 	<input type="hidden" name="section" value="<?php echo esc_attr( $tab_slug ); ?>">
 	<input type="hidden" name="form_id" value="<?php echo esc_attr( (string) $form['id'] ); ?>">
 	<input type="hidden" name="version" value="<?php echo esc_attr( (string) $data['held_version'] ); ?>">
@@ -148,6 +150,10 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 					}
 
 					echo '</div></section>';
+				}
+
+				if ( 'privacy' === $tab_slug ) {
+					RetentionPolicy::render( $form, $data['retention_preview'] ?? null );
 				}
 				?>
 			</div>

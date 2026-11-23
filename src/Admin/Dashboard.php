@@ -100,7 +100,7 @@ final class Dashboard extends Framework {
 		/**
 		 * Enqueue add-on assets for the current Logical Forms admin screen.
 		 *
-		 * @param array $context Screen, form ID, settings section, entry surface and dashboard tabs.
+		 * @param array $context Screen, form ID, settings section, action editor, entry surface and dashboard tabs.
 		 */
 		do_action(
 			'logical_forms_admin_enqueue_assets',
@@ -108,6 +108,7 @@ final class Dashboard extends Framework {
 				'screen'        => $screen,
 				'form_id'       => $form_id,
 				'section'       => $section,
+				'action_editor' => 'form_settings' === $screen && ! empty( $data['item'] ),
 				'entry_surface' => 'entries' === $screen ? ( $data['context']['surface'] ?? '' ) : '',
 				'tabs'          => $route['tabs'],
 			]

@@ -33,6 +33,13 @@ class Phone extends Text {
 	protected string $type = 'phone';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 30;
+
+	/**
 	 * Contact fields belong to the Personal palette.
 	 *
 	 * @var string

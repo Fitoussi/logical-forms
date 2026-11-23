@@ -121,9 +121,15 @@ the dialog and keeps its changes in the builder.
   it by 100. For example, `{field:1} * 15%` gives 15% of field 1, and
   `{field:1} * (1 + 15%)` increases it by 15%. The suffix takes effect before
   binary arithmetic. The **%** button inserts it at the caret.
-- Sources and results are visible Number fields outside Repeaters. Sources
-  must be on the same or an earlier page. Same-page visual order is flexible.
-  Save and import reject missing sources, self-references and cycles.
+- Sources and results can be Visible or Hidden Number fields. Hidden controls
+  keep calculating without being displayed to visitors; Hidden is a presentation
+  setting, not secret storage. Internal Numbers cannot be sources or results.
+  Sources must be on the same or an earlier page. Same-page visual order is
+  flexible. Save and import reject missing sources, self-references and cycles.
+  Inside a Repeater, references read the same row or an ordinary form Number.
+  Outside a Repeater, a repeated Number reference sums all applicable rows,
+  including Hidden calculated columns. Direct cross-Repeater row references
+  are rejected.
 - **Round to** rounds the result to 0–30 decimal places, with 2 by default.
   Ties round away from zero. Multiplication and division truncate intermediate
   values at 31 fractional places. Number capacity still limits the integer part
@@ -131,7 +137,7 @@ the dialog and keeps its changes in the builder.
 - The displayed result is read-only and updates as inputs change. Default,
   dynamic population and step are inactive while calculation is enabled.
   Minimum, maximum and Required still apply to the calculated result.
-- A blank, conditionally hidden or invalid source leaves the result blank.
+- A blank, conditionally inactive or invalid ordinary source leaves the result blank.
   Zero is a valid source value. Division by zero or arithmetic overflow
   produces a validation error for the calculated field.
 - A calculated Number can be shown or hidden by an ordinary condition. It
@@ -145,6 +151,14 @@ The verified result is a normal Number in the entry, numeric index, CSV and
 `{field:ID}` merge tag.
 The form renderer compiles each enabled formula once per render and passes the
 same compiled instructions used for the initial PHP result to its Number input.
+The owner editor retains Hidden Number operands as unnamed, read-only controls
+and keeps their saved input values authoritative. Owners cannot edit those inputs
+by adding forged request values. Hidden calculated children do not prevent an
+otherwise supported Repeater from being edited. Both entry editors recompute
+affected results through the shared entry update API, including native owner
+requests without JavaScript. Conditional applicability still controls whether a
+Hidden result or source contributes; changing Visibility to Hidden alone does
+not deactivate a calculation.
 
 To configure a result through the Field API, set these Number options:
 

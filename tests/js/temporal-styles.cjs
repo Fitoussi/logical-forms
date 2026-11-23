@@ -2,8 +2,9 @@
 const fs = require( 'node:fs' );
 const path = require( 'node:path' );
 const assert = require( 'node:assert/strict' );
+const { fixturePath } = require( '../support/js-fixtures.cjs' );
 const root = path.resolve( __dirname, '../..' );
-const target = path.join( root, '.cache/temporal-styles/model.cjs' );
+const target = fixturePath( '.cache/temporal-styles/model.cjs' );
 require( 'esbuild' ).buildSync( {
 	entryPoints: [ path.join( root, 'assets/js/_temporal.js' ) ],
 	outfile: target,
@@ -13,7 +14,7 @@ require( 'esbuild' ).buildSync( {
 } );
 const { canonicalTemporal } = require( target );
 const vectors = JSON.parse(
-	fs.readFileSync( path.join( root, 'artifacts/temporal-styles/vectors.json' ) )
+	fs.readFileSync( fixturePath( 'artifacts/temporal-styles/vectors.json' ) )
 );
 for ( const [ type, format, raw, expected ] of vectors )
 	assert.equal( canonicalTemporal( type, raw, format ), expected );

@@ -47,7 +47,7 @@ final class FieldValues {
 			return self::arguments();
 		}
 
-		$plan = apply_filters( 'logical_forms_calculation_plan', [], $form['definition']['fields'] );
+		$plan = apply_filters( 'logical_forms_calculation_plan', [], $form['definition']['fields'], $form['definition']['layout'] );
 
 		if ( is_wp_error( $plan ) ) {
 			return $plan;
@@ -64,6 +64,10 @@ final class FieldValues {
 			}
 
 			$provider = $registry->get( $form['definition']['fields'][ $id ]['type'] );
+
+			if ( $provider && $provider->is_sensitive() ) {
+				return Storage::error( 'logical_forms_secret_storage', __( 'Passwords cannot be saved as entry answers.', 'logical-forms' ), 400 );
+			}
 
 			if ( $provider && $provider->is_display_only() ) {
 				if ( ! $submission ) {
@@ -92,8 +96,18 @@ final class FieldValues {
 		$instances = [];
 		$resolved  = null;
 		$derived   = [];
+		$row_logic = false;
 
-		if ( $submission || $plan ) {
+		foreach ( $form['definition']['fields'] as $id => $field ) {
+			$parent = Layout::parent( $form['definition']['layout'], $id );
+
+			if ( null !== $parent && 'repeater' === $form['definition']['fields'][ $parent ]['type'] && $field['conditional_logic']['enabled'] ) {
+				$row_logic = true;
+				break;
+			}
+		}
+
+		if ( $submission || $plan || $row_logic ) {
 			$evaluation_form = $form;
 
 			if ( $partial ) {
@@ -126,10 +140,18 @@ final class FieldValues {
 			if ( is_wp_error( $resolved ) ) {
 				return $resolved;
 			}
+
+			if ( $partial && $row_logic ) {
+				foreach ( Conditions::affected_repeaters( $instances, $evaluation_form['definition']['layout'], $field_values ) as $parent => $affected ) {
+					if ( isset( $resolved['field_values'][ $parent ] ) ) {
+						$derived[ $parent ] = $resolved['field_values'][ $parent ];
+					}
+				}
+			}
 		}
 
 		if ( $plan ) {
-			$derived = apply_filters( 'logical_forms_evaluate_calculations', [], array_intersect_key( $plan, $instances ), $resolved, $instances, $evaluation_form );
+			$derived = array_replace( $derived, apply_filters( 'logical_forms_evaluate_calculations', [], array_intersect_key( $plan, $instances ), $resolved, $instances, $evaluation_form ) );
 		}
 
 		$provided = $field_values + $derived;
@@ -159,7 +181,7 @@ final class FieldValues {
 
 			$provider = $registry->get( $field['type'] );
 
-			if ( null !== $provider && $provider->is_display_only() ) {
+			if ( null !== $provider && ( $provider->is_display_only() || $provider->is_sensitive() ) ) {
 				continue;
 			}
 
@@ -179,9 +201,14 @@ final class FieldValues {
 
 			$context = array_replace( $context, $validation_context );
 
+			if ( $instance instanceof RepeaterField && null !== $resolved ) {
+				$context['row_conditions'] = $resolved['rows'][ $id ] ?? [];
+				$context['existing_value'] = $existing[ $id ] ?? $instance->empty_value();
+			}
+
 			if ( is_wp_error( $instance ) ) {
 				$result = $instance;
-			} elseif ( $submission || array_key_exists( $id, $derived ) ) {
+			} elseif ( $submission || array_key_exists( $id, $derived ) || ( $instance instanceof RepeaterField && isset( $resolved['field_values'][ $id ] ) ) ) {
 				$value  = $derived[ $id ] ?? $resolved['field_values'][ $id ];
 				$result = is_wp_error( $value ) ? $instance->validation_error( $value ) : $instance->process_normalized( $value, $form, $context );
 

@@ -35,19 +35,28 @@ final class Events {
 	private static array $labels = [];
 
 	/**
+	 * Events whose owner sends sensitive content in the current request only.
+	 *
+	 * @var array
+	 */
+	private static array $immediate = [];
+
+	/**
 	 * Register a custom event on logical_forms_register_notification_events.
 	 *
 	 * @param string $event Unique, namespaced event key.
 	 * @param string $label Translated label for the notification editor.
+	 * @param bool   $immediate Whether the event owner must send synchronously without queuing content.
 	 *
 	 * @return true|WP_Error Registration result.
 	 */
-	public static function register( string $event, string $label ) {
+	public static function register( string $event, string $label, bool $immediate = false ) {
 		if ( ! self::valid_key( $event ) || self::SUBMISSION === $event || isset( self::$labels[ $event ] ) || '' === trim( $label ) ) {
 			return Storage::error( 'logical_forms_event_registration', __( 'Enter a unique notification event key and label.', 'logical-forms' ), 400 );
 		}
 
-		self::$labels[ $event ] = $label;
+		self::$labels[ $event ]    = $label;
+		self::$immediate[ $event ] = $immediate;
 		return true;
 	}
 
@@ -83,6 +92,10 @@ final class Events {
 	 * @return int|WP_Error Number of notification runs recorded, or an error. A replay returns zero.
 	 */
 	public static function publish( string $event, int $form_id, int $entry_id, string $occurrence, array $data = [] ) {
+		if ( ! empty( self::$immediate[ $event ] ) ) {
+			return Storage::error( 'logical_forms_event_immediate', __( 'This notification event must be delivered by its owner in the current request.', 'logical-forms' ), 400 );
+		}
+
 		$forms    = Loader::forms();
 		$registry = Loader::action_types();
 

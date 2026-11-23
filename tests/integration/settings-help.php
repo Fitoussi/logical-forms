@@ -10,9 +10,13 @@ use LogicalForms\Admin\SettingControls;
 use LogicalForms\Settings\Schema;
 use LogicalForms\Loader;
 
+use function LogicalForms\Tests\javascript_fixture_path;
+
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 	exit;
 }
+
+require_once dirname( __DIR__ ) . '/support/JavaScriptFixtures.php';
 
 $checks = [];
 $assert = static function ( $valid, $message ) use ( &$checks ) {
@@ -179,8 +183,8 @@ $conditions = ob_get_clean();
 $assert( str_contains( $conditions, 'data-condition-key="enabled"' ) && str_contains( $conditions, 'role="switch"' ), 'Conditional logic retains its local enabled binding with a shared switch' );
 $assert( ! str_contains( $conditions, 'type="hidden" name="conditions' ), 'Conditional switch adds no second draft transport' );
 
-if ( getenv( 'LFORMS_HELP_FIXTURE' ) ) {
-	file_put_contents( LFORMS_PATH . '.cache/settings-help/controls.html', $html );
+if ( defined( 'LFORMS_JS_FIXTURE_ROOT' ) || getenv( 'LFORMS_HELP_FIXTURE' ) ) {
+	file_put_contents( javascript_fixture_path( '.cache/settings-help/controls.html' ), $html );
 }
 
 echo count( $checks ) . " settings help/switch checks passed.\n";

@@ -161,7 +161,7 @@ final class Resolver {
 				return implode( ', ', $parts );
 			}
 
-			if ( ! $field || ( null !== $type && $type->is_display_only() ) ) {
+			if ( ! $field || ( null !== $type && ( $type->is_display_only() || $type->is_sensitive() ) ) ) {
 				$value = '';
 			} elseif ( '' === $reference['input'] ) {
 				$value = null !== $registry ? $registry->format( $saved, $field, 'text', $form, $id ) : Values::text( $saved );
@@ -291,7 +291,7 @@ final class Resolver {
 
 			$provider = null !== $registry ? $registry->get( $field['type'] ) : null;
 
-			if ( null !== $provider && $provider->is_display_only() ) {
+			if ( null !== $provider && ( $provider->is_display_only() || $provider->is_sensitive() ) ) {
 				continue;
 			}
 

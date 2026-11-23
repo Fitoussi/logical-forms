@@ -337,6 +337,17 @@ final class Forms {
 	 * @return true|\WP_Error Access result for the current WordPress user.
 	 */
 	public static function check_public_access( array $form ) {
+		$access = apply_filters( 'logical_forms_public_access', true, $form );
+
+		if ( is_wp_error( $access ) ) {
+			return $access;
+		}
+
+		if ( ! empty( $form['definition']['settings']['hide_signed_in'] ) && is_user_logged_in() ) {
+			$message = trim( $form['definition']['settings']['signed_in_message'] ?? '' );
+			return new \WP_Error( 'logical_forms_signed_in', '' !== $message ? $message : __( 'You’re already signed in.', 'logical-forms' ), [ 'status' => 403 ] );
+		}
+
 		if ( empty( $form['definition']['settings']['require_login'] ) || is_user_logged_in() ) {
 			return true;
 		}

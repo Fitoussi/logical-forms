@@ -258,6 +258,42 @@ final class RunStorage {
 	}
 
 	/**
+	 * Resolve one held submission intent while its form and entry are locked.
+	 *
+	 * @param array      $run Original held intent.
+	 * @param array      $entry Current accepted entry, including any proven new owner.
+	 * @param array|null $payload Prepared nonsecret task data.
+	 * @param string     $status Resolved state.
+	 * @param string     $code Safe diagnostic.
+	 * @return array|\WP_Error Updated run or conflict.
+	 * @internal
+	 */
+	public static function release_submission( array $run, array $entry, ?array $payload, string $status, string $code ) {
+		global $wpdb;
+		$now    = gmdate( 'Y-m-d H:i:s' );
+		$values = [
+			'entry_version'      => $entry['version'],
+			'status'             => $status,
+			'payload'            => null === $payload ? null : wp_json_encode( $payload ),
+			'last_error_code'    => $code,
+			'last_error_summary' => self::summary( $code ),
+			'finished_at'        => 'queued' === $status ? null : $now,
+			'updated_at'         => $now,
+			'version'            => $run['version'] + 1,
+		];
+		$where  = [
+			'id'               => $run['id'],
+			'entry_id'         => $entry['id'],
+			'version'          => $run['version'],
+			'status'           => 'blocked',
+			'last_error_code'  => 'request_pending',
+			'cancel_requested' => 0,
+		];
+
+		return 1 === $wpdb->update( self::table(), $values, $where ) ? self::get( $run['id'] ) : Storage::error();
+	}
+
+	/**
 	 * Use fixed diagnostics; never persist raw exceptions or recipient data.
 	 *
 	 * @param string $code Known outcome code.
@@ -267,6 +303,12 @@ final class RunStorage {
 	public static function summary( string $code ): string {
 		if ( '' === $code ) {
 			return '';
+		} elseif ( 'request_pending' === $code ) {
+			return __( 'Held until the submission action completes. An interrupted request needs administrator review.', 'logical-forms' );
+		} elseif ( 'request_failed' === $code ) {
+			return __( 'The submission action did not complete. Review its linked result.', 'logical-forms' );
+		} elseif ( 'dependency_failed' === $code ) {
+			return __( 'A required submission action did not provide its result. This action was not run.', 'logical-forms' );
 		} elseif ( 'preparation_failed' === $code ) {
 			return __( 'The action could not be prepared. Review its current settings before trying again.', 'logical-forms' );
 		} elseif ( 'conditions_not_met' === $code ) {

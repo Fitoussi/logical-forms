@@ -2,10 +2,11 @@
 const fs = require( 'node:fs' );
 const path = require( 'node:path' );
 const esbuild = require( 'esbuild' );
+const { fixturePath } = require( '../support/js-fixtures.cjs' );
 const root = path.resolve( __dirname, '../..' );
-esbuild.buildSync( { entryPoints: [ path.join( root, 'assets/js/_conditions.js' ) ], platform: 'node', format: 'cjs', bundle: true, outfile: path.join( root, '.cache/conditions/model.cjs' ) } );
-const model = require( path.join( root, '.cache/conditions/model.cjs' ) );
-const vectors = JSON.parse( fs.readFileSync( path.join( root, 'artifacts/conditions/vectors.json' ) ) );
+esbuild.buildSync( { entryPoints: [ path.join( root, 'assets/js/_conditions.js' ) ], platform: 'node', format: 'cjs', bundle: true, outfile: fixturePath( '.cache/conditions/model.cjs' ) } );
+const model = require( fixturePath( '.cache/conditions/model.cjs' ) );
+const vectors = JSON.parse( fs.readFileSync( fixturePath( 'artifacts/conditions/vectors.json' ) ) );
 const checks = [];
 
 /** Fail when a PHP-produced expectation differs from the browser implementation. */
@@ -18,7 +19,7 @@ for ( const vector of vectors ) {
 	assert( model.compareCondition( vector.value, vector.rule, vector.input ) === vector.expected, 'PHP/JS ' + JSON.stringify( vector ) );
 }
 
-const normalizations = JSON.parse( fs.readFileSync( path.join( root, 'artifacts/conditions/normalization.json' ) ) );
+const normalizations = JSON.parse( fs.readFileSync( fixturePath( 'artifacts/conditions/normalization.json' ) ) );
 for ( const item of normalizations ) {
 	assert( model.normalizeText( item.raw, item.mode ) === item.expected, 'Core normalization parity: ' + JSON.stringify( item ) );
 }
@@ -50,5 +51,5 @@ assert( model.conditionOrder( { 1: source, 8: { ...source, page_id: 0 } } ).join
 let pageCycle = false;
 try { model.conditionOrder( { 2: { ...source, page_id: 8 }, 8: { ...source, logic: { ...group, rules: [ { ...rules[0], field: 2 } ] } } } ); } catch { pageCycle = true; }
 assert( pageCycle, 'Page-dependent circular sources fail safely' );
-fs.writeFileSync( path.join( root, 'artifacts/conditions/javascript.json' ), JSON.stringify( checks, null, 2 ) );
+fs.writeFileSync( fixturePath( 'artifacts/conditions/javascript.json' ), JSON.stringify( checks, null, 2 ) );
 console.log( checks.length + ' conditional JavaScript parity checks passed.' );

@@ -1,5 +1,6 @@
 import Sortable from 'sortablejs';
 import { mountChoices, choiceShape } from './_builder-choices.js';
+import { effectiveChoiceSettings } from './_choice-source.js';
 import { updateImageChoiceSettings } from './_choice-images.js';
 import { updateFieldPreview } from './_builder-preview.js';
 import { updateFieldTextLayout } from './_field-layout.js';
@@ -51,6 +52,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		rendered = {},
 		choicePresets = {},
 		choiceStrings = {},
+		taxonomyChoices = {},
 		conditionStrings = {},
 		conditionOperators = {},
 	} = window.logicalFormsBuilderConfig[ root.dataset.builderConfig ];
@@ -281,7 +283,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			if ( type?.review_step && field.settings.review_scope === 'since_previous' ) {
 				candidates = [];
 			} else if (
-				type && ! type.display_only && source.type !== 'hidden' &&
+				type && ! type.display_only && ! type.sensitive && source.type !== 'hidden' &&
 				! parent?.settings.disabled && ! source.settings.disabled &&
 				( source.settings.visibility ?? 'visible' ) === 'visible'
 			) {
@@ -300,6 +302,43 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		} else {
 			control.replaceChildren( ...candidates.map( ( { value, text } ) =>
 				new Option( text, value, false, excluded.includes( value ) )
+			) );
+		}
+	}
+
+	/**
+	 * Show choice controls for the active source and update the list after a taxonomy change.
+	 *
+	 * @param {Object} field Selected field configuration.
+	 * @param {boolean} refresh Whether the taxonomy options need to be populated.
+	 * @return {void}
+	 */
+	function updateTaxonomyChoiceSettings( field, refresh ) {
+		const taxonomy = options.querySelector( '[data-setting-key="choice_taxonomy"]' );
+		const control = options.querySelector( '[data-setting-key="choice_excluded_terms"]' );
+		if ( ! taxonomy || ! control ) return;
+
+		const dynamic = field.settings.choice_source === 'taxonomy';
+		const manual = options.querySelector( '[data-choices-editor]' );
+		if ( manual ) manual.hidden = dynamic;
+		taxonomy.closest( '.logical-forms-settings-field' ).hidden = ! dynamic;
+		control.closest( '.logical-forms-settings-field' ).hidden = ! dynamic || ! taxonomy.value;
+
+		if ( ! refresh ) return;
+
+		const terms = Object.hasOwn( taxonomyChoices, taxonomy.value ) ? taxonomyChoices[ taxonomy.value ] : [];
+		const candidates = terms.map( ( { value, label } ) => ( { value, text: label } ) );
+		const available = new Set( candidates.map( ( option ) => option.value ) );
+		const selected = field.settings.choice_excluded_terms || [];
+		control.logicalFormsDormantExclusions = selected.filter( ( id ) => ! available.has( id ) );
+		if ( control.tomselect ) {
+			control.tomselect.clear( true );
+			control.tomselect.clearOptions();
+			control.tomselect.addOptions( candidates );
+			control.tomselect.setValue( selected.filter( ( id ) => available.has( id ) ), true );
+		} else {
+			control.replaceChildren( ...candidates.map( ( { value, text } ) =>
+				new Option( text, value, false, selected.includes( value ) )
 			) );
 		}
 	}
@@ -562,7 +601,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 					fieldId: 0,
 					targetLabel: () => strings.submitButton,
 					getGroup: () => copy( state.settings.submit_button_logic ),
-					sources: () => builderConditionSources( state, types, renderCache ),
+					sources: () => builderConditionSources( state, types, renderCache, taxonomyChoices ),
 					operators: conditionOperators,
 					text: conditionStrings,
 					error: settingsErrors.submit_button_logic,
@@ -701,6 +740,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		}
 		options.append( fragment );
 		updateReviewExclusions( field );
+		updateTaxonomyChoiceSettings( field, true );
 		updateTemporalSettings( options, field );
 		updateImageChoiceSettings( options, field );
 		updatePrefillSettings( field );
@@ -751,10 +791,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			'[data-condition-target="field"]'
 		);
 		if ( conditionsHost ) {
-			const parent = fieldParent( state, selectedKey );
-			conditionsHost.hidden =
-				field.settings.visibility === 'internal' ||
-				state.fields[ parent ]?.type === 'repeater';
+			conditionsHost.hidden = field.settings.visibility === 'internal';
 		}
 
 		if ( conditionsHost ) {
@@ -771,7 +808,9 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 					const sources = builderConditionSources(
 						state,
 						types,
-						renderCache
+						renderCache,
+						taxonomyChoices,
+						selectedKey
 					);
 					const membership = pageMembership( state );
 					const graph = conditionGraph( state, membership );
@@ -837,7 +876,8 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 				const sources = builderConditionSources(
 					state,
 					types,
-					renderCache
+					renderCache,
+					taxonomyChoices
 				);
 				const membership = pageMembership( state );
 				const order = orderedPages( state, membership );
@@ -1502,16 +1542,26 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		const pages = orderedPages( state, membership );
 		const position = pages.indexOf( membership[ selectedKey ] );
 		const sources = [];
+		const targetParent = fieldParent( state, selectedKey );
+		const targetRepeater = state.fields[ targetParent ]?.type === 'repeater' ? targetParent : null;
 
 		for ( const id of order ) {
 			const source = state.fields[ id ];
 			const parent = fieldParent( state, id );
+			const repeater = state.fields[ parent ]?.type === 'repeater' ? parent : null;
 
 			if ( Number( id ) !== Number( selectedKey ) && source.type === 'number' &&
-				source.settings.visibility === 'visible' && state.fields[ parent ]?.type !== 'repeater' &&
+				source.settings.visibility !== 'internal' &&
+				( targetRepeater === null || repeater === null || targetRepeater === repeater ) &&
 				pages.indexOf( membership[ id ] ) <= position
 			) {
-				sources.push( { id, label: source.settings.label || types.number.label } );
+				let label = source.settings.label || types.number.label;
+
+				if ( repeater !== null && targetRepeater === null ) {
+					label += ' — ' + strings.calculationSumRows;
+				}
+
+				sources.push( { id, label } );
 			}
 		}
 
@@ -2791,10 +2841,11 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 					if ( ! unavailableRepeater ) {
 						preview.setAttribute( 'aria-hidden', 'true' );
 					}
+					const baseline = renderCache.get( String( key ) )?.previewSettings || {};
 					updateFieldPreview(
 						preview,
-						field,
-						renderCache.get( String( key ) )?.previewSettings,
+						{ ...field, settings: effectiveChoiceSettings( field.settings, taxonomyChoices ) },
+						effectiveChoiceSettings( baseline, taxonomyChoices ),
 						strings
 					);
 					updateFieldTextLayout(
@@ -3626,15 +3677,20 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 
 		const next = normalize( state );
 		const settingValue = window.logicalFormsSettingControls.read( control );
+		const settingKey = control.dataset.settingKey;
 		next.fields[ selectedKey ] = {
 			...state.fields[ selectedKey ],
 			settings: {
 				...state.fields[ selectedKey ].settings,
-				[ control.dataset.settingKey ]: control.logicalFormsDormantExclusions
+				[ settingKey ]: control.logicalFormsDormantExclusions
 					? [ ...settingValue, ...control.logicalFormsDormantExclusions ]
 					: settingValue,
 			},
 		};
+
+		if ( settingKey === 'choice_taxonomy' && settingValue !== state.fields[ selectedKey ].settings.choice_taxonomy ) {
+			next.fields[ selectedKey ].settings.choice_excluded_terms = [];
+		}
 
 		if (
 			[ 'name_inputs', 'address_inputs' ].includes(
@@ -3673,6 +3729,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		}
 		updateTemporalSettings( options, state.fields[ selectedKey ] );
 		updateImageChoiceSettings( options, state.fields[ selectedKey ] );
+		updateTaxonomyChoiceSettings( state.fields[ selectedKey ], settingKey === 'choice_taxonomy' );
 		updatePrefillSettings( state.fields[ selectedKey ] );
 		calculationEditor?.update( state.fields[ selectedKey ].settings.calculation_enabled === true );
 		updateLabelHint( state.fields[ selectedKey ] );
@@ -3680,11 +3737,7 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			'[data-condition-target="field"]'
 		);
 		if ( conditionsHost ) {
-			conditionsHost.hidden =
-				state.fields[ selectedKey ].settings.visibility ===
-					'internal' ||
-				state.fields[ fieldParent( state, selectedKey ) ]?.type ===
-					'repeater';
+			conditionsHost.hidden = state.fields[ selectedKey ].settings.visibility === 'internal';
 		}
 		// Only redraw the canvas: the active option and caret remain untouched.
 		render( false );

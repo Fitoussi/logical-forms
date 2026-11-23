@@ -11,11 +11,15 @@ use LogicalForms\Fields\Field;
 use LogicalForms\Admin\Forms\Builder\FormBuilder;
 use LogicalForms\Database\Installer;
 
-if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+use function LogicalForms\Tests\javascript_fixture_path;
+
+if ( ! defined( 'WP_CLI' ) || ! WP_CLI || ( ! defined( 'LFORMS_JS_FIXTURE_ROOT' ) && 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) ) {
 	exit;
 }
 
-$directory = LFORMS_PATH . '.cache/editor-batch/';
+require_once dirname( __DIR__ ) . '/support/JavaScriptFixtures.php';
+
+$directory = dirname( javascript_fixture_path( '.cache/editor-batch/fixture.json' ) ) . '/';
 $path = $directory . 'fixture.json';
 $mode = getenv( 'LFORMS_EDITOR_QA_MODE' );
 $checks = [];
@@ -95,8 +99,14 @@ if ( 'cleanup' === $mode ) {
 		$ok( API::delete_entry( (int) $id, $entry['version'] ) );
 	}
 
-	wp_delete_post( $fixture['page'], true );
-	$wpdb->delete( Installer::table(), [ 'id' => $form['id'] ] );
+	if ( isset( $fixture['page'] ) ) {
+		wp_delete_post( $fixture['page'], true );
+	}
+
+	if ( false === $wpdb->delete( Installer::table(), [ 'id' => $form['id'] ] ) ) {
+		throw new RuntimeException( 'Cannot remove the editor fixture form.' );
+	}
+
 	$fixture['cleaned'] = true;
 	file_put_contents( $path, wp_json_encode( $fixture ) );
 	echo 'Owned editor fixtures removed.';

@@ -1,9 +1,8 @@
 # Image Choices
 
-`image_choices` is a dedicated Basic palette field implemented by
-`LogicalForms\Fields\ImageChoices`, extending `Choice`. Radio and Checkboxes keep
-their existing types, editors and value contracts. No image-mode switch is added
-to those fields. Edition placement is undecided; development registration is ungated.
+`image_choices` is a Free Basic palette field implemented by
+`LogicalForms\Fields\ImageChoices`, extending `Choice`. It has its own editor
+and value contract alongside Radio and Checkboxes.
 
 ## Settings and values
 

@@ -71,7 +71,9 @@ final class Registry {
 				'notifications',
 				'integrations',
 			];
-			$task                    = $provider instanceof TaskAction && in_array( $definition['area'] ?? null, $allowed_areas, true ) && 'background' === ( $definition['execution'] ?? null ) && is_int( $definition['payload_version'] ?? null ) && $definition['payload_version'] > 0 && count( $definition ) === 6;
+			$execution               = $provider instanceof RequestAction ? 'request' : 'background';
+			$declared_execution      = $definition['execution'] ?? null;
+			$task                    = $provider instanceof TaskAction && in_array( $definition['area'] ?? null, $allowed_areas, true ) && $execution === $declared_execution && is_int( $definition['payload_version'] ?? null ) && $definition['payload_version'] > 0 && count( $definition ) === 6;
 			$allowed_definition_keys = [
 				'type',
 				'label',

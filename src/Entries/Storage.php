@@ -69,7 +69,7 @@ final class Storage {
 		$row['is_read']      = (bool) $row['is_read'];
 		$row['is_test']      = (bool) $row['is_test'];
 		$row['field_values'] = $field_values;
-		unset( $row['request_key_hash'], $row['request_fingerprint'] );
+		unset( $row['request_key_hash'], $row['request_fingerprint'], $row['retention_trashed'] );
 		return $row;
 	}
 

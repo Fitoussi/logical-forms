@@ -8,9 +8,13 @@
 use LogicalForms\API;
 use LogicalForms\Loader;
 
-if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+use function LogicalForms\Tests\javascript_fixture_path;
+
+if ( ! defined( 'WP_CLI' ) || ! WP_CLI || ( ! defined( 'LFORMS_JS_FIXTURE_ROOT' ) && 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) ) {
 	exit;
 }
+
+require_once dirname( __DIR__ ) . '/support/JavaScriptFixtures.php';
 
 $checks = [];
 $assert = static function ( $valid, $message ) use ( &$checks ) {
@@ -255,7 +259,12 @@ foreach ( $vectors as $vector ) {
 	$assert( null === $expected ? is_wp_error( $result ) : $result === $expected, 'Component normalization: ' . wp_json_encode( $raw ) );
 }
 
-file_put_contents( LFORMS_PATH . 'artifacts/temporal-styles/vectors.json', wp_json_encode( $vectors, JSON_PRETTY_PRINT ) );
+file_put_contents( javascript_fixture_path( 'artifacts/temporal-styles/vectors.json' ), wp_json_encode( $vectors, JSON_PRETTY_PRINT ) );
+
+if ( defined( 'LFORMS_JS_FIXTURE_ROOT' ) ) {
+	return;
+}
+
 $html = $date->render( [
 	'year'  => '2028',
 	'month' => '',
@@ -404,5 +413,5 @@ $assert( '09:45' === $updated['field_values'][6], 'Canonical scalar API edits re
 $assert( is_wp_error( API::update_entry( $entry['id'], [ 'field_values' => [ 6 => '10:15' ] ], $entry['version'], $form['version'] ) ), 'Stale entry versions remain rejected' );
 $fixture['temporal_styles_entry'] = $entry['id'];
 file_put_contents( $path, wp_json_encode( $fixture ) );
-file_put_contents( LFORMS_PATH . 'artifacts/temporal-styles/integration.json', wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
+file_put_contents( javascript_fixture_path( 'artifacts/temporal-styles/integration.json' ), wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
 echo count( $checks ) . " temporal style PHP checks passed.\n";

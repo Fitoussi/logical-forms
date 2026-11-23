@@ -102,6 +102,13 @@ class Text extends Field {
 	protected string $type = 'text';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 10;
+
+	/**
 	 * Mirror single-line WordPress normalization in live condition sources.
 	 *
 	 * @var string

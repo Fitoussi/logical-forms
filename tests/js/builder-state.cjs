@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const { writeTestResult } = require( '../support/js-fixtures.cjs' );
 (async()=> {
  const code=fs.readFileSync(path.join(__dirname,'../../assets/js/_builder-state.js'),'utf8');
  const {emptyDocument,place,removeField,instanceLimit}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
@@ -58,7 +59,9 @@ const assert = require('node:assert/strict');
  const firstEmail=Object.keys(state.fields).find(key=>state.fields[key].type==='email');
  state.fields[firstEmail].settings.label='Instance label';
  check(types.email.settings.label==='Email','Instance settings do not mutate registered defaults');
- const out=path.join(__dirname,'../../artifacts/builder-state/state.json');
- fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify({passed:checks.length,checks},null,2));
+	writeTestResult(
+		'artifacts/builder-state/state.json',
+		JSON.stringify( { passed: checks.length, checks }, null, 2 )
+	);
  console.log(JSON.stringify({passed:checks.length}));
 })().catch(error=>{console.error(error);process.exitCode=1});

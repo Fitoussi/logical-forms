@@ -33,6 +33,13 @@ class Consent extends Field {
 	protected string $type = 'consent';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 110;
+
+	/**
 	 * Shared palette artwork.
 	 *
 	 * @var string

@@ -3,7 +3,8 @@ const fs = require( 'node:fs' );
 const assert = require( 'node:assert/strict' );
 const { JSDOM } = require( 'jsdom' );
 const { buildSync } = require( 'esbuild' );
-const directory = '.cache/editor-batch/';
+const { fixturePath, wordpressJQuery } = require( '../support/js-fixtures.cjs' );
+const directory = fixturePath( '.cache/editor-batch' ) + '/';
 let checks = 0;
 
 /** Compare an observable result and count successful assertions. */
@@ -25,7 +26,7 @@ function bundle( entryPoint, globalName ) {
 
 /** Supply the same jQuery and runtime scripts used by WordPress. */
 function jquery( window ) {
-	window.eval( fs.readFileSync( '../../../wp-includes/js/jquery/jquery.js', 'utf8' ) );
+	window.eval( wordpressJQuery() );
 }
 
 ( async () => {

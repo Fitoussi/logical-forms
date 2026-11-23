@@ -1,0 +1,234 @@
+@use 'sass:color';
+@use 'frontend-defaults' as defaults;
+
+@mixin stack-owner-list {
+	.logical-forms-owner-list__table,
+	.logical-forms-owner-list__table tbody {
+		display: block;
+	}
+
+	.logical-forms-owner-list__table thead {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.logical-forms-owner-list__table .logical-forms-owner-list__row {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 12px;
+		padding: 12px 16px;
+		border-block-end: 1px solid var(--logical-forms-owner-list-divider);
+
+		&:last-child {
+			border-block-end: 0;
+		}
+
+		> * {
+			display: block;
+			padding: 0;
+			border: 0;
+			inline-size: auto;
+		}
+
+		.logical-forms-owner-list__summary,
+		.logical-forms-owner-list__action-cell {
+			grid-column: 1 / -1;
+		}
+
+		.logical-forms-owner-list__status,
+		.logical-forms-owner-list__date {
+			padding-block-start: 10px;
+		}
+
+		.logical-forms-owner-list__action-cell:not(:empty) {
+			padding-block-start: 12px;
+		}
+
+		.logical-forms-owner-list__label {
+			display: block;
+			margin-block-end: .125em;
+			font-size: .8125em;
+			font-weight: 500;
+			color: defaults.$label;
+		}
+	}
+}
+
+.logical-forms-owner-list {
+	--logical-forms-owner-list-border: #{defaults.$border};
+	--logical-forms-owner-list-divider: #{color.mix(defaults.$border, defaults.$surface, 40%)};
+	--logical-forms-owner-list-tint: #{defaults.$tint};
+	--logical-forms-owner-list-radius: #{defaults.$radius * 2};
+	container: logical-forms-owner-list / inline-size;
+	margin-block: 20px;
+	border: 1px solid var(--logical-forms-owner-list-border);
+	border-radius: var(--logical-forms-owner-list-radius);
+	background: defaults.$surface;
+	color: defaults.$text;
+	font-family: inherit;
+	font-size: defaults.$font-size;
+	font-weight: 400;
+	line-height: 1.5;
+
+	> .logical-forms-owner-list__table {
+		inline-size: 100%;
+		margin: 0;
+		border: 0;
+		border-collapse: separate;
+		border-spacing: 0;
+		table-layout: auto;
+		color: inherit;
+		font-size: inherit;
+	}
+
+	.logical-forms-owner-list__table th,
+	.logical-forms-owner-list__table td {
+		padding: 14px 16px;
+		border: 0;
+		border-block-end: 1px solid var(--logical-forms-owner-list-divider);
+		text-align: start;
+		vertical-align: middle;
+		line-height: 1.5;
+		overflow-wrap: anywhere;
+	}
+
+	.logical-forms-owner-list__table thead th {
+		padding-block: 12px;
+		background: var(--logical-forms-owner-list-tint);
+		color: defaults.$label;
+		font-size: .875em;
+		font-weight: 600;
+
+		&:first-child {
+			border-start-start-radius: calc(var(--logical-forms-owner-list-radius) - 1px);
+		}
+
+		&:last-child {
+			border-start-end-radius: calc(var(--logical-forms-owner-list-radius) - 1px);
+		}
+	}
+
+	.logical-forms-owner-list__row:last-child > * {
+		border-block-end: 0;
+	}
+
+	.logical-forms-owner-list__summary {
+		font-weight: inherit;
+	}
+
+	.logical-forms-owner-list__title,
+	.logical-forms-owner-list__details {
+		display: block;
+	}
+
+	.logical-forms-owner-list__title {
+		font-weight: 600;
+	}
+
+	.logical-forms-owner-list__details {
+		margin-block-start: .125em;
+		color: defaults.$muted;
+		font-size: .8125em;
+	}
+
+	.logical-forms-owner-list__status,
+	.logical-forms-owner-list__date {
+		font-size: .875em;
+	}
+
+	.logical-forms-owner-list__status {
+		inline-size: 6.5em;
+	}
+
+	.logical-forms-owner-list__date {
+		inline-size: 25%;
+	}
+
+	.logical-forms-owner-list__action-cell {
+		inline-size: 1%;
+	}
+
+	.logical-forms-owner-list__label {
+		display: none;
+	}
+
+	.logical-forms-owner-list__actions,
+	.logical-forms-owner-list__pagination {
+		display: flex;
+		gap: 8px;
+	}
+
+	.logical-forms-owner-list__pagination {
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		padding: 12px 16px;
+		border-block-start: 1px solid var(--logical-forms-owner-list-divider);
+	}
+
+	.logical-forms-owner-list__actions a,
+	.logical-forms-owner-list__pagination a,
+	.logical-forms-owner-list__pagination [aria-current] {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		min-inline-size: 44px;
+		min-block-size: 44px;
+		padding: .25em .625em;
+		border: 1px solid var(--logical-forms-owner-list-border);
+		border-radius: defaults.$radius;
+		box-shadow: none;
+		color: defaults.$text;
+		font-size: .875em;
+		text-decoration: none;
+	}
+
+	.logical-forms-owner-list__actions a,
+	.logical-forms-owner-list__pagination a {
+		&:hover {
+			background: var(--logical-forms-owner-list-tint);
+		}
+
+		&:focus-visible {
+			outline: 2px solid defaults.$accent;
+			outline-offset: 2px;
+		}
+	}
+
+	.logical-forms-owner-list__actions a {
+		inline-size: 44px;
+		padding: 0;
+		font-size: 18px;
+	}
+
+	.logical-forms-owner-list__pagination [aria-current] {
+		border-color: defaults.$accent;
+		background: defaults.$accent;
+		color: defaults.$surface;
+		font-weight: 600;
+	}
+
+	.logical-forms-owner-list__notice {
+		margin: 0;
+		padding: 14px 16px;
+	}
+}
+
+@container logical-forms-owner-list (max-width: 464px) {
+	.logical-forms-owner-list {
+		@include stack-owner-list;
+	}
+}
+
+@supports not (container-type: inline-size) {
+	@media (max-width: 36rem) {
+		.logical-forms-owner-list {
+			@include stack-owner-list;
+		}
+	}
+}

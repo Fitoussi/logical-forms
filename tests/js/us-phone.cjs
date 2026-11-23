@@ -1,16 +1,16 @@
 /** Pure US presentation cases, including lossless prefixes/extensions and bad pastes. */
 const assert = require( 'node:assert/strict' );
-const fs = require( 'node:fs' );
+const { fixturePath, writeTestResult } = require( '../support/js-fixtures.cjs' );
 const path = require( 'node:path' );
 const root = path.resolve( __dirname, '../..' );
 require( 'esbuild' ).buildSync( {
 	entryPoints: [ path.join( root, 'assets/js/_phone.js' ) ],
-	outfile: path.join( root, '.cache/us-phone/model.cjs' ),
+	outfile: fixturePath( '.cache/us-phone/model.cjs' ),
 	platform: 'node',
 	format: 'cjs',
 	bundle: true,
 } );
-const { formatUsPhone } = require( path.join( root, '.cache/us-phone/model.cjs' ) );
+const { formatUsPhone } = require( fixturePath( '.cache/us-phone/model.cjs' ) );
 const cases = [
 	[ '', '' ],
 	[ '2', '(2' ],
@@ -47,8 +47,8 @@ for ( const [ raw, expected ] of cases ) {
 	assert.equal( formatUsPhone( raw ), expected, raw );
 	assert.equal( formatUsPhone( expected ), expected, 'Idempotent: ' + raw );
 }
-fs.writeFileSync(
-	path.join( root, 'artifacts/us-phone/model.json' ),
+writeTestResult(
+	'artifacts/us-phone/model.json',
 	JSON.stringify( { passed: cases.length * 2, cases }, null, 2 )
 );
 console.log( cases.length * 2 + ' US phone formatting assertions passed.' );

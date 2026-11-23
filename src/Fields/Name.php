@@ -37,6 +37,13 @@ class Name extends Compound {
 	protected string $type = 'name';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 10;
+
+	/**
 	 * Personal-information palette category.
 	 *
 	 * @var string

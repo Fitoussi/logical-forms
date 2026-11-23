@@ -71,6 +71,7 @@ final class SettingsRegistry {
 	public static function register_screen( string $slug, array $screen ) {
 		$defaults = [
 			'description' => '',
+			'icon'        => 'logical-forms-icon-settings',
 			'position'    => 50,
 			'capability'  => 'manage_options',
 		];
@@ -91,6 +92,7 @@ final class SettingsRegistry {
 			|| '' === trim( $screen['title'] )
 			|| ! is_string( $screen['description'] )
 			|| ! is_int( $screen['position'] )
+			|| ! is_string( $screen['icon'] )
 			|| ! Schema::valid_key( $screen['capability'] )
 			|| ! is_callable( $screen['render'] ?? null )
 			|| ( array_key_exists( 'header_actions', $screen ) && ! is_callable( $screen['header_actions'] ) )
@@ -240,6 +242,7 @@ final class SettingsRegistry {
 			} else {
 				$tab_keys = [
 					'title',
+					'icon',
 					'description',
 					'position',
 					'sections',
@@ -251,12 +254,14 @@ final class SettingsRegistry {
 					|| '' === trim( $tab['title'] )
 					|| ! is_string( $tab['description'] ?? '' )
 					|| ! is_int( $tab['position'] ?? 50 )
+					|| ! is_string( $tab['icon'] ?? '' )
 				) {
 					return Schema::error( __( 'Invalid form settings tab.', 'logical-forms' ) );
 				}
 
 				$registered[ $tab_slug ] = [
 					'title'       => $tab['title'],
+					'icon'        => $tab['icon'] ?? 'logical-forms-icon-settings',
 					'description' => $tab['description'] ?? '',
 					'position'    => $tab['position'] ?? 50,
 					'capability'  => $capability,

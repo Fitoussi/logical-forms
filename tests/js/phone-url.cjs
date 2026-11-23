@@ -2,6 +2,7 @@
 const fs = require( 'node:fs' );
 const path = require( 'node:path' );
 const esbuild = require( 'esbuild' );
+const { fixturePath } = require( '../support/js-fixtures.cjs' );
 const root = path.resolve( __dirname, '../..' );
 esbuild.buildSync( {
 	stdin: {
@@ -12,11 +13,11 @@ esbuild.buildSync( {
 	platform: 'node',
 	format: 'cjs',
 	bundle: true,
-	outfile: path.join( root, '.cache/phone-url/model.cjs' ),
+	outfile: fixturePath( '.cache/phone-url/model.cjs' ),
 } );
-const model = require( path.join( root, '.cache/phone-url/model.cjs' ) );
+const model = require( fixturePath( '.cache/phone-url/model.cjs' ) );
 const vectors = JSON.parse(
-	fs.readFileSync( path.join( root, 'artifacts/phone-url/url-vectors.json' ) )
+	fs.readFileSync( fixturePath( 'artifacts/phone-url/url-vectors.json' ) )
 );
 const checks = [];
 for ( const vector of vectors ) {
@@ -29,7 +30,7 @@ for ( const vector of vectors ) {
 	checks.push( vector );
 }
 fs.writeFileSync(
-	path.join( root, 'artifacts/phone-url/javascript.json' ),
+	fixturePath( 'artifacts/phone-url/javascript.json' ),
 	JSON.stringify( checks, null, 2 )
 );
 console.log( checks.length + ' URL normalization/condition parity cases passed.' );

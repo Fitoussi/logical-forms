@@ -145,21 +145,58 @@ final class Activity {
 			}
 		}
 
+		self::append( $run['entry_id'], $run['form_id'], 'run:' . $run['id'] . ':' . $run['version'], $run['updated_at'], $event );
+	}
+
+	/**
+	 * Record an integration outcome that originated outside the action runner.
+	 *
+	 * @param int    $entry_id Entry identity.
+	 * @param int    $form_id Owning form identity.
+	 * @param string $key Provider-prefixed event identity.
+	 * @param string $title Safe display title.
+	 * @param string $detail Safe display detail.
+	 * @return bool Whether the activity was recorded.
+	 */
+	public static function record( int $entry_id, int $form_id, string $key, string $title, string $detail ): bool {
+		if ( $entry_id < 1 || $form_id < 1 || ! preg_match( '/^[a-z0-9_:-]{1,160}$/D', $key ) || '' === $title ) {
+			return false;
+		}
+
+		$event = [
+			'kind'   => 'action',
+			'title'  => sanitize_text_field( $title ),
+			'detail' => sanitize_text_field( $detail ),
+		];
+
+		return self::append( $entry_id, $form_id, 'integration:' . $key, current_time( 'mysql', true ), $event );
+	}
+
+	/**
+	 * Lock the parent records before adding a post-commit activity event.
+	 *
+	 * @param int    $entry_id Entry identity.
+	 * @param int    $form_id Owning form identity.
+	 * @param string $key Event identity.
+	 * @param string $timestamp UTC timestamp.
+	 * @param array  $event Safe display data.
+	 * @return bool Whether the activity was recorded.
+	 */
+	private static function append( int $entry_id, int $form_id, string $key, string $timestamp, array $event ): bool {
 		$started = Transaction::begin();
 
 		if ( is_wp_error( $started ) ) {
-			return;
+			return false;
 		}
 
 		global $wpdb;
 		$committed = false;
 
 		try {
-			$form_id  = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE id=%d FOR UPDATE', Installer::table(), $run['form_id'] ) );
-			$entry_id = $form_id ? $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE id=%d AND form_id=%d FOR UPDATE', Installer::entries_table(), $run['entry_id'], $form_id ) ) : null;
-			$key      = 'run:' . $run['id'] . ':' . $run['version'];
+			$form_exists  = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE id=%d FOR UPDATE', Installer::table(), $form_id ) );
+			$entry_exists = $form_exists ? $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE id=%d AND form_id=%d FOR UPDATE', Installer::entries_table(), $entry_id, $form_id ) ) : null;
 
-			if ( $entry_id && self::insert( (int) $entry_id, (int) $form_id, $key, $run['updated_at'], $event ) ) {
+			if ( $entry_exists && self::insert( $entry_id, $form_id, $key, $timestamp, $event ) ) {
 				$committed = Transaction::commit();
 			}
 		} finally {
@@ -167,6 +204,8 @@ final class Activity {
 				Transaction::rollback();
 			}
 		}
+
+		return $committed;
 	}
 
 	/**

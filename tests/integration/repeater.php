@@ -9,9 +9,13 @@ use LogicalForms\API;
 use LogicalForms\Database\Installer;
 use LogicalForms\Entries\FieldValues;
 
-if ( ! defined( 'WP_CLI' ) || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+use function LogicalForms\Tests\javascript_fixture_path;
+
+if ( ! defined( 'WP_CLI' ) || ( ! defined( 'LFORMS_JS_FIXTURE_ROOT' ) && 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) ) {
 	exit;
 }
+
+require_once dirname( __DIR__ ) . '/support/JavaScriptFixtures.php';
 
 $checks = [];
 $ok = static function ( $result ) {
@@ -35,19 +39,18 @@ $form = $ok( API::create_form( [
 $form_id = $form['id'];
 $original_cookie = $_COOKIE[ LogicalForms\Submissions\Browser::COOKIE ] ?? null;
 
-// Real submission coverage must never send QA notifications.
-$definition = $form['definition'];
-
-foreach ( $definition['actions']['items'] as &$action ) {
-	if ( 'notifications' === $action['area'] ) {
-		$action['enabled'] = false;
-	}
-}
-
-unset( $action );
-$form = $ok( API::update_form( $form_id, [ 'definition' => $definition ], $form['version'] ) );
-
 try {
+	// Real submission coverage must never send QA notifications.
+	$definition = $form['definition'];
+
+	foreach ( $definition['actions']['items'] as &$action ) {
+		if ( 'notifications' === $action['area'] ) {
+			$action['enabled'] = false;
+		}
+	}
+
+	unset( $action );
+	$form = $ok( API::update_form( $form_id, [ 'definition' => $definition ], $form['version'] ) );
 	$ids = [];
 	$types = [ 'repeater', 'text', 'number', 'name', 'checkboxes' ];
 
@@ -170,7 +173,7 @@ try {
 	$assert( is_wp_error( API::create_entry( $form_id, [ $text => 'forged' ] + $values, $form['version'] ) ), 'Repeated children cannot be forged at the entry root' );
 	$assert( is_wp_error( API::update_field( $form_id, $text, [ 'settings' => [ 'unique' => true ] ], $form['version'] ) ), 'Unsupported per-child uniqueness is rejected visibly' );
 	$html = $ok( API::render_form( $form_id ) );
-	file_put_contents( LFORMS_PATH . '.cache/repeater/initial.html', $html );
+	file_put_contents( javascript_fixture_path( '.cache/repeater/initial.html' ), $html );
 	$assert( str_contains( $html, 'data-repeater-template' ) && str_contains( $html, '[1][' . $text . ']' ), 'PHP renders initial rows and an inert add-row template' );
 	$assert( str_contains( $html, '-' . $text . '-1' ), 'Child DOM IDs retain form and field identity plus the row' );
 	$assert( substr_count( $html, 'data-repeater-add hidden' ) === 2 && substr_count( $html, 'data-repeater-remove hidden' ) === 2, 'PHP supplies both row actions on initial and template rows' );
@@ -329,7 +332,10 @@ try {
 			],
 		],
 	];
-	$assert( is_wp_error( API::update_form( $form_id, [ 'definition' => $definition ], $form['version'] ) ), 'Row-scoped child logic is rejected rather than misapplied globally' );
+	$saved_definition = $form['definition'];
+	$form = $ok( API::update_form( $form_id, [ 'definition' => $definition ], $form['version'] ) );
+	$assert( $form['definition']['fields'][ $text ]['conditional_logic']['enabled'], 'Row-scoped child logic is accepted without changing field identities' );
+	$form = $ok( API::update_form( $form_id, [ 'definition' => $saved_definition ], $form['version'] ) );
 	$result = $ok( API::add_field( $form_id, [ 'type' => 'text' ], [], $form['version'] ) );
 	$form = $result['form'];
 	$source = $result['field_id'];
@@ -355,8 +361,8 @@ try {
 		$validation[ $id ] = $configured->get_validation_options();
 	}
 
-	file_put_contents( LFORMS_PATH . '.cache/repeater/conditions.html', $ok( API::render_form( $form_id ) ) );
-	file_put_contents( LFORMS_PATH . '.cache/repeater/conditions.json', wp_json_encode( [
+	file_put_contents( javascript_fixture_path( '.cache/repeater/conditions.html' ), $ok( API::render_form( $form_id ) ) );
+	file_put_contents( javascript_fixture_path( '.cache/repeater/conditions.json' ), wp_json_encode( [
 		'form_id'    => $form_id,
 		'source'     => $source,
 		'fields'     => LogicalForms\Conditions::manifest( $model->get_fields(), $form['definition']['layout'] ),
@@ -390,7 +396,7 @@ try {
 	$entry = $ok( API::get_entry( $entry['id'] ) );
 	$assert( ! $entry['field_values'], 'Cascade removes the saved collection and projections' );
 	echo count( $checks ) . " Repeater checks passed.\n";
-	file_put_contents( LFORMS_PATH . '.cache/repeater/php-checks.json', wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
+	file_put_contents( javascript_fixture_path( '.cache/repeater/php-checks.json' ), wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
 } finally {
 	global $wpdb;
 
@@ -401,6 +407,8 @@ try {
 	}
 
 	foreach ( array_reverse( Installer::tables() ) as $table ) {
-		$wpdb->delete( $table, [ Installer::table() === $table ? 'id' : 'form_id' => $form_id ] );
+		if ( false === $wpdb->delete( $table, [ Installer::table() === $table ? 'id' : 'form_id' => $form_id ] ) ) {
+			throw new RuntimeException( 'Cannot remove the Repeater fixture for form ' . $form_id );
+		}
 	}
 }

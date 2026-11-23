@@ -10,9 +10,13 @@ use LogicalForms\Fields\Field;
 use LogicalForms\Fields\Text;
 use LogicalForms\Fields\Support\InputMask;
 
+use function LogicalForms\Tests\javascript_fixture_path;
+
 if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 	exit;
 }
+
+require_once dirname( __DIR__ ) . '/support/JavaScriptFixtures.php';
 
 $checks = 0;
 $vectors = [];
@@ -162,8 +166,8 @@ $preset_filter = static function ( $presets ) {
 add_filter( 'logical_forms_input_masks', $preset_filter );
 $assert( isset( InputMask::presets( $field )['unit'] ), 'Preset filter supplies extension patterns' );
 remove_filter( 'logical_forms_input_masks', $preset_filter );
-file_put_contents( LFORMS_PATH . '.cache/input-mask/vectors.json', wp_json_encode( $vectors ) );
-file_put_contents( LFORMS_PATH . '.cache/input-mask/settings.html', $settings_html );
+file_put_contents( javascript_fixture_path( '.cache/input-mask/vectors.json' ), wp_json_encode( $vectors ) );
+file_put_contents( javascript_fixture_path( '.cache/input-mask/settings.html' ), $settings_html );
 $html = '<form class="logical-forms" data-logical-form="1" data-processing-label="Sending" novalidate>';
 $validation = [
 	'defaults' => \LogicalForms\Fields\Field::validation_defaults(),
@@ -197,6 +201,6 @@ foreach ( $browser_fields as $id => $settings ) {
 }
 
 $html .= '<button type="submit">Submit</button><button type="reset">Reset</button></form>';
-file_put_contents( LFORMS_PATH . '.cache/input-mask/frontend.html', $html );
-file_put_contents( LFORMS_PATH . '.cache/input-mask/validation.json', wp_json_encode( $validation ) );
+file_put_contents( javascript_fixture_path( '.cache/input-mask/frontend.html' ), $html );
+file_put_contents( javascript_fixture_path( '.cache/input-mask/validation.json' ), wp_json_encode( $validation ) );
 echo $checks . " PHP mask checks passed.\n";

@@ -209,15 +209,16 @@ final class Conditions {
 	 *
 	 * @param array $group Prepared navigation group.
 	 * @param array $fields Configured source fields.
-	 * @param bool  $visible_only Exclude hidden sources in owner editing.
+	 * @param bool  $visible_only Exclude hidden nonnumeric sources in owner editing.
 	 *
 	 * @return array Public group; unavailable sources remain nonmatching rules.
 	 */
 	public static function public_group( array $group, array $fields, bool $visible_only = false ): array {
 		foreach ( $group['rules'] as $index => $rule ) {
 			$visibility = isset( $fields[ $rule['field'] ] ) ? $fields[ $rule['field'] ]->get_visibility() : 'visible';
+			$number     = isset( $fields[ $rule['field'] ] ) && 'number' === $fields[ $rule['field'] ]->get_type();
 
-			if ( 'internal' === $visibility || ( $visible_only && 'visible' !== $visibility ) ) {
+			if ( 'internal' === $visibility || ( $visible_only && 'visible' !== $visibility && ! $number ) ) {
 				$group['rules'][ $index ] = [
 					'field'    => $rule['field'],
 					'input'    => '',
@@ -318,7 +319,13 @@ final class Conditions {
 		$pages      = Forms\Pages::derive( $fields, $layout );
 
 		foreach ( $order as $id ) {
-			$field    = $fields[ $id ];
+			$field  = $fields[ $id ];
+			$parent = Forms\Layout::parent( $layout, $id );
+
+			if ( null !== $parent && $fields[ $parent ] instanceof Fields\RepeaterField ) {
+				continue;
+			}
+
 			$internal = 'internal' === $field->get_visibility();
 			$group    = $field->get_conditional_logic();
 			$matches  = ! $internal && $group['enabled'] ? self::matches( $group, $sources, $fields, $form ) : true;
@@ -340,7 +347,7 @@ final class Conditions {
 
 			$visibility[ $id ] = $visible;
 
-			if ( ! $visible || $field->is_display_only() || ( ! $normalize && ! array_key_exists( $id, $values ) ) ) {
+			if ( ! $visible || $field->is_display_only() || $field->is_sensitive() || ( ! $normalize && ! array_key_exists( $id, $values ) ) ) {
 				continue;
 			}
 
@@ -357,10 +364,148 @@ final class Conditions {
 			}
 		}
 
+		$rows = [];
+
+		foreach ( $fields as $parent => $field ) {
+			if ( ! $field instanceof Fields\RepeaterField || ! is_array( $normalized[ $parent ] ?? null ) ) {
+				continue;
+			}
+
+			$children  = array_intersect_key( $fields, array_flip( Forms\Layout::ids( $layout, $parent, false ) ) );
+			$row_order = array_values( array_intersect( $order, array_keys( $children ) ) );
+
+			foreach ( $normalized[ $parent ]['rows'] as $row ) {
+				$rows[ $parent ][ $row['id'] ] = self::resolve_row( $children, $row_order, $row['fields'], $sources, $fields, $form, $parent, $row['id'], ! empty( $visibility[ $parent ] ) );
+			}
+		}
+
+		return [
+			'visibility'   => $visibility,
+			'field_values' => $normalized,
+			'rows'         => $rows,
+		];
+	}
+
+	/**
+	 * Evaluate one row using its siblings and applicable ordinary form sources.
+	 *
+	 * @param array  $children Configured providers belonging to this Repeater.
+	 * @param array  $order Validated child dependency order, reused across rows.
+	 * @param array  $values This row's candidates.
+	 * @param array  $ordinary Applicable ordinary form sources.
+	 * @param array  $fields All configured providers for typed comparisons.
+	 * @param array  $form Form snapshot.
+	 * @param int    $repeater_id Repeater identity.
+	 * @param string $row_id Stable row identity.
+	 * @param bool   $active Whether the parent is applicable.
+	 *
+	 * @return array Independent row visibility and normalized active candidates.
+	 */
+	private static function resolve_row( array $children, array $order, array $values, array $ordinary, array $fields, array $form, int $repeater_id, string $row_id, bool $active ): array {
+		$sources    = $ordinary;
+		$visibility = [];
+		$normalized = [];
+
+		foreach ( $order as $id ) {
+			$field             = $children[ $id ];
+			$group             = $field->get_conditional_logic();
+			$context           = [
+				'field_id'    => $id,
+				'group_id'    => $repeater_id,
+				'repeater_id' => $repeater_id,
+				'row_id'      => $row_id,
+				'row_path'    => $repeater_id . '/' . $row_id,
+			];
+			$matches           = self::matches( $group, $sources, $fields, $form, $context );
+			$visible           = $active && ( ! $group['enabled'] || ( 'show' === $group['action'] ? $matches : ! $matches ) );
+			$visible           = $active && (bool) apply_filters( 'logical_forms_field_visibility', $visible, $field, $form, $context );
+			$visibility[ $id ] = $visible;
+
+			if ( ! $visible || $field->is_display_only() || $field->is_sensitive() ) {
+				continue;
+			}
+
+			try {
+				$raw   = $values[ $id ] ?? $field->empty_value();
+				$value = $field->normalize_value( $raw );
+			} catch ( \Throwable $failure ) {
+				$value = new \WP_Error( 'logical_forms_field_interrupted', __( 'The field could not process this value.', 'logical-forms' ) );
+			}
+
+			$normalized[ $id ] = $value;
+
+			if ( ! is_wp_error( $value ) && $field->accepts_value( $value ) ) {
+				$sources[ $id ] = $value;
+			}
+		}
+
 		return [
 			'visibility'   => $visibility,
 			'field_values' => $normalized,
 		];
+	}
+
+	/**
+	 * Find conditional collections affected by a partial ordinary-field update.
+	 *
+	 * @param array $fields Configured providers.
+	 * @param array $layout Saved layout.
+	 * @param array $changes Explicitly patched root values.
+	 *
+	 * @return array Repeater identities whose row conditions need validation.
+	 */
+	public static function affected_repeaters( array $fields, array $layout, array $changes ): array {
+		$affected = [];
+		$pages    = Forms\Pages::membership( $fields, $layout );
+
+		foreach ( $layout['groups'] ?? [] as $parent => $group ) {
+			if ( ! $fields[ $parent ] instanceof Fields\RepeaterField ) {
+				continue;
+			}
+
+			$pending = [];
+
+			foreach ( Forms\Layout::ids( $layout, $parent, false ) as $id ) {
+				if ( $fields[ $id ]->get_conditional_logic()['enabled'] ) {
+					$pending[] = $id;
+				}
+			}
+
+			$seen = [];
+
+			while ( $pending ) {
+				$id = array_pop( $pending );
+
+				if ( isset( $seen[ $id ] ) || ! isset( $fields[ $id ] ) ) {
+					continue;
+				}
+
+				$seen[ $id ] = true;
+
+				if ( array_key_exists( $id, $changes ) ) {
+					$affected[ $parent ] = true;
+					break;
+				}
+
+				$container = Forms\Layout::parent( $layout, $id );
+
+				if ( null !== $container ) {
+					$pending[] = $container;
+				}
+
+				if ( ! empty( $pages[ $id ] ) && $pages[ $id ] !== $id ) {
+					$pending[] = $pages[ $id ];
+				}
+
+				$logic = $fields[ $id ]->get_conditional_logic();
+
+				foreach ( $logic['enabled'] ? $logic['rules'] : [] as $rule ) {
+					$pending[] = $rule['field'];
+				}
+			}
+		}
+
+		return $affected;
 	}
 
 	/**
@@ -370,10 +515,11 @@ final class Conditions {
 	 * @param array $values Available source values only.
 	 * @param array $fields Configured source fields.
 	 * @param array $form Form context.
+	 * @param array $context Optional row identity for source and match hooks.
 	 *
 	 * @return bool Whether the group matches.
 	 */
-	public static function matches( array $group, array $values, array $fields, array $form = [] ): bool {
+	public static function matches( array $group, array $values, array $fields, array $form = [], array $context = [] ): bool {
 		if ( ! $group['enabled'] ) {
 			return true;
 		}
@@ -384,11 +530,11 @@ final class Conditions {
 			$input  = $source && 'internal' !== $source->get_visibility() ? ( $source->get_condition_inputs()[ $rule['input'] ] ?? null ) : null;
 
 			if ( $input && array_key_exists( $rule['field'], $values ) ) {
-				$value   = $source->get_condition_value( $values[ $rule['field'] ], $rule['input'] );
-				$context = [ 'input' => $input ];
-				$value   = apply_filters( 'logical_forms_condition_source_value', $value, $rule, $source, $form, $context );
-				$result  = self::compare( $value, $rule, $input );
-				$result  = (bool) apply_filters( 'logical_forms_condition_match', $result, $rule, $value, $source, $form, $context );
+				$value        = $source->get_condition_value( $values[ $rule['field'] ], $rule['input'] );
+				$rule_context = array_replace( $context, [ 'input' => $input ] );
+				$value        = apply_filters( 'logical_forms_condition_source_value', $value, $rule, $source, $form, $rule_context );
+				$result       = self::compare( $value, $rule, $input );
+				$result       = (bool) apply_filters( 'logical_forms_condition_match', $result, $rule, $value, $source, $form, $rule_context );
 			}
 
 			if ( 'any' === $group['relation'] && $result ) {
@@ -521,7 +667,7 @@ final class Conditions {
 	 *
 	 * @param array $fields Configured fields.
 	 * @param array $layout Form-owned container membership.
-	 * @param bool  $visible_only Exclude hidden fields and operands in owner editing.
+	 * @param bool  $visible_only Exclude hidden nonnumeric fields and operands in owner editing.
 	 *
 	 * @return array Public frontend metadata; omitted properties use runtime defaults.
 	 */
@@ -532,18 +678,17 @@ final class Conditions {
 		foreach ( $fields as $id => $field ) {
 			$visibility = $field->get_visibility();
 
-			if ( 'internal' === $visibility || ( $visible_only && 'visible' !== $visibility ) ) {
+			if ( 'internal' === $visibility || ( $visible_only && 'visible' !== $visibility && 'number' !== $field->get_type() ) ) {
 				continue;
 			}
 
-			$parent = Forms\Layout::parent( $layout, $id );
-
-			if ( null !== $parent && $fields[ $parent ] instanceof Fields\RepeaterField ) {
-				continue;
-			}
-
+			$parent   = Forms\Layout::parent( $layout, $id );
 			$logic    = self::public_group( $field->get_conditional_logic(), $fields, $visible_only );
 			$metadata = [ 'label' => $field->get_setting( 'label' ) ];
+
+			if ( null !== $parent && $fields[ $parent ] instanceof Fields\RepeaterField ) {
+				$metadata['repeater_id'] = $parent;
+			}
 
 			if ( $field instanceof Fields\RepeaterField ) {
 				$metadata['repeater'] = true;

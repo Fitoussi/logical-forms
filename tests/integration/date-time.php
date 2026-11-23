@@ -10,9 +10,13 @@ use LogicalForms\Loader;
 use LogicalForms\Fields\Temporal;
 use LogicalForms\Submissions\Browser;
 
-if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+use function LogicalForms\Tests\javascript_fixture_path;
+
+if ( ! defined( 'WP_CLI' ) || ! WP_CLI || ( ! defined( 'LFORMS_JS_FIXTURE_ROOT' ) && 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) ) {
 	exit;
 }
+
+require_once dirname( __DIR__ ) . '/support/JavaScriptFixtures.php';
 
 $checks = [];
 $assert = static function ( $valid, $message ) use ( &$checks ) {
@@ -80,7 +84,12 @@ foreach ( $vectors as $vector ) {
 	$assert( $result === $expected, 'Strict parser: ' . wp_json_encode( $vector ) );
 }
 
-file_put_contents( LFORMS_PATH . 'artifacts/date-time/parser-vectors.json', wp_json_encode( $vectors, JSON_PRETTY_PRINT ) );
+file_put_contents( javascript_fixture_path( 'artifacts/date-time/parser-vectors.json' ), wp_json_encode( $vectors, JSON_PRETTY_PRINT ) );
+
+if ( defined( 'LFORMS_JS_FIXTURE_ROOT' ) ) {
+	return;
+}
+
 $date = $ok( $registry->create( 4, [
 	'type'     => 'date',
 	'settings' => [
@@ -358,5 +367,5 @@ $query['field_query']['clauses'][0]['value'] = '2:00 PM';
 $assert( is_wp_error( API::query_entries( $query ) ), 'Typed query operands reject display strings' );
 $fixture['temporal_entry_id'] = $entry['id'];
 file_put_contents( $fixture_path, wp_json_encode( $fixture ) );
-file_put_contents( LFORMS_PATH . 'artifacts/date-time/integration.json', wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
+file_put_contents( javascript_fixture_path( 'artifacts/date-time/integration.json' ), wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
 echo count( $checks ) . " Date/Time integration checks passed.\n";

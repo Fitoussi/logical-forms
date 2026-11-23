@@ -1,5 +1,70 @@
 # Logical Forms tests
 
+## Automatic retention
+
+Run `tests/integration/retention.php` through administrator WP-CLI on disposable
+loopback WordPress with current Core, User Registration, Create Posts and both
+entry editors. It creates/deletes owned fixtures, snapshots only its option state,
+tests stable batches/high-water marks, pending/uncertain work, policy/version
+changes, real inactive-owner and second-connection locks, and completed-journal
+minimization. It refuses unrelated aged journal candidates before enabling the
+site-wide test policy. Finish with the native privacy suites for shared deletion.
+
+For Chrome, set `LFORMS_PRIVACY_QA` to a fresh private `/private/tmp` directory and
+`LFORMS_JS_WORDPRESS_PATH` to the disposable site. Run `retention-browser.php`
+through administrator WP-CLI, then `node tests/browser/retention.cjs`, then always
+`retention-browser.php cleanup`. It reuses the private privacy fixture ledger and
+captures desktop/mobile controls, no-JS preview/Save, advanced site settings,
+both editors and real guest uploads. It deliberately blocks original-file deletion
+in one owned CLI operation, then invokes native unauthenticated `wp-cron.php` and
+checks physical originals are gone while independent post/media copies remain.
+Native cron can also execute already-due WordPress maintenance; use a disposable
+site. Never copy its private cookie/nonce ledger into reports.
+
+## Personal data privacy
+
+On disposable loopback WordPress with Core, User Registration, Create Posts, Pro
+and Front-end Editing active, run `tests/integration/privacy.php` and
+`tests/integration/privacy-guards.php` through WP-CLI as an administrator. They
+clean their fixtures in `finally`. Guards use a real second DB connection and a
+child process with Create Posts skipped, without changing active plugin options.
+Help Scout checks load only storage/privacy classes and never contact the service;
+its table is dropped only if that suite created it.
+
+For Chrome, set `LFORMS_PRIVACY_QA` to a fresh private `/private/tmp` directory and
+`LFORMS_JS_WORDPRESS_PATH` to the disposable site. Run `privacy-browser.php` from
+`tests/integration` through WP-CLI, then `node tests/browser/privacy.cjs`.
+`LFORMS_PRIVACY_FAIL_FILES=1` adds failed physical deletion and recovery through a
+fresh native privacy request. Chrome covers actual guest/signed-in submissions,
+both entry editors, native settings Save with/without JS, desktop/mobile, nonce
+rejection and native Tools export/erasure. Always run `privacy-browser.php cleanup`
+through WP-CLI afterward. The private ledger contains cookies/nonces and must not
+be copied into reports. Cleanup removes owned forms, entries, pages, accounts,
+media, native request archive and test sessions.
+
+## JavaScript suites with fresh WordPress fixtures
+
+Install the locked development dependencies with `npm ci`. Have WP-CLI on
+your PATH with PHP GD enabled. Activate this core checkout and Logical Forms
+Pro on a disposable WordPress site whose Home and Site URLs are loopback
+addresses. Pro supplies Date, Time, and Repeater for the corresponding tests.
+
+Run from the core checkout and provide the isolated site's WordPress path and
+an administrator login or ID.
+
+```sh
+npm run test:js -- --path=/path/to/isolated-wordpress --user=admin
+```
+
+The command rebuilds assets, generates PHP markup and parity vectors in a
+private temporary directory, then runs every `.cjs` suite in `tests/js/` with
+Node's test runner. DOM tests use jQuery from the selected WordPress install.
+Temporary forms, entries, pages, and media belong to that run. The harness
+cleans them up even when an assertion fails. If cleanup fails, it prints the
+path to the retained fixture ledgers. Full Chrome tests under `tests/browser/`
+have their own commands below. `npm run test:builder` still runs the standalone
+builder-state checks.
+
 ## Pro field options
 
 On isolated loopback WordPress, run `tests/integration/pro-field-options.php`
@@ -1068,11 +1133,15 @@ results, preservation evidence and screenshots are in the
 
 ## Entry storage and saved-field deletion
 
+Activate Logical Forms and the local Logical Forms Reference test add-on on a
+disposable WordPress site. Reference supplies the external field validation and
+indexing cases. Run as a site administrator.
+
 ```sh
-bash tools/wp-local --skip-plugins --skip-themes --user=1 eval 'require WP_PLUGIN_DIR . "/logical-forms/logical-forms.php"; require WP_PLUGIN_DIR . "/logical-forms/tests/integration/entries.php";'
+LFORMS_ENTRIES_RESULTS_DIR=/tmp/lforms-entries-results wp --path=/path/to/isolated-wordpress --user=admin eval-file tests/integration/entries.php
 ```
 
-Requires the current installed storage version (now four). This harness removes only its collected
+With the current storage schema installed, the harness removes its collected
 fixture form/entry/index rows in finally. It exercises native data/required/provider
 validation, retries, querying, case/accent/space semantics, literal LIKE input,
 metadata/trash/restore/erasure, saved-field confirmation, batched cleanup, zero-index
@@ -1770,6 +1839,31 @@ editor, local edits without REST, sanitization and explicit Save/reload. The che
 mode reads entry snapshots, independent of later fixture wording changes. Private
 cookies remain in the ignored ledger and cleanup removes that exact session.
 `LF_CONSENT_EDITOR_ONLY=1` reruns only the editor portion against an existing fixture.
+
+## Password privacy and browser behavior
+
+Use a running disposable WordPress installation at `127.0.0.1`, with Core, Pro
+and Front-end Editing active and an administrator selected. Setup refuses to
+overwrite its private fixture ledger. It creates owned forms, pages and users;
+never copy `fixture.json` or its login cookies into reports. Substitute the
+isolated site's actual filesystem path and use a supported PHP binary for WP-CLI.
+
+```sh
+export LFORMS_PASSWORD_QA="$(mktemp -d /tmp/logical-password.XXXXXX)"
+export LFORMS_JS_WORDPRESS_PATH=/absolute/path/to/isolated/site
+wp --path="$LFORMS_JS_WORDPRESS_PATH" --user=1 eval-file tests/integration/password.php
+node tests/browser/password.cjs
+wp --path="$LFORMS_JS_WORDPRESS_PATH" --user=1 eval-file tests/integration/password.php verify
+wp --path="$LFORMS_JS_WORDPRESS_PATH" --user=1 eval-file tests/integration/password.php cleanup
+```
+
+Always clean up owned fixtures, including after a failed browser check. The PHP
+suite checks privacy boundaries, server strength, confirmation, direct entry APIs,
+safe navigation and replay. Chrome checks AJAX creation, both entry editors,
+native/no-JS navigation, desktop/mobile columns and eye-icon accessibility.
+The shared `npm run test:js -- --path=/absolute/path/to/isolated/site --user=1`
+runner also includes Password, using actual WordPress scoring scripts and PHP
+vectors. See [the credential contract](../docs/developers/password.md).
 
 ## Submit button conditions
 

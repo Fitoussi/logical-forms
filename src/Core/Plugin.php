@@ -25,6 +25,9 @@ use LogicalForms\Admin\Forms\Settings\AvailabilitySettings;
 use LogicalForms\Admin\Forms\Screen as FormsScreen;
 use LogicalForms\Admin\Tools;
 use LogicalForms\Database\Installer;
+use LogicalForms\Retention\Runner as RetentionRunner;
+use LogicalForms\Privacy\Settings as PrivacySettings;
+use LogicalForms\Privacy\Requests as PrivacyRequests;
 use LogicalForms\Entries;
 use LogicalForms\Fields;
 use LogicalForms\Forms;
@@ -325,6 +328,8 @@ final class Plugin {
 		Fields\Name::register_control();
 		Fields\Address::register_control();
 		Fields\FileUpload::register_control();
+		PrivacySettings::register();
+		Fields\TaxonomyChoices::register_controls();
 		do_action( 'logical_forms_register_setting_controls' );
 
 		/**
@@ -347,11 +352,13 @@ final class Plugin {
 		do_action( 'logical_forms_register_form_settings' );
 		AvailabilitySettings::register_placeholder();
 		SettingsRegistry::register_contributions();
+		PrivacyRequests::register();
+		RetentionRunner::register();
 		do_action( 'logical_forms_register_site_settings_tabs' );
 	}
 
 	/**
-	 * Register the built-in field types in catalog order.
+	 * Register built-in providers independently of their builder display priorities.
 	 *
 	 * @return void
 	 */
@@ -363,6 +370,7 @@ final class Plugin {
 		$this->fields->register( new Fields\Hidden() );
 		$this->fields->register( new Fields\Consent() );
 		$this->fields->register( new Fields\Email() );
+		$this->fields->register( new Fields\Password() );
 		$this->fields->register( new Fields\Phone() );
 		$this->fields->register( new Fields\Url() );
 		$this->fields->register( new Fields\Number() );

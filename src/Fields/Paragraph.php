@@ -24,6 +24,13 @@ class Paragraph extends Text {
 	protected string $type = 'paragraph';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 20;
+
+	/**
 	 * Preserve multiline text when comparing a live value.
 	 *
 	 * @var string

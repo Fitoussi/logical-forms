@@ -199,6 +199,7 @@ final class ActionSettings {
 				'settings'          => $data['defaults'],
 				'conditional_logic' => Action::condition_defaults(),
 			];
+			$data['item'] = apply_filters( 'logical_forms_action_editor_draft', $data['item'], $form );
 		} elseif ( '' !== $selection ) {
 			$data['item'] = $data['items'][ $selection ] ?? null;
 
@@ -305,7 +306,8 @@ final class ActionSettings {
 	 * @return array|WP_Error Mutation receipt or rejection.
 	 */
 	public function process( array $post, array &$data ) {
-		$list_delete  = $data['default_id'] || 'notifications' === $data['area'];
+		$built_in     = $data['default_id'] || 'notifications' === $data['area'];
+		$list         = '' === $data['selection'];
 		$form         = $data['form'];
 		$id           = filter_var( $post['action_id'] ?? null, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 0 ] ] );
 		$version      = filter_var( $post['version'] ?? null, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 1 ] ] );
@@ -335,7 +337,7 @@ final class ActionSettings {
 			|| '1' !== ( $post['complete'] ?? null )
 			|| ! is_string( $nonce )
 			|| ! wp_verify_nonce( $nonce, self::nonce_action( $data, $id, $command ) )
-			|| ( $list_delete && array_diff( array_keys( $post ), $allowed_keys ) )
+			|| ( ( $built_in || $list ) && array_diff( array_keys( $post ), $allowed_keys ) )
 		) {
 			return Storage::error( 'logical_forms_action_request', __( 'Invalid action request. Reload the page and try again.', 'logical-forms' ), 403 );
 		}
@@ -350,8 +352,8 @@ final class ActionSettings {
 			return self::stale();
 		}
 
-		$list_item   = '' === $data['selection'] ? ( $data['items'][ $id ] ?? null ) : null;
-		$delete_item = $list_delete ? $list_item : $data['item'];
+		$list_item   = $list ? ( $data['items'][ $id ] ?? null ) : null;
+		$delete_item = $list || $built_in ? $list_item : $data['item'];
 
 		if ( $list_item && $data['default_id'] && ( 'up' === $command || 'down' === $command ) ) {
 			return $this->move_confirmation( $data, $id, 'up' === $command ? -1 : 1, $version );
@@ -637,7 +639,7 @@ final class ActionSettings {
 	 */
 	private static function nonce_action( array $data, int $id, string $command ): string {
 		$action = 'lforms_action_settings:' . $data['form']['id'] . ':' . $data['section'] . ':' . $id;
-		return $data['default_id'] || 'notifications' === $data['area'] ? $action . ':' . $command : $action;
+		return '' === $data['selection'] || $data['default_id'] || 'notifications' === $data['area'] ? $action . ':' . $command : $action;
 	}
 
 	/**

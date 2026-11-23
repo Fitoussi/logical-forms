@@ -1,7 +1,16 @@
 import { mountMergeTags } from './_merge-tags.js';
 
-for ( const picker of document.querySelectorAll( '[data-action-merge-field] [data-merge-tags]' ) ) {
+const mounted = new WeakMap();
+
+/** Mount the shared picker on a native or dynamically inserted action field. */
+function mountPicker( picker ) {
+	if ( mounted.has( picker ) ) return;
+
 	const target = document.getElementById( picker.dataset.editorId );
+	if ( ! target ) return;
+
+	const controller = new AbortController();
+	mounted.set( picker, controller );
 	const rich = target.tagName === 'TEXTAREA';
 	const editor = () => rich ? window.tinymce?.get( target.id ) : null;
 	const tools = rich ? target.closest( '.wp-editor-wrap' )?.querySelector( '.wp-editor-tools' ) : null;
@@ -11,6 +20,7 @@ for ( const picker of document.querySelectorAll( '[data-action-merge-field] [dat
 	}
 
 	mountMergeTags( picker, {
+		signal: controller.signal,
 		editorField: rich ? target : undefined,
 		capture: () => {
 			const active = editor();
@@ -43,3 +53,20 @@ for ( const picker of document.querySelectorAll( '[data-action-merge-field] [dat
 		},
 	} );
 }
+
+for ( const picker of document.querySelectorAll( '[data-action-merge-field] [data-merge-tags]' ) ) mountPicker( picker );
+
+document.addEventListener( 'logicalforms:action-merge-tags.mount', ( event ) => {
+	if ( ! event.target.matches( '[data-action-merge-field]' ) ) return;
+
+	for ( const picker of event.target.querySelectorAll( '[data-merge-tags]' ) ) mountPicker( picker );
+} );
+
+document.addEventListener( 'logicalforms:action-merge-tags.unmount', ( event ) => {
+	if ( ! event.target.matches( '[data-action-merge-field]' ) ) return;
+
+	for ( const picker of event.target.querySelectorAll( '[data-merge-tags]' ) ) {
+		mounted.get( picker )?.abort();
+		mounted.delete( picker );
+	}
+} );

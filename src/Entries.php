@@ -427,6 +427,31 @@ final class Entries {
 	}
 
 	/**
+	 * Erase through the existing transaction with a live privacy policy guard.
+	 *
+	 * @param int      $id Entry identity.
+	 * @param int      $expected_version Expected version.
+	 * @param callable $policy Trusted operation-local guard, run under form/entry locks.
+	 * @return true|\WP_Error Erasure outcome.
+	 */
+	public function erase_personal_data( int $id, int $expected_version, callable $policy ) {
+		return $this->write( $id, [], $expected_version, true, null, null, null, [], '', $policy );
+	}
+
+	/**
+	 * Trash an entry under the scheduled service's live eligibility guard.
+	 *
+	 * @param int      $id Entry identity.
+	 * @param int      $expected_version Candidate version.
+	 * @param callable $policy Trusted operation-local guard, inside the transaction.
+	 * @return array|\WP_Error Saved entry or guarded failure.
+	 * @internal
+	 */
+	public function trash_for_retention( int $id, int $expected_version, callable $policy ) {
+		return $this->write( $id, [ 'status' => 'trash' ], $expected_version, false, null, null, null, [], '', $policy );
+	}
+
+	/**
 	 * Share consistent lock order for entry edits and permanent erasure.
 	 *
 	 * @param int           $id Entry identity.
@@ -438,10 +463,11 @@ final class Entries {
 	 * @param callable|null $owner_policy Optional owner-only field patch callback.
 	 * @param array         $owner_input Unslashed input for that callback.
 	 * @param string        $upload_owner Server-derived upload owner, or the default API actor.
+	 * @param callable|null $erasure_policy Optional trusted privacy guard under the existing locks.
 	 *
 	 * @return array|true|\WP_Error Mutation result.
 	 */
-	private function write( int $id, array $changes, int $expected_version, bool $delete, ?array $patch = null, ?int $expected_form_version = null, ?callable $owner_policy = null, array $owner_input = [], string $upload_owner = '' ) {
+	private function write( int $id, array $changes, int $expected_version, bool $delete, ?array $patch = null, ?int $expected_form_version = null, ?callable $owner_policy = null, array $owner_input = [], string $upload_owner = '', ?callable $erasure_policy = null ) {
 		$current = $owner_policy ? $this->get_owned_submission( $id ) : $this->get( $id );
 
 		if ( is_wp_error( $current ) ) {
@@ -492,6 +518,14 @@ final class Entries {
 				return Storage::error( 'logical_forms_entry_conflict', __( 'This entry changed. Reload it before trying again.', 'logical-forms' ), 409 );
 			}
 
+			if ( null !== $erasure_policy ) {
+				$allowed = $erasure_policy( $current );
+
+				if ( true !== $allowed ) {
+					return is_wp_error( $allowed ) ? $allowed : Storage::error();
+				}
+			}
+
 			if ( $owner_policy ) {
 				$form = $this->forms->get_configuration( $current['form_id'] );
 
@@ -534,7 +568,7 @@ final class Entries {
 			}
 
 			if ( ! $delete && 'accepted' === $saved['status'] && ( null !== $patch || 'accepted' !== $current['status'] ) ) {
-				$form = $owner_policy ? $form : $this->forms->get( $current['form_id'] );
+				$form = $owner_policy ? $form : $this->forms->get_configuration( $current['form_id'] );
 
 				if ( is_wp_error( $form ) ) {
 					return $form;
@@ -628,7 +662,7 @@ final class Entries {
 			}
 
 			if ( null !== $patch ) {
-				$upload_form     = $owner_policy ? $form : $this->forms->get( $current['form_id'] );
+				$upload_form     = $owner_policy ? $form : $this->forms->get_configuration( $current['form_id'] );
 				$upload_entry    = array_replace( $saved, [ 'field_values' => $patch['field_values'] ] );
 				$claimed_uploads = is_wp_error( $upload_form ) ? $upload_form : Uploads::claim( $upload_entry, $upload_form, '' === $upload_owner ? Uploads::api_owner() : $upload_owner );
 

@@ -41,6 +41,13 @@ class ImageChoices extends Choice {
 	protected string $type = 'image_choices';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 80;
+
+	/**
 	 * Shared image icon.
 	 *
 	 * @var string

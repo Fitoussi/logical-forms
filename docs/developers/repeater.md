@@ -45,11 +45,19 @@ Paragraph, Email, Phone, Website, Number, Slider, Rating, Date, Time, Hidden,
 Consent, Dropdown, Radio, Checkboxes, Multi-select, Image Choices, Name and Address.
 Extensions explicitly opt in with `supports_repeater(): bool`; the default is false.
 
-Whole-Repeater conditional logic is supported. Repeated children cannot have
-enabled conditions, public dynamic prefill, No duplicates, Email confirmation or
-Internal visibility yet. They cannot be sources for other field/page/button/action
-conditions or automatic Email recipient/Reply-To fields. These combinations fail
-visibly on configuration writes. They are not silently applied across all rows.
+Whole-Repeater conditional logic and child Show/Hide groups are supported. A
+child can use ordinary form fields or siblings in its own row. The same saved
+group runs independently in each row, including rows added during editing. The
+Builder offers only eligible sources and retains cycle prevention. Repeated
+children cannot be sources for a different Repeater, ordinary field/page/button/
+action conditions, or automatic Email recipient/Reply-To fields. No implicit
+first-row, any-row or all-rows selection is made.
+
+Public dynamic prefill, No duplicates, Email confirmation and Internal visibility
+remain unavailable on children. These combinations fail visibly on configuration
+writes. Calculated Numbers remain unavailable as condition sources. Row calculations
+can themselves be conditional and only applicable numeric values contribute to
+outside totals. See [conditions](conditions.md#repeater-row-conditions).
 Ordinary child validation, defaults, masks and supported selection enhancements
 continue to use their existing providers. Actions still run once per submission.
 

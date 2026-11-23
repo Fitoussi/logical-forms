@@ -1,18 +1,20 @@
 {
   "name": "logical-forms",
-  "version": "0.1.0-beta.27",
+  "version": "0.1.0-beta.30",
   "private": true,
   "description": "Logical Forms asset development tools.",
   "scripts": {
     "build": "node build.js",
     "watch": "chokidar 'assets/js/**/*.js' 'assets/scss/**/*.scss' 'assets/icons.svg' 'src/Admin/Dashboard/assets/**/*' 'src/Admin/Dashboard/UI/assets/**/*' -c 'npm run build' --initial",
-    "test:builder": "node tests/js/builder-state.cjs"
+    "test:builder": "node tests/js/builder-state.cjs",
+    "test:js": "node tests/run-js.cjs"
   },
   "devDependencies": {
     "chokidar-cli": "3.0.0",
     "esbuild": "0.28.2",
     "flatpickr": "4.6.13",
     "imask": "7.6.1",
+    "jsdom": "26.1.0",
     "sass": "1.105.2",
     "sortablejs": "1.15.7",
     "tom-select": "2.6.2"

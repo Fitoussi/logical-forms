@@ -104,6 +104,26 @@ final class Installer {
 	}
 
 	/**
+	 * Complete storage setup during WordPress-authorized plugin activation.
+	 *
+	 * @return void
+	 */
+	public static function activate(): void {
+		$result = self::prepare_storage();
+
+		if ( is_wp_error( $result ) ) {
+			wp_die(
+				esc_html( $result->get_error_message() ),
+				'',
+				[
+					'response'  => 503,
+					'back_link' => true,
+				]
+			);
+		}
+	}
+
+	/**
 	 * Create or verify current storage without replacing existing rows.
 	 *
 	 * @return true|\WP_Error Installation outcome.
@@ -119,6 +139,15 @@ final class Installer {
 			);
 		}
 
+		return self::prepare_storage();
+	}
+
+	/**
+	 * Verify or install storage under the current site's installation lock.
+	 *
+	 * @return true|\WP_Error Storage outcome.
+	 */
+	private static function prepare_storage() {
 		$locked = InstallationLock::acquire();
 
 		if ( is_wp_error( $locked ) ) {
@@ -283,6 +312,7 @@ final class Installer {
 			status varchar(20) NOT NULL DEFAULT 'accepted',
 			is_read tinyint(1) unsigned NOT NULL DEFAULT 0,
 			is_test tinyint(1) unsigned NOT NULL DEFAULT 0,
+			retention_trashed tinyint(1) unsigned NOT NULL DEFAULT 0,
 			origin varchar(20) NOT NULL,
 			user_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			created_by bigint(20) unsigned NOT NULL DEFAULT 0,
@@ -349,7 +379,7 @@ final class Installer {
 				'indexes' => 'PRIMARY intent due owner retention leases',
 			],
 			$entries            => [
-				'columns' => 'id form_id form_version version schema_version index_version status is_read is_test origin user_id created_by field_values request_key_hash request_fingerprint created_at updated_at',
+				'columns' => 'id form_id form_version version schema_version index_version status is_read is_test retention_trashed origin user_id created_by field_values request_key_hash request_fingerprint created_at updated_at',
 				'indexes' => 'PRIMARY request_identity form_status_created status_created user_created',
 			],
 			$index              => [

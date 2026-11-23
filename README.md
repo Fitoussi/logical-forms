@@ -1,5 +1,14 @@
 # Logical Forms
 
+[Privacy](docs/developers/privacy.md) adds per-form subject identification,
+selected-field personal data export and opt-in permanent entry erasure through
+WordPress Tools. Existing forms retain their default policy; accounts, native
+content and remote copies remain separately managed.
+
+[Automatic retention](docs/developers/retention.md) adds per-form indefinite,
+Trash or permanent-delete policies with a read-only preview, bounded daily cleanup,
+pending-work protection and checked file retries. Existing forms keep their data.
+
 [Embed a form](docs/developers/embed.md) from the shared Build, Settings or
 Entries header. Open an existing page for review, create a page draft or copy
 the shortcode.
@@ -246,7 +255,12 @@ Tom Select is bundled into the Settings script, with dependency notices under
 build/licenses/. Composer runtime dependencies remain separate from tools/.
 
 [Test instructions](tests/README.md) cover the standalone PHP suites run by
-`composer test`, as well as WordPress integration and browser checks.
+`composer test`, `npm run test:js` with fresh WordPress fixtures, and the
+individual integration and browser checks.
+
+For an installable ZIP, stage the built plugin using `.distignore` and remove
+empty directories from the staged copy. Archive the staged `logical-forms/`
+directory.
 
 PHP formatting follows the shared workspace guide and the detailed repository
 array-layout rules; complete if/foreach blocks have separating blank lines.

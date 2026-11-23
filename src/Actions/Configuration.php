@@ -282,6 +282,7 @@ final class Configuration {
 			$context = [
 				'area'      => $item['area'],
 				'action_id' => $id,
+				'actions'   => $collection,
 			];
 			$valid   = apply_filters( 'logical_forms_action_settings_validation', true, $item, $form, $context );
 

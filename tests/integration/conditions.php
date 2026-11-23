@@ -12,9 +12,13 @@ use LogicalForms\Entries\FieldValues;
 use LogicalForms\Database\Installer;
 use LogicalForms\Submissions\Browser;
 
-if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+use function LogicalForms\Tests\javascript_fixture_path;
+
+if ( ! defined( 'WP_CLI' ) || ! WP_CLI || ( ! defined( 'LFORMS_JS_FIXTURE_ROOT' ) && 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) ) {
 	exit;
 }
+
+require_once dirname( __DIR__ ) . '/support/JavaScriptFixtures.php';
 
 $checks = [];
 $ok = static function ( $value ) {
@@ -46,9 +50,6 @@ $group = static function ( $source, $operator = 'is', $value = 'design', $input 
 		],
 	];
 };
-$fixture_path = LFORMS_PATH . '.cache/choices/fixtures.json';
-$fixture = json_decode( file_get_contents( $fixture_path ), true );
-$form = $ok( API::get_form( $fixture['form_id'] ) );
 $registry = Loader::fields();
 $operators = Conditions::operators();
 $vectors = [];
@@ -133,6 +134,16 @@ foreach ( $modes as $type => $mode ) {
 	}
 }
 
+file_put_contents( javascript_fixture_path( 'artifacts/conditions/vectors.json' ), wp_json_encode( $vectors, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ) );
+file_put_contents( javascript_fixture_path( 'artifacts/conditions/normalization.json' ), wp_json_encode( $normalizations, JSON_PRETTY_PRINT ) );
+
+if ( defined( 'LFORMS_JS_FIXTURE_ROOT' ) ) {
+	return;
+}
+
+$fixture_path = LFORMS_PATH . '.cache/choices/fixtures.json';
+$fixture = json_decode( file_get_contents( $fixture_path ), true );
+$form = $ok( API::get_form( $fixture['form_id'] ) );
 $form = $ok( API::update_field( $form['id'], 3, [ 'conditional_logic' => $group( 1 ) ], $form['version'] ) )['form'];
 $assert( is_wp_error( API::update_field( $form['id'], 3, [ 'conditional_logic' => $group( 2 ) ], $form['version'] - 1 ) ), 'Conditional field updates retain stale-version rejection' );
 $assert( is_wp_error( API::update_field( $form['id'], 3, [ 'conditional_logic' => $group( 3 ) ], $form['version'] ) ), 'Self-dependencies are rejected before persistence' );
@@ -214,7 +225,5 @@ $form = $ok( API::update_field( $form['id'], $chain, [ 'conditional_logic' => $g
 $fixture['conditions_number_id'] = $number;
 $fixture['conditions_chain_id'] = $chain;
 file_put_contents( $fixture_path, wp_json_encode( $fixture ) );
-file_put_contents( LFORMS_PATH . 'artifacts/conditions/vectors.json', wp_json_encode( $vectors, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ) );
-file_put_contents( LFORMS_PATH . 'artifacts/conditions/normalization.json', wp_json_encode( $normalizations, JSON_PRETTY_PRINT ) );
-file_put_contents( LFORMS_PATH . 'artifacts/conditions/integration.json', wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
+file_put_contents( javascript_fixture_path( 'artifacts/conditions/integration.json' ), wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
 echo count( $checks ) . " conditional integration checks passed.\n";

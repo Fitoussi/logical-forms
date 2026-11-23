@@ -47,30 +47,48 @@ function initializeConditions() {
 		let availableValues = {};
 		let applying = false;
 		let initial = true;
+		const main = { wrappers, controls, visibility };
+		const rowScopes = new WeakMap();
+		let rowVisibility = {};
 
-		for ( const wrapper of root.querySelectorAll(
-			'.logical-forms-field[data-field-id]'
-		) ) {
+		/**
+		 * Bind native controls to one ordinary field or one row instance.
+		 *
+		 * @param {HTMLElement} wrapper Scoped field wrapper.
+		 * @param {Object} scope Ordinary or repeated field instance state.
+		 * @return {void}
+		 */
+		function bindField( wrapper, scope ) {
 			const id = wrapper.dataset.fieldId;
-			if ( ! fields[ id ] ) continue;
-			wrappers[ id ] = wrapper;
-			controls[ id ] = [
+			const prefix = scope.row
+				? 'logical_forms[fields][' + scope.parent + '][' + scope.row.dataset.repeaterRow + '][' + id + ']'
+				: 'logical_forms[fields][' + id + ']';
+			scope.wrappers[ id ] = wrapper;
+			scope.controls[ id ] = [
 				...wrapper.querySelectorAll( 'input,select,textarea' ),
 			].filter(
 				( control ) =>
-					control.name.startsWith(
-						'logical_forms[fields][' + id + ']'
-					) ||
+					control.name.startsWith( prefix ) ||
 					control.name === 'logical_forms[confirmations][' + id + ']' ||
 					control.name === 'logical_forms[present][' + id + ']' ||
-					( control.hasAttribute( 'data-calculation' ) &&
+					( ( control.hasAttribute( 'data-calculation' ) || ( control.type === 'number' && control.readOnly ) ) &&
 						control.closest( '[data-field-id]' ) === wrapper )
 			);
-			for ( const control of controls[ id ] ) {
-				original.set( control, {
-					disabled: control.disabled,
-					required: control.required,
-				} );
+			for ( const control of scope.controls[ id ] ) {
+				if ( ! original.has( control ) ) {
+					original.set( control, {
+						disabled: control.disabled,
+						required: control.required,
+					} );
+				}
+			}
+		}
+
+		for ( const wrapper of root.querySelectorAll( '.logical-forms-field[data-field-id]' ) ) {
+			const id = wrapper.dataset.fieldId;
+
+			if ( fields[ id ] && ! fields[ id ].repeater_id ) {
+				bindField( wrapper, main );
 			}
 		}
 
@@ -115,9 +133,11 @@ function initializeConditions() {
 		 * Read a native string/list/map, excluding enhanced-widget search controls.
 		 *
 		 * @param {string} id Field identity.
+		 * @param {Object} scope Ordinary or row instance state.
 		 * @return {*} Current native source value.
 		 */
-		function readValue( id ) {
+		function readValue( id, scope = main ) {
+			const { wrappers, controls } = scope;
 			const source = fields[ id ];
 			const fixedValue = wrappers[ id ]?.dataset.conditionFixedValue;
 			if ( fixedValue !== undefined ) {
@@ -150,8 +170,9 @@ function initializeConditions() {
 					}
 					const control = nodes.find(
 						( node ) =>
-							node.name ===
-							'logical_forms[fields][' + id + '][' + key + ']'
+							node.name === ( scope.row
+								? 'logical_forms[fields][' + scope.parent + '][' + scope.row.dataset.repeaterRow + '][' + id + '][' + key + ']'
+								: 'logical_forms[fields][' + id + '][' + key + ']' )
 					);
 					value[ key ] = normalizeText(
 						control?.value || '',
@@ -218,9 +239,11 @@ function initializeConditions() {
 		 *
 		 * @param {string} id Field identity.
 		 * @param {boolean} visible New applicability.
+		 * @param {Object} scope Ordinary or row instance state.
 		 * @return {void}
 		 */
-		function display( id, visible ) {
+		function display( id, visible, scope = main ) {
+			const { wrappers, controls, visibility } = scope;
 			const wrapper = wrappers[ id ];
 			if ( ! wrapper ) {
 				return;
@@ -326,7 +349,88 @@ function initializeConditions() {
 				emit( 'field.visibility_changed', {
 					fieldId: Number( id ),
 					visible,
+					...( scope.row ? { repeaterId: Number( scope.parent ), rowId: scope.row.dataset.repeaterRow, rowPath: scope.parent + '/' + scope.row.dataset.repeaterRow } : {} ),
 				} );
+			}
+		}
+
+		/**
+		 * Repair grid starts independently for the ordinary layout and each row.
+		 *
+		 * @param {Object} scope One set of field instances.
+		 * @return {void}
+		 */
+		function repairRows( scope ) {
+			for ( const row of configuration.rows ) {
+				let first = true;
+
+				for ( const id of row ) {
+					const displayed = !! scope.visibility[ id ] && fields[ id ]?.visibility !== 'hidden';
+					scope.wrappers[ id ]?.classList.toggle( 'logical-forms-row-start', first && displayed );
+
+					if ( displayed ) {
+						first = false;
+					}
+				}
+			}
+		}
+
+		/**
+		 * Reuse typed conditions for each row without exposing another row's answers.
+		 *
+		 * @param {Object} ordinary Applicable ordinary form source values.
+		 * @param {Array<string>} order Validated field dependency order.
+		 * @return {void}
+		 */
+		function refreshRows( ordinary, order ) {
+			rowVisibility = {};
+
+			for ( const row of root.querySelectorAll( '[data-repeater-row]' ) ) {
+				const parent = row.parentElement.closest( '[data-field-id]' )?.dataset.fieldId;
+
+				if ( ! fields[ parent ]?.repeater ) {
+					continue;
+				}
+
+				if ( ! rowScopes.has( row ) ) {
+					rowScopes.set( row, { row, parent, wrappers: {}, controls: {}, visibility: {} } );
+				}
+
+				const scope = rowScopes.get( row );
+				const available = { ...ordinary };
+
+				for ( const wrapper of row.querySelectorAll( '.logical-forms-field[data-field-id]' ) ) {
+					if ( String( fields[ wrapper.dataset.fieldId ]?.repeater_id ) === parent ) {
+						bindField( wrapper, scope );
+					}
+				}
+
+				for ( const id of order ) {
+					if ( String( fields[ id ].repeater_id ) !== parent ) {
+						continue;
+					}
+
+					const group = fields[ id ].logic;
+					const context = { fieldId: Number( id ), repeaterId: Number( parent ), rowId: row.dataset.repeaterRow, rowPath: parent + '/' + row.dataset.repeaterRow };
+					const match = matchConditions( group, available, fields, filter, context );
+					const visible = !! visibility[ parent ] && !! filter(
+						'field_visibility', ! group.enabled || ( group.action === 'show' ? match : ! match ), fields[ id ],
+						context
+					);
+					display( id, visible, scope );
+
+					if ( visible && ! fields[ id ].display_only && scope.wrappers[ id ] && fields[ id ].inputs[ '' ] ) {
+						const value = readValue( id, scope );
+
+						if ( value !== null && ( fields[ id ].inputs[ '' ].type !== 'number' || decimal( value ) !== null ) ) {
+							available[ id ] = value;
+						}
+					}
+				}
+
+				repairRows( scope );
+				rowVisibility[ parent ] ||= {};
+				rowVisibility[ parent ][ row.dataset.repeaterRow ] = { ...scope.visibility };
 			}
 		}
 
@@ -342,7 +446,11 @@ function initializeConditions() {
 			applying = true;
 			try {
 				const available = {};
-				for ( const id of conditionOrder( fields ) ) {
+				const order = conditionOrder( fields );
+				for ( const id of order ) {
+					if ( fields[ id ].repeater_id ) {
+						continue;
+					}
 					const group = fields[ id ].logic;
 					const match =
 						! group.enabled ||
@@ -376,21 +484,8 @@ function initializeConditions() {
 						}
 					}
 				}
-				for ( const row of configuration.rows ) {
-					let first = true;
-					for ( const id of row ) {
-						const displayed =
-							!! visibility[ id ] &&
-							fields[ id ]?.visibility !== 'hidden';
-						wrappers[ id ]?.classList.toggle(
-							'logical-forms-row-start',
-							first && displayed
-						);
-						if ( displayed ) {
-							first = false;
-						}
-					}
-				}
+				repairRows( main );
+				refreshRows( available, order );
 				root.classList.add( 'logical-forms-conditions-ready' );
 				availableValues = available;
 				if ( submitButton ) {
@@ -399,6 +494,7 @@ function initializeConditions() {
 				}
 				emit( 'conditions.evaluated', {
 					visibility: { ...visibility },
+					rows: structuredClone( rowVisibility ),
 				} );
 			} catch ( error ) {
 				emit( 'conditions.error', { message: error.message } );

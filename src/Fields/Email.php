@@ -33,6 +33,13 @@ class Email extends Text {
 	protected string $type = 'email';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 20;
+
+	/**
 	 * Contact details live in the Personal palette group.
 	 *
 	 * @var string

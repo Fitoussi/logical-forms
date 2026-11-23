@@ -52,8 +52,10 @@ final class Registry {
 		try {
 			$definition                  = $field->definition();
 			$definition['display_only']  = $field->is_display_only();
+			$definition['sensitive']     = $field->is_sensitive();
 			$definition['max_instances'] = $field->get_max_instances();
 			$definition['category']    ??= $field->get_category();
+			$definition['priority']      = $field->get_priority();
 			$type                        = $definition['type'] ?? '';
 			$title                       = $definition['label'] ?? null;
 			$allowed_definition_keys     = [
@@ -61,9 +63,11 @@ final class Registry {
 				'label',
 				'icon',
 				'category',
+				'priority',
 				'value_type',
 				'value_kind',
 				'display_only',
+				'sensitive',
 				'full_row',
 				'max_instances',
 				'supports_children',

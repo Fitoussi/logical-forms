@@ -9,6 +9,9 @@ namespace LogicalForms\Actions;
 
 use LogicalForms\Notifications\RecipientThrottle;
 use LogicalForms\Conditions;
+use LogicalForms\Database\Installer;
+use LogicalForms\Database\Transaction;
+use LogicalForms\Entries\Storage;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -43,10 +46,12 @@ final class Planner {
 	 * @param array    $trigger Reason/key/optional parent.
 	 * @param array    $context Verified origin metadata.
 	 * @param int|null $only Optional explicit action identity.
+	 * @param bool     $hold Hold intents until request-only work completes.
+	 * @param array    $held Internal existing intents to resolve under owner locks.
 	 *
 	 * @return array|\WP_Error Persisted runs or storage error.
 	 */
-	public function save( array $entry, array $form, array $trigger, array $context, ?int $only = null ) {
+	public function save( array $entry, array $form, array $trigger, array $context, ?int $only = null, bool $hold = false, array $held = [] ) {
 		$runs          = [];
 		$fields        = null;
 		$values        = [];
@@ -64,7 +69,18 @@ final class Planner {
 			$status   = 'queued';
 			$code     = '';
 			try {
-				if ( ! $provider instanceof TaskAction ) {
+				if ( $hold ) {
+					$status = 'blocked';
+					$code   = 'request_pending';
+				} elseif ( $provider instanceof RequestAction ) {
+					$result = $provider->prepare( $entry, $form );
+					$status = is_array( $result ) && 'sent' === ( $result['status'] ?? '' ) ? 'sent' : 'skipped';
+
+					if ( is_wp_error( $result ) || ( is_array( $result ) && 'failed' === ( $result['status'] ?? '' ) ) ) {
+						$status = 'failed';
+						$code   = 'request_failed';
+					}
+				} elseif ( ! $provider instanceof TaskAction ) {
 					$status = 'blocked';
 					$code   = 'provider_unavailable';
 				} elseif ( $provider->get_conditional_logic()['enabled'] && ! Action::conditional_actions_available() ) {
@@ -106,8 +122,9 @@ final class Planner {
 							|| false === wp_json_encode( $prepared )
 							|| strlen( wp_json_encode( $prepared ) ) > RunStorage::MAX_PAYLOAD_BYTES
 						) {
-							$status = 'failed';
-							$code   = 'preparation_failed';
+							$dependency = is_wp_error( $prepared ) && 'logical_forms_action_dependency' === $prepared->get_error_code();
+							$status     = $dependency ? 'blocked' : 'failed';
+							$code       = $dependency ? 'dependency_failed' : 'preparation_failed';
 						} else {
 							if ( 'resend' !== $trigger['reason'] && $provider instanceof Providers\Email ) {
 								$recipients = $provider->submission_recipients( $prepared );
@@ -129,7 +146,9 @@ final class Planner {
 				$status = 'failed';
 				$code   = 'preparation_failed';
 			}
-			$run = RunStorage::insert( $action, $entry, $form, $payload, $status, $code, $trigger, $metadata['payload_version'] ?? 1 );
+			$run = isset( $held[ $action['id'] ] )
+				? RunStorage::release_submission( $held[ $action['id'] ], $entry, $payload, $status, $code )
+				: RunStorage::insert( $action, $entry, $form, $payload, $status, $code, $trigger, $metadata['payload_version'] ?? 1 );
 
 			if ( is_wp_error( $run ) ) {
 				return $run;
@@ -139,6 +158,140 @@ final class Planner {
 		}
 
 		return $runs;
+	}
+
+	/**
+	 * Select at most one matching request action before accepting a submission.
+	 *
+	 * @param array $form Private accepted configuration candidate.
+	 * @param array $values Prepared ordinary answers.
+	 * @param array $context Verified submitter context.
+	 * @return RequestAction|null|\WP_Error Selected action, no action or validation error.
+	 */
+	public function request_action( array $form, array $values, array $context ) {
+		$selected  = null;
+		$available = false;
+
+		foreach ( $form['definition']['actions']['items'] as $item ) {
+			if ( $item['enabled'] && $this->registry->get( $item['type'] ) instanceof RequestAction ) {
+				$available = true;
+				break;
+			}
+		}
+
+		if ( ! $available ) {
+			return null;
+		}
+
+		$fields   = Action::condition_fields( $form );
+		$resolved = Conditions::resolve( $fields, $values, $form, false );
+
+		if ( is_wp_error( $resolved ) ) {
+			return $resolved;
+		}
+
+		foreach ( $form['definition']['actions']['items'] as $item ) {
+			$provider = $this->registry->create( $item );
+
+			if ( ! $item['enabled'] || ! $provider instanceof RequestAction || ! $provider->applies( $context ) ) {
+				continue;
+			}
+
+			if ( ! $provider->matches_conditions( $resolved['field_values'], $fields, $form ) ) {
+				continue;
+			}
+
+			$eligible = Hooks::filter( 'logical_forms_action_should_run', true, $form['id'], $item, [ 'field_values' => $values ], $form, $context );
+
+			if ( false === $eligible ) {
+				continue;
+			}
+
+			if ( true !== $eligible || $selected ) {
+				return new \WP_Error( 'logical_forms_request_actions', __( 'The form has conflicting submission actions. Contact the site administrator.', 'logical-forms' ) );
+			}
+
+			$valid = $provider->validate( $form );
+			$valid = true === $valid ? $provider->validate_request( $values, $form, $context ) : $valid;
+
+			if ( true !== $valid ) {
+				return is_wp_error( $valid ) ? $valid : Storage::error();
+			}
+
+			$selected = $provider;
+		}
+
+		return $selected;
+	}
+
+	/**
+	 * Attribute a proven account and resolve held tasks before any worker wakeup.
+	 *
+	 * @param array $entry Newly accepted guest entry.
+	 * @param array $form Frozen private form configuration.
+	 * @param array $trigger Original submission occurrence.
+	 * @param array $context Verified submission context.
+	 * @param array $runs Held task records.
+	 * @param int   $user_id New owner proven by the request action, or zero on failure.
+	 * @return array|\WP_Error Current entry and resolved tasks.
+	 */
+	public function complete_request( array $entry, array $form, array $trigger, array $context, array $runs, int $user_id ) {
+		$started = Transaction::begin();
+
+		if ( is_wp_error( $started ) ) {
+			return $started;
+		}
+
+		global $wpdb;
+		$committed = false;
+		try {
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Lock the accepted snapshot before resolving held intents.
+			$version = $wpdb->get_var( $wpdb->prepare( 'SELECT version FROM %i WHERE id=%d AND status=%s FOR UPDATE', Installer::table(), $form['id'], 'active' ) );
+			$row     = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id=%d FOR UPDATE', Installer::entries_table(), $entry['id'] ), ARRAY_A );
+
+			if ( (int) $version !== $form['version'] || ! $row || (int) $row['version'] !== $entry['version'] || 'accepted' !== $row['status'] ) {
+				return Storage::error();
+			}
+
+			if ( $user_id > 0 && 0 === (int) $row['user_id'] ) {
+				if ( ! get_userdata( $user_id ) || 'submission' !== $row['origin'] ) {
+					return Storage::error();
+				}
+
+				$row['user_id'] = $user_id;
+				$row['version'] = (int) $row['version'] + 1;
+				$changed        = $wpdb->update(
+					Installer::entries_table(),
+					[
+						'user_id' => $user_id,
+						'version' => $row['version'],
+					],
+					[ 'id' => $entry['id'] ]
+				);
+
+				if ( 1 !== $changed ) {
+					return Storage::error();
+				}
+			}
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery
+			$entry    = Storage::decode( $row );
+			$held     = array_column( $runs, null, 'action_id' );
+			$resolved = $this->save( $entry, $form, $trigger, $context, null, false, $held );
+
+			if ( is_wp_error( $resolved ) ) {
+				return $resolved;
+			}
+
+			$committed = Transaction::commit();
+			return $committed ? [
+				'entry' => $entry,
+				'runs'  => $resolved,
+			] : Storage::error();
+		} finally {
+			if ( ! $committed ) {
+				Transaction::rollback();
+			}
+		}
 	}
 
 	/**

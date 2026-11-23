@@ -256,7 +256,7 @@ $group_row = [
 array_unshift( $grouped['layout']['rows'], $group_row );
 $assert( 200 === $validate( $grouped, $form['version'] )->get_status(), 'Direct references inside a Section are available' );
 $grouped['fields'][7]['type'] = 'repeater';
-$assert( 400 === $validate( $grouped, $form['version'] )->get_status(), 'Direct references inside a Repeater are unavailable' );
+$assert( 200 === $validate( $grouped, $form['version'] )->get_status(), 'Form-level references to a Repeater Number sum its rows' );
 
 $invalid = $definition;
 $invalid['fields'][1]['settings']['visibility'] = 'internal';

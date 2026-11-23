@@ -10,11 +10,14 @@ namespace LogicalForms\Admin\Forms\Settings;
 use LogicalForms\API;
 use LogicalForms\Admin\Forms\Screen;
 use LogicalForms\Admin\Forms\Header;
+use LogicalForms\Admin\MergeTags;
 use LogicalForms\Admin\SettingControls;
 use LogicalForms\Entries\Storage;
 use LogicalForms\Forms\Settings;
 use LogicalForms\Forms\Appearance;
 use LogicalForms\Forms\SettingsRegistry;
+use LogicalForms\Retention\Policy as RetentionPolicy;
+use LogicalForms\UI\Icons;
 use LogicalForms\Admin\Dashboard\UI\Controls;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -64,6 +67,14 @@ final class FormSettings {
 	 * @return void
 	 */
 	public static function sidebar( int $id, string $current ): void {
+		Icons::enqueue();
+		$icons     = [
+			'general'       => 'settings',
+			'appearance'    => 'sliders',
+			'availability'  => 'clock',
+			'confirmations' => 'check',
+			'notifications' => 'mail',
+		];
 		$pages     = [
 			'appearance'    => [ __( 'Appearance', 'logical-forms' ), self::url( $id, 'appearance' ) ],
 			'confirmations' => [ __( 'Confirmations', 'logical-forms' ), Confirmations::url( $id ) ],
@@ -74,8 +85,9 @@ final class FormSettings {
 			'confirmations' => 30,
 			'notifications' => 40,
 		];
+		$tabs      = SettingsRegistry::all();
 
-		foreach ( SettingsRegistry::all() as $slug => $tab ) {
+		foreach ( $tabs as $slug => $tab ) {
 			if ( current_user_can( $tab['capability'] ) ) {
 				$pages[ $slug ]     = [ $tab['title'], self::url( $id, $slug ) ];
 				$positions[ $slug ] = $tab['position'];
@@ -87,7 +99,8 @@ final class FormSettings {
 
 		foreach ( array_keys( $positions ) as $key ) {
 			$page = $pages[ $key ];
-			echo '<a href="' . esc_url( $page[1] ) . '"' . ( $key === $current ? ' aria-current="page"' : '' ) . '>' . esc_html( $page[0] ) . '</a>';
+			$icon = isset( $icons[ $key ] ) ? 'logical-forms-icon-' . $icons[ $key ] : ( $tabs[ $key ]['icon'] ?? 'logical-forms-icon-settings' );
+			echo '<a href="' . esc_url( $page[1] ) . '"' . ( $key === $current ? ' aria-current="page"' : '' ) . '>' . Icons::render( $icon ) . '<span>' . esc_html( $page[0] ) . '</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icons escapes class names and owns decorative markup.
 		}
 
 		echo '</nav>';
@@ -147,10 +160,12 @@ final class FormSettings {
 				Notifications::enqueue();
 			} elseif ( 'confirmations' === $this->section ) {
 				Confirmations::enqueue();
-			} elseif ( ! empty( $tab['merge_tags'] ) && ! empty( $data['item'] ) ) {
-				wp_enqueue_editor();
-				$file = 'build/js/action-merge-tags.min.js';
-				wp_enqueue_script( 'logical-forms-action-merge-tags', LFORMS_URL . $file, [ 'jquery' ], (string) filemtime( LFORMS_PATH . $file ), true );
+			} elseif ( ! empty( $data['item'] ) ) {
+				SettingControls::enqueue();
+
+				if ( ! empty( $tab['merge_tags'] ) ) {
+					MergeTags::enqueue_action_picker();
+				}
 			}
 
 			return [ 'data' => $data ];
@@ -187,7 +202,10 @@ final class FormSettings {
 			$post   = wp_unslash( $_POST );
 			$result = $this->process( $post, $id );
 
-			if ( ! is_wp_error( $result ) ) {
+			if ( ! is_wp_error( $result ) && isset( $result['retention_preview'] ) ) {
+				$data['retention_preview'] = $result['retention_preview'];
+				$data['values']['privacy'] = $result['privacy'];
+			} elseif ( ! is_wp_error( $result ) ) {
 				$receipt = bin2hex( random_bytes( 16 ) );
 				set_transient(
 					'lforms_general_' . hash( 'sha256', $receipt ),
@@ -201,33 +219,33 @@ final class FormSettings {
 				);
 				wp_safe_redirect( add_query_arg( 'settings_receipt', $receipt, self::url( $id, $this->section ) ), 303 );
 				exit;
-			}
+			} else {
+				$data['error'] = $result;
+				$raw           = is_array( $post['settings'] ?? null ) ? $post['settings'] : [];
+				$raw['title']  = $post['title'] ?? $form['title'];
+				$raw['status'] = $post['status'] ?? $form['status'];
 
-			$data['error'] = $result;
-			$raw           = is_array( $post['settings'] ?? null ) ? $post['settings'] : [];
-			$raw['title']  = $post['title'] ?? $form['title'];
-			$raw['status'] = $post['status'] ?? $form['status'];
-
-			foreach ( $data['values'] as $key => $value ) {
-				if ( array_key_exists( $key, $raw ) && is_string( $raw[ $key ] ) ) {
-					$data['values'][ $key ] = is_bool( $value ) ? '1' === $raw[ $key ] : $raw[ $key ];
+				foreach ( $data['values'] as $key => $value ) {
+					if ( array_key_exists( $key, $raw ) && is_string( $raw[ $key ] ) ) {
+						$data['values'][ $key ] = is_bool( $value ) ? '1' === $raw[ $key ] : $raw[ $key ];
+					}
 				}
-			}
 
-			foreach ( $data['sections'] as $section ) {
-				foreach ( $section['fields'] as $key => $field ) {
-					if ( isset( $field['owner'] ) ) {
-						$raw_value = $raw[ $field['owner'] ][ $key ] ?? null;
+				foreach ( $data['sections'] as $section ) {
+					foreach ( $section['fields'] as $key => $field ) {
+						if ( isset( $field['owner'] ) ) {
+							$raw_value = $raw[ $field['owner'] ][ $key ] ?? null;
 
-						if ( is_string( $raw_value ) ) {
-							$data['values'][ $field['owner'] ][ $key ]       = $raw_value;
-							$data['raw_controls'][ $field['owner'] ][ $key ] = $raw_value;
+							if ( is_string( $raw_value ) ) {
+								$data['values'][ $field['owner'] ][ $key ]       = $raw_value;
+								$data['raw_controls'][ $field['owner'] ][ $key ] = $raw_value;
+							}
 						}
 					}
 				}
-			}
 
-			$data['held_version'] = isset( $post['version'] ) && is_string( $post['version'] ) && ctype_digit( $post['version'] ) ? (int) $post['version'] : 0;
+				$data['held_version'] = isset( $post['version'] ) && is_string( $post['version'] ) && ctype_digit( $post['version'] ) ? (int) $post['version'] : 0;
+			}
 		} else {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Receipt is user/form/version-bound and never performs a form write.
 			$receipt = isset( $_GET['settings_receipt'] ) && is_string( $_GET['settings_receipt'] ) ? sanitize_text_field( wp_unslash( $_GET['settings_receipt'] ) ) : '';
@@ -336,6 +354,22 @@ final class FormSettings {
 		}
 
 		$patch = $this->settings_patch( $input, SettingsRegistry::sections( $tab ), $id );
+
+		if ( ! is_wp_error( $patch ) && 'privacy' === $this->section && '1' === ( $input['retention_preview'] ?? '' ) ) {
+			$form = API::get_form( $id );
+
+			if ( is_wp_error( $form ) || (int) $version !== $form['version'] || 'trash' === $form['status'] ) {
+				return new \WP_Error( 'logical_forms_retention_conflict', __( 'The form changed. Reload it before previewing retention.', 'logical-forms' ) );
+			}
+
+			$form['definition']['settings'] = array_replace( $form['definition']['settings'], $patch['settings'] );
+			$preview                        = RetentionPolicy::preview( $form );
+			return is_wp_error( $preview ) ? $preview : [
+				'retention_preview' => $preview,
+				'privacy'           => $patch['settings']['privacy'],
+			];
+		}
+
 		return is_wp_error( $patch ) ? $patch : API::update_form_settings( $id, $patch, (int) $version );
 	}
 

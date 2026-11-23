@@ -48,6 +48,11 @@ Default task buttons use 13px text, 7px vertical/16px horizontal padding and a
 Appearance iframe is 800px high and displays disabled sample repeater buttons;
 it never adds real rows or submits the preview.
 
+Enabled task buttons retain the pointer cursor and darken slightly on mouse
+hover in both presets, including custom button colors. Disabled buttons retain
+their existing appearance and cursor. Keyboard focus keeps its visible outline;
+reduced-motion preferences disable the short hover transition.
+
 The page provides base font size, Compact/Standard/Comfortable control sizing,
 corners, input border width, row/column spacing, optional form maximum width and
 alignment, accent/text/label/description/input/border colors, and button colors

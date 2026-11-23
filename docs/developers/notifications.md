@@ -1,5 +1,9 @@
 # Notifications and durable task runs
 
+[Password](password.md) credentials never enter notification payloads or merge
+tags, including explicitly typed field tags. Its dedicated synchronous secret
+handoff is separate from ordinary actions and their durable task storage.
+
 [Internal fields](visibility.md) are omitted from automatic email {all_fields}
 output. Hidden fields retain normal output, and explicit field/part tags may
 deliberately include Internal values. Existing payload freezing and retries remain.
@@ -183,8 +187,8 @@ define( 'LFORMS_NOTIFICATION_FORM_HOURLY_LIMIT', 60 );
 ```
 
 Reservations commit with the entry and its action runs. Concurrent submissions
-share the same allowances. Counters use non-autoloaded options in the site's
-InnoDB options table, with keyed hashes for recipient addresses. The worker
+share the same allowances. Counters use non-autoloaded WordPress options,
+with keyed hashes for recipient addresses. The worker
 removes expired counters in bounded batches. If the allowance cannot be checked,
 the visitor run is skipped and the entry can still be saved.
 
@@ -404,6 +408,19 @@ the `event` key. An eligible failed notification can retry its prepared email
 from the entry screen.
 
 ## PHP hooks
+
+Sensitive account events can call `Events::register($event, $label, true)` to
+declare synchronous owner delivery. These events remain selectable in Notifications,
+but `Events::publish()` rejects queueing them. Their owner reuses Email's typed
+settings/prepare/execute methods in the current request; clear verification or
+password-setup URLs must never be persisted in ordinary action payloads. The
+User Registration add-on records those handoffs in its account journal.
+
+`logical_forms_action_editor_draft($item, $form)` filters a new, unsaved editor
+draft only. Native validation, capability, nonce and held-version Save still apply.
+The existing `logical_forms_action_settings_validation` context now also includes
+the complete candidate collection as `actions`, for validation across multiple
+notifications in the same atomic form save.
 
 Each filter runs globally and then as `_{form_id}`; final core checks still apply.
 Existing Action configuration hooks remain authoritative; no parallel Email CRUD

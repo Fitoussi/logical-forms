@@ -24,6 +24,13 @@ class Select extends Choice {
 	protected string $type = 'select';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 40;
+
+	/**
 	 * Shared palette icon.
 	 *
 	 * @var string
@@ -78,9 +85,10 @@ class Select extends Choice {
 	public function render_input( $value, array $attributes, array $context = [] ): string {
 		$attributes['multiple'] = false;
 		$attributes             = $this->enhanced_attributes( $attributes );
-		$html                   = '<select' . $this->attributes( $attributes ) . '><option value=""' . ( '' === $value || null === Choices::label( $value, $this->get_setting( 'choices' ) ) ? ' selected' : '' ) . '>' . esc_html( $this->get_setting( 'placeholder' ) ) . '</option>';
+		$choices                = $this->get_choices();
+		$html                   = '<select' . $this->attributes( $attributes ) . '><option value=""' . ( '' === $value || null === Choices::label( $value, $choices ) ? ' selected' : '' ) . '>' . esc_html( $this->get_setting( 'placeholder' ) ) . '</option>';
 
-		foreach ( $this->get_setting( 'choices' ) as $choice ) {
+		foreach ( $choices as $choice ) {
 			$option = $this->choice_attributes(
 				[
 					'value'    => $choice['value'],

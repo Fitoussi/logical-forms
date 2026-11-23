@@ -31,6 +31,13 @@ class Hidden extends Text {
 	protected string $type = 'hidden';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 120;
+
+	/**
 	 * Shared hidden-field icon.
 	 *
 	 * @var string

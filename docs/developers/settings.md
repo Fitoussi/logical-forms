@@ -133,8 +133,9 @@ current context and returns whether to enqueue that handle. Optional
 - In admin, it receives `surface => 'admin'`, `screen` (`forms`,
   `builder`, `form_settings`, `entries`, `new`, `settings` or
   `tools`), `form_id` (zero for a site-wide screen), `section` (the
-  per-form settings section or an empty string), `entry_surface` (the
-  authorized Entries surface, or an empty string on other screens), and
+  per-form settings section or an empty string), `action_editor` (true
+  when a form action editor is open), `entry_surface` (the authorized
+  Entries surface, or an empty string on other screens), and
   `tabs` (the resolved dashboard tab path).
 
 ### Direct asset hooks

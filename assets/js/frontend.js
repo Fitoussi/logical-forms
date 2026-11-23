@@ -7,6 +7,7 @@ import { enhanceFieldValidation } from './_validation.js';
 import { enhancePages } from './_pages.js';
 import { enhanceSubmission } from './_submission.js';
 import { enhanceRepeaters } from './_repeater.js';
+import { enhancePasswords } from './_password.js';
 
 for ( const root of document.querySelectorAll(
 	'.logical-forms[data-logical-form]'
@@ -25,6 +26,7 @@ for ( const form of document.querySelectorAll(
 	const entryEdit = form.hasAttribute( 'data-entry-edit' );
 	enhanceUsPhones( form );
 	if ( ! entryEdit ) {
+		enhancePasswords( form );
 		enhanceEmailConfirmation( form );
 		enhanceFieldValidation( form );
 	} else if ( form.enctype === 'multipart/form-data' ) {

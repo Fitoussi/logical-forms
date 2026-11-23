@@ -1,13 +1,11 @@
 /** Verify local clear-selection settings updates in the real builder preview. */
 const assert = require( 'node:assert/strict' );
-const fs = require( 'node:fs' );
 const { JSDOM } = require( 'jsdom' );
 const { buildSync } = require( 'esbuild' );
+const { wordpressJQuery } = require( '../support/js-fixtures.cjs' );
 const dom = new JSDOM( '<body></body>', { runScripts: 'outside-only' } );
 const window = dom.window;
-window.eval(
-	fs.readFileSync( '../../../wp-includes/js/jquery/jquery.js', 'utf8' )
-);
+window.eval( wordpressJQuery() );
 window.eval(
 	buildSync( {
 		entryPoints: [ 'assets/js/_builder-preview.js' ],

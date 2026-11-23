@@ -28,7 +28,7 @@ final class Browser {
 	 * @return array Browser controls, without field or navigation values.
 	 */
 	public static function controls( array $input ): array {
-		$keys = [ 'form_id', 'version', 'attempt', 'expires', 'token', 'complete', 'website' ];
+		$keys = [ 'form_id', 'version', 'attempt', 'expires', 'preview', 'token', 'complete', 'website' ];
 		return array_intersect_key( $input, array_flip( $keys ) );
 	}
 
@@ -94,10 +94,11 @@ final class Browser {
 	 * Mint independent, signed credentials for this form instance.
 	 *
 	 * @param array $form Public form identity/version.
+	 * @param bool  $preview Whether this request starts in the authorized saved-form preview.
 	 *
 	 * @return array|\WP_Error Native hidden controls or refresh notice.
 	 */
-	public static function issue( array $form ) {
+	public static function issue( array $form, bool $preview = false ) {
 		if ( ! self::start() ) {
 			return self::error();
 		}
@@ -109,7 +110,12 @@ final class Browser {
 			'expires' => (string) ( time() + 2 * HOUR_IN_SECONDS ),
 		];
 
+		if ( $preview ) {
+			$request['preview'] = '1';
+		}
+
 		$request['token'] = self::signature( $request );
+		do_action( 'logical_forms_browser_issued', $request, $form );
 		return $request;
 	}
 
@@ -148,8 +154,11 @@ final class Browser {
 			}
 		}
 
+		$preview = $request['preview'] ?? '';
+
 		if (
 			! self::session()
+			|| ( '' !== $preview && '1' !== $preview )
 			|| ! preg_match( '/^[a-f0-9]{32}$/D', $request['attempt'] )
 			|| ! preg_match( '/^[a-f0-9]{64}$/D', $request['token'] )
 			|| (int) $request['expires'] < time()
@@ -165,6 +174,8 @@ final class Browser {
 			'form_version' => (int) $request['version'],
 			'origin'       => 'submission',
 			'user_id'      => get_current_user_id(),
+			'attempt_key'  => self::key( $request['attempt'] ),
+			'preview'      => '1' === $preview,
 		];
 	}
 
@@ -219,6 +230,10 @@ final class Browser {
 	private static function signature( array $request ): string {
 		// Use explicit order rather than relying on the submitted map's order.
 		$data = $request['form_id'] . '|' . $request['version'] . '|' . $request['attempt'] . '|' . $request['expires'];
+
+		if ( '1' === ( $request['preview'] ?? '' ) ) {
+			$data .= '|preview';
+		}
 
 		return hash_hmac( 'sha256', get_current_blog_id() . '|' . $data . '|' . self::binding(), wp_salt( 'nonce' ) );
 	}

@@ -118,7 +118,7 @@ if ( ! $item ) {
 					</a>
 				<?php endif; ?>
 				<?php
-				if ( $built_in && ! $default ) {
+				if ( ! $default ) {
 					/* translators: %s: action name. */
 					ActionList::command( $data, $listed_action, 'delete', sprintf( __( 'Delete %s', 'logical-forms' ), $listed_action['name'] ), 'trash' );
 				}

@@ -29,6 +29,46 @@ includes a Section's own fields and indirect dependencies through another
 rule, Section or page. The picker uses the same dependencies as draft
 validation, and the server checks the saved configuration.
 
+## Repeater row conditions
+
+Repeater children support the same Show/Hide and All/Any editor. Sources can be
+ordinary form fields or siblings in that same Repeater. A rule against a sibling
+always reads the current row. An ordinary form source is shared by all rows;
+changing it reevaluates every row. Condition chains and mixed row/form groups use
+the existing typed matcher and dependency order. Self references, cycles and
+references to another Repeater are rejected. Ordinary targets, pages, Next and
+Submit buttons, and actions cannot implicitly select a repeated source row.
+Calculated Numbers remain unavailable as condition sources.
+
+New submissions omit inactive child values and their indexes, bypass required
+and numeric validation for them, and ignore supplied inactive candidates. Entry
+editing retains an inactive child's previously saved value under the same row ID,
+ignores attempted replacements while it is inactive, and validates it normally if
+reactivated. A new row has no saved inactive answers to restore. Removing a row
+removes its values and projections. Active invalid fields still fail Save on the
+exact row; failed saves leave the existing entry unchanged.
+
+The same runtime serves new submissions, Preview, owner editing and the Pro
+dashboard editor. Browser hiding clears drafts on new submissions and retains
+them during entry editing; hidden controls are disabled and no longer required.
+PHP independently resolves the same applicability for native requests and partial
+entry updates, including an ordinary-field-only patch that activates a required
+child. Calculated row results and outside sums use active values only.
+
+`Conditions::resolve()` keeps its ordinary `visibility` and `field_values` maps
+and additionally returns `rows[repeater_id][row_id]`, each with its own
+`visibility` and normalized active `field_values`. These are evaluation metadata,
+not stored entry properties. The public manifest marks child metadata with
+`repeater_id`. It still omits Internal operands. Row identities are unchanged.
+
+PHP source-value, match and visibility filters receive `repeater_id`, `row_id`
+and `row_path` in their existing context argument when evaluating a row. Browser
+source/match/visibility filters receive `repeaterId`, `rowId` and `rowPath`.
+`logicalforms:field.visibility_changed` adds these identities for repeated targets,
+and `logicalforms:conditions.evaluated` includes a `rows` visibility map alongside
+ordinary field visibility. No collection quantifiers or cross-Repeater joins are
+introduced.
+
 ## Stored configuration and API
 
 Form document schema **5** stores `conditional_logic` beside each field's type

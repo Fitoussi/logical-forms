@@ -1,16 +1,18 @@
+@use 'frontend-defaults' as defaults;
+
 // One frontend stylesheet: presets supply defaults, form overrides supply variables.
 // Scope every rule to themed frontend roots; builder chrome and other plugins stay independent.
 .logical-forms.logical-forms-theme-clean,
 .logical-forms.logical-forms-theme-soft {
-	--logical-forms-font-size: 16px;
-	--logical-forms-text: #252b33;
-	--logical-forms-label: #303740;
-	--logical-forms-muted: #626b76;
-	--logical-forms-accent: #cb4827;
-	--logical-forms-input-background: #ffffff;
-	--logical-forms-border: #9da6b2;
+	--logical-forms-font-size: #{defaults.$font-size};
+	--logical-forms-text: #{defaults.$text};
+	--logical-forms-label: #{defaults.$label};
+	--logical-forms-muted: #{defaults.$muted};
+	--logical-forms-accent: #{defaults.$accent};
+	--logical-forms-input-background: #{defaults.$surface};
+	--logical-forms-border: #{defaults.$border};
 	--logical-forms-border-width: 1px;
-	--logical-forms-radius: 3px;
+	--logical-forms-radius: #{defaults.$radius};
 	--logical-forms-input-padding-y: 7px;
 	--logical-forms-input-padding-x: 12px;
 	--logical-forms-input-height: 40px;
@@ -53,7 +55,7 @@
 		margin-bottom: 8px;
 	}
 	.logical-forms-name-input > label, .logical-forms-address-input > label,
-	.logical-forms-email-confirmation-label, .logical-forms-temporal-parts label {
+	.logical-forms-email-confirmation-label, .logical-forms-password-confirmation-label, .logical-forms-temporal-parts label {
 		display: block;
 		font-size: .8125em;
 		font-weight: 400;
@@ -246,9 +248,9 @@
 			width: 20px;
 			height: 20px;
 			margin-top: -7px;
-			border: 1px solid var(--logical-forms-border);
+			border: 1px solid var(--logical-forms-accent);
 			border-radius: 50%;
-			background: var(--logical-forms-input-background);
+			background: var(--logical-forms-accent);
 			box-shadow: none;
 			cursor: grab;
 		}
@@ -261,9 +263,9 @@
 			box-sizing: border-box;
 			width: 20px;
 			height: 20px;
-			border: 1px solid var(--logical-forms-border);
+			border: 1px solid var(--logical-forms-accent);
 			border-radius: 50%;
-			background: var(--logical-forms-input-background);
+			background: var(--logical-forms-accent);
 			box-shadow: none;
 			cursor: grab;
 		}
@@ -314,6 +316,15 @@
 		color: var(--logical-forms-text);
 		box-shadow: none;
 		cursor: pointer;
+		transition: filter 140ms ease;
+		@media (hover: hover) {
+			&:enabled:hover {
+				filter: brightness(.9);
+			}
+		}
+		@media (prefers-reduced-motion: reduce) {
+			transition: none;
+		}
 		&:disabled {
 			opacity: .5;
 			cursor: default;
@@ -383,7 +394,7 @@
 			gap: 4px;
 			padding: 3px 8px;
 			border: 0;
-			background: #eef1f5;
+			background: defaults.$tint;
 		}
 		.remove {
 			width: 20px;
@@ -396,7 +407,7 @@
 		}
 		.option.active {
 			border-inline-start-color: transparent;
-			background: #eef1f5;
+			background: defaults.$tint;
 		}
 	}
 	@media (max-width: 640px) {

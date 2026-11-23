@@ -50,6 +50,13 @@ class Address extends Compound {
 	protected string $type = 'address';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 40;
+
+	/**
 	 * Personal-information palette category.
 	 *
 	 * @var string

@@ -21,6 +21,7 @@ use LogicalForms\Forms\FieldIds;
 use LogicalForms\Submissions\Browser;
 use LogicalForms\Submissions\Captcha as SubmissionCaptcha;
 use LogicalForms\Submissions\Navigation;
+use LogicalForms\Submissions\Secrets;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -94,10 +95,11 @@ final class Submissions {
 	 * @param array $confirmations Repeated browser-only inputs.
 	 * @param array $page Derived source page.
 	 * @param array $context Verified browser/page context.
+	 * @param array $secret_input Dedicated request-only Password inputs.
 	 *
 	 * @return true|\WP_Error Field or extension errors.
 	 */
-	public function validate_page( array $form, array $values, array $confirmations, array $page, array $context ) {
+	public function validate_page( array $form, array $values, array $confirmations, array $page, array $context, array $secret_input = [] ) {
 		$access = Forms::check_public_access( $form );
 
 		if ( is_wp_error( $access ) ) {
@@ -105,6 +107,12 @@ final class Submissions {
 		}
 
 		try {
+			$clean = Secrets::check_answers( $this->fields, $form, $values );
+
+			if ( is_wp_error( $clean ) ) {
+				return $clean;
+			}
+
 			$values = $this->with_internal_defaults( $values, $form );
 
 			if ( is_wp_error( $values ) ) {
@@ -132,6 +140,14 @@ final class Submissions {
 				return $prepared;
 			}
 
+			$secrets = Secrets::prepare( $this->fields, $form, $values, $secret_input, $page['field_ids'] );
+
+			if ( is_wp_error( $secrets ) ) {
+				return $secrets;
+			}
+
+			$secrets->clear();
+
 			if ( ! SubmissionCaptcha::is_required( $form ) ) {
 				$duplicate = apply_filters( 'logical_forms_check_duplicate_values', true, $form, $prepared['field_values'], $prepared['unique_fields'], false, 0, [], false );
 
@@ -154,10 +170,11 @@ final class Submissions {
 	 * @param array $field_values Original unslashed field value map.
 	 * @param array $confirmations Browser-only repeated inputs keyed by field ID.
 	 * @param array $verification Browser-only CAPTCHA tokens, never persisted.
+	 * @param array $secret_input Request-only passwords and confirmations, never ordinary answers.
 	 *
 	 * @return array|\WP_Error Safe confirmation or field/request failure.
 	 */
-	public function submit( array $request, array $field_values, array $confirmations = [], array $verification = [] ) {
+	public function submit( array $request, array $field_values, array $confirmations = [], array $verification = [], array $secret_input = [] ) {
 		$context = Browser::verify( $request );
 
 		if ( is_wp_error( $context ) ) {
@@ -258,6 +275,12 @@ final class Submissions {
 		$honeypot_spam = $honeypot && '' !== $request['website'];
 
 		try {
+			$clean = Secrets::check_answers( $this->fields, $form, $field_values );
+
+			if ( is_wp_error( $clean ) ) {
+				return $clean;
+			}
+
 			$values = $this->with_internal_defaults( $field_values, $form );
 
 			if ( is_wp_error( $values ) ) {
@@ -287,6 +310,12 @@ final class Submissions {
 				}
 
 				return $prepared;
+			}
+
+			$secrets = Secrets::prepare( $this->fields, $form, $values, $secret_input );
+
+			if ( is_wp_error( $secrets ) ) {
+				return $secrets;
 			}
 
 			$result = $this->filter( 'logical_forms_submission_validation', true, $form['id'], $prepared['field_values'], $form, $context );
@@ -332,7 +361,26 @@ final class Submissions {
 		$task_form                          = $form;
 		$task_form['definition']['actions'] = $configuration['actions'];
 		$planner                            = $this->planner ?? new Planner( ActionRegistry::core() );
-		$saved                              = Creation::save(
+		try {
+			$request_action = $planner->request_action( $task_form, $prepared['field_values'], $context );
+		} catch ( \Throwable $failure ) {
+			return Storage::error( 'logical_forms_request_validation', __( 'The submission action could not be validated.', 'logical-forms' ), 503 );
+		}
+
+		if ( is_wp_error( $request_action ) ) {
+			return $request_action;
+		}
+
+		if ( $request_action ) {
+			$valid = $request_action->validate_secrets( $secrets, $prepared['field_values'], $task_form, $context );
+
+			if ( true !== $valid ) {
+				$secrets->clear();
+				return is_wp_error( $valid ) ? $valid : $this->arguments();
+			}
+		}
+
+		$saved = Creation::save(
 			$form,
 			$prepared,
 			[
@@ -344,7 +392,7 @@ final class Submissions {
 				'created_by'   => $context['user_id'],
 				'upload_owner' => Browser::key( $request['attempt'] ),
 			],
-			static function ( $entry ) use ( $planner, $task_form, $key, $context ) {
+			static function ( $entry ) use ( $planner, $task_form, $key, $context, $request_action ) {
 				return $planner->save(
 					$entry,
 					$task_form,
@@ -352,7 +400,9 @@ final class Submissions {
 						'reason' => 'submission',
 						'key'    => $key,
 					],
-					$context
+					$context,
+					null,
+					null !== $request_action
 				);
 			},
 			static function () use ( $configuration ) {
@@ -377,6 +427,53 @@ final class Submissions {
 		}
 
 		$entry = $saved['entry'];
+
+		if ( $request_action ) {
+			$owner = 0;
+			try {
+				$result    = $request_action->submit( $secrets, $entry, $task_form, $context );
+				$owner     = is_int( $result ) && $result > 0 ? $result : 0;
+				$completed = $planner->complete_request(
+					$entry,
+					$task_form,
+					[
+						'reason' => 'submission',
+						'key'    => $key,
+					],
+					$context,
+					$saved['runs'],
+					$owner
+				);
+
+				if ( ! is_wp_error( $completed ) ) {
+					$entry         = $completed['entry'];
+					$saved['runs'] = $completed['runs'];
+				}
+			} catch ( \Throwable $failure ) {
+				// The entry is accepted. Held intents must never escape into a worker.
+				$this->hook_failure( 'logical_forms_request_action' );
+			}
+		}
+
+		try {
+			/**
+			 * Consume request-only credentials after acceptance, before ordinary dispatch.
+			 *
+			 * Consumers must use native account APIs and must not persist the container.
+			 * A replay never invokes this hook. Account orchestration belongs to its add-on.
+			 *
+			 * @param Secrets $secrets One-use Password values, accessed with take( field_id ).
+			 * @param array $entry Accepted entry, containing no passwords.
+			 * @param array $form Current public form definition.
+			 * @param array $context Verified nonsecret submission context.
+			 */
+			do_action( 'logical_forms_submission_secrets', $secrets, $entry, $form, $context );
+		} catch ( \Throwable $failure ) {
+			$this->hook_failure( 'logical_forms_submission_secrets' );
+		} finally {
+			$secrets->clear();
+		}
+
 		Storage::notify( 'logical_forms_entry_created', $entry );
 
 		$hooks = [

@@ -3,6 +3,7 @@ import { normalizeUrl } from './_url.js';
 import { validMask } from './_input-mask.js';
 import { fieldValidationOptions } from './_validation-config.js';
 import { placeFieldError } from './_field-layout.js';
+import { passwordProblem } from './_password.js';
 
 /**
  * Count Unicode code points, treating a browser CRLF pair as one newline.
@@ -211,6 +212,7 @@ export function enhanceFieldValidation( form ) {
 		'logical_forms_max_selections',
 		'logical_forms_rich_text_invalid',
 		'logical_forms_upload_invalid',
+		'logical_forms_password_invalid',
 	] );
 	/** Discover newly added rows while retaining feedback for existing controls. */
 	function scan() {
@@ -228,7 +230,7 @@ export function enhanceFieldValidation( form ) {
 			).filter(
 				( input ) =>
 					input.closest( '.logical-forms-field' ) === field &&
-					! input.matches( '[type=hidden],[data-email-confirmation]' )
+					! input.matches( '[type=hidden],[data-email-confirmation],[data-password-confirmation]' )
 			);
 			if ( ! controls.length ) {
 				continue;
@@ -248,7 +250,7 @@ export function enhanceFieldValidation( form ) {
 				revealed: serverErrors.length > 0,
 			};
 			fields.push( record );
-			$( controls ).on( 'input change', () => {
+			$( controls ).add( field.querySelector( '[data-password-confirmation]' ) ).on( 'input change', () => {
 				// Do not stop propagation when conditions need to read a partial edit.
 				validate( record );
 			} );
@@ -378,6 +380,12 @@ export function enhanceFieldValidation( form ) {
 				.filter( '[hidden]:not([data-logical-page])' ).length > 0;
 		if ( active.length && ! concealed ) {
 			const primary = active[ 0 ];
+			if ( options.type === 'password' ) {
+				const confirmation = field.querySelector( '[data-password-confirmation]' );
+				const rules = JSON.parse( primary.dataset.passwordRules );
+				fallback = passwordProblem( primary.value, confirmation ? confirmation.value : null, rules );
+				if ( fallback ) problem = 'password';
+			}
 			if (
 				options.type === 'checkboxes' ||
 				options.type === 'multiselect' ||

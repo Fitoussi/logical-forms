@@ -10,9 +10,13 @@ use LogicalForms\Loader;
 use LogicalForms\MergeTags\Resolver;
 use LogicalForms\Database\Installer;
 
-if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+use function LogicalForms\Tests\javascript_fixture_path;
+
+if ( ! defined( 'WP_CLI' ) || ! WP_CLI || ( ! defined( 'LFORMS_JS_FIXTURE_ROOT' ) && 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) ) {
 	exit;
 }
+
+require_once dirname( __DIR__ ) . '/support/JavaScriptFixtures.php';
 
 $checks = [];
 $assert = static function ( $valid, $message ) use ( &$checks ) {
@@ -111,7 +115,12 @@ $vectors[] = [
 	'raw'      => 'javascript:alert(1)',
 	'expected' => 'javascript:alert(1)'
 ];
-file_put_contents( LFORMS_PATH . 'artifacts/phone-url/url-vectors.json', wp_json_encode( $vectors, JSON_PRETTY_PRINT ) );
+file_put_contents( javascript_fixture_path( 'artifacts/phone-url/url-vectors.json' ), wp_json_encode( $vectors, JSON_PRETTY_PRINT ) );
+
+if ( defined( 'LFORMS_JS_FIXTURE_ROOT' ) ) {
+	return;
+}
+
 $required = $ok( $registry->create( 13, [
 	'type'     => 'url',
 	'settings' => [
@@ -280,5 +289,5 @@ $visibility = $ok( $object->get_field_visibility( [ $url_id => 'https://example.
 $assert( true === $visibility[ $target['field_id'] ], 'Website fields participate in existing PHP text conditions' );
 $fixture['contact_entry_id'] = $entry['id'];
 file_put_contents( $path, wp_json_encode( $fixture ) );
-file_put_contents( LFORMS_PATH . 'artifacts/phone-url/integration.json', wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
+file_put_contents( javascript_fixture_path( 'artifacts/phone-url/integration.json' ), wp_json_encode( $checks, JSON_PRETTY_PRINT ) );
 echo count( $checks ) . " Phone/URL integration checks passed.\n";

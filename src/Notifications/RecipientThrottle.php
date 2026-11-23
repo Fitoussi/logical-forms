@@ -38,12 +38,6 @@ final class RecipientThrottle {
 	 */
 	public static function reserve( int $form_id, array $addresses ): string {
 		global $wpdb;
-		$engine = $wpdb->get_var( $wpdb->prepare( 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s', $wpdb->options ) );
-
-		if ( 'InnoDB' !== $engine ) {
-			return 'notification_rate_unavailable';
-		}
-
 		$locked = $wpdb->query( $wpdb->prepare( 'INSERT INTO %i (option_name,option_value,autoload) VALUES (%s,%s,%s) ON DUPLICATE KEY UPDATE option_name=option_name', $wpdb->options, self::PREFIX . 'lock', '', 'off' ) );
 
 		if ( false === $locked ) {

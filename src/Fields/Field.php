@@ -56,6 +56,13 @@ abstract class Field {
 	protected string $category = 'basic';
 
 	/**
+	 * Builder order within the category; lower numbers appear first.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 100;
+
+	/**
 	 * Native submitted-value contract.
 	 *
 	 * @var string
@@ -181,6 +188,15 @@ abstract class Field {
 	}
 
 	/**
+	 * Return the intrinsic Add fields priority within its category.
+	 *
+	 * @return int Builder display order, independent of provider registration.
+	 */
+	public function get_priority(): int {
+		return $this->priority;
+	}
+
+	/**
 	 * Read an optional internal label without changing the visitor-facing label.
 	 *
 	 * @return string Administrative label, configured label or type and identity.
@@ -225,9 +241,11 @@ abstract class Field {
 			'label'             => $this->get_title(),
 			'icon'              => $this->get_icon(),
 			'category'          => $this->get_category(),
+			'priority'          => $this->get_priority(),
 			'value_type'        => $this->value_type,
 			'value_kind'        => $this->value_kind,
 			'display_only'      => $this->is_display_only(),
+			'sensitive'         => $this->is_sensitive(),
 			'full_row'          => $this->is_full_row(),
 			'max_instances'     => $this->get_max_instances(),
 			'supports_children' => $this->supports_children(),
@@ -242,6 +260,15 @@ abstract class Field {
 	 */
 	public function is_display_only(): bool {
 		return $this->display_only;
+	}
+
+	/**
+	 * Keep credentials outside ordinary answers, hooks and persistence.
+	 *
+	 * @return bool Whether this field uses request-only secret processing.
+	 */
+	public function is_sensitive(): bool {
+		return false;
 	}
 
 	/**
@@ -558,7 +585,7 @@ abstract class Field {
 	 * @return array Source metadata; an empty-string key is the whole field, [] means no sources.
 	 */
 	public function get_condition_inputs(): array {
-		if ( $this->is_display_only() ) {
+		if ( $this->is_display_only() || $this->is_sensitive() ) {
 			return [];
 		}
 
@@ -708,6 +735,10 @@ abstract class Field {
 	 * @return array|\WP_Error Field/value/query descriptors or a value error.
 	 */
 	public function process( $raw, array $form = [], array $context = [] ) {
+		if ( $this->is_sensitive() ) {
+			return new \WP_Error( 'logical_forms_secret_storage', __( 'Passwords cannot be saved as entry answers.', 'logical-forms' ) );
+		}
+
 		if ( $this->is_display_only() ) {
 			return new \WP_Error( 'logical_forms_display_only', __( 'This field does not store a value.', 'logical-forms' ) );
 		}
@@ -735,6 +766,10 @@ abstract class Field {
 	 * @internal
 	 */
 	public function process_normalized( $value, array $form = [], array $context = [] ) {
+		if ( $this->is_sensitive() ) {
+			return new \WP_Error( 'logical_forms_secret_storage', __( 'Passwords cannot be saved as entry answers.', 'logical-forms' ) );
+		}
+
 		if ( $this->is_display_only() ) {
 			return new \WP_Error( 'logical_forms_display_only', __( 'This field does not store a value.', 'logical-forms' ) );
 		}
@@ -1294,7 +1329,7 @@ abstract class Field {
 	 * @return string Destination-ready string; CSV transport owns cell safety.
 	 */
 	public function format_value( $value, string $context = 'text' ): string {
-		if ( $this->is_display_only() ) {
+		if ( $this->is_display_only() || $this->is_sensitive() ) {
 			return '';
 		}
 
@@ -1308,7 +1343,7 @@ abstract class Field {
 	 * @return array Component keys mapped to labels; empty key means the whole value.
 	 */
 	public function get_export_columns(): array {
-		return $this->is_display_only() ? [] : [ '' => $this->get_admin_label() ];
+		return $this->is_display_only() || $this->is_sensitive() ? [] : [ '' => $this->get_admin_label() ];
 	}
 
 	/**
@@ -1331,7 +1366,7 @@ abstract class Field {
 	 * @return array|\WP_Error Pure text descriptors for this first value contract.
 	 */
 	public function get_query_values( $value ) {
-		if ( $this->is_display_only() ) {
+		if ( $this->is_display_only() || $this->is_sensitive() ) {
 			return [];
 		}
 
@@ -1374,6 +1409,8 @@ abstract class Field {
 			'lang',
 			'dir',
 			'autocomplete',
+			'autocapitalize',
+			'spellcheck',
 			'accept',
 			'inputmode',
 			'maxlength',

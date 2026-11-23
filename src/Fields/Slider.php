@@ -24,6 +24,13 @@ class Slider extends Number {
 	protected string $type = 'slider';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 90;
+
+	/**
 	 * Shared palette artwork.
 	 *
 	 * @var string

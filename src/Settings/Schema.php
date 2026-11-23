@@ -148,6 +148,7 @@ final class Schema {
 				|| ! is_string( $option['tooltip'] )
 				|| ! self::valid_key( $option['group'] )
 				|| ( array_key_exists( 'priority', $option ) && ! is_int( $option['priority'] ) )
+				|| ( array_key_exists( 'searchable', $option ) && ( ! is_bool( $option['searchable'] ) || 'select' !== $option['type'] ) )
 				|| ! self::valid_attributes( $option['attributes'] )
 				|| ! is_array( $option['rules'] )
 				|| ( isset( $option['max_bytes'] ) && ( ! is_int( $option['max_bytes'] ) || $option['max_bytes'] < 1 || $option['max_bytes'] > 1048576 ) )

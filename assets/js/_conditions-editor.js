@@ -1,5 +1,6 @@
 import { emptyConditions } from './_conditions.js';
 import { fieldParent } from './_builder-state.js';
+import { effectiveChoiceSettings } from './_choice-source.js';
 
 /**
  * Derive live source labels/choices from the draft, retaining custom PHP metadata.
@@ -7,19 +8,24 @@ import { fieldParent } from './_builder-state.js';
  * @param {Object} draft Current builder document.
  * @param {Object} types Registered type declarations.
  * @param {Map} cache Explicit PHP render results.
+ * @param {Object} catalog Choices keyed by WordPress taxonomy.
+ * @param {string|null} target Selected row target, or null for ordinary/action sources.
  * @return {Object} ID-keyed source manifest.
  */
-export function builderConditionSources( draft, types, cache ) {
+export function builderConditionSources( draft, types, cache, catalog = {}, target = null ) {
 	const sources = {};
+	const targetParent = target === null ? null : fieldParent( draft, target );
+	const targetRepeater = draft.fields[ targetParent ]?.type === 'repeater' ? targetParent : null;
 	for ( const [ id, field ] of Object.entries( draft.fields ) ) {
 		const definition = types[ field.type ];
 		const parent = fieldParent( draft, id );
 		if (
 			! definition ||
 			definition.display_only ||
+			definition.sensitive ||
 			field.type === 'repeater' ||
 			( field.type === 'number' && field.settings.calculation_enabled ) ||
-			( parent && draft.fields[ parent ]?.type === 'repeater' ) ||
+			( parent && draft.fields[ parent ]?.type === 'repeater' && parent !== targetRepeater ) ||
 			field.settings.visibility === 'internal'
 		) {
 			continue;
@@ -37,7 +43,7 @@ export function builderConditionSources( draft, types, cache ) {
 			definition.label;
 		inputs[ '' ].label = label;
 		if ( field.settings.choices ) {
-			inputs[ '' ].choices = field.settings.choices;
+			inputs[ '' ].choices = effectiveChoiceSettings( field.settings, catalog ).choices;
 			inputs[ '' ].type =
 				definition.value_type === 'string_list' ? 'multiple' : 'choice';
 		} else if ( definition.value_kind === 'number' ) {

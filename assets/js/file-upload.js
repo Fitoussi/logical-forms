@@ -34,10 +34,11 @@ function fileSize( bytes ) {
  * @return {void}
  */
 function bindDropzone( dropzone, input, choose ) {
+	const canChoose = () => ! input.disabled && input.getAttribute( 'aria-disabled' ) !== 'true';
 	dropzone.addEventListener( 'dragover', ( event ) => {
 		if ( ! event.dataTransfer.types.includes( 'Files' ) ) return;
 		event.preventDefault();
-		if ( ! input.disabled ) dropzone.classList.add( 'is-dragging' );
+		if ( canChoose() ) dropzone.classList.add( 'is-dragging' );
 	} );
 	dropzone.addEventListener( 'dragleave', () =>
 		dropzone.classList.remove( 'is-dragging' )
@@ -46,34 +47,8 @@ function bindDropzone( dropzone, input, choose ) {
 		dropzone.classList.remove( 'is-dragging' );
 		if ( ! event.dataTransfer.types.includes( 'Files' ) ) return;
 		event.preventDefault();
-		if ( ! input.disabled ) choose( event.dataTransfer.files );
+		if ( canChoose() ) choose( event.dataTransfer.files );
 	} );
-}
-
-for ( const container of document.querySelectorAll( '[data-upload-native]' ) ) {
-	const dropzone = container.querySelector( '[data-upload-dropzone]' );
-	const input = dropzone.querySelector( 'input[type="file"]' );
-	const selection = container.querySelector( '[data-upload-selection]' );
-
-	/** Keep the filenames visible while the native input covers the picker. */
-	function showSelection() {
-		selection.textContent = Array.from( input.files, ( file ) => file.name ).join( ', ' );
-	}
-
-	bindDropzone( dropzone, input, ( files ) => {
-		if ( ! files.length ) return;
-		if ( input.multiple || files.length === 1 ) {
-			input.files = files;
-		} else {
-			const single = new DataTransfer();
-			single.items.add( files[ 0 ] );
-			input.files = single.files;
-		}
-		input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-	} );
-	input.addEventListener( 'change', showSelection );
-	showSelection();
-	container.classList.add( 'is-enhanced' );
 }
 
 /**
@@ -85,6 +60,7 @@ for ( const container of document.querySelectorAll( '[data-upload-native]' ) ) {
 for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 	const configuration = window.logicalFormsUploads;
 	if ( ! configuration ) continue;
+	const ownerEdit = form.hasAttribute( 'data-entry-edit' );
 	const widgets = [];
 
 	/**
@@ -100,26 +76,35 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 			const name = input.name.match( /^logical_forms\[([^\]]+)\]$/ );
 			if ( name ) values[ name[ 1 ] ] = input.value;
 		}
+		if ( ownerEdit ) {
+			values.edit_nonce = form.elements.namedItem( 'lforms_edit_nonce' ).value;
+		}
 		return values;
 	}
 
 	for ( const container of form.querySelectorAll( '[data-upload-field]' ) ) {
+		if ( ownerEdit && ! container.dataset.uploadOwnerUrl ) continue;
 		const field = container.closest( '[data-field-id]' );
 		const input = container.querySelector( '[data-upload-input]' );
 		const dropzone = container.querySelector( '[data-upload-dropzone]' );
 		const list = container.querySelector( '[data-upload-list]' );
 		const feedback = container.querySelector( '[data-upload-feedback]' );
+		const limitStatus = container.querySelector( '[data-upload-limit-status]' );
+		const limit = Number( container.dataset.limit );
 		const rules = fieldValidationOptions( form, field );
+		const referenceName = 'logical_forms[' + ( ownerEdit ? 'edit_files' : 'uploads' ) + '][' + field.dataset.fieldId + '][]';
 		const failedMessage =
 			rules.upload_failed_message || configuration.failed;
 		const records = new Set();
 		const url =
-			configuration.url +
+			container.dataset.uploadOwnerUrl || configuration.url +
 			form.dataset.logicalForm +
 			'/fields/' +
 			field.dataset.fieldId +
 			'/uploads';
-		input.removeAttribute( 'name' );
+		for ( const picker of container.querySelectorAll( 'input[type="file"]' ) ) {
+			picker.removeAttribute( 'name' );
+		}
 		container.classList.add( 'is-enhanced' );
 
 		/**
@@ -144,12 +129,18 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 			);
 		}
 
-		/** Keep native Required checks aligned with completed staged selections. */
+		/** Reflect completed files in native validation and the chooser state. */
 		function update() {
-			const complete = [ ...records ].some(
+			const completedCount = [ ...records ].filter(
 				( record ) => record.status === 'complete'
-			);
-			input.required = rules.required && ! complete;
+				|| ( record.status === 'removing' && record.descriptor )
+			).length;
+			const full = completedCount >= limit;
+			const message = full ? configuration.full : '';
+			container.classList.toggle( 'is-at-limit', full );
+			input.setAttribute( 'aria-disabled', String( full ) );
+			if ( limitStatus.textContent !== message ) limitStatus.textContent = message;
+			input.required = ! ownerEdit && rules.required && completedCount === 0;
 			input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 		}
 
@@ -157,14 +148,25 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 		 * Delete a staged reference without exposing arbitrary attachment deletion.
 		 *
 		 * @param {Object} record Owned staged or failed row.
-		 * @return {Promise<void>} Resolved after removal or visible failure.
+		 * @return {Promise<boolean>} Whether the row was removed.
 		 */
 		async function remove( record ) {
+			if ( record.status === 'removing' ) return false;
 			record.request?.abort();
-			if ( record.descriptor ) {
+			if ( record.descriptor && ! record.saved ) {
+				const previousStatus = record.status;
+				record.status = 'removing';
 				try {
+					const removal = new URL( url, document.baseURI );
+					const route = removal.searchParams.get( 'rest_route' );
+					const suffix = '/' + record.descriptor.id;
+					if ( route ) {
+						removal.searchParams.set( 'rest_route', route + suffix );
+					} else {
+						removal.pathname += suffix;
+					}
 					const response = await fetch(
-						url + '/' + record.descriptor.id,
+						removal,
 						{
 							method: 'DELETE',
 							headers: {
@@ -181,8 +183,9 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 					if ( ! response.ok )
 									throw new Error( failedMessage );
 				} catch ( error ) {
+					record.status = previousStatus;
 					feedback.textContent = error.message;
-					return;
+					return false;
 				}
 			}
 			record.removed = true;
@@ -191,6 +194,7 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 			feedback.textContent = '';
 			update();
 			emit( 'removed', record );
+			return true;
 		}
 
 		/**
@@ -235,8 +239,7 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 		function reference( record ) {
 			const hidden = document.createElement( 'input' );
 			hidden.type = 'hidden';
-			hidden.name =
-				'logical_forms[uploads][' + field.dataset.fieldId + '][]';
+			hidden.name = referenceName;
 			hidden.value = String( record.descriptor.id );
 			hidden.dataset.uploadReference = '';
 			record.row.append( hidden );
@@ -290,7 +293,7 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 			request.addEventListener( 'error', () =>
 				fail( failedMessage )
 			);
-			request.addEventListener( 'load', () => {
+			request.addEventListener( 'load', async () => {
 				let result;
 				try {
 					result = JSON.parse( request.responseText );
@@ -316,10 +319,21 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 					records.delete( record );
 				} else {
 					record.descriptor = result;
+					if ( records.has( record.replaces ) ) {
+						record.replaces.row.before( record.row );
+						if ( ! await remove( record.replaces ) ) {
+							fail( failedMessage );
+							return;
+						}
+					}
+					if ( record.removed ) return;
 					record.status = 'complete';
 					record.progress.value = 100;
 					record.row.removeAttribute( 'aria-busy' );
 					reference( record );
+					if ( ownerEdit && input.multiple ) {
+						record.row.append( replaceControl( record.file.name ) );
+					}
 				}
 				update();
 				emit( 'completed', record );
@@ -334,6 +348,7 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 				row,
 				status: 'complete',
 				descriptor: { id: Number( row.dataset.uploadId ) },
+				saved: row.hasAttribute( 'data-upload-saved' ),
 			};
 			row.querySelector( 'input[type=hidden]' ).dataset.uploadReference =
 				'';
@@ -349,25 +364,54 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 		}
 
 		/**
+		 * Offer a native replacement picker for a new row in a multiple-file edit.
+		 * @param {string} name Filename associated with the control.
+		 * @return {HTMLLabelElement} Replacement control.
+		 */
+		function replaceControl( name ) {
+			const label = document.createElement( 'label' );
+			const picker = document.createElement( 'input' );
+			picker.type = 'file';
+			picker.accept = input.accept;
+			picker.dataset.uploadReplace = '';
+			picker.setAttribute( 'aria-label', configuration.replace + ': ' + name );
+			label.append( configuration.replace, picker );
+			return label;
+		}
+
+		/**
 		 * Queue selections, keeping obvious errors beside the chooser.
 		 *
 		 * @param {FileList|File[]} files Native chooser/drop selection.
+		 * @param {Object|null} replaces Existing row to replace in an owner edit.
 		 * @return {void}
 		 */
-		function choose( files ) {
+		function choose( files, replaces = null ) {
+			if ( ! replaces && input.getAttribute( 'aria-disabled' ) === 'true' ) {
+				input.value = '';
+				return;
+			}
+
+			if ( replaces && [ ...records ].some( ( record ) => record.replaces === replaces ) ) {
+				feedback.textContent = configuration.pending;
+				return;
+			}
+
 			const extensions = input.accept
 				.split( ',' )
 				.map( ( value ) => value.trim().replace( /^\./, '' ) );
 			for ( const file of files ) {
+				const count = [ ...records ].filter( ( record ) => ! records.has( record.replaces ) ).length;
+				const atLimit = ! replaces && count >= limit;
 				const extension = file.name.split( '.' ).pop().toLowerCase();
 				if (
-					records.size >= Number( container.dataset.limit ) ||
+					atLimit ||
 					! file.size ||
 					file.size > Number( container.dataset.maxBytes ) ||
 					! extensions.includes( extension )
 				) {
 					feedback.textContent =
-						records.size >= Number( container.dataset.limit )
+						atLimit
 							? rules.upload_count_message || configuration.limits
 							: rules.upload_limits_message || configuration.limits;
 					continue;
@@ -387,7 +431,7 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 				progress.max = 100;
 				progress.value = 0;
 				progress.setAttribute( 'aria-label', file.name );
-				const record = { row, file, progress, status: 'pending' };
+				const record = { row, file, progress, replaces, status: 'pending' };
 				record.retry = button( configuration.retry, () =>
 					upload( record )
 				);
@@ -407,31 +451,36 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 		}
 
 		input.addEventListener( 'change', () => choose( input.files ) );
+		input.addEventListener( 'click', ( event ) => {
+			if ( input.getAttribute( 'aria-disabled' ) === 'true' ) event.preventDefault();
+		} );
 		bindDropzone( dropzone, input, choose );
+		list.addEventListener( 'change', ( event ) => {
+			const picker = event.target;
+			if ( ! picker.matches( '[data-upload-replace]' ) ) return;
+			const existing = [ ...records ].find( ( record ) => record.row.contains( picker ) );
+			if ( existing ) choose( picker.files, existing );
+			picker.value = '';
+		} );
 
 		/**
 		 * Gate navigation/submission until active files have completed references.
 		 *
-		 * @return {boolean} Whether every selected active file is ready.
+		 * @return {HTMLElement|null} Control to focus while an upload blocks the save.
 		 */
-		function valid() {
-			if ( input.disabled ) return true;
-			if (
-				[ ...records ].some(
-					( record ) => record.status !== 'complete'
-				)
-			) {
-				feedback.textContent = configuration.pending;
-				return false;
-			}
-			return true;
+		function invalidControl() {
+			if ( input.disabled ) return null;
+			const record = [ ...records ].find( ( item ) => item.status !== 'complete' );
+			if ( ! record ) return null;
+			feedback.textContent = configuration.pending;
+			return input;
 		}
-		widgets.push( { container, input, valid } );
+		widgets.push( { container, invalidControl } );
 		form.addEventListener( 'reset', () => {
 			for ( const record of [ ...records ] ) remove( record );
 		} );
 		form.addEventListener( 'logicalforms:field.visibility_changed', () => {
-			if ( input.disabled ) {
+			if ( input.disabled && ! ownerEdit ) {
 				for ( const record of [ ...records ] ) remove( record );
 			}
 		} );
@@ -442,9 +491,10 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 		'submit',
 		( event ) => {
 			for ( const widget of widgets ) {
-				if ( ! widget.valid() ) {
+				const control = widget.invalidControl();
+				if ( control ) {
 					event.preventDefault();
-					widget.input.focus();
+					control.focus();
 				}
 			}
 		},
@@ -452,11 +502,9 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 	);
 	form.addEventListener( 'logicalforms:validate', ( event ) => {
 		for ( const widget of widgets ) {
-			if (
-				event.detail.scope.contains( widget.container ) &&
-				! widget.valid()
-			)
-				event.detail.invalid.push( widget.input );
+			if ( ! event.detail.scope.contains( widget.container ) ) continue;
+			const control = widget.invalidControl();
+			if ( control ) event.detail.invalid.push( control );
 		}
 	} );
 }

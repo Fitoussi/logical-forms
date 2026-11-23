@@ -24,6 +24,13 @@ class Content extends Field {
 	protected string $type = 'content';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 20;
+
+	/**
 	 * Presentation fields never collect an entry value.
 	 *
 	 * @var bool

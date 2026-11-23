@@ -228,6 +228,14 @@ final class Definition {
 			return $submit_logic;
 		}
 
+		foreach ( $settings['submit_button_logic']['enabled'] ? $settings['submit_button_logic']['rules'] : [] as $rule ) {
+			$parent = Layout::parent( $layout, $rule['field'] );
+
+			if ( null !== $parent && $instances[ $parent ] instanceof Fields\RepeaterField ) {
+				return $this->error( __( 'Submit button conditions must use an ordinary form field outside Repeaters.', 'logical-forms' ) );
+			}
+		}
+
 		$core     = Settings::core_keys();
 		$document = [
 			'fields'   => $fields,

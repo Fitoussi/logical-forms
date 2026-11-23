@@ -1,5 +1,41 @@
 # Actions API and Confirmations
 
+## Request-only submission actions — November 22, 2026
+
+`Actions\RequestAction` extends TaskAction to reuse the configured feed/editor
+contract, with explicit `execution: request` metadata. Its `validate_request()`
+checks prepared ordinary answers without side effects; `applies()` can skip an
+inappropriate actor, such as a signed-in visitor on a Create user feed. Core
+selects at most one matching request action through the normal conditions and
+execution-veto filters. An unresolved conflict fails before entry acceptance.
+
+When selected, Planner atomically stores the accepted entry and held task intents
+(`blocked`, `request_pending`, null payload). After commit, `submit()` receives the
+request-only Secrets object and runs outside database locks. A positive returned
+account ID is a trusted provider result, never posted user input. Planner locks
+the unchanged form/entry snapshot, attributes a guest submission to that proven
+account and prepares the remaining tasks with the new owner. Held intents resolve
+through guarded updates before worker wakeup. A changed snapshot cannot release
+them. No Core table/schema change or credential queue is needed.
+
+Request providers' `prepare()` projects only `sent`, `failed` or `skipped` from
+their durable integration result. Their generic payload validation/execution
+reject worker use. Generic entry Resend cannot replay request-only account work;
+the integration's own controls handle mail and lifecycle operations. Known request
+failure still permits independent tasks. A provider returning
+`logical_forms_action_dependency` during task preparation produces a blocked
+`dependency_failed` run with no payload or fallback destination.
+
+Normal entry API writes/edits do not invoke this submission stage. Ordinary
+entry-created/accepted observers run after it and retain the original actor in
+context while the entry carries its proven new owner. Existing response and
+background-task flows are unchanged for forms without matching request actions.
+The [User Registration implementation](</Users/Fitoussi/Work/Development/Sites/Wordpress/gmw-dev/app/public/wp-content/plugins/logical-forms-user-registration/docs/developers.md>)
+is the first concrete consumer. Its journal owns account recovery and activation;
+Core does not infer account identity from an email address.
+
+## Existing response and background-task contract
+
 Updated November 2, 2026 on gmwdev.local. This is a local development contract,
 not a released compatibility promise. Actions are saved form configurations plus
 registered provider behavior. WordPress actions/filters are extension hooks; they
@@ -48,6 +84,11 @@ existing extension override contract. A nonmatch creates a Skipped run with
 no run. Workers and Retry retain the decision and envelope; explicit Resend checks
 current entry values, applicability, settings and predicates under existing locks
 and versions. Entry editing alone does not send anything.
+
+For authenticated saved-form Preview submissions the initial action context
+includes `preview => true`. Core signs the surface with the browser attempt
+across native and REST submissions. A provider may use that context to skip its
+side effect while Preview continues accepting the entry.
 
 The separate settings pages use compact bordered rows, native enable switches and
 accessible Duplicate/Delete icons. Each card is named by its heading; Disabled

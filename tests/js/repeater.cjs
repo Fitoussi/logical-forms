@@ -3,8 +3,9 @@ const fs = require( 'node:fs' );
 const assert = require( 'node:assert/strict' );
 const { JSDOM } = require( 'jsdom' );
 const { buildSync } = require( 'esbuild' );
+const { fixturePath, wordpressJQuery } = require( '../support/js-fixtures.cjs' );
 const dom = new JSDOM(
-	fs.readFileSync( '.cache/repeater/initial.html', 'utf8' ),
+	fs.readFileSync( fixturePath( '.cache/repeater/initial.html' ), 'utf8' ),
 	{
 		url: 'http://gmwdev.local/',
 		runScripts: 'outside-only',
@@ -113,10 +114,10 @@ console.log(
 
 // Use PHP-authored metadata and markup to exercise live condition/widget integration.
 const metadata = JSON.parse(
-	fs.readFileSync( '.cache/repeater/conditions.json', 'utf8' )
+	fs.readFileSync( fixturePath( '.cache/repeater/conditions.json' ), 'utf8' )
 );
 const integrated = new JSDOM(
-	fs.readFileSync( '.cache/repeater/conditions.html', 'utf8' ),
+	fs.readFileSync( fixturePath( '.cache/repeater/conditions.html' ), 'utf8' ),
 	{
 		url: 'http://gmwdev.local/',
 		runScripts: 'outside-only',
@@ -222,7 +223,7 @@ console.log(
 
 // Stub transport only: use production feedback against the real PHP-rendered row.
 live.eval(
-	fs.readFileSync( '../../../wp-includes/js/jquery/jquery.js', 'utf8' )
+	wordpressJQuery()
 );
 live.CSS = { escape: ( value ) => value };
 live.logicalFormsSubmission = {

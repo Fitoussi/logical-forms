@@ -273,6 +273,12 @@ edits do not send email, rerun submission actions or replay visitor spam checks.
 They have no new request-key option: after a lost response, reload the entry and
 compare its version/values before deciding to retry; an old held version conflicts.
 
+Use `API::record_entry_activity( $entry_id, $form_id, $key, $title, $detail )` to
+record an integration outcome after saving. Pass an event key prefixed with the
+integration's name and reuse it when retrying the same outcome. Title and detail
+are display text. The API checks the parent form and entry before appending the
+event. Call it from trusted server-side lifecycle code after its own authorization.
+
 ## Query entries
 
 ```php
@@ -387,8 +393,10 @@ Administrative/retired visibility is future work, not part of this milestone.
 
 ## Atomicity, hooks and limits
 
-Writers verify all three owned tables use InnoDB, refuse an active external
-transaction (or autocommit disabled), and own their begin/commit/rollback boundary.
+The installer verifies the plugin's table engines during setup. Writers use
+the installed schema and handle errors from their queries. Writers refuse
+an active external transaction or a connection with autocommit disabled,
+and own their begin/commit/rollback boundary.
 Provider normalization/validation runs before locking; creation then locks/rechecks
 the form version. Value edits also validate outside the transaction, then recheck
 both form and entry versions under locks before replacing the affected projections.

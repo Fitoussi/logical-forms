@@ -8,9 +8,25 @@
 use LogicalForms\API;
 use LogicalForms\Database\Installer;
 use LogicalForms\Database\Transaction;
+use LogicalForms\Loader;
 
-if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI || 'gmwdev.local' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+if ( ! defined( 'ABSPATH' ) || ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 	exit;
+}
+
+$fixture_hosts = [
+	'gmwdev.local',
+	'127.0.0.1',
+	'localhost',
+	'[::1]',
+];
+
+if ( ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), $fixture_hosts, true ) || ! current_user_can( 'manage_options' ) ) {
+	WP_CLI::error( 'Run the Entries fixture as an administrator on a disposable local site.' );
+}
+
+if ( ! Loader::fields()->get( 'acme_reference' ) ) {
+	WP_CLI::error( 'Activate the Logical Forms Reference test add-on before running the Entries fixture.' );
 }
 
 global $wpdb;
@@ -918,7 +934,7 @@ try {
 	$wpdb->suppress_errors( $prior_errors );
 }
 $assert( $before_forms === $wpdb->get_results( 'SELECT * FROM ' . Installer::table() . ' ORDER BY id', ARRAY_A ), 'All preexisting saved forms remain byte-for-byte unchanged' );
-$directory = LFORMS_PATH . 'artifacts/entries';
+$directory = getenv( 'LFORMS_ENTRIES_RESULTS_DIR' ) ?: LFORMS_PATH . 'artifacts/entries';
 wp_mkdir_p( $directory );
 file_put_contents(
 	$directory . '/integration.json',

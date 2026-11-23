@@ -24,6 +24,13 @@ class Section extends Group {
 	protected string $type = 'section';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 10;
+
+	/**
 	 * Sections never collect entry data.
 	 *
 	 * @var bool

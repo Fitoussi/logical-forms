@@ -319,13 +319,15 @@ export function conditionOrder( fields ) {
  * @param {Object} values Active sources keyed by ID.
  * @param {Object} fields Source metadata.
  * @param {Function} filter Synchronous per-form extension filters.
+ * @param {Object} context Optional row identity for extension filters.
  * @return {boolean} Whether the group matches.
  */
 export function matchConditions(
 	group,
 	values,
 	fields,
-	filter = ( name, value ) => value
+	filter = ( name, value ) => value,
+	context = {}
 ) {
 	if ( ! group.enabled ) {
 		return true;
@@ -339,14 +341,14 @@ export function matchConditions(
 			if ( rule.input ) {
 				value = value?.[ rule.input ] ?? '';
 			}
-			value = filter( 'source_value', value, rule, source, { input } );
+			value = filter( 'source_value', value, rule, source, { ...context, input } );
 			result = !! filter(
 				'match',
 				compareCondition( value, rule, input ),
 				rule,
 				value,
 				source,
-				{ input }
+				{ ...context, input }
 			);
 		}
 		if ( group.relation === 'any' && result ) {

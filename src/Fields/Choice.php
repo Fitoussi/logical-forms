@@ -65,9 +65,10 @@ abstract class Choice extends Field {
 		}
 
 		$selections = $this->allows_multiple() ? $value : ( '' === $value ? [] : [ $value ] );
+		$choices    = $selections ? $this->get_choices() : [];
 
 		foreach ( $selections as $selection ) {
-			if ( null === Choices::label( $selection, $this->get_setting( 'choices' ) ) ) {
+			if ( null === Choices::label( $selection, $choices ) ) {
 				return new \WP_Error( 'logical_forms_prefill_choice', __( 'Choose from the current saved choice values.', 'logical-forms' ) );
 			}
 		}
@@ -112,7 +113,7 @@ abstract class Choice extends Field {
 	 * @return array Choices for this render only.
 	 */
 	protected function get_render_choices( array $context ): array {
-		$choices = $this->get_setting( 'choices' );
+		$choices = $this->get_choices();
 
 		return 'builder_preview' === ( $context['surface'] ?? '' ) ? array_slice( $choices, 0, self::BUILDER_PREVIEW_LIMIT ) : $choices;
 	}
@@ -129,7 +130,7 @@ abstract class Choice extends Field {
 			return '';
 		}
 
-		$remaining = max( 0, count( $this->get_setting( 'choices' ) ) - self::BUILDER_PREVIEW_LIMIT );
+		$remaining = max( 0, count( $this->get_choices() ) - self::BUILDER_PREVIEW_LIMIT );
 		/* translators: %s: number of choices omitted from the builder preview. */
 		$template = __( '+%s more choices', 'logical-forms' );
 
@@ -243,7 +244,35 @@ abstract class Choice extends Field {
 	 * @return array Native setting declarations.
 	 */
 	public function get_settings_fields(): array {
-		$settings             = parent::get_settings_fields();
+		$settings = parent::get_settings_fields();
+
+		if ( TaxonomyChoices::supports( $this->type ) ) {
+			$settings['choice_source']         = $this->select_setting(
+				[
+					'label'   => __( 'Choice source', 'logical-forms' ),
+					'default' => 'manual',
+					'options' => [
+						'manual'   => __( 'Manual', 'logical-forms' ),
+						'taxonomy' => __( 'WordPress taxonomy', 'logical-forms' ),
+					],
+				]
+			);
+			$settings['choice_taxonomy']       = $this->text_setting(
+				[
+					'type'  => 'choice_taxonomy',
+					'label' => __( 'Taxonomy', 'logical-forms' ),
+				]
+			);
+			$settings['choice_excluded_terms'] = $this->text_setting(
+				[
+					'type'       => 'choice_term_exclusions',
+					'value_type' => 'string_list',
+					'label'      => __( 'Exclude terms', 'logical-forms' ),
+					'default'    => [],
+				]
+			);
+		}
+
 		$settings['choices']  = $this->choices_setting();
 		$settings['defaults'] = $this->choice_defaults_setting();
 
@@ -280,6 +309,20 @@ abstract class Choice extends Field {
 	 * @return true|\WP_Error Configuration outcome.
 	 */
 	public function validate_settings( array $settings ) {
+		$dynamic = 'taxonomy' === ( $settings['choice_source'] ?? 'manual' );
+
+		if ( $dynamic && ! preg_match( '/^[a-z0-9_-]{1,32}$/D', $settings['choice_taxonomy'] ) ) {
+			$message = __( 'Choose a WordPress taxonomy for this field.', 'logical-forms' );
+			return new \WP_Error( 'logical_forms_choice_taxonomy', $message, [ 'fields' => [ 'choice_taxonomy' => $message ] ] );
+		}
+
+		foreach ( $settings['choice_excluded_terms'] ?? [] as $id ) {
+			if ( ! preg_match( '/^[1-9][0-9]*$/D', $id ) ) {
+				$message = __( 'Choose terms from the selected taxonomy.', 'logical-forms' );
+				return new \WP_Error( 'logical_forms_choice_taxonomy', $message, [ 'fields' => [ 'choice_excluded_terms' => $message ] ] );
+			}
+		}
+
 		if ( $this->allows_multiple() ) {
 			$keys  = [ 'min_selections', 'max_selections' ];
 			$range = [
@@ -299,12 +342,12 @@ abstract class Choice extends Field {
 				return new \WP_Error( 'logical_forms_settings_invalid', $message, [ 'fields' => [ 'max_selections' => $message ] ] );
 			}
 
-			if ( (int) $settings['min_selections'] > count( $settings['choices'] ) || ( $settings['required'] && '0' === $settings['max_selections'] ) ) {
+			if ( ( ! $dynamic && (int) $settings['min_selections'] > count( $settings['choices'] ) ) || ( $settings['required'] && '0' === $settings['max_selections'] ) ) {
 				$message = __( 'The available choices and selection limits must allow a valid selection.', 'logical-forms' );
 				return new \WP_Error( 'logical_forms_settings_invalid', $message, [ 'fields' => [ 'min_selections' => $message ] ] );
 			}
 
-			$result = $this->validate_selection_limits( $settings['defaults'], $settings );
+			$result = $this->validate_selection_limits( $dynamic ? [] : $settings['defaults'], $settings );
 
 			if ( is_wp_error( $result ) ) {
 				return new \WP_Error( 'logical_forms_settings_invalid', $result->get_error_message(), [ 'fields' => [ 'defaults' => $result->get_error_message() ] ] );
@@ -330,7 +373,48 @@ abstract class Choice extends Field {
 	 * @return string|array Selected defaults or native empty selection.
 	 */
 	public function default_value() {
+		if ( 'taxonomy' === $this->get_setting( 'choice_source' ) ) {
+			return $this->empty_value();
+		}
+
 		return $this->allows_multiple() ? $this->get_setting( 'defaults' ) : ( $this->get_setting( 'defaults' )[0] ?? '' );
+	}
+
+	/**
+	 * Read the selectable values from the active choice source.
+	 *
+	 * @return array Choice rows with stable values and current labels.
+	 */
+	public function get_choices(): array {
+		if ( 'taxonomy' !== $this->get_setting( 'choice_source' ) ) {
+			return $this->get_setting( 'choices' );
+		}
+
+		$excluded = array_fill_keys( $this->get_setting( 'choice_excluded_terms' ), true );
+		$choices  = [];
+
+		foreach ( TaxonomyChoices::choices( $this->get_setting( 'choice_taxonomy' ) ) as $choice ) {
+			if ( ! isset( $excluded[ $choice['value'] ] ) ) {
+				$choices[] = $choice;
+			}
+		}
+
+		return $choices;
+	}
+
+	/**
+	 * Supply current choices for conditional logic and entry filters.
+	 *
+	 * @return array Source metadata.
+	 */
+	public function get_condition_inputs(): array {
+		$inputs = parent::get_condition_inputs();
+
+		if ( isset( $inputs[''] ) && 'taxonomy' === $this->get_setting( 'choice_source' ) ) {
+			$inputs['']['choices'] = $this->get_choices();
+		}
+
+		return $inputs;
 	}
 
 	/**
@@ -369,9 +453,10 @@ abstract class Choice extends Field {
 	 */
 	public function validate( $value, array $form ) {
 		$selections = $this->allows_multiple() ? $value : ( '' === $value ? [] : [ $value ] );
+		$choices    = $selections ? $this->get_choices() : [];
 
 		foreach ( $selections as $selection ) {
-			if ( null === Choices::label( $selection, $this->get_setting( 'choices' ) ) ) {
+			if ( null === Choices::label( $selection, $choices ) ) {
 				return new \WP_Error( 'logical_forms_choice_invalid', Messages::get( 'choice_invalid', __( 'Choose from the available options.', 'logical-forms' ) ) );
 			}
 		}
@@ -440,11 +525,15 @@ abstract class Choice extends Field {
 			return is_array( $value ) ? implode( "\n", $value ) : (string) $value;
 		}
 
+		$choices = 'taxonomy' === $this->get_setting( 'choice_source' )
+			? TaxonomyChoices::choices( $this->get_setting( 'choice_taxonomy' ) )
+			: $this->get_choices();
+
 		if ( $this->allows_multiple() ) {
 			$remaining = is_array( $value ) && Values::valid( $value ) ? Values::selection( $value ) : [];
 			$labels    = [];
 
-			foreach ( $this->get_setting( 'choices' ) as $choice ) {
+			foreach ( $choices as $choice ) {
 				$index = array_search( $choice['value'], $remaining, true );
 
 				if ( false !== $index ) {
@@ -465,7 +554,7 @@ abstract class Choice extends Field {
 		}
 
 		$text  = is_string( $value ) ? $value : '';
-		$label = Choices::label( $text, $this->get_setting( 'choices' ) );
+		$label = Choices::label( $text, $choices );
 
 		if ( null !== $label ) {
 			$text = $label;

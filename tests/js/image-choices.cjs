@@ -3,7 +3,8 @@ const fs = require( 'node:fs' );
 const assert = require( 'node:assert/strict' );
 const { JSDOM } = require( 'jsdom' );
 const { buildSync } = require( 'esbuild' );
-const directory = '.cache/image-choices/';
+const { fixturePath, wordpressJQuery } = require( '../support/js-fixtures.cjs' );
+const directory = fixturePath( '.cache/image-choices' ) + '/';
 let checks = 0;
 
 /** Compare observable results and count completed checks. */
@@ -15,7 +16,7 @@ function check( actual, expected, label ) {
 /** Load the actual WordPress jQuery and shim unimplemented dialog methods. */
 function prepare( window ) {
 	window.structuredClone = structuredClone;
-	window.eval( fs.readFileSync( '../../../wp-includes/js/jquery/jquery.js', 'utf8' ) );
+	window.eval( wordpressJQuery() );
 	window.HTMLElement.prototype.scrollIntoView = function () {};
 	window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
 	window.HTMLDialogElement.prototype.close = function () {

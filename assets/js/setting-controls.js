@@ -1,4 +1,5 @@
 /*! Tom Select uses Apache-2.0; bundled dependency notices: build/licenses/settings.txt. */
+import { mountMetaMappings } from './_meta-mappings.js';
 import { mountNameInputs } from './_name-inputs.js';
 import { mountCompoundInputs } from './_compound-inputs.js';
 import { mountContentEditor } from './_content-editor.js';
@@ -30,6 +31,19 @@ TomSelect.define( 'remove_button', removeButton );
 	}
 
 	const api = {
+		/**
+		 * Enhance a settings select with the shared searchable control.
+		 *
+		 * @param {HTMLSelectElement} control Native setting control.
+		 * @param {Object} options Tom Select configuration.
+		 * @return {TomSelect} Mounted control.
+		 */
+		searchableSelect( control, options ) {
+			const select = new TomSelect( control, options );
+			select.wrapper.classList.add( 'logical-forms-select' );
+			return select;
+		},
+
 		/**
 		 * Register one settings-control adapter and mount eligible existing controls.
 		 *
@@ -171,6 +185,16 @@ TomSelect.define( 'remove_button', removeButton );
 					updateDuplicateMessage( this );
 				} );
 			for ( const control of $( root ).find( '[data-setting-control]' ) ) {
+				if ( control.dataset.settingSearchable === 'true' && ! mounted.has( control ) ) {
+					const select = api.searchableSelect( control, {
+						create: false,
+						allowEmptyOption: true,
+						maxOptions: null,
+						searchField: [ 'text' ],
+						sortField: [ { field: '$order' } ],
+					} );
+					mounted.set( control, () => select.destroy() );
+				}
 				const adapter = adapters.get( control.dataset.settingControl );
 
 				if ( ! adapter || mounted.has( control ) ) {
@@ -178,6 +202,7 @@ TomSelect.define( 'remove_button', removeButton );
 				}
 				mounted.set( control, adapter.mount?.( control ) );
 			}
+			mountMetaMappings( root, api );
 			root.dispatchEvent(
 				new CustomEvent( 'logicalforms:settings:ready', {
 					bubbles: true,
@@ -374,7 +399,7 @@ TomSelect.define( 'remove_button', removeButton );
 				);
 			}
 
-			const select = new TomSelect( control, {
+			const select = api.searchableSelect( control, {
 				create: false,
 				maxItems: null,
 				maxOptions: null,
@@ -406,7 +431,6 @@ TomSelect.define( 'remove_button', removeButton );
 				},
 				onItemAdd: labelRemoval,
 			} );
-			select.wrapper.classList.add( 'logical-forms-select' );
 			select.control.querySelectorAll( '.item' ).forEach( ( item ) => {
 				labelRemoval.call( select, item.dataset.value, item );
 			} );
@@ -437,6 +461,8 @@ TomSelect.define( 'remove_button', removeButton );
 	api.register( 'address_countries', multipleSelectAdapter );
 	api.register( 'upload_types', multipleSelectAdapter );
 	api.register( 'review_excluded_fields', multipleSelectAdapter );
+	api.register( 'choice_term_exclusions', multipleSelectAdapter );
+	api.register( 'searchable_multiselect', multipleSelectAdapter );
 	document.addEventListener( 'logicalforms:options.unmount', ( event ) =>
 		api.unmount( event.detail.element )
 	);

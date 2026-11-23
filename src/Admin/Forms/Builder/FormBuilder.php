@@ -15,6 +15,7 @@ use LogicalForms\Http\Routes;
 use LogicalForms\Settings\Schema;
 use LogicalForms\Fields\Registry;
 use LogicalForms\Fields\ReviewStep;
+use LogicalForms\Fields\TaxonomyChoices;
 use LogicalForms\Forms;
 use LogicalForms\Forms\Settings;
 use LogicalForms\Admin\Dashboard\UI\Controls;
@@ -184,33 +185,64 @@ final class FormBuilder {
 				'label'    => __( 'Date', 'logical-forms' ),
 				'icon'     => 'logical-forms-icon-calendar',
 				'category' => 'personal',
+				'priority' => 60,
 			],
 			'time'           => [
 				'label'    => __( 'Time', 'logical-forms' ),
 				'icon'     => 'logical-forms-icon-clock',
 				'category' => 'personal',
+				'priority' => 70,
 			],
 			'rich_text'      => [
 				'label'    => __( 'Rich Text', 'logical-forms' ),
 				'icon'     => 'logical-forms-icon-paragraph',
 				'category' => 'advanced',
+				'priority' => 10,
 			],
 			'page_break'     => [
 				'label'    => __( 'Page Break', 'logical-forms' ),
 				'icon'     => 'logical-forms-icon-file',
 				'category' => 'layout',
+				'priority' => 40,
 			],
 			'review_answers' => [
 				'label'    => __( 'Review Answers', 'logical-forms' ),
 				'icon'     => 'logical-forms-icon-file',
 				'category' => 'layout',
+				'priority' => 50,
 			],
 			'repeater'       => [
 				'label'    => __( 'Repeater', 'logical-forms' ),
 				'icon'     => 'logical-forms-icon-repeat',
 				'category' => 'layout',
+				'priority' => 30,
 			],
 		];
+	}
+
+	/**
+	 * Sort palette buttons without changing provider registration or tie order.
+	 *
+	 * @param array $fields Palette metadata keyed by field type.
+	 *
+	 * @return array Fields in ascending priority and registration order.
+	 */
+	private function sort_palette_fields( array $fields ): array {
+		$positions = array_flip( array_keys( $fields ) );
+		uksort(
+			$fields,
+			static function ( string $left, string $right ) use ( $fields, $positions ): int {
+				$priority = $fields[ $left ]['priority'] <=> $fields[ $right ]['priority'];
+
+				if ( 0 !== $priority ) {
+					return $priority;
+				}
+
+				return $positions[ $left ] <=> $positions[ $right ];
+			}
+		);
+
+		return $fields;
 	}
 
 	/**
@@ -238,10 +270,12 @@ final class FormBuilder {
 			$types[ $key ]                       = [
 				'icon'              => $definition['icon'],
 				'category'          => $definition['category'],
+				'priority'          => $definition['priority'],
 				'label'             => $definition['label'],
 				'value_type'        => $definition['value_type'],
 				'value_kind'        => $definition['value_kind'],
 				'display_only'      => $definition['display_only'],
+				'sensitive'         => $definition['sensitive'],
 				'full_row'          => $definition['full_row'] ?? false,
 				'review_step'       => $this->fields->get( $key ) instanceof ReviewStep,
 				'max_instances'     => $definition['max_instances'],
@@ -299,6 +333,7 @@ final class FormBuilder {
 				]
 			),
 			'choiceStrings'       => ChoicesEditor::strings(),
+			'taxonomyChoices'     => (object) TaxonomyChoices::catalog(),
 			'settingsDefaults'    => Settings::defaults(),
 			'types'               => $types,
 			'rendered'            => (object) $rendered,
@@ -308,6 +343,7 @@ final class FormBuilder {
 			'nonce'               => wp_create_nonce( 'wp_rest' ),
 			'strings'             => [
 				'calculationValid'    => __( 'Formula is valid.', 'logical-forms' ),
+				'calculationSumRows'  => __( 'sum of all rows', 'logical-forms' ),
 				'calculationChecking' => __( 'Checking formula…', 'logical-forms' ),
 				'calculationFailed'   => __( 'Could not validate the formula.', 'logical-forms' ),
 				'calcDependent'       => __( 'Update the formulas that use this field before removing it.', 'logical-forms' ),
@@ -416,7 +452,7 @@ final class FormBuilder {
 					<div class="logical-forms-drag-palette" data-drag-palette>
 						<?php
 						foreach ( $categories as $category => $label ) {
-							$buttons = $category_types[ $category ] ?? [];
+							$buttons = $this->sort_palette_fields( $category_types[ $category ] ?? [] );
 
 							if ( ! $buttons ) {
 								continue;

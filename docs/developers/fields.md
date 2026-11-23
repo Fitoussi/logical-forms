@@ -1,5 +1,9 @@
 # Configured Field API
 
+[Password](password.md) is a Free/core sensitive provider with request-only
+credential transport. `is_sensitive()` and intrinsic `sensitive` metadata exclude
+it from ordinary answer storage, exports, merge tags and entry editing.
+
 [Repeater](repeater.md) uses the configured Group/child APIs with ordered row
 values, row-aware rendering/validation context and explicit `supports_repeater()`
 extension opt-in. It does not create another field definition for each public row.
@@ -248,6 +252,19 @@ and saved instances. `definition()` derives the category, and extensions may use
 their own category. `logical_forms_builder_categories` filters the ordered
 key/label map and receives the Registry; populated unknown categories get readable
 fallback labels. Empty categories are omitted. No edition gates are introduced.
+
+Field classes also declare protected integer `$priority` and expose it through
+`get_priority()`. `Field` defaults to 100; subclasses inherit their parent's
+priority unless they override it. Each built-in provider declares its own value.
+Lower numbers appear first within the category, and equal priorities retain
+registration order. The registry copies this intrinsic metadata into its catalog;
+the builder sorts only the palette, leaving registration and saved form layouts
+unchanged. Register providers with `register( new MyField() )`; there is no
+registration priority argument. For example, declare `protected int $priority = 15;`
+in a Text-derived field to place it between Text (10) and Paragraph (20).
+Pro's locked palette descriptions use matching priorities, keeping positions
+consistent while its actual providers are inactive. This field-level priority
+is separate from the setting-control priorities described below.
 
 The parent provides `text_setting()`, `textarea_setting()`, `checkbox_setting()`,
 `select_setting()` and common label/help/required/placeholder helpers. Choice

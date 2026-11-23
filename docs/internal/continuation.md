@@ -1,5 +1,59 @@
 # Logical Forms continuation
 
+## Focused retention — November 22
+
+Per-form Privacy settings now offer indefinite/Trash/permanent-delete age policies,
+an unsaved native preview and numeric cleanup receipts. Daily cron uses bounded ID
+cursors, live policy/version/workflow checks and checked contributor/file cleanup.
+Do not cancel pending accounts/email changes or unfinished/uncertain actions to
+make entries eligible. A private default-zero `retention_trashed` entry column
+preserves restoration from repeated automatic trashing; it is not a public field.
+The add-on owns opt-in completed-account detail minimization and minimum receipts.
+See [retention](../developers/retention.md) and the
+[acceptance report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/ENTRY-RETENTION-2026-11-22.md>).
+
+## Privacy foundation — November 22
+
+Free/Core owns native WordPress privacy adapters, per-form subject/export/erasure
+policy, bounded ID progress and checked contributors. Registration owns journal
+minimization; Create Posts/Help Scout own local-reference cleanup. Preserve default
+manual retention, ordinary editors and native/remote destinations. Failed-file
+receipts stay discoverable after entry deletion. See the
+[contract](../developers/privacy.md) and
+[implementation report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/PRIVACY-IMPLEMENTATION-2026-11-22.md>).
+Automatic retention follows above; selective anonymization and recovery remain separate.
+
+## Shared meta mappings and pending access — November 22
+
+`Admin\MetaMappings` owns feed mapping markup, HTTP shape and shared browser/CSS
+behavior for Create Posts and User Registration. Providers supply names-only key
+catalogs, eligible fields, limits and their policy. See the
+[control contract](../developers/meta-mappings.md).
+
+`Accounts\PendingAccess` registers immediately after Core's runtime autoloader,
+before cookie resolution. It reads existing native pending meta/role without the
+registration journal. Either active Core or User Registration enforces access;
+the latter retains a no-Core fallback. Both inactive is the documented boundary.
+Account workflows remain in the add-on. See [pending access](../developers/pending-access.md)
+and the [acceptance report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/SHARED-META-MAPPINGS-AND-PENDING-ACCESS-2026-11-22.md>).
+
+## User Registration request stage — November 22
+
+Core now supports RequestAction and held-intent resolution before ordinary task
+preparation. This lets the separate User Registration add-on create an account,
+attribute the accepted guest entry and supply Create Posts with its proven author
+without queuing credentials. Changed snapshots retain/cancel held work safely.
+See [the contract](../developers/actions.md#request-only-submission-actions--november-22-2026)
+and the [first implementation report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/USER-REGISTRATION-FIRST-IMPLEMENTATION-2026-11-22.md>).
+
+## Password foundation — November 21
+
+Free/core now provides the request-only Password field, WordPress live strength
+meter with PHP enforcement, confirmation columns and existing eye/crossed-eye
+icons. Both entry editors omit credentials. See [developer contract](../developers/password.md)
+and the [acceptance record](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/PASSWORD-FIELD-2026-11-21.md>).
+The subsequent request stage above supports the separately implemented User Registration add-on.
+
 ## Builder option pairs and dependent settings — November 4
 
 The follow-up pairs Repeater button text, Date range and Time range. Group

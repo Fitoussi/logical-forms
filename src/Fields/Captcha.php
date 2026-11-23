@@ -28,6 +28,13 @@ class Captcha extends Field {
 	protected string $type = 'captcha';
 
 	/**
+	 * Builder order within its palette category.
+	 *
+	 * @var int
+	 */
+	protected int $priority = 130;
+
+	/**
 	 * One verification challenge per form.
 	 *
 	 * @var int

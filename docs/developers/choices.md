@@ -5,6 +5,26 @@ membership validation, defaults, formatting and indexing. Its mode-independent
 list contract and attachment metadata are documented separately; ordinary Radio
 and Checkboxes do not gain image controls.
 
+## WordPress taxonomy choices
+
+Dropdown, Radio, Checkboxes and Multi-select support `choice_source` set to `taxonomy`.
+Set `choice_taxonomy` to a WordPress taxonomy name and optionally set
+`choice_excluded_terms` to a list of term ID strings. The builder groups
+taxonomies by post type, showing shared taxonomies under each applicable type.
+The builder previews the choice values used by the public form and its
+conditional rules.
+Terms are available even when no posts use them. New entries store the term
+IDs as strings and the field resolves their current WordPress labels.
+
+Manual choices and their defaults remain available by setting `choice_source`
+to `manual`. Taxonomy-backed fields start without a static selection and
+can still use the field's supported prefill sources. If a site's taxonomy
+provider is unavailable, the field has no term options.
+
+Create Posts feeds can select taxonomy-backed fields by matching their
+taxonomy with the destination post type. Taxonomy choices also work on
+forms without a Create Posts feed.
+
 ## Selection limits — October 31
 
 Checkboxes and Multi-select expose `min_selections` and `max_selections` first in
@@ -17,7 +37,7 @@ For exactly two selections, set both bounds to `"2"`; enable Required if an empt
 response must also be rejected. Blank defaults remain valid for Required fields.
 
 Negative/fractional bounds, minimum above maximum, minimum above the available
-choice count and Required with maximum zero are invalid settings. A nonempty
+manual choice count and Required with maximum zero are invalid settings. A nonempty
 default must satisfy the limits and current-choice membership. A maximum above
 the number of choices is harmless and allowed. Values are rejected, not truncated.
 

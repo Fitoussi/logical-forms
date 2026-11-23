@@ -4,6 +4,7 @@
   "description": "Logical Forms WordPress form builder.",
   "license": "GPL-3.0-or-later",
   "require": {
+    "bjeavons/zxcvbn-php": "^1.4",
     "php": ">=7.4"
   },
   "autoload": {

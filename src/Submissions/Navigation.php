@@ -11,6 +11,7 @@ use LogicalForms\Conditions;
 use LogicalForms\Form;
 use LogicalForms\Forms;
 use LogicalForms\Forms\Pages;
+use LogicalForms\Loader;
 use LogicalForms\Submissions;
 use LogicalForms\Uploads;
 
@@ -79,6 +80,29 @@ final class Navigation {
 			$feedback = array_replace( $feedback, $result );
 		}
 
+		// Even a forged ordinary value map must never echo a Password as feedback.
+		$model = $this->forms->get_public_object( (int) ( $feedback['request']['form_id'] ?? 0 ) );
+
+		if ( ! is_wp_error( $model ) ) {
+			$fields = $model->get_fields();
+
+			if ( ! is_wp_error( $fields ) ) {
+				foreach ( $fields as $id => $field ) {
+					if ( $field->is_sensitive() ) {
+						unset( $feedback['values'][ $id ], $feedback['confirmations'][ $id ] );
+					}
+				}
+			}
+
+			if ( ! isset( $feedback['error'] ) && ! empty( $feedback['navigated'] ) && is_array( $input['secrets'] ?? null ) ) {
+				$carry = Secrets::prepare( Loader::fields(), $model->to_public_array(), $feedback['values'], $input['secrets'], [] );
+
+				if ( ! is_wp_error( $carry ) ) {
+					$feedback['secrets'] = $carry;
+				}
+			}
+		}
+
 		return $feedback;
 	}
 
@@ -142,7 +166,7 @@ final class Navigation {
 				$field = $fields[ $id ];
 				$type  = $field->get_type();
 
-				if ( $owner_edit && 'captcha' === $type ) {
+				if ( $owner_edit && ( 'captcha' === $type || $field->is_sensitive() ) ) {
 					continue;
 				}
 
@@ -181,7 +205,7 @@ final class Navigation {
 		$intent  = $input['intent'] ?? 'submit';
 		$number  = $input['page'] ?? '1';
 		$intents = [ 'next', 'previous', 'submit', 'review', 'edit_review', 'return_review' ];
-		$maps    = [ 'fields', 'confirmations', 'uploads', 'remove_uploads', 'verification' ];
+		$maps    = [ 'fields', 'confirmations', 'uploads', 'remove_uploads', 'verification', 'secrets' ];
 
 		if ( isset( $input['edit_review_step'] ) ) {
 			$intent = 'edit_review';
@@ -206,7 +230,7 @@ final class Navigation {
 			// The final workflow checks existing receipts before availability and version.
 			if ( 'submit' === $intent ) {
 				$values = array_replace( $feedback['values'], $input['uploads'] ?? [] );
-				return $this->submissions->submit( $feedback['request'], $values, $feedback['confirmations'], $input['verification'] ?? [] );
+				return $this->submissions->submit( $feedback['request'], $values, $feedback['confirmations'], $input['verification'] ?? [], $input['secrets'] ?? [] );
 			}
 
 			if ( is_wp_error( $model ) ) {
@@ -285,7 +309,7 @@ final class Navigation {
 		}
 
 		if ( 'submit' === $intent ) {
-			$result = $this->submissions->submit( $feedback['request'], $feedback['values'], $feedback['confirmations'], $input['verification'] ?? [] );
+			$result = $this->submissions->submit( $feedback['request'], $feedback['values'], $feedback['confirmations'], $input['verification'] ?? [], $input['secrets'] ?? [] );
 
 			if ( ! is_wp_error( $result ) ) {
 				delete_transient( $cache_key );
@@ -321,7 +345,7 @@ final class Navigation {
 				$context['page_id']   = $candidate['id'];
 				$context['operation'] = 'page_validate';
 				$context['field_ids'] = $candidate['field_ids'];
-				$checked              = $this->submissions->validate_page( $form, $feedback['values'], $feedback['confirmations'], $candidate, $context );
+				$checked              = $this->submissions->validate_page( $form, $feedback['values'], $feedback['confirmations'], $candidate, $context, $input['secrets'] ?? [] );
 				$rechecked_fields     = array_merge( $rechecked_fields, $candidate['field_ids'] );
 
 				if ( is_wp_error( $checked ) ) {

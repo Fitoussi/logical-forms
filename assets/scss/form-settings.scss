@@ -3,6 +3,23 @@
 @use 'merge-tags';
 @use 'settings-defaults';
 
+body.logical-forms-form-settings-screen .logical-forms-retention-preview {
+	min-height: 38px;
+	padding: 7px 12px;
+	border: 1px solid var(--logical-forms-admin-input-border);
+	border-radius: 4px;
+	background: #fff;
+	color: var(--logical-forms-admin-text);
+	font: inherit;
+	font-size: 13px;
+	cursor: pointer;
+
+	&:hover {
+		border-color: var(--logical-forms-admin-accent);
+		color: var(--logical-forms-admin-accent);
+	}
+}
+
 // Appearance remains a form-owned page, using the existing settings shell.
 body.logical-forms-form-settings-screen .logical-forms-appearance {
 	.logical-forms-appearance-controls .logical-forms-appearance-preset {
@@ -341,22 +358,22 @@ body.logical-forms-form-settings-screen {
 		border: 0;
 		padding-top: 7px;
 		> a {
-			display: block;
+			display: flex;
+			align-items: center;
+			gap: 10px;
 			position: relative;
-			padding: 8px 18px;
+			padding: 8px 0;
 			color: var(--logical-forms-admin-text);
 			font-weight: 600;
 		}
-		> a[aria-current]::before {
-			position: absolute;
-			content: '';
-			width: 7px;
-			height: 7px;
-			inset-inline-start: 1px;
-			top: 50%;
-			transform: translateY(-50%) rotate(-14deg);
-			border-radius: 1px;
-			background: var(--logical-forms-admin-accent);
+		.logical-forms-icon {
+			flex: 0 0 20px;
+			width: 20px;
+			height: 20px;
+			font-size: 20px;
+		}
+		> a[aria-current] .logical-forms-icon {
+			color: var(--logical-forms-admin-accent);
 		}
 	}
 	.logical-forms-general-main {
@@ -545,12 +562,15 @@ body.logical-forms-form-settings-screen {
 			padding: 20px;
 		}
 		.logical-forms-general-sidebar {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 2px 18px;
 			border: 0;
 			border-bottom: 1px solid var(--general-border);
 			padding: 0 0 18px;
 			margin-bottom: 25px;
 			> a {
-				display: inline-block;
+				display: inline-flex;
 			}
 		}
 		.logical-forms-general-actions {
