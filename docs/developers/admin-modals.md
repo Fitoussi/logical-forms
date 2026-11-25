@@ -113,14 +113,20 @@ These four sidebar previews use the following presentation states:
 | State | Click / normal link fallback |
 | --- | --- |
 | Missing, without a nonempty saved suite key | Feature upsell / public product information |
-| Missing, with a nonempty saved suite key | Short not-installed message with Manage add-ons / native Add-ons page |
+| Missing, with a valid cached suite license | Short not-installed message with Manage add-ons / native Add-ons page |
+| Missing, with an invalid, unverified or expired saved license | Explicit license problem with Review license / Add-ons license section |
 | Installed but inactive | Explicit Activate add-on button / native Add-ons page fallback |
 | Real settings provider registered | Native settings tab, without a duplicate preview |
 
-Saved-key presence is read from lforms_license and is not entitlement. Valid,
-expired, invalid, inactive and error statuses use the same management navigation;
-empty, whitespace-only and malformed keys do not imply ownership. All license
-eligibility, installation and deactivation stay on the Add-ons page. Contextual
+Missing add-ons use LicenseManager::catalog_status(), the same cached suite check
+as the Add-ons page, including exact product identity and expiry. A nonempty key
+alone is not a valid license. Empty, whitespace-only and malformed keys retain
+purchase discovery; invalid/unverified/error records and expired licenses get
+explicit same-tab license review. Installed add-ons are handled first and retain
+activation/management independently of licensing. These local presentation checks
+make no store request and grant no entitlement. Download eligibility, installation
+and deactivation retain their Add-ons/SDK handlers; license verification remains
+in the native Add-ons widget. Contextual
 activation reuses its native permission/dependency/nonce command, with only
 activation accepted at authenticated wp_ajax_lforms_activate_preview. It disables
 the native fatal-error redirect for AJAX and returns JSON; the normal Add-ons
@@ -135,7 +141,8 @@ This supersedes the previous suppression of installed/saved-key preview tabs.
 The owner subsequently approved the same modal-destination rule for all twelve
 Pro feature previews. Missing Pro without a saved key keeps the contextual
 feature upsell and purchase action. Installed inactive Pro offers Activate add-on;
-missing Pro with any saved nonempty suite key offers Manage add-ons.
+missing Pro with a valid cached suite license offers Manage add-ons. An unusable
+saved license offers Review license with an explicit explanation instead.
 The existing Pro field/option markers, positions, availability and markup remain
 unchanged. Active Pro retains real fields and editors; an entered key never
 registers or unlocks a provider. This supersedes the earlier deferral of Pro

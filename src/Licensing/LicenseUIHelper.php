@@ -24,7 +24,7 @@ final class LicenseUIHelper extends \OddlyLogical\Licensing\LicenseUIHelper {
 	protected const MANAGER_CLASS = LicenseManager::class;
 
 	/**
-	 * Assets are explicitly enqueued only when the General tab is loaded.
+	 * Assets are explicitly enqueued only when the Add-ons page is loaded.
 	 *
 	 * @return void
 	 */
@@ -60,6 +60,43 @@ final class LicenseUIHelper extends \OddlyLogical\Licensing\LicenseUIHelper {
 		$messages['valid']    = __( 'Your Logical Forms license is active for this site.', 'logical-forms' );
 		$messages['expired']  = __( 'Your license has expired. Renew it for add-on downloads, updates and support. Your forms and installed add-ons remain available.', 'logical-forms' );
 		return $messages;
+	}
+
+	/**
+	 * Label the approved pass plans when native EDD omits a price-name extension.
+	 *
+	 * Presentation only: EDD's returned activation allowance remains authoritative.
+	 *
+	 * @return array Native SDK details with a known plan label when available.
+	 */
+	public function prepare_license_details() {
+		$details  = parent::prepare_license_details();
+		$license  = $this->manager->get_license_data();
+		$price    = $license['type_id'] ?? null;
+		$statuses = [
+			'valid',
+			'expired',
+		];
+		$plans    = [
+			0 => __( '1 Site', 'logical-forms' ),
+			1 => __( '3 Sites', 'logical-forms' ),
+			2 => __( '20 Sites', 'logical-forms' ),
+		];
+
+		if (
+			! empty( $license['type_name'] )
+			|| ! in_array( $this->manager->catalog_status(), $statuses, true )
+			|| LicenseManager::ITEM_ID !== (int) ( $license['item_id'] ?? 0 )
+			|| ( ! is_int( $price ) && ( ! is_string( $price ) || ! ctype_digit( $price ) ) )
+		) {
+			return $details;
+		}
+
+		if ( isset( $plans[ (int) $price ] ) ) {
+			$details['plan'] = $plans[ (int) $price ];
+		}
+
+		return $details;
 	}
 
 	/**

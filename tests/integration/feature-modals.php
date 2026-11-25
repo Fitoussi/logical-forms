@@ -14,6 +14,7 @@ use LogicalForms\Admin\Forms\Builder\Fields;
 use LogicalForms\Admin\Forms\Settings\FormSettings;
 use LogicalForms\Forms\SettingsRegistry;
 use LogicalForms\Loader;
+use LogicalForms\Licensing\LicenseManager;
 
 if ( ! defined( 'WP_CLI' ) || '/private/tmp/lforms-pro-upsells-20261124/' !== ABSPATH || ! current_user_can( 'manage_options' ) ) {
 	exit;
@@ -103,19 +104,32 @@ if ( 'active' === $mode ) {
 $original_license = get_option( 'lforms_license', false );
 $original_features = ProPreview::features();
 $pro_installed = isset( get_plugins()[ Catalog::plugin( 'logical-forms-pro' ) ] );
-$statuses = [ 'valid', 'expired', 'invalid', 'inactive', 'error', 'empty', 'whitespace', 'malformed' ];
+$statuses = [ 'valid', 'expired', 'invalid', 'inactive', 'error', 'empty', 'whitespace', 'malformed', 'past_expiry', 'malformed_expiry', 'wrong_product', 'lifetime', 'unverified' ];
+$license_url = AddOnsPage::license_url();
+$valid_statuses = [ 'valid', 'lifetime' ];
+$cached_valid_statuses = [ 'valid', 'past_expiry', 'malformed_expiry', 'wrong_product', 'lifetime' ];
 $normalize_preview_url = static function ( string $html ): string {
-	return str_replace( esc_url( AddOnsPage::url() ), esc_url( ProPreview::url() ), $html );
+	$destinations = [
+		esc_url( AddOnsPage::license_url() ),
+		esc_url( AddOnsPage::url() ),
+	];
+	return str_replace( $destinations, esc_url( ProPreview::url() ), $html );
 };
 
 foreach ( $statuses as $status ) {
 	$license = [
-		'key'    => 'empty' === $status ? '' : ( 'whitespace' === $status ? '  ' : 'qa-saved-key-for-presentation-only' ),
-		'status' => $status,
+		'key'     => 'empty' === $status ? '' : ( 'whitespace' === $status ? '  ' : 'qa-saved-key-for-presentation-only' ),
+		'status'  => in_array( $status, $cached_valid_statuses, true ) ? 'valid' : $status,
+		'item_id' => 'wrong_product' === $status ? 900002 : LicenseManager::ITEM_ID,
+		'expires' => 'lifetime' === $status ? 'lifetime' : ( 'past_expiry' === $status ? '2000-01-01' : '2099-01-01' ),
 	];
 
 	if ( 'malformed' === $status ) {
 		$license['key'] = [ 'unexpected' ];
+	}
+
+	if ( 'malformed_expiry' === $status ) {
+		$license['expires'] = [ 'unexpected' ];
 	}
 
 	update_option( 'lforms_license', $license, false );
@@ -127,9 +141,13 @@ foreach ( $statuses as $status ) {
 	foreach ( ProPreview::extensions() as $key => $feature ) {
 		$installed = isset( get_plugins()[ Catalog::plugin( $feature['addon'] ) ] );
 		$has_key = is_string( $license['key'] ) && '' !== trim( $license['key'] );
+		$valid = in_array( $status, $valid_statuses, true );
+		$review = ! $installed && $has_key && ! $valid;
 		$action = ProPreview::action( $feature['addon'] );
-		$manage = $installed || $has_key;
-		$assert( $manage === ( AddOnsPage::url() === $action['url'] ), $status . '/' . $key . ': installed or saved-key state routes to management; Free missing routes to product information' );
+		$manage = $installed || $valid;
+		$assert( $manage === ( AddOnsPage::url() === $action['url'] ), $status . '/' . $key . ': only installed or valid-license state routes to Add-ons management' );
+		$assert( $review === ( $license_url === $action['url'] ), $status . '/' . $key . ': unusable saved licenses route to license review' );
+		$assert( ! $review || ( 'Review license' === $action['label'] && isset( $action['title'] ) && ! isset( $action['post'] ) ), $status . '/' . $key . ': license review is explicit navigation without activation' );
 		$inactive = $installed && ! is_plugin_active( Catalog::plugin( $feature['addon'] ) );
 		$expected_label = $inactive ? 'Activate add-on' : 'Manage add-ons';
 		$assert( ! $manage || ( $expected_label === $action['label'] && isset( $action['title'] ) ), $status . '/' . $key . ': setup has a clear state-specific label and status title' );
@@ -142,7 +160,7 @@ foreach ( $statuses as $status ) {
 		$assert( false === strpos( $action['url'], 'nonce=' ) && false === strpos( $action['url'], 'action=' ), $status . '/' . $key . ': preview action is navigation only' );
 
 		if ( null === SettingsRegistry::get( $feature['tab'] ) ) {
-			$state = $manage ? 'manage' : 'upsell';
+			$state = $manage || $review ? 'manage' : 'upsell';
 			$pattern = '/<a class="logical-forms-addon-preview--' . $state . '" href="' . preg_quote( esc_url( $action['url'] ), '/' ) . '" data-logical-forms-modal="addon-' . $key . '"/';
 			$assert( 1 === preg_match( $pattern, $owner_sidebar ), $status . '/' . $key . ': preview styling and no-JS fallback match the modal action' );
 		}
@@ -151,7 +169,10 @@ foreach ( $statuses as $status ) {
 	$assert( $original_features === ProPreview::features(), $status . ': Pro feature descriptions and benefits are unchanged' );
 	$pro_action = ProPreview::action();
 	$has_key = is_string( $license['key'] ) && '' !== trim( $license['key'] );
-	$assert( ( $pro_installed || $has_key ) === ( AddOnsPage::url() === $pro_action['url'] ), $status . ': Pro field/option action offers management for installed Pro or any saved key' );
+	$valid = in_array( $status, $valid_statuses, true );
+	$review = ! $pro_installed && $has_key && ! $valid;
+	$assert( ( $pro_installed || $valid ) === ( AddOnsPage::url() === $pro_action['url'] ), $status . ': Pro fields/options offer Add-ons management only for installed Pro or a valid license' );
+	$assert( $review === ( $license_url === $pro_action['url'] ), $status . ': unusable saved license cannot masquerade as valid Pro installation access' );
 
 	if ( $pro_installed && ! is_plugin_active( Catalog::plugin( 'logical-forms-pro' ) ) ) {
 		$assert( 'Logical Forms Pro is installed but inactive.' === $pro_action['title'], $status . ': Pro status title explicitly confirms installation' );
@@ -218,7 +239,7 @@ foreach ( ProPreview::features() + ProPreview::extensions() as $key => $feature 
 	preg_match( $pattern, $html, $matches );
 	$presentation = $matches[1] ?? '';
 	$action = ProPreview::action( $addon );
-	$manage = AddOnsPage::url() === $action['url'];
+	$manage = isset( $action['title'] );
 	$assert( false !== strpos( $presentation, '<header class="logical-forms-modal-header">' . esc_html( Catalog::all()[ $addon ]['name'] ) . '</header>' ), $key . ': modal header identifies the product without a generic preview tag' );
 	$assert( '' !== $presentation && false !== strpos( $presentation, esc_html( $action['label'] ) ), $key . ': actual modal uses the expected setup or upsell action' );
 	$assert( isset( $action['post'] ) === ( false !== strpos( $presentation, 'class="logical-forms-modal-post"' ) ), $key . ': actual activation form is present only for installed inactive products' );

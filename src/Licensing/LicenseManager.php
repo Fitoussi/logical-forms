@@ -19,6 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class LicenseManager extends LicenseManagerBase {
 
 	/**
+	 * Native EDD master product for every Logical Forms pass plan.
+	 *
+	 * @var int
+	 */
+	public const ITEM_ID = 372558;
+
+	/**
 	 * Configure native SDK operations without registering an updater for Free.
 	 *
 	 * @param string $license_key Explicit key for an SDK operation.
@@ -26,16 +33,16 @@ final class LicenseManager extends LicenseManagerBase {
 	public function __construct( $license_key = '' ) {
 		$args = [
 			'prefix'              => 'lforms',
-			'catalog_id'          => 'logical-forms',
+			'catalog_id'          => 'logical-forms-all-access',
 			'license_meta'        => 'lforms_license',
-			'item_id'             => defined( 'LFORMS_LICENSE_ITEM_ID' ) ? absint( LFORMS_LICENSE_ITEM_ID ) : 0,
-			'item_name'           => 'Logical Forms',
+			'item_id'             => defined( 'LFORMS_LICENSE_ITEM_ID' ) ? absint( LFORMS_LICENSE_ITEM_ID ) : self::ITEM_ID,
+			'item_name'           => 'Logical Forms All Access Pass',
 			'version'             => LFORMS_VERSION,
 			'full_path'           => LFORMS_PLUGIN_FILE,
 			'store_url'           => 'https://geomywp.com',
 			'account_url'         => 'https://geomywp.com/your-account/',
-			'support_url'         => 'https://geomywp.com/support/',
-			'settings_url'        => 'admin.php?page=logical-forms-settings&lforms_tab=general#logical-forms-license',
+			'support_url'         => 'https://logicalforms.io/support/',
+			'settings_url'        => 'admin.php?page=logical-forms-addons#logical-forms-license',
 			'enable_updater'      => false,
 			'enable_action_links' => false,
 		];
@@ -63,7 +70,7 @@ final class LicenseManager extends LicenseManagerBase {
 
 		$data = $this->get_license_data();
 
-		if ( ! is_array( $data ) || ! is_string( $data['key'] ?? null ) || '' === $data['key'] ) {
+		if ( ! is_array( $data ) || ! is_string( $data['key'] ?? null ) || '' === trim( $data['key'] ) ) {
 			return 'inactive';
 		}
 

@@ -1,5 +1,50 @@
 # Logical Forms tests
 
+## Free Core public updates
+
+`tests/unit/core-updates.php` runs with the normal standalone suites. Its 11
+isolated processes cover registration timing/idempotence, strict beta flags,
+directory/foreign header handling, missing SDK APIs and trusted local overrides.
+Run it on PHP 7.4 and 8.3; it does not load WordPress or contact a store.
+
+`tests/integration/core-updates.php` refuses every installation except the owned
+`/private/tmp/lforms-core-updates-20261125` and matching database. The
+[integration report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/core-public-updates-20261125/REPORT.md>)
+owns provisioning, actual Core ZIP/EDD transport, version-lowering fixture,
+failure cases, real data retention, native/manual/automatic upgrades and handoff.
+Use its contained acceptance/extra-native drivers, with all unrelated HTTP/mail
+blocked. Do not run these mutation cases on gmwdev or Test Site 3. The SDK unit
+and paid/public regression suites remain separate from Core adapter coverage.
+
+## Add-ons AJAX and native licensing
+
+`tests/js/addons.cjs` checks duplicate protection, native nonce transport,
+credential-free requests, card/widget preservation, SDK-event refresh, same-page
+install/activate/deactivate and bounded failures without write retries.
+`tests/integration/addons-ajax.php` runs only on the owned installation fixture
+with mocked store responses and the real SDK/native upgrader. Run on PHP 7.4/8.3;
+it covers permissions, transport/nonces, invalid licensing and the full lifecycle.
+`license-widget.php` also verifies the single Add-ons widget, elected assets and
+General's navigation link. `addons-installation.php` retains native form coverage.
+
+## Master-pass product integration
+
+`tests/integration/pass-license.php` requires the owned loopback WordPress at
+`/private/tmp/lforms-pass-integration-20261124`, current Core and native EDD,
+Software Licensing, Recurring, All Access and Account Service. Provision the empty
+site with the integration report's `provision.py`, including native EDD component
+tables. Pass the trusted draft-store JSON readback as the first eval-file argument.
+Do not define LFORMS_LICENSE_ITEM_ID: this suite verifies the real default 372558.
+
+The suite recreates the real product IDs only in the disposable database, checks
+all six mappings, uses EDD's real remote handlers through in-process HTTP
+interception, and verifies the three master plans and native category grants.
+All outgoing network/mail is blocked. A transaction rolls back owned products,
+customers, completed manual test orders, licenses and activations; no payment
+gateway is invoked. The suite flushes only that disposable site's local cache.
+Run on PHP 7.4 and 8.3, then run `license-widget.php` normally and with an explicit
+zero override to verify both configured behavior and the retained fail-closed seam.
+
 ## Automatic retention
 
 Run `tests/integration/retention.php` through administrator WP-CLI on disposable

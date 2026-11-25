@@ -6,6 +6,7 @@
  */
 
 use LogicalForms\Admin\Settings\GeneralTab;
+use LogicalForms\Admin\AddOnsPage;
 use LogicalForms\Admin\Settings\Page;
 use LogicalForms\Export\Settings;
 use LogicalForms\Licensing\LicenseManager;
@@ -109,13 +110,18 @@ try {
 	$assert( false === strpos( $html, 'QA CONNECT CONTENT' ) && false === strpos( $html, 'required for the plugin to function' ), 'Connect and paid-plugin lock wording are absent' );
 	$assert( false === strpos( $html, 'data-lock-selector-include="' . '#' ) && false !== strpos( $html, 'data-lock-selector-include=""' ), 'Widget does not lock any existing settings' );
 	$tab = new GeneralTab();
-	$tab->register();
 	$tab->load();
 	ob_start();
 	$tab->render( [] );
 	$general = ob_get_clean();
-	$assert( false !== strpos( $general, 'id="logical-forms-license"' ) && false === strpos( $general, '<form' ), 'General embeds the SDK widget at a stable anchor without a nested form' );
-	$assert( wp_script_is( 'ollicense-admin-license', 'enqueued' ) && wp_style_is( 'ollicense-admin-license', 'enqueued' ), 'General explicitly loads the elected SDK widget assets' );
+	$assert( false === strpos( $general, 'id="logical-forms-license"' ) && false !== strpos( $general, esc_url( AddOnsPage::url() ) ), 'General links to Add-ons without duplicating the license widget' );
+	$addons = new AddOnsPage();
+	$addons_view = $addons->load();
+	ob_start();
+	$addons->render( $addons_view );
+	$addons_html = ob_get_clean();
+	$assert( 1 === substr_count( $addons_html, 'id="logical-forms-license"' ) && false !== strpos( $addons_html, 'id="wpgeofw-license-block"' ), 'Add-ons owns the single native SDK widget at its stable license anchor' );
+	$assert( wp_script_is( 'ollicense-admin-license', 'enqueued' ) && wp_style_is( 'ollicense-admin-license', 'enqueued' ), 'Add-ons explicitly loads the elected SDK widget assets' );
 	$assert( [] === $requests && null === get_option( 'lforms_license', null ), 'An empty widget render sends no license request or save' );
 
 	if ( ! $manager->configured() ) {
@@ -151,7 +157,7 @@ try {
 		$assert( true === $result['status'] && [] === $manager->get_license_data(), 'Successful native deactivation clears suite state' );
 
 		foreach ( $requests as $request ) {
-			$assert( (int) LFORMS_LICENSE_ITEM_ID === $request['item'] && 'geomywp.com' === $request['host'], 'SDK requests use the exact configured suite identity and guarded store origin' );
+			$assert( (int) $manager->get_config( 'item_id' ) === $request['item'] && 'geomywp.com' === $request['host'], 'SDK requests use the exact configured suite identity and guarded store origin' );
 		}
 	}
 

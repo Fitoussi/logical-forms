@@ -11,6 +11,7 @@ use LogicalForms\AddOns\Catalog;
 use LogicalForms\AddOns\Installer;
 use LogicalForms\AddOns\StoreCatalog;
 use LogicalForms\Licensing\LicenseManager;
+use LogicalForms\Licensing\LicenseUIHelper;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -22,12 +23,42 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class AddOnsPage {
 
 	/**
+	 * Native suite widget and its guarded SDK actions.
+	 *
+	 * @var LicenseUIHelper|null
+	 */
+	private ?LicenseUIHelper $license = null;
+
+	/**
+	 * Register signed-in actions after SDK election, before AJAX dispatch.
+	 *
+	 * @return void
+	 */
+	public function register(): void {
+		if ( null === $this->license && class_exists( 'OddlyLogical\\Licensing\\LicenseUIHelper' ) ) {
+			$this->license = new LicenseUIHelper();
+		}
+
+		add_action( 'wp_ajax_lforms_manage_addon', [ $this, 'ajax_change' ] );
+		add_action( 'wp_ajax_lforms_refresh_addons', [ $this, 'ajax_refresh' ] );
+	}
+
+	/**
 	 * Canonical page destination, independent of external return URLs.
 	 *
 	 * @return string Native admin URL.
 	 */
 	public static function url(): string {
 		return admin_url( 'admin.php?page=logical-forms-addons' );
+	}
+
+	/**
+	 * Keep every license link on the same Add-ons screen.
+	 *
+	 * @return string Local widget anchor.
+	 */
+	public static function license_url(): string {
+		return self::url() . '#logical-forms-license';
 	}
 
 	/**
@@ -51,18 +82,116 @@ final class AddOnsPage {
 			$error = $result;
 		}
 
-		$license = class_exists( 'OddlyLogical\Licensing\LicenseManagerBase' ) ? ( new LicenseManager() )->catalog_status() : 'unavailable';
-		$catalog = 'valid' === $license ? StoreCatalog::read() : [];
+		$this->register();
+
+		if ( null !== $this->license ) {
+			$this->license->enqueue_assets();
+		}
+
 		wp_enqueue_style( 'logical-forms-addons', LFORMS_URL . 'build/css/addons.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/addons.min.css' ) );
+		wp_enqueue_script( 'logical-forms-addons', LFORMS_URL . 'build/js/addons.min.js', [ 'jquery' ], (string) filemtime( LFORMS_PATH . 'build/js/addons.min.js' ), true );
+		wp_localize_script(
+			'logical-forms-addons',
+			'logicalFormsAddons',
+			[
+				'url'          => admin_url( 'admin-ajax.php' ),
+				'nonce'        => wp_create_nonce( 'lforms_refresh_addons' ),
+				'busy'         => __( 'Working…', 'logical-forms' ),
+				'failed'       => __( 'The request could not be completed. Reload Add-ons to check its status before trying again.', 'logical-forms' ),
+				'license_busy' => __( 'Wait for the license update to finish before changing an add-on.', 'logical-forms' ),
+			]
+		);
 		add_filter( 'admin_body_class', [ $this, 'body_class' ] );
+		return [ 'data' => $this->data( $error ) ];
+	}
+
+	/**
+	 * Read current cards without processing a write or enqueuing page assets.
+	 *
+	 * @param \WP_Error|null $error Native operation failure.
+	 * @return array Current, locally authoritative page state.
+	 */
+	public function data( ?\WP_Error $error = null ): array {
+		$license = class_exists( 'OddlyLogical\\Licensing\\LicenseManagerBase' ) ? ( new LicenseManager() )->catalog_status() : 'unavailable';
+		$catalog = 'valid' === $license ? StoreCatalog::read() : [];
 		return [
-			'data' => [
-				'cards'         => $this->cards( is_wp_error( $catalog ) ? [] : $catalog ),
-				'license'       => $license,
-				'error'         => $error,
-				'catalog_error' => is_wp_error( $catalog ) ? $catalog : null,
-			],
+			'cards'         => $this->cards( is_wp_error( $catalog ) ? [] : $catalog ),
+			'license'       => $license,
+			'error'         => $error,
+			'catalog_error' => is_wp_error( $catalog ) ? $catalog : null,
 		];
+	}
+
+	/**
+	 * Reuse the native guarded command and return fresh PHP-rendered cards.
+	 *
+	 * @return void
+	 */
+	public function ajax_change(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- change_state() verifies POST, operation-specific nonce, capability and local identity.
+		$input  = wp_unslash( $_POST );
+		$result = $this->change_state( $input, false );
+
+		if ( is_wp_error( $result ) ) {
+			wp_send_json_error( [ 'message' => wp_strip_all_tags( $result->get_error_message() ) ], 400 );
+		}
+
+		$operation = $input['lforms_addon_action'];
+		$messages  = [
+			'install'    => __( 'Add-on installed. You can activate it when ready.', 'logical-forms' ),
+			'activate'   => __( 'Add-on activated.', 'logical-forms' ),
+			'deactivate' => __( 'Add-on deactivated.', 'logical-forms' ),
+		];
+		wp_send_json_success(
+			[
+				'html'    => $this->cards_html(),
+				'message' => $messages[ $operation ],
+			]
+		);
+	}
+
+	/**
+	 * Refresh card presentation after native SDK license actions.
+	 *
+	 * @return void
+	 */
+	public function ajax_refresh(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- The exact refresh nonce and native capability are verified below.
+		$input = wp_unslash( $_POST );
+		$nonce = $input['nonce'] ?? null;
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Exact method comparison only; nonce type is checked before verification.
+		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) || ! is_string( $nonce ) || ! wp_verify_nonce( $nonce, 'lforms_refresh_addons' ) ) {
+			wp_send_json_error( [ 'message' => __( 'Reload Add-ons to refresh this page.', 'logical-forms' ) ], 403 );
+		}
+
+		wp_send_json_success( [ 'html' => $this->cards_html() ] );
+	}
+
+	/**
+	 * Render only the replaceable cards, keeping typed license input mounted.
+	 *
+	 * @return string Escaped native card markup.
+	 */
+	public function cards_html(): string {
+		$data = $this->data();
+		ob_start();
+		require LFORMS_PATH . 'templates/admin/addons-cards.php';
+		return ob_get_clean();
+	}
+
+	/**
+	 * Render the original SDK widget with no additional credential storage.
+	 *
+	 * @return void
+	 */
+	public function render_license(): void {
+		if ( null === $this->license ) {
+			echo '<p>' . esc_html__( 'License management is unavailable. Reinstall the complete Logical Forms package to restore it. Your forms remain available.', 'logical-forms' ) . '</p>';
+			return;
+		}
+
+		$this->license->render_license_block( [ 'collapsible' => false ] );
 	}
 
 	/**
@@ -276,7 +405,7 @@ final class AddOnsPage {
 	}
 
 	/**
-	 * Render the PHP-owned catalog without key fields or a settings Save form.
+	 * Render the native license widget and PHP-owned catalog.
 	 *
 	 * @param array $view Prepared framework state.
 	 *

@@ -43,15 +43,6 @@ final class Page extends DashboardPage {
 	}
 
 	/**
-	 * Attach the native SDK handlers after runtime election and before admin_init.
-	 *
-	 * @return void
-	 */
-	public function register(): void {
-		$this->general->register();
-	}
-
-	/**
 	 * Attach the dashboard's controls after registration.
 	 *
 	 * @param Controls $controls Scoped control renderer.

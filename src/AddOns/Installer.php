@@ -48,7 +48,7 @@ final class Installer {
 		$license = new LicenseManager();
 
 		if ( 'valid' !== $license->catalog_status() ) {
-			return new \WP_Error( 'logical_forms_addon_license', __( 'Activate a valid Logical Forms license in General Settings before installing add-ons.', 'logical-forms' ) );
+			return new \WP_Error( 'logical_forms_addon_license', __( 'Activate a valid Logical Forms license above before installing add-ons.', 'logical-forms' ) );
 		}
 
 		try {
@@ -62,12 +62,15 @@ final class Installer {
 		}
 
 		$messages = [
-			'not_entitled'                    => __( 'The store could not authorize this add-on with your license. Review your license in General Settings.', 'logical-forms' ),
+			'not_entitled'                    => __( 'The store could not authorize this add-on with your license. Review your license above.', 'logical-forms' ),
 			'installation_in_progress'        => __( 'This add-on is already being installed. Wait a moment, then reload Add-ons.', 'logical-forms' ),
 			'plugin_already_installed'        => __( 'This add-on folder already exists. Reload Add-ons or review it on the Plugins page.', 'logical-forms' ),
 			'filesystem_credentials_required' => __( 'WordPress needs filesystem credentials. Install the add-on ZIP from the Plugins page.', 'logical-forms' ),
 			'rate_limited'                    => __( 'Too many download attempts. Wait a few minutes and try again.', 'logical-forms' ),
 			'service_unavailable'             => __( 'The download service could not be reached. Try again later.', 'logical-forms' ),
+			'package_download_failed'         => __( 'The store could not deliver the add-on download. Try again later.', 'logical-forms' ),
+			'invalid_ticket_response'         => __( 'The store returned an invalid download authorization. Try again later.', 'logical-forms' ),
+			'invalid_package'                 => __( 'The downloaded add-on could not be verified. Try again later.', 'logical-forms' ),
 		];
 		$message  = $messages[ $result['error_code'] ?? '' ] ?? __( 'The add-on could not be installed. Reload Add-ons to check its status before trying again.', 'logical-forms' );
 		return new \WP_Error( 'logical_forms_addon_installation', $message );

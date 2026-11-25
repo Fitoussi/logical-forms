@@ -37,6 +37,7 @@ use LogicalForms\Frontend\Controller as FrontendController;
 use LogicalForms\Frontend\Downloads;
 use LogicalForms\Frontend\Renderer;
 use LogicalForms\Http\Routes;
+use LogicalForms\Licensing\CoreUpdater;
 use LogicalForms\MergeTags\Registry as MergeTagRegistry;
 use LogicalForms\MergeTags\Resolver as MergeTagResolver;
 use LogicalForms\Submissions;
@@ -246,7 +247,8 @@ final class Plugin {
 			return;
 		}
 
-		$this->registered      = true;
+		$this->registered = true;
+		CoreUpdater::register();
 		$this->fields          = new Fields\Registry();
 		$this->action_registry = new ActionRegistry();
 		$this->forms           = new Forms( new Definition( $this->fields, $this->action_registry ), $this->fields, $this->action_registry );

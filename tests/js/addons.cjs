@@ -1,0 +1,111 @@
+/** Test AJAX lifecycle, credential isolation, refresh events and failure recovery. */
+const assert = require( 'node:assert/strict' );
+const fs = require( 'node:fs' );
+const path = require( 'node:path' );
+const { JSDOM } = require( 'jsdom' );
+const { wordpressJQuery } = require( '../support/js-fixtures.cjs' );
+const url = 'https://example.invalid/wp-admin/admin.php?page=logical-forms-addons';
+const card = ( operation, label ) => `<article class="logical-forms-addon-card" tabindex="-1"><form data-logical-forms-addon-form method="post" action="${url}"><input name="lforms_addon" value="logical-forms-pro"><input name="lforms_addon_action" value="${operation}"><input name="lforms_addon_nonce" value="${operation}-nonce"><button type="submit">${label}</button></form><button id="blocked" disabled>Unavailable dependency</button></article>`;
+const dom = new JSDOM( `<section data-logical-forms-addons><div id="logical-forms-license"><div id="wpgeofw-license-block"><input id="key" value="typed-but-unsaved"><button id="verify">Verify</button></div></div><div data-logical-forms-addons-feedback tabindex="-1" hidden><p></p></div><div data-logical-forms-addons-cards>${card( 'install', 'Install' )}</div></section>`, { url, runScripts: 'outside-only' } );
+const { window } = dom;
+const document = window.document;
+window.eval( wordpressJQuery() );
+window.logicalFormsAddons = { url: 'https://example.invalid/wp-admin/admin-ajax.php', nonce: 'refresh-nonce', busy: 'Working', failed: 'Reload to check its status.', license_busy: 'Wait for license update.' };
+const calls = [];
+let respond;
+window.fetch = async ( target, options ) => {
+	calls.push( { target, options } );
+	return respond( options.body );
+};
+window.eval( fs.readFileSync( path.resolve( __dirname, '../../assets/js/addons.js' ), 'utf8' ) );
+const feedback = document.querySelector( '[data-logical-forms-addons-feedback]' );
+const root = document.querySelector( 'section' );
+const key = document.querySelector( '#key' );
+const submit = () => document.querySelector( 'form' ).dispatchEvent( new window.Event( 'submit', { bubbles: true, cancelable: true } ) );
+const flush = () => new Promise( resolve => setImmediate( resolve ) );
+const response = ( html, message = 'Done' ) => ( { ok: true, json: async () => ( { success: true, data: { html, message } } ) } );
+
+( async () => {
+	let release;
+	respond = () => new Promise( resolve => { release = resolve; } );
+	submit();
+	submit();
+	assert.equal( calls.length, 1, 'Duplicate submissions cannot repeat a mutation' );
+	assert.equal( root.getAttribute( 'aria-busy' ), 'true' );
+	assert.equal( key.disabled, true, 'License changes cannot race a pending plugin operation' );
+	const refreshLink = document.createElement( 'a' );
+	refreshLink.href = '#';
+	refreshLink.className = 'wpgeofw-license-action';
+	key.parentNode.append( refreshLink );
+	let sdkRefreshes = 0;
+	document.addEventListener( 'click', event => {
+		if ( event.target === refreshLink ) {
+			event.preventDefault();
+			sdkRefreshes++;
+		}
+	} );
+	assert.equal( refreshLink.dispatchEvent( new window.MouseEvent( 'click', { bubbles: true, cancelable: true } ) ), false );
+	assert.equal( sdkRefreshes, 0, 'The SDK refresh link cannot race a pending plugin action' );
+	assert.equal( calls[ 0 ].options.body.get( 'action' ), 'lforms_manage_addon' );
+	assert.equal( calls[ 0 ].options.body.get( 'lforms_addon_nonce' ), 'install-nonce' );
+	assert.equal( calls[ 0 ].options.body.has( 'license_key' ), false, 'Plugin mutations never post the typed key' );
+	assert.equal( calls[ 0 ].options.credentials, 'same-origin' );
+	release( response( card( 'activate', 'Activate' ), 'Installed; activate when ready.' ) );
+	await flush();
+	assert.equal( document.querySelector( 'form button' ).textContent, 'Activate' );
+	assert.equal( document.activeElement, document.querySelector( 'form button' ) );
+	assert.equal( key, document.querySelector( '#key' ), 'Refreshing cards never replaces the license widget' );
+	assert.equal( key.value, 'typed-but-unsaved' );
+	assert.equal( key.disabled, false );
+	assert.equal( document.querySelector( '#blocked' ).disabled, true, 'Native dependency-disabled controls stay disabled' );
+	assert.equal( root.hasAttribute( 'aria-busy' ), false );
+	refreshLink.dispatchEvent( new window.MouseEvent( 'click', { bubbles: true, cancelable: true } ) );
+	assert.equal( sdkRefreshes, 1, 'SDK link handling resumes after completion' );
+
+	respond = () => response( card( 'deactivate', 'Deactivate' ), 'Activated' );
+	submit();
+	await flush();
+	assert.equal( calls.at( -1 ).options.body.get( 'lforms_addon_action' ), 'activate' );
+	assert.equal( document.querySelector( 'form button' ).textContent, 'Deactivate' );
+	respond = () => response( card( 'activate', 'Activate' ), 'Deactivated' );
+	submit();
+	await flush();
+	assert.equal( calls.at( -1 ).options.body.get( 'lforms_addon_action' ), 'deactivate' );
+	assert.equal( document.querySelector( 'form button' ).textContent, 'Activate' );
+	assert.equal( window.location.href, url, 'All three actions stay on the Add-ons page' );
+
+	respond = () => ( { ok: false, json: async () => ( { success: false, data: { message: '<img src=x onerror=alert(1)> Denied' } } ) } );
+	submit();
+	await flush();
+	assert.equal( feedback.querySelector( 'img' ), null );
+	assert.match( feedback.textContent, /Denied/ );
+	assert.equal( document.activeElement, feedback );
+	assert.equal( document.querySelector( 'form button' ).disabled, false );
+	const beforeFailure = calls.length;
+	respond = () => { throw new Error( 'private transport detail' ); };
+	submit();
+	await flush();
+	assert.equal( feedback.textContent, window.logicalFormsAddons.failed );
+	assert.equal( calls.length, beforeFailure + 1, 'Uncertain transport failures never retry a write' );
+
+	const widget = document.querySelector( '#wpgeofw-license-block' );
+	widget.setAttribute( 'aria-busy', 'true' );
+	const beforeBusy = calls.length;
+	submit();
+	assert.equal( calls.length, beforeBusy );
+	assert.equal( feedback.textContent, window.logicalFormsAddons.license_busy );
+	widget.removeAttribute( 'aria-busy' );
+	respond = () => response( card( 'install', 'Install' ) );
+	window.jQuery( document ).trigger( 'license:updated', [ window.jQuery( '<div>' ) ] );
+	assert.equal( calls.length, beforeBusy, 'Other plugins cannot trigger this page refresh' );
+	window.jQuery( document ).trigger( 'license:updated', [ window.jQuery( widget ) ] );
+	await flush();
+	assert.equal( calls.at( -1 ).options.body.get( 'action' ), 'lforms_refresh_addons' );
+	assert.equal( calls.at( -1 ).options.body.get( 'nonce' ), 'refresh-nonce' );
+	assert.equal( calls.at( -1 ).options.body.has( 'license_key' ), false );
+	assert.equal( document.querySelector( 'form button' ).textContent, 'Install', 'License updates refresh effective card actions immediately' );
+	assert.equal( key.value, 'typed-but-unsaved' );
+	assert.equal( window.location.href, url );
+	dom.window.close();
+	console.log( 'AJAX install/activate/deactivate, nonce transport, duplicate protection, widget preservation, SDK refresh and bounded failures passed.' );
+} )().catch( error => { console.error( error ); process.exitCode = 1; } );

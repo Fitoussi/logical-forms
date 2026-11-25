@@ -8,7 +8,6 @@
 namespace LogicalForms\Admin\Forms\Settings;
 
 use LogicalForms\Admin\ProPreview;
-use LogicalForms\Admin\AddOnsPage;
 use LogicalForms\AddOns\Catalog;
 
 use LogicalForms\API;
@@ -148,7 +147,7 @@ final class FormSettings {
 	 */
 	private static function extension_preview( string $key, string $label, array $preview, array $catalog ): void {
 		$action = ProPreview::action( $preview['addon'] );
-		$state  = AddOnsPage::url() === $action['url'] ? 'manage' : 'upsell';
+		$state  = isset( $action['title'] ) ? 'manage' : 'upsell';
 		echo '<a class="logical-forms-addon-preview--' . esc_attr( $state ) . '" href="' . esc_url( $action['url'] ) . '" data-logical-forms-modal="addon-' . esc_attr( $key ) . '" aria-haspopup="dialog" aria-controls="logical-forms-modal">';
 		echo Icons::render( $catalog[ $preview['addon'] ]['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shared escaped decorative icon, matching the official add-on card.
 		echo '<span>' . esc_html( $label ) . '</span><span class="screen-reader-text"> — ' . esc_html( $action['label'] ) . '</span></a>';

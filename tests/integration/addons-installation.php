@@ -111,6 +111,7 @@ foreach ( $bad_catalogs as $mode ) {
 	$state( 'valid', $mode );
 	list( $data, $html ) = $render();
 	$check( is_wp_error( $data['catalog_error'] ) && 6 === count( $data['cards'] ), $mode . ': failed metadata preserves all local cards' );
+	$check( false !== strpos( $html, 'notice notice-warning inline' ), $mode . ': metadata feedback stays inline rather than being relocated by WordPress' );
 	$check( '' === $data['cards'][ $slug ]['version'] && false !== strpos( $html, 'value="install"' ), $mode . ': metadata cannot grant or remove the independently authorized Install action' );
 }
 
@@ -160,6 +161,24 @@ foreach ( $failures as $mode ) {
 	}
 
 	$check( false === strpos( $result->get_error_message(), 'secret-remote-message' ) && false === strpos( $result->get_error_message(), 'qa-suite-valid' ), $mode . ': feedback never exposes raw remote messages or keys' );
+
+	if ( 'wrong_ticket' === $mode || 'expired_ticket' === $mode ) {
+		$check( false !== strpos( $result->get_error_message(), 'invalid download authorization' ), $mode . ': ticket failures have actionable bounded feedback' );
+	} elseif ( 'bad_digest' === $mode || 'unsafe_zip' === $mode ) {
+		$check( false !== strpos( $result->get_error_message(), 'could not be verified' ), $mode . ': verification failures have bounded feedback' );
+	}
+
+	ob_start();
+	$page->render( [
+		'data' => [
+			'license'       => 'valid',
+			'cards'         => $page->cards(),
+			'error'         => $result,
+			'catalog_error' => null,
+		],
+	] );
+	$error_html = ob_get_clean();
+	$check( false !== strpos( $error_html, 'notice notice-error inline' ), $mode . ': installation feedback stays inline inside the Add-ons page' );
 	$lease = InstallationLock::acquire( $slug );
 	$check( is_string( $lease ), $mode . ': failure releases the SDK installation lease' );
 	InstallationLock::release( $slug, $lease );

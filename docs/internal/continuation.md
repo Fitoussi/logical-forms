@@ -1,5 +1,114 @@
 # Logical Forms continuation
 
+## SDK/Core remote release checkpoint — November 25, 2026
+
+The owner authorized SDK 0.1.4/Core beta.33 commit, push and publication. Core's
+normal Composer lock now resolves published SDK tag v0.1.4 to
+b801d94a413064a56dac88d999b743da50b9e6ba. All other dependency records are unchanged;
+the temporary local-archive lock is superseded. The current runtime remains the
+accepted independent public Core updater and preserved Add-ons/licensing UI work.
+Read docs/internal/release-beta.33.md and workspace
+logical-forms-planning/sdk-core-release-20261125/REPORT.md for exact publication,
+asset/download-back verification and the complete source/generated inventory.
+Production, store product mappings and Test Site 3 remain unchanged. The separate
+Public Updates store plugin has its own owner-authorized private publication.
+
+## Free Core public-update candidate — November 25, 2026
+
+Core 0.1.0-beta.33 requires SDK 0.1.4 and composes CoreUpdater independently of
+the paid pass manager. Both the exact-true beta build flag and Update URI:false
+are required. Product 372559 uses anonymous EDD Current metadata; suite 372558
+and existing installed add-on access are unchanged. A missing API safely no-ops.
+WordPress.org handoff disables the flag and removes the external header.
+
+The candidate SDK is Composer-installed from a SHA-bound local source archive,
+not an invented Git revision. The local review lock needs a separately authorized
+SDK publication and immutable remote pin before source release. Production store
+rollout and Test Site 3 acceptance remain distinct from disposable local tests.
+See docs/developers/licensing.md and workspace
+logical-forms-planning/core-public-updates-20261125/REPORT.md for exact acceptance,
+artifacts, pending gates and the complete inventory. Earlier 0.1.3 notes below
+describe the previous checkpoints.
+
+## Add-ons icon-state refinement — November 25, 2026
+
+Widget title styling explicitly covers all title variants at 14px, following
+the owner's subsequent size reduction. Cards expose
+their native state to scoped CSS: active icons remain orange, inactive/missing
+icons use muted color at .55 opacity. AJAX fragments inherit this automatically;
+no activation, license or button behavior changed. Source and three Test Site 3
+runtime files are updated. Build, template standards/PHP 7.4 lint and browser
+computed-style checks pass on gmwdev and Test Site 3, including custom Help Scout
+artwork. See workspace addon-icons-20261125/REPORT.md for the full file inventory.
+
+## Add-ons licensing, AJAX and product styling — November 24, 2026
+
+AddOnsPage now owns the native SDK widget and its asset/handler adapter. General
+links there; all license-review links use the Add-ons anchor. Add-on forms use
+signed-in AJAX with the existing operation/add-on nonce and native lifecycle,
+retaining POST/303 fallback. Install still leaves the add-on inactive. SDK license
+updates request only credential-free card HTML, without replacing the widget or
+retrying failed writes. Product-only SCSS matches borders, typography, inputs,
+buttons, notices and the details table; the shared SDK is unchanged. Docs/Support
+point to logicalforms.io, while the maker credit points to oddlylogical.com.
+
+Test Site 3 has the 14 reviewed runtime/generated files. Read-only fingerprints
+confirm its license, active plugins, forms and entries did not change. Native
+AJAX (19), native installer (86) and widget checks pass on PHP 7.4/8.3; the preview
+matrix passes 5,386 assertions plus 40 activation assertions. JavaScript tests,
+five standalone PHP suites, runtime standards/compatibility, build and desktop/
+phone browser checks pass. The owned mock-store helper and test state are restored.
+The workspace addons-ajax-20261124 report owns the full inventory and reuse
+assessment. This is a contained feature module, not a generic configurable package.
+No version bump, ZIP, commit/push or production store change accompanies this work.
+
+## Preview license status correction — November 24, 2026
+
+Missing Pro/add-ons now use LicenseManager::catalog_status() instead of treating
+any saved key as an owner signal. Valid cached licenses offer Manage add-ons;
+invalid/unverified/wrong-product/error/expired records explain the issue and
+offer Review license directly to Add-ons in the same tab. Empty,
+whitespace-only and malformed keys retain the feature/product preview. The shared
+renderer and sidebar fallback use the same contextual action. Installed products
+are checked first, so installed inactive add-ons still offer explicit Activate
+without a license gate. No modal-open HTTP request, credential write, provider
+change or feature unlock occurs. See the workspace preview-license-status-20261124
+report for the state matrix, Test Site 3 refresh and complete file inventory.
+
+## Production-backed installation correction — November 24, 2026
+
+The owner published the suite and activated a purchased pass on Test Site 3.
+Ticket issuance succeeded but the package response returned 503 because the
+setup helper had saved HTTP file URLs, while HTTPS web requests trusted the HTTPS
+content prefix. SSH resolved the same files locally, explaining the discrepancy.
+All seven product file URLs are corrected to explicit HTTPS; no Account Service
+runtime change, license change or verification bypass was needed. The temporary
+bounded diagnostic observer was removed. Pro now installs through the native
+Add-ons button on Test Site 3 and remains inactive with Activate shown.
+
+Core now gives bounded ticket/download/verification failure messages and marks
+its Add-ons notices inline to prevent WordPress relocating them outside the
+content container. These two runtime files are also patched on Test Site 3;
+the uploaded Core ZIP is unchanged. 86 installer assertions pass on both PHP
+7.4 and 8.3, along with five unit suites, standards and compatibility checks.
+See the workspace install-acceptance-20261124 report for receipts and inventory.
+Dynamic catalog work, automatic updates, versioned packaging and Git publication
+remain separate. Preserve the existing source/pass integration worktree changes.
+
+## Real product mappings and master pass — November 24, 2026
+
+Core's default license target is now Logical Forms All Access Pass **372558**,
+catalog ID `logical-forms-all-access`, rather than an unset placeholder. All three
+plans share this master; EDD owns their price ID, allowance and expiration.
+`AddOns\Catalog` records the six approved numeric Download IDs beside their
+existing slug/standard package identities. Free Core **372559** is not licensed.
+The trusted LFORMS_LICENSE_ITEM_ID override remains available for isolated tests;
+explicit zero retains the no-request/no-install guard. No per-add-on key, feature
+gate, dependency change or updater is introduced. Production products stay Draft
+and discovery-disabled. See the
+[integration report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/pass-integration-20261124/REPORT.md>)
+for native EDD/SDK acceptance, exact files and remaining live-package boundaries.
+
 ## Reviewed source checkpoint — November 24, 2026
 
 The owner authorized review, regression testing, commit and push for Free Core
@@ -10,7 +119,8 @@ Keep current version numbers and existing private branches; this is a source
 checkpoint, not a new beta release. Pro's card now links to its dedicated
 Logical Forms product page. The extra stylesheet trailing blank line is removed.
 
-Draft EDD deliverables/pass exist, but the suite ID is not configured in Core.
+At that checkpoint, draft EDD deliverables/pass existed but the suite ID was not
+configured in Core; the subsequent master-pass milestone above supersedes this.
 Real store-key acceptance, public Free Core updates, final ZIPs, tags/releases,
 SFTP uploads and store publication remain later work. No local unreleased SDK
 files are copied into Core; its runtime lock remains Licensing SDK 0.1.3.

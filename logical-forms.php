@@ -4,7 +4,7 @@
  *
  * Plugin Name:       Logical Forms
  * Description:       Build forms, collect entries and manage confirmations and notifications.
- * Version:           0.1.0-beta.31
+ * Version:           0.1.0-beta.33
  * Author:            Oddly Logical
  * Author URI:        https://oddlylogical.com/
  * Requires at least: 6.5
@@ -31,7 +31,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LFORMS_VERSION', '0.1.0-beta.31' );
+define( 'LFORMS_VERSION', '0.1.0-beta.33' );
+
+if ( ! defined( 'LFORMS_BETA_UPDATES' ) ) {
+	define( 'LFORMS_BETA_UPDATES', true );
+}
+
 define( 'LFORMS_PLUGIN_FILE', __FILE__ );
 define( 'LFORMS_BASENAME', plugin_basename( __FILE__ ) );
 define( 'LFORMS_PLUGIN_NAME', 'Logical Forms' );

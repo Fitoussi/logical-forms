@@ -2,7 +2,7 @@
 Tags: forms
 Requires at least: 6.5
 Requires PHP: 7.4
-Stable tag: 0.1.0-beta.31
+Stable tag: 0.1.0-beta.33
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -35,9 +35,16 @@ notifications.
 
 == Changelog ==
 
-= Unreleased =
+= 0.1.0-beta.33 =
+* Enable license-free Core beta update checks through the native WordPress updater.
+* Keep Core beta updates independent of the paid add-on license.
+* Manage licensing and add-ons on one page with signed-in AJAX installation, activation and deactivation.
+* Refine license status previews, widget styling and active/inactive add-on icons.
+
+= 0.1.0-beta.32 =
+* Connect the single license widget to the approved All Access Pass and map all six official add-on products.
 * Preview locked Pro features and missing add-ons in one reusable, accessible admin modal.
-* Keep promotional add-on tabs out of the way for installed add-ons and sites with a saved suite key.
+* Group unavailable add-on tabs under Additional add-ons, with contextual purchase, management and explicit activation actions.
 * Install official add-ons with the saved suite license through guarded native WordPress actions; activate them separately after installation.
 * Keep bundled Add-ons cards available offline, with optional public version hints and compact action footers.
 * Use native WordPress sessions for signed-in forms and private, cache-safe POST attempts for guests without a Logical cookie.

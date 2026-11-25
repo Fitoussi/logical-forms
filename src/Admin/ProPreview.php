@@ -8,6 +8,7 @@
 namespace LogicalForms\Admin;
 
 use LogicalForms\Forms\SettingsRegistry;
+use LogicalForms\Licensing\LicenseManager;
 use LogicalForms\UI\Icons;
 use LogicalForms\AddOns\Catalog;
 
@@ -206,6 +207,7 @@ final class ProPreview {
 		foreach ( $features as $key => $feature ) {
 			$addon   = $feature['addon'] ?? 'logical-forms-pro';
 			$action  = self::action( $addon );
+			$context = isset( $action['title'] );
 			$content = '<ul class="logical-forms-pro-preview-benefits">';
 
 			foreach ( $feature['benefits'] as $benefit ) {
@@ -217,7 +219,7 @@ final class ProPreview {
 			require LFORMS_PATH . 'templates/admin/pro-preview.php';
 			$visual = ob_get_clean();
 
-			if ( AddOnsPage::url() === $action['url'] ) {
+			if ( $context ) {
 				$feature['headline'] = $action['title'];
 				$feature['intro']    = $action['note'];
 				$content             = '';
@@ -234,8 +236,8 @@ final class ProPreview {
 					'intro'   => $feature['intro'],
 					'content' => $content,
 					'visual'  => $visual,
-					'footer'  => AddOnsPage::url() === $action['url'] ? '' : $action['note'],
-					'action'  => $action + [ 'new_tab' => AddOnsPage::url() !== $action['url'] ],
+					'footer'  => $context ? '' : $action['note'],
+					'action'  => $action + [ 'new_tab' => ! $context ],
 				]
 			);
 		}
@@ -286,15 +288,24 @@ final class ProPreview {
 			];
 		}
 
-		$license = get_option( 'lforms_license', [] );
+		$status = class_exists( 'OddlyLogical\\Licensing\\LicenseManagerBase' ) ? ( new LicenseManager() )->catalog_status() : 'unavailable';
 
-		if ( is_array( $license ) && is_string( $license['key'] ?? null ) && '' !== trim( $license['key'] ) ) {
+		if ( 'valid' === $status ) {
 			return [
 				'url'   => AddOnsPage::url(),
 				'label' => __( 'Manage add-ons', 'logical-forms' ),
 				/* translators: %s: Missing add-on name. */
 				'title' => sprintf( __( '%s is not installed.', 'logical-forms' ), $name ),
-				'note'  => __( 'Open Add-ons to review your license and installation options for this feature.', 'logical-forms' ),
+				'note'  => __( 'Your license is active. Open Add-ons to install this add-on.', 'logical-forms' ),
+			];
+		}
+
+		if ( 'invalid' === $status || 'expired' === $status ) {
+			return [
+				'url'   => AddOnsPage::license_url(),
+				'label' => __( 'Review license', 'logical-forms' ),
+				'title' => 'expired' === $status ? __( 'Your Logical Forms license has expired.', 'logical-forms' ) : __( 'Your Logical Forms license needs attention.', 'logical-forms' ),
+				'note'  => 'expired' === $status ? __( 'Review your license on the Add-ons page to renew it before installing this add-on.', 'logical-forms' ) : __( 'Your saved license key is not valid for add-on downloads. Review and verify it on the Add-ons page.', 'logical-forms' ),
 			];
 		}
 

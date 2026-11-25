@@ -6,8 +6,12 @@ content/visuals post-safe, titles escaped and ordinary link fallbacks. No automa
 opening or feature/permission change occurs from viewing a preview. Form Settings
 preview links cover unavailable Create Posts, User Registration, Front-end Editing
 and Help Scout. Missing without a saved key opens the upsell; missing with any
-nonempty saved suite key opens Manage add-ons. Installed inactive products offer
-an explicit Activate add-on button, reusing the native activation guards through
+valid cached suite license opens Manage add-ons. Missing add-ons with invalid,
+unverified or expired saved licenses show their problem and Review license,
+linking to the Add-ons license section in the same tab. Use LicenseManager::catalog_status()
+without a network check while opening the modal; key presence alone is insufficient.
+Installed inactive products offer an explicit Activate add-on button, reusing
+the native activation guards through
 authenticated AJAX. Reject unsaved/busy editors before posting; retain the modal
 while pending and reload the exact current URL after success. No posted return
 URL, install/deactivate operation or license override is accepted by that shortcut.
@@ -18,7 +22,8 @@ Real registered settings replace previews in their usual positions. This superse
 the earlier owner-suppression rule. The owner subsequently approved the same
 modal-destination rule for Pro fields/options. Keep their existing Pro markers,
 positions, locks and real active providers; installed inactive Pro offers Activate
-add-on and missing Pro with a saved key offers Manage add-ons. A key grants
+add-on and missing Pro with a valid cached suite license offers Manage add-ons;
+unusable saved licenses offer explicit Review license. A key grants
 no feature access. Help Scout's preview/card symbol
 is now bundled identically in Core at the owner's request, superseding the earlier
 extension-only artwork note for this missing-add-on preview. See
@@ -46,25 +51,48 @@ own custom artwork and asset predicates. Only Help Scout and User Registration
 currently register global pages. See docs/developers/plugin-settings.md. This
 supersedes older header-primary/child-sidebar presentation notes below.
 
-Licensing foundation embeds released oddlylogical/licensing-sdk 0.1.3 through
+Licensing foundation now requires oddlylogical/licensing-sdk 0.1.4 through
 runtime Composer. Register its passive candidate after autoload and before
 plugins_loaded; preserve elected PHP/assets and namespace ownership. Do not add
 SDK runtime PSR-4/classmap mappings, copy unfinished local SDK files, or introduce
-Connect/Framework dependencies. Settings → General now embeds the native SDK widget
+Connect/Framework dependencies. Add-ons now embeds the native SDK widget
 through the Logical adapter, with suite wording and no Connect content or field locks.
-Register its guarded AJAX at admin composition; enqueue assets only on General.
+Register its guarded AJAX at admin composition; enqueue assets only on Add-ons.
+General links there without a duplicate widget. Add-ons forms use AJAX through
+the same operation/add-on nonces and native handlers, retaining the POST/303
+fallback. SDK license updates refresh credential-free cards; never automatically
+retry a failed write. Widget styling is product-scoped in addons.scss; preserve
+elected SDK files, markup, events and state handling.
 Store credentials separately in lforms_license, outside configuration transfer.
-Draft store products now exist, but LFORMS_LICENSE_ITEM_ID must identify the approved
-suite product before activation is enabled; zero/missing identity sends no request
-and saves no key. Do not invent an ID, add a paid updater for Free, or gate forms.
+The approved default suite product is now All Access Pass 372558, catalog identity
+logical-forms-all-access. Keep all three master price plans on this one license
+target; Free Core 372559 is unlicensed. AddOns/Catalog records native Download IDs
+372552–372557 alongside the unchanged slug/standard ticket identities. The trusted
+LFORMS_LICENSE_ITEM_ID override is for isolated store configuration; explicit zero
+sends no request and saves no key. No posted identity overrides local configuration.
+Do not add a paid updater for Free or gate forms.
 General is reserved against extension-tab replacement. The subsequent Add-ons
 milestone implements bundled cards and guarded native installation through released
 SDK 0.1.3, with optional bounded public version metadata and mocked-store acceptance.
 Keep local identities authoritative; fresh tickets authorize each install. Never
 accept posted keys/URLs/product/package IDs or overwrite existing folders. Install
 does not activate; installed controls remain independent of license expiry. Pro
-is optional. Real store setup and automatic updates remain later work. See
+is optional. Paid add-on updater registration remains later work. See
 docs/developers/licensing.md and docs/developers/addons.md.
+
+CoreUpdater separately opts this beta build into anonymous public updates for
+Free Core 372559. Require both exact-true LFORMS_BETA_UPDATES and Update URI:false;
+run after SDK election in all contexts, including cron/user zero. EDD Current
+contains these beta releases, so beta=false is intentional. Never pass or read the
+suite key for this updater. Trusted PHP test/store overrides are
+LFORMS_BETA_UPDATE_STORE_URL and LFORMS_BETA_UPDATE_ITEM_ID, not request values.
+For WordPress.org, set the build flag false and remove Update URI:false. Existing
+betas need one manual update first. SDK 0.1.4 is installed normally through Composer,
+locked to published commit b801d94a413064a56dac88d999b743da50b9e6ba. The earlier
+local-archive review lock is superseded; do not restore it. The owner authorized
+SDK/Core commit, push and GitHub publication on November 25, with production
+unchanged. The separate store plugin is independently published; deployment and
+enabling Free Core's public policy remain later work.
 
 Implement the current data shape directly in readers, writers and importers.
 Convert existing development records with a scoped, verified database operation

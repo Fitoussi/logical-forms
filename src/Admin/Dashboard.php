@@ -73,6 +73,7 @@ final class Dashboard extends Framework {
 		$this->entries_screen  = $entries_screen;
 		$this->site_settings   = new SettingsPage();
 		$this->addons_page     = new AddOnsPage();
+		$this->addons_page->register();
 		PreviewActivation::register();
 	}
 
@@ -169,13 +170,13 @@ final class Dashboard extends Framework {
 				'links'   => [
 					[
 						'label'      => __( 'Docs', 'logical-forms' ),
-						'url'        => LFORMS_URL . 'readme.txt',
+						'url'        => 'https://logicalforms.io/docs/',
 						'icon_class' => 'logical-forms-icon ' . Icons::EXTERNAL_LINK,
 						'aria_label' => __( 'Docs (opens in a new tab)', 'logical-forms' ),
 					],
 					[
 						'label'      => __( 'Support', 'logical-forms' ),
-						'url'        => 'https://oddlylogical.com/support/',
+						'url'        => 'https://logicalforms.io/support/',
 						'icon_class' => 'logical-forms-icon ' . Icons::EXTERNAL_LINK,
 						'aria_label' => __( 'Support (opens in a new tab)', 'logical-forms' ),
 					],
