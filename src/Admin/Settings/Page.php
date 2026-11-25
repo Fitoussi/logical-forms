@@ -29,6 +29,29 @@ final class Page extends DashboardPage {
 	private Controls $controls;
 
 	/**
+	 * Own the General tab and its SDK adapter for this dashboard request.
+	 *
+	 * @var GeneralTab
+	 */
+	private GeneralTab $general;
+
+	/**
+	 * Prepare the tab before navigation definitions are resolved.
+	 */
+	public function __construct() {
+		$this->general = new GeneralTab();
+	}
+
+	/**
+	 * Attach the native SDK handlers after runtime election and before admin_init.
+	 *
+	 * @return void
+	 */
+	public function register(): void {
+		$this->general->register();
+	}
+
+	/**
 	 * Attach the dashboard's controls after registration.
 	 *
 	 * @param Controls $controls Scoped control renderer.
@@ -55,7 +78,11 @@ final class Page extends DashboardPage {
 	protected function options(): array {
 		return [
 			'menu_title'  => $this->title(),
-			'default_tab' => 'captcha',
+			'default_tab' => 'general',
+			'navigation'  => [
+				'sections' => 'sidebar',
+				'children' => 'horizontal',
+			],
 		];
 	}
 
@@ -80,8 +107,15 @@ final class Page extends DashboardPage {
 
 		$email_tab = new EmailTab();
 		$tabs      = [
+			'general'  => [
+				'title'  => __( 'General', 'logical-forms' ),
+				'icon'   => 'logical-forms-icon-settings',
+				'load'   => [ $this->general, 'load' ],
+				'render' => [ $this->general, 'render' ],
+			],
 			'captcha'  => [
 				'title'  => __( 'Captcha', 'logical-forms' ),
+				'icon'   => 'logical-forms-icon-check',
 				'load'   => [ CaptchaTab::class, 'load' ],
 				'render' => function ( array $view ): void {
 					CaptchaTab::render( $view, $this->controls );
@@ -89,6 +123,7 @@ final class Page extends DashboardPage {
 			],
 			'email'    => [
 				'title'  => __( 'Email', 'logical-forms' ),
+				'icon'   => 'logical-forms-icon-mail',
 				'load'   => [ $email_tab, 'load' ],
 				'render' => function ( array $view ): void {
 					EmailTab::render( $view, $this->controls );
@@ -96,11 +131,13 @@ final class Page extends DashboardPage {
 			],
 			'messages' => [
 				'title'         => __( 'Messages', 'logical-forms' ),
+				'icon'          => 'logical-forms-icon-paragraph',
 				'default_child' => 'general',
 				'children'      => $message_tabs,
 			],
 		];
 		$positions = [
+			'general'  => 0,
 			'captcha'  => 10,
 			'email'    => 20,
 			'messages' => 30,
@@ -110,6 +147,7 @@ final class Page extends DashboardPage {
 			$positions[ $slug ] = $tab['position'];
 			$tabs[ $slug ]      = [
 				'title'      => $tab['title'],
+				'icon'       => $tab['icon'],
 				'capability' => $tab['capability'],
 				'load'       => [ $this, 'load_site_settings' ],
 				'render'     => [ $this, 'render_site_settings' ],

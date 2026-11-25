@@ -36,3 +36,14 @@
 		}
 	}
 }
+
+.logical-forms-help-scout-icon::before,
+.logical-forms-icon-help-scout::before {
+	content: '';
+	display: block;
+	width: 100%;
+	height: 100%;
+	background-color: currentColor;
+	-webkit-mask: url('../../assets/images/helpscout.svg') center / contain no-repeat;
+	mask: url('../../assets/images/helpscout.svg') center / contain no-repeat;
+}

@@ -1,10 +1,99 @@
 # Unreleased data changes
 
+Pro clicks use the reusable Admin/Modal component through Admin/ProPreview copy,
+with native dialog, inert PHP templates and delegated key-based triggers. Keep
+content/visuals post-safe, titles escaped and ordinary link fallbacks. No automatic
+opening or feature/permission change occurs from viewing a preview. Form Settings
+preview links cover unavailable Create Posts, User Registration, Front-end Editing
+and Help Scout. Missing without a saved key opens the upsell; missing with any
+nonempty saved suite key opens Manage add-ons. Installed inactive products offer
+an explicit Activate add-on button, reusing the native activation guards through
+authenticated AJAX. Reject unsaved/busy editors before posting; retain the modal
+while pending and reload the exact current URL after success. No posted return
+URL, install/deactivate operation or license override is accepted by that shortcut.
+All other setup remains on Add-ons; opening a tab never performs setup.
+Unavailable links share Additional add-ons without repeated
+badges: upsells use readable muted text/subdued icons; management uses normal text.
+Real registered settings replace previews in their usual positions. This supersedes
+the earlier owner-suppression rule. The owner subsequently approved the same
+modal-destination rule for Pro fields/options. Keep their existing Pro markers,
+positions, locks and real active providers; installed inactive Pro offers Activate
+add-on and missing Pro with a saved key offers Manage add-ons. A key grants
+no feature access. Help Scout's preview/card symbol
+is now bundled identically in Core at the owner's request, superseding the earlier
+extension-only artwork note for this missing-add-on preview. See
+docs/developers/admin-modals.md and the pro-upsells-20261124 report.
+
+The November 23–24 guest redesign supersedes the older universal guest-cookie and
+receipt guidance below. No runtime path reads/issues lforms_browser; its constant
+only identifies the retired cookie for diagnostics/negative tests. Guest GET markup
+has no private attempt. JS obtains signed controls privately through POST before
+its first operation; no-JS uses Open form POST. Preserve those controls on retries.
+Native messages render directly; upload references carry scoped signed proofs.
+Keep native signed-in session binding and require its nonce when REST sees a valid
+auth cookie; never reinterpret a missing-nonce actor as a guest. User Registration
+checks the shared exact-origin boundary before account work and automatic login.
+No security mode toggle, legacy token fallback, cookie bootstrap or automatic write
+retry. See docs/developers/submissions.md and the guest-flow-redesign-20261123 report.
+
+Settings and Tools use primary sidebars with optional decorative icon metadata,
+and text-only secondary tabs outside and above the white panel. Align the sidebar
+with the panel using the measured CSS Grid row, never a fixed offset based on a
+mockup. Mobile wraps primary links, then secondary tabs, then content. Keep native
+routes, controls, nonces, save/download/import handlers and permissions intact.
+SiteTabs accepts a string icon class with a neutral settings fallback; extensions
+own custom artwork and asset predicates. Only Help Scout and User Registration
+currently register global pages. See docs/developers/plugin-settings.md. This
+supersedes older header-primary/child-sidebar presentation notes below.
+
+Licensing foundation embeds released oddlylogical/licensing-sdk 0.1.3 through
+runtime Composer. Register its passive candidate after autoload and before
+plugins_loaded; preserve elected PHP/assets and namespace ownership. Do not add
+SDK runtime PSR-4/classmap mappings, copy unfinished local SDK files, or introduce
+Connect/Framework dependencies. Settings → General now embeds the native SDK widget
+through the Logical adapter, with suite wording and no Connect content or field locks.
+Register its guarded AJAX at admin composition; enqueue assets only on General.
+Store credentials separately in lforms_license, outside configuration transfer.
+Draft store products now exist, but LFORMS_LICENSE_ITEM_ID must identify the approved
+suite product before activation is enabled; zero/missing identity sends no request
+and saves no key. Do not invent an ID, add a paid updater for Free, or gate forms.
+General is reserved against extension-tab replacement. The subsequent Add-ons
+milestone implements bundled cards and guarded native installation through released
+SDK 0.1.3, with optional bounded public version metadata and mocked-store acceptance.
+Keep local identities authoritative; fresh tickets authorize each install. Never
+accept posted keys/URLs/product/package IDs or overwrite existing folders. Install
+does not activate; installed controls remain independent of license expiry. Pro
+is optional. Real store setup and automatic updates remain later work. See
+docs/developers/licensing.md and docs/developers/addons.md.
+
 Implement the current data shape directly in readers, writers and importers.
 Convert existing development records with a scoped, verified database operation
 performed outside the plugin. The
 [unreleased development policy](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/CODING-GUIDELINES.md#unreleased-development-and-temporary-data-conversions>)
 applies even when a compatibility reader would rewrite data on the next save.
+
+Public AJAX session errors logical_forms_submission_token/rest_cookie_invalid_nonce
+use localized plain-text recovery guidance shared with native token failures.
+Retain entered answers, focus the alert, restore controls and preserve verification;
+never render arbitrary REST error HTML, silently replace credentials or retry writes.
+Mixed HTTP/HTTPS Secure-cookie conflicts still require the canonical secure site
+address for guest sessions. The subsequent November 23 authenticated-session
+milestone centralizes context selection in Browser: signed-in forms use the native
+WordPress user/session token and neither create nor require lforms_browser; every
+guest form retains its existing cookie binding. Keep signed controls, expiry,
+REST nonces, attempt hashes, uploads and receipts verified through that same context.
+Do not fall back to guest issuance for a user ID without a native session token or
+add per-form security toggles. Old open signed-in forms require a refresh after
+deployment; no migration or compatibility verification path is implemented.
+
+Message confirmations default to Plain, with an explicit Message appearance
+selector for Plain/Notice. Notice styles the whole response; the documented
+logical-forms-confirmation-notice class applies the same box to an HTML section
+while {all_fields} can remain outside it. Keep one shared CSS rule, existing
+post-content filtering, native/AJAX rendering parity and per-confirmation settings.
+Page/Redirect modes omit appearance; missing appearance resolves to Plain without
+rewriting stored settings. See docs/developers/actions.md and the November 23
+confirmation-appearance report. Preserve internal add-on classes and owner data.
 
 New form uses a dedicated PHP chooser at logical-forms-new, reached from Add form
 and the New form submenu immediately below Forms. Blank is initially selected;

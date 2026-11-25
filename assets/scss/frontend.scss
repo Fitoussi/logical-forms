@@ -203,6 +203,22 @@
 		outline: 2px solid var(--logical-forms-accent);
 		outline-offset: 2px;
 	}
+	// Error borders stay red while the separate accent outline identifies focus.
+	.logical-forms-field :is(input, select, textarea)[aria-invalid="true"],
+	.logical-forms-field .logical-forms-enhanced-select:has([aria-invalid="true"]) .ts-control,
+	.logical-forms-field select[aria-invalid="true"] + .logical-forms-enhanced-select .ts-control,
+	.logical-forms-field .logical-forms-upload-dropzone:has([aria-invalid="true"]),
+	.logical-forms-field .wp-editor-wrap:has(textarea[aria-invalid="true"]) .wp-editor-container {
+		border-color: #b32d2e;
+	}
+	// Native checkboxes and radios do not reliably paint a custom border.
+	.logical-forms-field :is(input[type="checkbox"], input[type="radio"])[aria-invalid="true"] {
+		outline: 1px solid #b32d2e;
+		outline-offset: 2px;
+		&:focus-visible {
+			outline: 2px solid var(--logical-forms-accent);
+		}
+	}
 	.logical-forms-field input::placeholder, .logical-forms-field textarea::placeholder {
 		color: #6d7068;
 		opacity: 1;
@@ -377,13 +393,19 @@ body.logical-forms-preview-page::before, body.logical-forms-preview-page::after 
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
-	&.logical-forms-confirmation {
+	&.logical-forms-confirmation-notice,
+	.logical-forms-confirmation-notice {
 		padding: 20px 24px;
 		border-inline-start: 3px solid var(--logical-forms-accent);
 		background: #f6f3ec;
 	}
-	&.logical-forms-confirmation p {
-		margin: 0;
+	&.logical-forms-confirmation > :first-child,
+	.logical-forms-confirmation-notice > :first-child {
+		margin-block-start: 0;
+	}
+	&.logical-forms-confirmation > :last-child,
+	.logical-forms-confirmation-notice > :last-child {
+		margin-block-end: 0;
 	}
 	&.logical-forms-confirmation--text p {
 		white-space: pre-wrap;

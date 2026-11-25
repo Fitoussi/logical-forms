@@ -8,8 +8,9 @@ Tools now opts into the Form Settings-style pale canvas/white working panel unde
 its own `logical-forms-tools-screen` class. Export uses existing child navigation for
 Forms, Entries and Site settings.
 
-Open **Logical Forms → Settings**. The compact header contains **Captcha** and
-**Email**, and **Messages**. Captcha owns the existing credentials and saved-configuration test;
+Open **Logical Forms → Settings**. The primary sidebar contains **General**,
+**Captcha**, **Email**, **Messages** and registered extension pages. General owns
+the [suite license widget](licensing.md). Captcha owns the existing credentials and saved-configuration test;
 Email owns the site-wide Background / During submission preference. Messages owns
 site-wide validation text; see [validation](validation.md#site-wide-messages).
 There are no
@@ -19,15 +20,15 @@ Notifications editors; Notifications links to the single global Email editor.
 `Admin\Dashboard` registers `Admin\Settings\Page` through the shared dashboard
 framework. The page assembles navigation and adapts registered extension tabs to
 the shared controls. Its built-in tab controllers live beside it as `CaptchaTab`,
-`EmailTab` and `MessagesTab`. Feature services own validation and persistence
+`GeneralTab`, `EmailTab` and `MessagesTab`. Feature services own validation and persistence
 in `Captcha\Settings`, `Notifications\Delivery` and `Messages`. Extensions
-register through `Settings\SiteTabs`. The default tab is `captcha`, and its URL is
-`admin.php?page=logical-forms-settings&lforms_tab=captcha`; omitting the tab opens
-Captcha. Email uses `lforms_tab=email`; Messages uses `lforms_tab=messages`.
+register through `Settings\SiteTabs`. The default tab is `general`, and its URL is
+`admin.php?page=logical-forms-settings&lforms_tab=general`; omitting the tab opens
+General. Captcha uses `lforms_tab=captcha`, Email uses `lforms_tab=email`, and Messages uses `lforms_tab=messages`.
 The dashboard sidebar has one Settings destination.
 Messages registers four child routes: General (`general`, the default), Limits
 (`limits`), Date and Time (`date-time`) and File Upload (`file-upload`).
-The existing `lforms_subtab` parameter and sidebar render only the selected
+The existing `lforms_subtab` parameter and horizontal secondary tabs render only the selected
 category. Each native Save submits its own controls; the adapter validates that
 exact section, merges it into the current complete map and uses the held global
 digest. Other categories are preserved and stale edits still fail visibly.
@@ -41,13 +42,16 @@ All three use the Form Settings-style pale canvas and white bordered panel.
 Styling lives in `assets/scss/plugin-settings.scss`, compiled to
 `build/css/plugin-settings.min.css`.
 
-The reusable Settings shell has an optional per-page boolean `compact_header`,
-default false. It moves primary tabs into the shorter header, keeps the page H1
-visually hidden, and places existing registered child tabs in a left submenu.
-Product CSS reserves the same 170px sidebar with no grid gap for every category on
-desktop (135px at the medium breakpoint), even without children. Below 783px the reserved space disappears and real
-submenus become horizontal. No extra submenu data or empty navigation is created.
-Other product pages choose their own shell presentation.
+Settings and Tools both select `navigation.sections = sidebar` and
+`navigation.children = horizontal` in the existing shell. The compact header
+keeps the logo and actions; the generic page H1 stays visually hidden. Primary
+categories sit beside the white working panel. Secondary tabs sit outside and
+above that panel, aligned to its edges; the sidebar starts at the panel's top.
+CSS Grid measures the secondary row, including wrapped labels, without a fixed
+sidebar offset. The sidebar uses 190px on desktop and 135px at the medium
+breakpoint. Below 783px primary links wrap above the secondary tabs and panel.
+Other product pages retain their existing presentation. No route, command or
+native form lifecycle changes accompany this layout.
 The content uses the same 1110px outer width and 1046px inner header alignment as
 the Forms/Form Settings surface. Product CSS owns the panel, not Settings Framework.
 Product settings fields use a 640px maximum width and shrink with the panel on
@@ -138,9 +142,10 @@ shows a complete site tab declaration using the Add-On API.
 
 | Declaration | Contract |
 | --- | --- |
-| Slug | Unique, prefixed identifier of up to 40 characters. Start with a lowercase letter and use lowercase letters, digits, underscores or hyphens. Captcha, Email and Messages are reserved. |
+| Slug | Unique, prefixed identifier of up to 40 characters. Start with a lowercase letter and use lowercase letters, digits, underscores or hyphens. General, Captcha, Email and Messages are reserved. |
 | `title`, `description` | Translated tab title and optional introduction. |
 | `position` | Integer, default 50. Captcha, Email and Messages use 10, 20 and 30. Equal positions follow registration order, with built-ins first. |
+| `icon` | Optional CSS class string for the primary sidebar's decorative icon. Defaults to `logical-forms-icon-settings`; an empty string omits artwork. Core provides shared icon classes. Extensions own custom icon assets and must enqueue them on global Settings as well as any form settings surface that uses them. Non-string values are rejected. Secondary tabs stay text-only. |
 | `capability` | An optional additional WordPress capability. Site Settings already requires `manage_options`. |
 | `fields` | Typed declarations with defaults. Use the [shared settings controls](settings.md#reusable-controls), registered custom controls, or the site-specific password control. A password is a string with an empty default. |
 | `portable` | List of declared keys eligible for site settings import and export. Defaults to an empty list. Password fields are excluded. |
@@ -152,6 +157,13 @@ server. Password inputs always render empty. Leaving the input blank keeps the
 saved value, and selecting Remove clears it. Values are stored in a non-autoloaded
 per-site WordPress option for each tab. Removing an extension leaves its option
 available if the extension is installed again.
+
+The shell escapes icon classes and wraps the artwork in `aria-hidden="true"`;
+the visible translated title remains the link's accessible label. Icon metadata
+is a registration concern, never a saved option or transferred setting. The
+generic Dashboard navigation node also accepts an optional string `icon`, rendered
+only for primary sidebar sections. Help Scout registers its existing brand icon;
+User Registration registers `logical-forms-icon-user-plus`.
 
 Site settings transfer places allowlisted values under `settings[slug]`.
 The destination must register the tab and the importing user must have its

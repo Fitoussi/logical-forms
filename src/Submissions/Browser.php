@@ -1,6 +1,6 @@
 <?php
 /**
- * Browser-bound, expiring submission context without shared guest nonces.
+ * Expiring attempt credentials and native signed-in session binding.
  *
  * @package LogicalForms\Submissions
  */
@@ -21,6 +21,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Browser {
 
 	/**
+	 * Retired cookie identifier, retained for diagnostics and negative tests only.
+	 *
+	 * No runtime path reads or issues this cookie.
+	 *
+	 * @var string
+	 */
+	public const COOKIE = 'lforms_browser';
+
+	/**
 	 * Extract signed request metadata from the single public form envelope.
 	 *
 	 * @param array $input Native logical_forms body.
@@ -31,13 +40,6 @@ final class Browser {
 		$keys = [ 'form_id', 'version', 'attempt', 'expires', 'preview', 'token', 'complete', 'website' ];
 		return array_intersect_key( $input, array_flip( $keys ) );
 	}
-
-	/**
-	 * Host-only browser session cookie, shared by forms on this site.
-	 *
-	 * @var string
-	 */
-	public const COOKIE = 'lforms_browser';
 
 	/**
 	 * Prevent shared form HTML from caching a visitor's credentials.
@@ -55,39 +57,17 @@ final class Browser {
 	}
 
 	/**
-	 * Establish the browser cookie before theme output starts.
+	 * Keep private responses and authenticated markup out of shared caches.
 	 *
-	 * @return bool Whether credentials can be issued for this response.
+	 * @return bool Whether the current native actor can issue controls.
 	 */
 	public static function start(): bool {
-		self::no_cache();
-
-		if ( self::session() ) {
-			return true;
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Only exact POST matches; no raw value is used or emitted.
+		if ( is_user_logged_in() || 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+			self::no_cache();
 		}
 
-		if ( headers_sent() ) {
-			return false;
-		}
-
-		$session = bin2hex( random_bytes( 32 ) );
-		$set     = setcookie(
-			self::COOKIE,
-			$session,
-			[
-				'expires'  => 0,
-				'path'     => '/',
-				'secure'   => is_ssl(),
-				'httponly' => true,
-				'samesite' => 'Lax',
-			]
-		);
-
-		if ( $set ) {
-			$_COOKIE[ self::COOKIE ] = $session;
-		}
-
-		return $set;
+		return '' !== self::binding();
 	}
 
 	/**
@@ -99,6 +79,13 @@ final class Browser {
 	 * @return array|\WP_Error Native hidden controls or refresh notice.
 	 */
 	public static function issue( array $form, bool $preview = false ) {
+		self::no_cache();
+		$method = sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) );
+
+		if ( ! is_user_logged_in() && 'POST' !== $method ) {
+			return self::error();
+		}
+
 		if ( ! self::start() ) {
 			return self::error();
 		}
@@ -157,7 +144,7 @@ final class Browser {
 		$preview = $request['preview'] ?? '';
 
 		if (
-			! self::session()
+			'' === self::binding()
 			|| ( '' !== $preview && '1' !== $preview )
 			|| ! preg_match( '/^[a-f0-9]{32}$/D', $request['attempt'] )
 			|| ! preg_match( '/^[a-f0-9]{64}$/D', $request['token'] )
@@ -180,7 +167,7 @@ final class Browser {
 	}
 
 	/**
-	 * Derive a site/actor/browser-scoped attempt hash without storing the secret.
+	 * Derive a site/actor-scoped key from a privately issued random attempt.
 	 *
 	 * @param string $attempt Verified attempt identity.
 	 *
@@ -191,33 +178,19 @@ final class Browser {
 	}
 
 	/**
-	 * Bind a short-lived receipt to this browser without putting field values in URLs.
+	 * Keep authenticated WordPress sessions independent of the guest cookie.
 	 *
-	 * @param string $receipt Random receipt secret.
-	 *
-	 * @return string Transient identity.
-	 */
-	public static function receipt_key( string $receipt ): string {
-		return 'lforms_receipt_' . self::key( $receipt );
-	}
-
-	/**
-	 * Read only a well-formed browser cookie.
-	 *
-	 * @return string Session secret or empty string.
-	 */
-	private static function session(): string {
-		$value = isset( $_COOKIE[ self::COOKIE ] ) && is_string( $_COOKIE[ self::COOKIE ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::COOKIE ] ) ) : '';
-		return is_string( $value ) && preg_match( '/^[a-f0-9]{64}$/D', $value ) ? $value : '';
-	}
-
-	/**
-	 * Include authenticated WordPress sessions as well as the guest cookie.
-	 *
-	 * @return string Private signature context.
+	 * @return string Mode-specific private context, or empty when unavailable.
 	 */
 	private static function binding(): string {
-		return self::session() . '|' . get_current_user_id() . '|' . wp_get_session_token();
+		if ( is_user_logged_in() ) {
+			$token = wp_get_session_token();
+			return '' !== $token ? 'user|' . get_current_user_id() . '|' . $token : '';
+		}
+
+		// REST resets the current user when its native nonce is absent. A valid
+		// incoming auth cookie must not thereby become a guest registration/login.
+		return wp_validate_auth_cookie( '', 'logged_in' ) ? '' : 'guest';
 	}
 
 	/**
@@ -239,11 +212,20 @@ final class Browser {
 	}
 
 	/**
+	 * Share actionable session recovery guidance across native and AJAX failures.
+	 *
+	 * @return string Plain-text visitor guidance without credential details.
+	 */
+	public static function error_message(): string {
+		return __( 'This form could not be verified or has expired. Refresh the page and try again.', 'logical-forms' );
+	}
+
+	/**
 	 * Return a safe refresh message without exposing credential details.
 	 *
 	 * @return \WP_Error Token failure.
 	 */
 	private static function error(): \WP_Error {
-		return Storage::error( 'logical_forms_submission_token', __( 'Your form session expired or could not be verified. Review the form and submit again.', 'logical-forms' ), 403 );
+		return Storage::error( 'logical_forms_submission_token', self::error_message(), 403 );
 	}
 }

@@ -400,6 +400,10 @@ class FileUpload extends Field {
 		$marker = $saved ? ' data-upload-saved' : '';
 		$html   = '<li class="logical-forms-upload-file" data-upload-id="' . esc_attr( $id ) . '"' . $marker . '><div class="logical-forms-upload-details"><span class="logical-forms-upload-name">' . esc_html( $name ) . '</span>';
 
+		if ( ! $saved && str_starts_with( $reference, 'logical_forms[uploads]' ) && ! empty( $file['reference'] ) ) {
+			$html .= '<input type="hidden" name="logical_forms[upload_proofs][' . esc_attr( $id ) . ']" value="' . esc_attr( $file['reference'] ) . '">';
+		}
+
 		if ( $file ) {
 			$html .= '<span class="logical-forms-upload-size">' . esc_html( size_format( $file['size'] ) ) . '</span>';
 		}

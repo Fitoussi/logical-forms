@@ -702,33 +702,6 @@ body.logical-forms-form-settings-screen .logical-forms-availability-locked {
 body.logical-forms-form-settings-screen .logical-forms-general .logical-forms-availability-toggle > .logical-forms-settings-field {
   margin: 0;
 }
-body.logical-forms-form-settings-screen .logical-forms-availability-pro {
-  min-width: 0;
-}
-body.logical-forms-form-settings-screen .logical-forms-availability-pro > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  cursor: pointer;
-}
-body.logical-forms-form-settings-screen .logical-forms-availability-pro > summary::-webkit-details-marker {
-  display: none;
-}
-body.logical-forms-form-settings-screen .logical-forms-availability-pro .logical-forms-locked-option-pro,
-body.logical-forms-form-settings-screen .logical-forms-availability-pro .logical-forms-locked-option-saved {
-  margin-inline-start: 0;
-}
-body.logical-forms-form-settings-screen .logical-forms-availability-notice {
-  flex-basis: 100%;
-}
-body.logical-forms-form-settings-screen .logical-forms-availability-notice > .logical-forms-notice {
-  margin: 0;
-}
-body.logical-forms-form-settings-screen .logical-forms-availability-pro:not([open]) + .logical-forms-availability-notice {
-  display: none;
-}
 body.logical-forms-form-settings-screen .logical-forms-general-section {
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr);

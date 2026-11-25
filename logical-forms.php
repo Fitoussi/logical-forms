@@ -55,6 +55,8 @@ if ( ! is_readable( $lforms_autoload ) ) {
 require_once $lforms_autoload;
 unset( $lforms_autoload );
 
+Loader::register_licensing_runtime();
+
 // Authentication resolves before init; enforce durable restrictions even without an add-on.
 PendingAccess::register();
 

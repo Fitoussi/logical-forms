@@ -75,13 +75,16 @@ final class Confirmations {
 			return Schema::error( __( 'Check the confirmation settings.', 'logical-forms' ) );
 		}
 
-		if ( 'message' !== $mode ) {
+		if ( 'message' === $mode ) {
+			$keys[] = 'appearance';
+		} else {
 			$keys[] = 'query_parameters';
 		}
 
 		$core_keys = [
 			'mode',
 			'format',
+			'appearance',
 			'message',
 			'page_id',
 			'url',

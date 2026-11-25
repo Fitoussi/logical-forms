@@ -1,0 +1,63 @@
+/** Exercise the reusable dialog controller independently of Pro copy. */
+const assert = require( 'node:assert/strict' );
+const fs = require( 'node:fs' );
+const path = require( 'node:path' );
+const { JSDOM } = require( 'jsdom' );
+const { wordpressJQuery } = require( '../support/js-fixtures.cjs' );
+const dom = new JSDOM( `<button id="first" data-logical-forms-modal="alpha">Open</button>
+<a id="unknown" href="https://example.com" data-logical-forms-modal="unknown">Fallback</a>
+<dialog id="logical-forms-modal"><button data-logical-forms-modal-close>Close</button><div data-logical-forms-modal-body></div></dialog>
+<template data-logical-forms-modal-content="alpha"><h2 id="logical-forms-modal-title">Alpha</h2><p id="logical-forms-modal-intro">Intro</p><a href="https://example.com">Action</a></template>
+<template data-logical-forms-modal-content="beta"><h2 id="logical-forms-modal-title">Beta</h2><p>Other caller content</p></template>`, { runScripts: 'outside-only', url: 'https://example.invalid/' } );
+const { window } = dom;
+const document = window.document;
+const dialog = document.querySelector( 'dialog' );
+dialog.showModal = function () { this.open = true; };
+dialog.close = function () { this.open = false; this.dispatchEvent( new window.Event( 'close' ) ); };
+window.eval( wordpressJQuery() );
+window.eval( fs.readFileSync( path.resolve( __dirname, '../../assets/js/modal.js' ), 'utf8' ) );
+const first = document.querySelector( '#first' );
+first.focus();
+first.click();
+assert.equal( dialog.open, true );
+assert.equal( document.activeElement, dialog.querySelector( 'button' ) );
+assert.equal( dialog.getAttribute( 'aria-describedby' ), 'logical-forms-modal-intro' );
+window.logicalFormsModal.setBusy( true );
+window.logicalFormsModal.close();
+assert.equal( dialog.open, true, 'A pending explicit operation blocks dismissal' );
+assert.equal( dialog.querySelector( 'button' ).disabled, true );
+const cancelPending = new window.Event( 'cancel', { cancelable: true } );
+dialog.dispatchEvent( cancelPending );
+assert.equal( cancelPending.defaultPrevented, true, 'Escape cannot dismiss a pending operation' );
+window.logicalFormsModal.setBusy( false );
+assert.equal( document.body.classList.contains( 'logical-forms-modal-open' ), true );
+assert.equal( window.logicalFormsModal.open( 'beta' ), false, 'Do not replace an already open presentation' );
+const save = new window.KeyboardEvent( 'keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true } );
+dialog.dispatchEvent( save );
+assert.equal( save.defaultPrevented, true );
+dialog.querySelector( 'button' ).click();
+assert.equal( dialog.open, false );
+assert.equal( document.activeElement, first );
+assert.equal( dialog.querySelector( '[data-logical-forms-modal-body]' ).children.length, 0 );
+assert.equal( document.body.classList.contains( 'logical-forms-modal-open' ), false );
+const dynamic = document.createElement( 'button' );
+dynamic.dataset.logicalFormsModal = 'beta';
+document.body.append( dynamic );
+dynamic.click();
+assert.equal( dialog.open, true, 'Delegation handles newly inserted controls' );
+assert.equal( dialog.hasAttribute( 'aria-describedby' ), false, 'Optional intro does not retain the previous caller association' );
+window.logicalFormsModal.close();
+assert.equal( document.activeElement, dynamic );
+assert.equal( window.logicalFormsModal.open( 'unknown', first ), false );
+const modified = new window.MouseEvent( 'click', { ctrlKey: true, bubbles: true, cancelable: true } );
+first.dispatchEvent( modified );
+assert.equal( dialog.open, false );
+assert.equal( modified.defaultPrevented, false );
+first.addEventListener( 'click', event => event.preventDefault(), { once: true } );
+first.click();
+assert.equal( dialog.open, false, 'A canceled builder/drag click stays canceled' );
+assert.equal( window.logicalFormsModal.open( 'alpha', first ), true );
+assert.equal( dialog.querySelector( '#logical-forms-modal-title' ).textContent, 'Alpha' );
+window.logicalFormsModal.close();
+dom.window.close();
+console.log( 'Reusable modal trigger, dynamic, programmatic, dismissal, focus, keyboard and fallback checks passed.' );

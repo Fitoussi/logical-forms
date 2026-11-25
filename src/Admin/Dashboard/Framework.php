@@ -654,10 +654,11 @@ abstract class Framework {
 	 * @param array $items  Registered siblings.
 	 * @param array $base   Parent tab path, or empty for page navigation.
 	 * @param bool  $pages  Whether these are top-level pages.
+	 * @param bool  $icons  Whether this primary sidebar includes decorative icons.
 	 *
 	 * @return void
 	 */
-	private function links( array $items, array $base = [], bool $pages = false ): void {
+	private function links( array $items, array $base = [], bool $pages = false, bool $icons = false ): void {
 		$route = $this->view['route'];
 
 		foreach ( $items as $id => $item ) {
@@ -685,7 +686,19 @@ abstract class Framework {
 				$url   = $item['link_attributes']['href'] ?? $url;
 				$label = $pages && ! empty( $item['menu_title'] ) ? $item['menu_title'] : $item['title'];
 				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Attribute names and values are individually escaped above.
-				echo '<a href="' . esc_url( $url ) . '"' . ( $active ? ' aria-current="page"' : '' ) . $attributes . '>' . esc_html( $label ) . '</a>';
+				echo '<a href="' . esc_url( $url ) . '"' . ( $active ? ' aria-current="page"' : '' ) . $attributes . '>';
+
+				if ( $icons && ! empty( $item['icon'] ) ) {
+					echo '<span class="' . esc_attr( $this->navigation->config['ui_prefix'] . '-icon ' . $item['icon'] ) . '" aria-hidden="true"></span>';
+				}
+
+				if ( $icons ) {
+					echo '<span>' . esc_html( $label ) . '</span>';
+				} else {
+					echo esc_html( $label );
+				}
+
+				echo '</a>';
 			}
 		}
 	}

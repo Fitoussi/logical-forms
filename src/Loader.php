@@ -28,6 +28,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Loader {
 
 	/**
+	 * Register the embedded SDK before its shared runtime and assets are selected.
+	 *
+	 * @return bool Whether the installed dependency registered successfully.
+	 */
+	public static function register_licensing_runtime(): bool {
+		$root = LFORMS_PATH . 'vendor/oddlylogical/licensing-sdk';
+
+		if ( ! is_readable( $root . '/bootstrap.php' ) || ! is_readable( $root . '/version.php' ) ) {
+			return false;
+		}
+
+		require_once $root . '/bootstrap.php';
+
+		return ollicense_register_runtime( $root, LFORMS_URL . 'vendor/oddlylogical/licensing-sdk/', require $root . '/version.php', 'embedded' );
+	}
+
+	/**
 	 * Access the composed provider catalog without creating another registry.
 	 *
 	 * @return Fields\Registry|null Ready field providers.

@@ -238,7 +238,8 @@ final class Renderer {
 			Responses::tags(),
 			wp_allowed_protocols()
 		) : '<p>' . nl2br( esc_html( $response['message'] ) ) . '</p>';
-		return '<div class="logical-forms logical-forms-confirmation logical-forms-confirmation--' . esc_attr( $response['format'] ) . '" role="status">' . $html . '</div>';
+		$notice   = 'notice' === $response['appearance'] ? ' logical-forms-confirmation-notice' : '';
+		return '<div class="logical-forms logical-forms-confirmation logical-forms-confirmation--' . esc_attr( $response['format'] ) . $notice . '" role="status">' . $html . '</div>';
 	}
 
 	/**
@@ -264,9 +265,10 @@ final class Renderer {
 				'logical-forms-frontend',
 				'logicalFormsSubmission',
 				[
-					'url'    => Routes::url( 'forms/' ),
-					'nonce'  => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
-					'failed' => __( 'The request could not be completed. Please try again.', 'logical-forms' ),
+					'url'           => Routes::url( 'forms/' ),
+					'nonce'         => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
+					'failed'        => __( 'The request could not be completed. Please try again.', 'logical-forms' ),
+					'sessionFailed' => Browser::error_message(),
 				]
 			);
 		}
@@ -476,6 +478,7 @@ final class Renderer {
 		$errors       = is_array( $data ) ? ( $data['fields'] ?? [] ) : [];
 		$request      = null;
 		$upload_owner = '';
+		$pending      = false;
 
 		if ( ! $read_only && ! $owner_edit ) {
 			$request = isset( $response['request'] ) ? Browser::controls( $response['request'] ) : null;
@@ -487,7 +490,18 @@ final class Renderer {
 				|| (int) $request['version'] !== $form['version']
 				|| ( '1' === ( $request['preview'] ?? '' ) ) !== $preview
 			) {
-				$request = Browser::issue( $form, $preview );
+				$method = sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) );
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- This public read issues a new private form without accepting answers or performing account effects.
+				$opening = isset( $_POST['logical_forms_open'] ) && is_string( $_POST['logical_forms_open'] ) ? sanitize_text_field( wp_unslash( $_POST['logical_forms_open'] ) ) : '';
+				$opened  = 'POST' === $method && $opening === (string) $form['id'];
+				$pending = ! is_user_logged_in() && ! $preview && ! $opened && ! isset( $response['request'] );
+				$request = $pending ? [
+					'form_id' => (string) $form['id'],
+					'version' => (string) $form['version'],
+					'attempt' => '',
+					'expires' => '',
+					'token'   => '',
+				] : Browser::issue( $form, $preview );
 			} else {
 				$upload_owner = Browser::key( $request['attempt'] );
 			}
@@ -676,7 +690,7 @@ final class Renderer {
 			$html .= ' method="post" novalidate data-processing-label="' . esc_attr( $settings['processing_label'] ) . '"';
 		}
 
-		$html .= $condition_attributes . $page_attributes . '>';
+		$html .= ( $pending ? ' data-attempt-pending' : '' ) . $condition_attributes . $page_attributes . '>';
 
 		if ( $upload_attributes ) {
 			$html = str_replace( ' method="post"', ' method="post"' . $upload_attributes, $html );
@@ -856,6 +870,10 @@ final class Renderer {
 
 		if ( ( $response['secrets'] ?? null ) instanceof Secrets ) {
 			$html = $response['secrets']->populate_markup( $html );
+		}
+
+		if ( $pending ) {
+			$html .= '<noscript><style>form.logical-forms[data-attempt-pending]{display:none}</style><form method="post" class="logical-forms"><p>' . esc_html__( 'Open the form to continue without JavaScript.', 'logical-forms' ) . '</p><button type="submit" name="logical_forms_open" value="' . esc_attr( (string) $form['id'] ) . '">' . esc_html__( 'Open form', 'logical-forms' ) . '</button></form></noscript>';
 		}
 
 		$assets = $owner_edit ? [

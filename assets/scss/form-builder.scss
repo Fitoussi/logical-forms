@@ -437,6 +437,10 @@ body.js.logical-forms-builder-screen .logical-forms-builder-options .wp-editor-w
 		padding: 0 3px;
 	}
 	.logical-forms-drag-card-actions button:hover {
+		color: var(--logical-forms-admin-accent);
+		background: var(--logical-forms-admin-soft);
+	}
+	.logical-forms-drag-card-actions button[data-drag-remove]:hover {
 		color: var(--logical-forms-admin-danger);
 		background: var(--logical-forms-admin-danger-soft);
 	}

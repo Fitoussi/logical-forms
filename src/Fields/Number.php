@@ -172,6 +172,7 @@ class Number extends Text {
 			$icon          = 'logical-forms-icon-number';
 			$label         = __( 'Calculation', 'logical-forms' );
 			$option_saved  = false;
+			$preview_key   = 'pro-calculation';
 			include LFORMS_PATH . 'templates/admin/locked-option-row.php';
 			return;
 		}

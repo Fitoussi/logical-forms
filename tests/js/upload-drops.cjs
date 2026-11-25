@@ -20,7 +20,7 @@ for ( const mode of [ 'submission', 'owner', 'prefilled' ] ) {
 		<div data-field-id="2"><div data-upload-field data-limit="1" data-max-bytes="100" data-upload-owner-url="/uploads">
 		<div data-upload-dropzone><input type="file" accept=".png" data-upload-input></div>
 		<div data-upload-feedback></div><div data-upload-limit-status></div>
-		<ul data-upload-list>${ saved ? '<li data-upload-id="7" data-upload-saved><span class="logical-forms-upload-name">saved.png</span><input type="hidden" value="7"><button data-upload-remove-native>Remove</button></li>' : '' }</ul>
+		<ul data-upload-list>${ saved ? '<li data-upload-id="7" data-upload-saved><span class="logical-forms-upload-name">saved.png</span><input type="hidden" name="logical_forms[' + ( mode === 'owner' ? 'edit_files' : 'uploads' ) + '][2][]" value="7"><button data-upload-remove-native>Remove</button></li>' : '' }</ul>
 		</div></div></form>`, { runScripts: 'outside-only', url: 'https://example.test/' } );
 	const { window } = dom;
 	let requests = 0;

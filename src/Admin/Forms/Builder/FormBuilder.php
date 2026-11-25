@@ -378,9 +378,6 @@ final class FormBuilder {
 				'reviewPlacement'     => __( 'Place Review Answers between main rows, outside Sections and Repeaters.', 'logical-forms' ),
 				'disableField'        => __( 'Disable field', 'logical-forms' ),
 				'disabledField'       => __( 'Disabled for new submissions', 'logical-forms' ),
-				/* translators: %s: Field type title. */
-				'proField'            => __( '%s is available in Logical Forms Pro. Activate Pro to add this field.', 'logical-forms' ),
-				'proCalculation'      => __( 'Calculation is available in Logical Forms Pro. Activate Pro to use it.', 'logical-forms' ),
 				'editorMissing'       => __( 'An option editor is unavailable. Its saved settings have been retained.', 'logical-forms' ),
 				'empty'               => __( 'Build your form', 'logical-forms' ),
 				'emptyHelp'           => __( 'Choose a field from the sidebar, or drag one here.', 'logical-forms' ),
@@ -464,7 +461,11 @@ final class FormBuilder {
 									$locked    = ! isset( $types[ $key ] );
 									$attribute = $locked ? 'data-builder-pro-field' : 'data-drag-type';
 								?>
-								<button type="button" class="logical-forms-drag-type" data-builder-field-label="<?php echo esc_attr( $type['label'] ); ?>" <?php echo esc_attr( $attribute ); ?>="<?php echo esc_attr( $key ); ?>">
+								<button type="button" class="logical-forms-drag-type" data-builder-field-label="<?php echo esc_attr( $type['label'] ); ?>" <?php echo esc_attr( $attribute ); ?>="<?php echo esc_attr( $key ); ?>"
+								<?php
+								if ( $locked ) :
+									?>
+									data-logical-forms-modal="<?php echo esc_attr( 'pro-' . $key ); ?>" aria-haspopup="dialog" aria-controls="logical-forms-modal"<?php endif; ?>>
 									<?php echo Icons::render( $type['icon'], 'logical-forms-builder-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Closed static SVG set. ?>
 									<span><?php echo esc_html( $type['label'] ); ?></span>
 									<?php if ( $locked ) : ?>

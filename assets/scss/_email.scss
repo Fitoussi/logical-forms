@@ -54,7 +54,7 @@
 			margin-top: 8px;
 		}
 		.logical-forms-field-description, .logical-forms-builder-field-help,
-		.logical-forms-field-error, .logical-forms-input-error {
+		> .logical-forms-field-error, > .logical-forms-input-error, > .logical-forms-field-errors {
 			grid-column: 1 / -1;
 			grid-row: 6;
 			margin: 8px 0 0;
@@ -69,7 +69,8 @@
 			margin: 8px 0 0;
 		}
 		&.logical-forms-validation-above > .logical-forms-field-error,
-		&.logical-forms-validation-above > .logical-forms-input-error {
+		&.logical-forms-validation-above > .logical-forms-input-error,
+		&.logical-forms-validation-above > .logical-forms-field-errors {
 			grid-row: 3;
 			margin: 8px 0 0;
 		}

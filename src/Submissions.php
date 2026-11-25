@@ -19,6 +19,7 @@ use LogicalForms\Fields\Registry;
 use LogicalForms\Fields\Values;
 use LogicalForms\Forms\FieldIds;
 use LogicalForms\Submissions\Browser;
+use LogicalForms\Submissions\Origin;
 use LogicalForms\Submissions\Captcha as SubmissionCaptcha;
 use LogicalForms\Submissions\Navigation;
 use LogicalForms\Submissions\Secrets;
@@ -372,6 +373,12 @@ final class Submissions {
 		}
 
 		if ( $request_action ) {
+			$origin = 0 === $context['user_id'] ? Origin::verify() : true;
+
+			if ( is_wp_error( $origin ) ) {
+				return $origin;
+			}
+
 			$valid = $request_action->validate_secrets( $secrets, $prepared['field_values'], $task_form, $context );
 
 			if ( true !== $valid ) {

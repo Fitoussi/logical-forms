@@ -1,5 +1,16 @@
 # File Upload
 
+Public uploads use privately issued attempt credentials without a guest cookie.
+Successful staging also returns a signed `reference`, binding attachment ID,
+form, field, attempt owner and expiry. JavaScript carries it in
+`logical_forms[upload_proofs][attachment_id]`; native re-renders generate the same
+proof only for owned pending files. Final submission/navigation and temporary
+DELETE require it as well as the existing stored owner/expiry/claim checks.
+DELETE sends `reference` beside the `logical_forms` envelope. A claimed file may
+participate only in the original accepted retry; a copied proof cannot authorize
+another attempt or delete a committed resource. Entry APIs and signed-in entry
+editing retain their own native permissions and draft ownership.
+
 The [November 3 report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/upload-access-design-2026-11-03/REPORT.md>)
 records the storage/download design and its implementation acceptance. File Upload
 children in Repeaters remain unsupported.

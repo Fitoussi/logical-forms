@@ -53,6 +53,13 @@ final class Dashboard extends Framework {
 	private SettingsPage $site_settings;
 
 	/**
+	 * Local add-on catalog and native activation page.
+	 *
+	 * @var AddOnsPage
+	 */
+	private AddOnsPage $addons_page;
+
+	/**
 	 * Receive the host service before Framework reads configuration.
 	 *
 	 * @param FormsScreen|null    $forms_screen Saved-form listing.
@@ -65,6 +72,8 @@ final class Dashboard extends Framework {
 		$this->new_form        = $new_form;
 		$this->entries_screen  = $entries_screen;
 		$this->site_settings   = new SettingsPage();
+		$this->addons_page     = new AddOnsPage();
+		PreviewActivation::register();
 	}
 
 	/**
@@ -95,6 +104,15 @@ final class Dashboard extends Framework {
 
 		if ( 'forms' === $screen && $form_id ) {
 			$screen = '' === $section ? 'builder' : 'form_settings';
+		}
+
+		$preview_screens = [
+			'builder',
+			'form_settings',
+		];
+
+		if ( in_array( $screen, $preview_screens, true ) || ( 'entries' === $screen && 'detail' === ( $data['context']['surface'] ?? '' ) ) ) {
+			ProPreview::enqueue();
 		}
 
 		/**
@@ -166,7 +184,8 @@ final class Dashboard extends Framework {
 			'menu'            => [
 				'title'  => LFORMS_PLUGIN_NAME,
 				'parent' => null,
-				'icon'   => 'dashicons-feedback',
+				// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Native menu SVG support encodes trusted local artwork.
+				'icon'   => 'data:image/svg+xml;base64,' . base64_encode( file_get_contents( LFORMS_PATH . 'assets/images/logical-forms-menu.svg' ) ),
 			],
 			'assets'          => $assets,
 			'strings'         => $this->strings(),
@@ -201,18 +220,30 @@ final class Dashboard extends Framework {
 					],
 				],
 				'settings' => $this->site_settings,
+				'addons'   => [
+					'title'      => __( 'Add-ons', 'logical-forms' ),
+					'menu_title' => __( 'Add-ons', 'logical-forms' ),
+					'load'       => [ $this->addons_page, 'load' ],
+					'render'     => [ $this->addons_page, 'render' ],
+				],
 				'tools'    => [
 					'title'       => __( 'Tools', 'logical-forms' ),
 					'menu_title'  => __( 'Tools', 'logical-forms' ),
 					'default_tab' => 'import',
+					'navigation'  => [
+						'sections' => 'sidebar',
+						'children' => 'horizontal',
+					],
 					'tabs'        => [
 						'import'      => [
 							'title'  => __( 'Import', 'logical-forms' ),
+							'icon'   => 'logical-forms-icon-upload',
 							'load'   => [ $this, 'load_tools' ],
 							'render' => [ $this, 'render_tools' ],
 						],
 						'export'      => [
 							'title'         => __( 'Export', 'logical-forms' ),
+							'icon'          => 'logical-forms-icon-arrow-down',
 							'default_child' => 'forms',
 							'children'      => [
 								'forms'    => [
@@ -234,6 +265,7 @@ final class Dashboard extends Framework {
 						],
 						'maintenance' => [
 							'title'  => __( 'Maintenance', 'logical-forms' ),
+							'icon'   => 'logical-forms-icon-sliders',
 							'load'   => [ $this, 'load_tools' ],
 							'render' => [ $this, 'render_tools' ],
 						],

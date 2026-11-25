@@ -25,9 +25,10 @@ final class Responses {
 	 */
 	public static function fallback(): array {
 		return [
-			'type'    => 'message',
-			'format'  => 'text',
-			'message' => __( 'Thank you. Your submission has been received.', 'logical-forms' ),
+			'type'       => 'message',
+			'format'     => 'text',
+			'appearance' => 'plain',
+			'message'    => __( 'Thank you. Your submission has been received.', 'logical-forms' ),
 		];
 	}
 
@@ -115,14 +116,20 @@ final class Responses {
 
 		$message                 = $response['message'] ?? null;
 		$format                  = $response['format'] ?? null;
+		$appearance              = array_key_exists( 'appearance', $response ) ? $response['appearance'] : 'plain';
 		$allowed_response_keys_2 = [
 			'type',
 			'message',
 			'format',
+			'appearance',
 		];
 		$allowed_formats         = [
 			'text',
 			'html',
+		];
+		$allowed_appearances     = [
+			'plain',
+			'notice',
 		];
 
 		if (
@@ -132,6 +139,7 @@ final class Responses {
 			|| strlen( $message ) > ( 'html' === $format ? self::MAX_MESSAGE_BYTES : 4000 )
 			|| 1 !== preg_match( '//u', $message )
 			|| ! in_array( $format, $allowed_formats, true )
+			|| ! in_array( $appearance, $allowed_appearances, true )
 		) {
 			return Storage::error( 'logical_forms_response', __( 'Invalid confirmation response.', 'logical-forms' ), 400 );
 		}
@@ -147,9 +155,10 @@ final class Responses {
 		}
 
 		return [
-			'type'    => 'message',
-			'format'  => $format,
-			'message' => $message,
+			'type'       => 'message',
+			'format'     => $format,
+			'appearance' => $appearance,
+			'message'    => $message,
 		];
 	}
 }

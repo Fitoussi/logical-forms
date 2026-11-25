@@ -7,6 +7,10 @@
 
 namespace LogicalForms\Admin\Forms\Settings;
 
+use LogicalForms\Admin\ProPreview;
+use LogicalForms\Admin\AddOnsPage;
+use LogicalForms\AddOns\Catalog;
+
 use LogicalForms\API;
 use LogicalForms\Admin\Forms\Screen;
 use LogicalForms\Admin\Forms\Header;
@@ -95,15 +99,59 @@ final class FormSettings {
 		}
 
 		asort( $positions, SORT_NUMERIC );
+		$integration_pages = [];
 		echo '<nav class="logical-forms-general-sidebar" aria-label="' . esc_attr__( 'Form settings sections', 'logical-forms' ) . '">';
 
 		foreach ( array_keys( $positions ) as $key ) {
+			if ( ! empty( $tabs[ $key ]['action_type'] ) ) {
+				$integration_pages[ $key ] = $pages[ $key ];
+				continue;
+			}
+
 			$page = $pages[ $key ];
 			$icon = isset( $icons[ $key ] ) ? 'logical-forms-icon-' . $icons[ $key ] : ( $tabs[ $key ]['icon'] ?? 'logical-forms-icon-settings' );
 			echo '<a href="' . esc_url( $page[1] ) . '"' . ( $key === $current ? ' aria-current="page"' : '' ) . '>' . Icons::render( $icon ) . '<span>' . esc_html( $page[0] ) . '</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icons escapes class names and owns decorative markup.
 		}
 
+		$previews = ProPreview::promotional_extensions();
+		$catalog  = Catalog::all();
+
+		if ( $integration_pages ) {
+			echo '<p class="logical-forms-settings-group-label">' . esc_html__( 'Integrations', 'logical-forms' ) . '</p>';
+		}
+
+		foreach ( $integration_pages as $key => $page ) {
+			$icon = $tabs[ $key ]['icon'] ?? 'logical-forms-icon-settings';
+			echo '<a href="' . esc_url( $page[1] ) . '"' . ( $key === $current ? ' aria-current="page"' : '' ) . '>' . Icons::render( $icon ) . '<span>' . esc_html( $page[0] ) . '</span></a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shared escaped decorative icon.
+		}
+
+		if ( $previews ) {
+			echo '<p class="logical-forms-settings-group-label">' . esc_html__( 'Additional add-ons', 'logical-forms' ) . '</p>';
+		}
+
+		foreach ( $previews as $key => $preview ) {
+			$label = 'frontend_editing' === $key ? __( 'Entry Editing', 'logical-forms' ) : $preview['label'];
+			self::extension_preview( $key, $label, $preview, $catalog );
+		}
+
 		echo '</nav>';
+	}
+
+	/**
+	 * Show an unavailable extension without registering a fake tab or action.
+	 *
+	 * @param string $key Preview identity.
+	 * @param string $label Navigation label.
+	 * @param array  $preview Reviewed extension presentation.
+	 * @param array  $catalog Bundled official marketing destinations.
+	 * @return void
+	 */
+	private static function extension_preview( string $key, string $label, array $preview, array $catalog ): void {
+		$action = ProPreview::action( $preview['addon'] );
+		$state  = AddOnsPage::url() === $action['url'] ? 'manage' : 'upsell';
+		echo '<a class="logical-forms-addon-preview--' . esc_attr( $state ) . '" href="' . esc_url( $action['url'] ) . '" data-logical-forms-modal="addon-' . esc_attr( $key ) . '" aria-haspopup="dialog" aria-controls="logical-forms-modal">';
+		echo Icons::render( $catalog[ $preview['addon'] ]['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shared escaped decorative icon, matching the official add-on card.
+		echo '<span>' . esc_html( $label ) . '</span><span class="screen-reader-text"> — ' . esc_html( $action['label'] ) . '</span></a>';
 	}
 
 	/**

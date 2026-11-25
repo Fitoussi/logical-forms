@@ -74,6 +74,7 @@ final class Controller {
 		}
 
 		$posted = isset( $_POST['logical_forms'] ) || ( 'POST' === $method && isset( $_GET['logical_forms_submit'] ) );
+		$opened = 'POST' === $method && isset( $_POST['logical_forms_open'] );
 
 		/**
 		 * Let an extension take ownership of its native form POST.
@@ -86,7 +87,7 @@ final class Controller {
 			return;
 		}
 
-		if ( ! $posted && ! isset( $_GET['lforms_receipt'] ) && ! ( $post instanceof \WP_Post && has_shortcode( $post->post_content, 'logical_forms' ) ) ) {
+		if ( ! $posted && ! $opened && ! ( $post instanceof \WP_Post && has_shortcode( $post->post_content, 'logical_forms' ) ) ) {
 			return;
 		}
 
@@ -105,18 +106,7 @@ final class Controller {
 	 */
 	private function browser_request( string $method, bool $posted, int $preview_id = 0 ): void {
 		// phpcs:disable WordPress.Security.NonceVerification -- Browser-bound signatures verified by the submission service.
-		$receipt = isset( $_GET['lforms_receipt'] ) && is_string( $_GET['lforms_receipt'] ) ? sanitize_text_field( wp_unslash( $_GET['lforms_receipt'] ) ) : null;
-
 		Browser::start();
-
-		if ( null !== $receipt ) {
-			$safe   = is_string( $receipt ) && preg_match( '/^[a-f0-9]{32}$/D', $receipt );
-			$result = $safe ? get_transient( Browser::receipt_key( $receipt ) ) : false;
-
-			if ( is_array( $result ) && isset( $result['form_id'], $result['confirmation'] ) ) {
-				$this->renderer->response( $result['form_id'], $result );
-			}
-		}
 
 		if ( ! $posted || null === $this->submissions ) {
 			return;
@@ -182,18 +172,7 @@ final class Controller {
 		}
 
 		$result['form_id'] = $id;
-		$receipt           = bin2hex( random_bytes( 16 ) );
-		$stored            = set_transient( Browser::receipt_key( $receipt ), $result, 10 * MINUTE_IN_SECONDS );
-
-		if ( ! $stored ) {
-			// Acceptance is durable even if temporary receipt storage fails.
-			$this->renderer->response( $id, $result );
-			return;
-		}
-
-		$url = wp_validate_redirect( remove_query_arg( 'lforms_receipt', esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ) ) ), home_url( '/' ) );
-		wp_safe_redirect( add_query_arg( 'lforms_receipt', $receipt, $url ), 303 );
-		exit;
+		$this->renderer->response( $id, $result );
 		// phpcs:enable WordPress.Security.NonceVerification
 	}
 

@@ -8,10 +8,29 @@
  */
 export function placeFieldError( field, error ) {
 	const control = field.querySelector( ':scope > .logical-forms-control' );
+	let target = error;
+
+	// Paired inputs share one grid cell for feedback; stack their messages inside it.
+	if ( control?.querySelector( '.logical-forms-email-confirmation,.logical-forms-password-confirmation' ) ) {
+		let group = field.querySelector( ':scope > .logical-forms-field-errors' );
+
+		if ( ! group ) {
+			group = document.createElement( 'div' );
+			group.className = 'logical-forms-field-errors';
+		}
+
+		for ( const existing of field.querySelectorAll( ':scope > .logical-forms-field-error,:scope > .logical-forms-input-error' ) ) {
+			group.append( existing );
+		}
+
+		group.append( error );
+		target = group;
+	}
+
 	if ( control && field.classList.contains( 'logical-forms-validation-above' ) ) {
-		window.jQuery( error ).insertBefore( control );
+		window.jQuery( target ).insertBefore( control );
 	} else {
-		window.jQuery( field ).append( error );
+		window.jQuery( field ).append( target );
 	}
 }
 

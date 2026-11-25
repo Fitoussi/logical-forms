@@ -144,6 +144,57 @@ final class Uploads {
 	}
 
 	/**
+	 * Sign a staged file reference independently of browser cookies.
+	 *
+	 * @param int   $id Attachment identity.
+	 * @param array $meta Stored ownership and expiry.
+	 * @param int   $expires Original signed expiry, retained for accepted retries.
+	 * @return string Expiry and authentication code.
+	 */
+	private static function reference( int $id, array $meta, int $expires ): string {
+		$identity = [
+			get_current_blog_id(),
+			$id,
+			$meta['form_id'],
+			$meta['field_id'],
+			$meta['owner'],
+			$expires,
+		];
+		$data     = implode( '|', $identity );
+		return $expires . '.' . hash_hmac( 'sha256', 'upload|' . $data, wp_salt( 'nonce' ) );
+	}
+
+	/**
+	 * Verify the signed file, form, field, attempt and original expiry together.
+	 *
+	 * @param int    $id Attachment identity.
+	 * @param int    $form_id Expected form.
+	 * @param int    $field_id Expected field.
+	 * @param string $owner Verified attempt key.
+	 * @param mixed  $reference Privately returned upload reference.
+	 * @param bool   $submit Whether an accepted retry may reference a claimed file.
+	 * @return bool Whether this exact file reference is authorized.
+	 */
+	public static function verify_reference( int $id, int $form_id, int $field_id, string $owner, $reference, bool $submit = false ): bool {
+		if ( ! is_string( $reference ) || ! preg_match( '/^([1-9][0-9]{0,15})\.[a-f0-9]{64}$/D', $reference, $parts ) ) {
+			return false;
+		}
+
+		$meta    = self::metadata( $id, false, true );
+		$expires = (int) $parts[1];
+
+		if ( ! $meta || $meta['form_id'] !== $form_id || $meta['field_id'] !== $field_id || ! hash_equals( $meta['owner'], $owner ) || ! empty( $meta['deleting'] ) ) {
+			return false;
+		}
+
+		if ( $meta['entry_id'] ? ! $submit : ( $expires < time() || $expires !== $meta['expires'] ) ) {
+			return false;
+		}
+
+		return hash_equals( self::reference( $id, $meta, $expires ), $reference );
+	}
+
+	/**
 	 * Read owned metadata for formatting, without returning server paths.
 	 *
 	 * @param int $id Attachment ID.
@@ -164,6 +215,7 @@ final class Uploads {
 			'extension' => $meta['extension'],
 			'size'      => $meta['size'],
 			'url'       => self::file_url( $id, $meta ),
+			'reference' => $meta['entry_id'] ? '' : self::reference( $id, $meta, (int) $meta['expires'] ),
 		];
 	}
 
@@ -227,9 +279,10 @@ final class Uploads {
 			}
 
 			$files[ $row['post_id'] ] = [
-				'entry_id' => $meta['entry_id'],
-				'name'     => $meta['name'],
-				'size'     => $meta['size'],
+				'entry_id'  => $meta['entry_id'],
+				'name'      => $meta['name'],
+				'size'      => $meta['size'],
+				'reference' => $meta['entry_id'] ? '' : self::reference( (int) $row['post_id'], $meta, (int) $meta['expires'] ),
 			];
 		}
 
@@ -1400,12 +1453,13 @@ final class Uploads {
 	 * @param array $references Completed upload references.
 	 * @param array $removed Native removal references.
 	 * @param bool  $submit Whether to allow final receipt replay.
+	 * @param array $proofs Signed references keyed by attachment ID.
 	 *
 	 * @return true|\WP_Error Field errors or successful adaptation.
 	 *
 	 * @internal
 	 */
-	public static function receive( Form $model, array $context, array &$values, array $files, array $references, array $removed, bool $submit ) {
+	public static function receive( Form $model, array $context, array &$values, array $files, array $references, array $removed, bool $submit, array $proofs = [] ) {
 		$owner     = $context['upload_owner'];
 		$names     = $files['name']['fields'] ?? [];
 		$form      = $model->to_public_array();
@@ -1469,7 +1523,14 @@ final class Uploads {
 		}
 
 		foreach ( $batches as $field_id => $batch ) {
-			$ids   = array_values( array_unique( array_merge( $batch['ids'], $batch['deletions'] ) ) );
+			$ids = array_values( array_unique( array_merge( $batch['ids'], $batch['deletions'] ) ) );
+
+			foreach ( $ids as $id ) {
+				if ( ! self::verify_reference( (int) $id, $form['id'], (int) $field_id, $owner, $proofs[ $id ] ?? null, $submit ) ) {
+					return self::error( __( 'A selected upload could not be verified. Select the file again.', 'logical-forms' ), 403 );
+				}
+			}
+
 			$owned = self::browser_references( $ids, $form['id'], $field_id, $owner, $submit );
 
 			if ( count( $owned ) !== count( $ids ) ) {

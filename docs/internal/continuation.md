@@ -1,5 +1,148 @@
 # Logical Forms continuation
 
+## Reviewed source checkpoint — November 24, 2026
+
+The owner authorized review, regression testing, commit and push for Free Core
+and all six official add-ons. The coordinated source review and exact Git
+receipts are recorded in the
+[checkpoint report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/source-checkpoint-20261124/REPORT.md>).
+Keep current version numbers and existing private branches; this is a source
+checkpoint, not a new beta release. Pro's card now links to its dedicated
+Logical Forms product page. The extra stylesheet trailing blank line is removed.
+
+Draft EDD deliverables/pass exist, but the suite ID is not configured in Core.
+Real store-key acceptance, public Free Core updates, final ZIPs, tags/releases,
+SFTP uploads and store publication remain later work. No local unreleased SDK
+files are copied into Core; its runtime lock remains Licensing SDK 0.1.3.
+
+## Activate directly from contextual previews — November 24
+
+Installed inactive products now offer Activate add-on. PreviewActivation delegates
+to AddOnsPage::change_state(input, false), preserving native permissions, the exact
+operation/add-on nonce, allowlisted packages and dependencies while omitting the
+native fatal-error redirect for AJAX. Missing licensed products retain Manage
+add-ons; missing/unlicensed products retain feature upsells. The shortcut accepts
+activation only and no return URL. Modal supports consumer-owned POST forms and
+setBusy(); the consumer blocks unsaved/busy editors, handles errors as plain text,
+and reloads the current URL after success. Pro fields/options keep their normal
+providers/markers. Product headers remain 13px. See the
+[contract](../developers/admin-modals.md) and
+[activation acceptance](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/preview-activation-20261124/REPORT.md>).
+This supersedes the inactive-product Manage behavior described in the prior
+milestone below. No install/deactivate shortcut, feature/license gate or public
+release is added. The owner-requested test-site-3 Free copy is refreshed.
+
+## Reusable contextual previews — November 24
+
+Admin/Modal registers title, post-safe content/visual, optional footer and CTA under
+a unique key. One native dialog and delegated JS serve static/dynamic triggers and
+the programmatic logicalFormsModal.open/close API. ProPreview supplies twelve Pro
+presentations and four approved missing-add-on previews. Form Settings groups native
+actions under Integrations, with missing Create Posts/User Registration/Help Scout
+previews and an unavailable Entry Editing (Front-end Editing) link. The approved
+follow-up keeps these links discoverable: missing/no key opens the upsell;
+installed inactive or any nonempty saved key opens short status copy with Manage
+add-ons. Real registered settings replace previews. All setup/license decisions
+remain on Add-ons, including no-JS navigation. This supersedes the previous
+owner-suppression rule. Unavailable links share Additional add-ons without repeated
+badges; purchase previews use muted text/subdued icons, management normal text.
+Active providers return to their real positions and empty groups disappear.
+The owner subsequently approved the same modal-destination rule for the twelve
+Pro previews. Keep Pro markers, positions and field/option markup unchanged;
+installed Pro or any saved key directs the preview to Manage add-ons. Active Pro
+retains real providers. Help Scout uses the same branded symbol before/after
+installation. See [the API](../developers/admin-modals.md)
+and [audit/acceptance](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/pro-upsells-20261124/REPORT.md>).
+Store-product creation remains deferred. No release, commit/push or site data
+change was part of the original presentation milestone. The subsequent
+[tab-flow acceptance](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/addon-tab-flow-20261124/REPORT.md>)
+records the owner-requested Free Core installation on test-site-3 for review.
+
+## License-authorized Add-ons installation — November 24
+
+Core now supports Learn more → Install → Activate/Deactivate with one saved suite
+key and native operation/add-on nonces and permissions. Released SDK 0.1.3 owns
+fresh tickets, package validation, destination leases and Plugin_Upgrader. Install
+leaves the add-on inactive and cannot overwrite a folder. Optional validated public
+versions enrich only bundled cards; failed metadata cannot remove local inventory
+or authorize a package. Installed controls remain available after license expiry.
+Pro is optional; Help Scout installation/activation was tested with Core alone.
+Cards use version beneath title and compact, full-width, right-aligned action
+footers. Desktop and phone acceptance is recorded in the
+[installation report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/addons-installation-20261124/REPORT.md>).
+See [the contract](../developers/addons.md). This supersedes the older future-card/
+installation notes below. Real store product/mappings and automatic updater wiring
+remain next; no live store calls, production deployment or Git publication occurred.
+
+## Guest flow redesign — November 23–24
+
+Guest forms no longer create/read lforms_browser. Shared GET markup has empty
+attempt credentials; first JS operation initializes a private signed attempt by
+POST without sending answers. No-JavaScript visitors explicitly Open form by POST.
+Preserve controls through validation, uploads and retries. Native confirmations
+render directly rather than issuing receipt GETs; accepted refreshes are generic.
+Temporary files now require signed file references in addition to stored ownership
+and locked claim checks. Signed-in native session binding remains authoritative,
+including valid auth-cookie detection when REST resets a missing-nonce actor to zero.
+User Registration uses the shared exact-origin boundary before account effects
+and both automatic-login paths; retain email proof, journals and one-time guards.
+See [acceptance and inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/guest-flow-redesign-20261123/REPORT.md>).
+No deployment, public release or Git publication is part of this milestone.
+
+## Native WordPress menu symbol — November 23
+
+The top-level menu now uses the approved FL symbol in a monochrome 20px SVG.
+Dashboard supplies its base64 data URI through the existing menu icon parameter;
+native WordPress SVG painting owns normal/hover/selected scheme colors. Geometry
+comes directly from the final symbol master. No custom menu CSS/JS or shared
+framework changes. See the [acceptance and refreshed Core test ZIP](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/admin-menu-icon-20261123/REPORT.md>).
+
+## Settings and Tools sidebar navigation — November 23
+
+Both pages use primary icon sidebars and existing secondary routes as text tabs
+outside the white working panel. CSS Grid aligns the sidebar with the panel after
+measuring the tabs; phone widths wrap links and tabs without a fixed spacer.
+The owner requested compact gaps and no active dot: active/hover/focused icons use
+the accent color, while active labels stay bold. This supersedes older navigation
+layout notes. Native settings saves, Tools forms/nonces/downloads and permissions
+remain unchanged. SiteTabs accepts optional string icon metadata with a neutral
+fallback. Help Scout owns its existing brand asset on global/form settings;
+User Registration declares user-plus. See the authoritative
+[Settings contract](../developers/plugin-settings.md) and
+[acceptance report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/sidebar-navigation-20261123/REPORT.md>).
+No dependency, version bump, Git publication or release ZIP is part of this work.
+
+## General license widget — November 23
+
+Settings now starts with General and embeds the existing Licensing SDK widget via
+Logical's LicenseManager/LicenseUIHelper adapters. Suite copy preserves existing
+forms/add-ons; both account-prompt and feedback methods return empty content even
+when Connect is active elsewhere. Native AJAX, nonces, permission checks, masking,
+status/details, refresh and removal remain SDK-owned. General explicitly enqueues
+the elected assets and has no duplicate Save form. The private lforms_license
+option is not part of configuration transfer; Free has no paid updater or license gate.
+The owner confirmed the store product does not exist. Activation stays disabled
+without the exact approved LFORMS_LICENSE_ITEM_ID; the manager blocks remote calls
+and key persistence before setup. Do not create production store records implicitly.
+See [the contract](../developers/licensing.md) and
+[widget acceptance](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/license-widget-20261123/REPORT.md>).
+Add-ons inventory/install/activation remains subsequent work.
+
+## Licensing SDK foundation — November 23
+
+Core now embeds released Licensing SDK 0.1.3 through Composer, following the same
+passive registration/elected runtime contract as Gravity and Search. Register the
+candidate immediately after Composer, before plugins_loaded. Preserve one selected
+copy for classes/assets and other plugins' autoload callbacks. No Connect or
+Framework dependency was added by that foundation checkpoint; it originally had no
+Logical key/UI. The subsequent widget is recorded above. Minimums remain PHP 7.4 /
+WordPress 6.5; Free still has no paid updater.
+The released pin includes opt-in installer APIs; Core does not invoke them or
+expose an installation handler. See [the contract](../developers/licensing.md),
+[0.1.3 adoption acceptance](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/core-sdk-013-20261123/REPORT.md>)
+and [initial step-one acceptance](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/licensing-sdk-step1-20261123/REPORT.md>).
+The General widget is now implemented; Add-ons cards remain subsequent work.
+
 ## Focused retention — November 22
 
 Per-form Privacy settings now offer indefinite/Trash/permanent-delete age policies,

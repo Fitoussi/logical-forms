@@ -1,4 +1,5 @@
 import { fieldValidationOptions } from './_validation-config.js';
+import { prepareAttempt } from './_attempt.js';
 
 /**
  * Format native byte counts without theme or upload-library markup.
@@ -108,6 +109,25 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 		container.classList.add( 'is-enhanced' );
 
 		/**
+		 * Keep upload status presentation separate from errors and transport state.
+		 *
+		 * @param {string} message Existing translated feedback, or an empty string.
+		 * @param {string} state Feedback tone, independent of each file's status.
+		 * @return {void}
+		 */
+		function showFeedback( message, state = 'error' ) {
+			feedback.textContent = message;
+			if ( message ) feedback.dataset.uploadState = state;
+			else delete feedback.dataset.uploadState;
+		}
+
+		/** Keep the existing wait message red when a failed file still needs action. */
+		function showPendingFeedback() {
+			const failed = [ ...records ].some( ( record ) => record.status === 'failed' );
+			showFeedback( configuration.pending, failed ? 'error' : 'pending' );
+		}
+
+		/**
 		 * Notify extension listeners and ordinary field relationships.
 		 *
 		 * @param {string} name Event suffix.
@@ -177,6 +197,7 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 							},
 							body: JSON.stringify( {
 								logical_forms: credentials(),
+								reference: record.descriptor.reference || '',
 							} ),
 						}
 					);
@@ -184,14 +205,14 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 									throw new Error( failedMessage );
 				} catch ( error ) {
 					record.status = previousStatus;
-					feedback.textContent = error.message;
+					showFeedback( error.message );
 					return false;
 				}
 			}
 			record.removed = true;
 			record.row.remove();
 			records.delete( record );
-			feedback.textContent = '';
+			showFeedback( '' );
 			update();
 			emit( 'removed', record );
 			return true;
@@ -243,6 +264,13 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 			hidden.value = String( record.descriptor.id );
 			hidden.dataset.uploadReference = '';
 			record.row.append( hidden );
+			if ( ! ownerEdit && record.descriptor.reference ) {
+				const proof = document.createElement( 'input' );
+				proof.type = 'hidden';
+				proof.name = 'logical_forms[upload_proofs][' + record.descriptor.id + ']';
+				proof.value = record.descriptor.reference;
+				record.row.append( proof );
+			}
 		}
 
 		/**
@@ -251,14 +279,24 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 		 * @param {Object} record Selected File, progress and row actions.
 		 * @return {void}
 		 */
-		function upload( record ) {
+		async function upload( record ) {
 			record.status = 'pending';
 			record.retry.hidden = true;
 			record.row.classList.remove( 'has-error' );
 			record.progress.hidden = false;
 			record.progress.value = 0;
 			record.row.setAttribute( 'aria-busy', 'true' );
-			feedback.textContent = '';
+			showFeedback( '' );
+			try {
+				if ( form.hasAttribute( 'data-attempt-pending' ) ) await prepareAttempt( form );
+			} catch {
+				record.status = 'failed';
+				record.row.removeAttribute( 'aria-busy' );
+				record.retry.hidden = false;
+				showFeedback( failedMessage );
+				return;
+			}
+			if ( record.removed ) return;
 			const body = new FormData();
 			for ( const [ key, value ] of Object.entries( credentials() ) ) {
 				body.append( 'logical_forms[' + key + ']', value );
@@ -287,7 +325,7 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 				record.row.classList.add( 'has-error' );
 				record.progress.hidden = true;
 				record.retry.hidden = false;
-				feedback.textContent = message;
+				showFeedback( message );
 				emit( 'failed', record, { message } );
 			}
 			request.addEventListener( 'error', () =>
@@ -347,10 +385,10 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 			const record = {
 				row,
 				status: 'complete',
-				descriptor: { id: Number( row.dataset.uploadId ) },
+				descriptor: { id: Number( row.dataset.uploadId ), reference: row.querySelector( '[name^="logical_forms[upload_proofs]"]' )?.value || '' },
 				saved: row.hasAttribute( 'data-upload-saved' ),
 			};
-			row.querySelector( 'input[type=hidden]' ).dataset.uploadReference =
+			row.querySelector( '[name="' + referenceName + '"]' ).dataset.uploadReference =
 				'';
 			row.querySelector( '[data-upload-remove-native]' ).hidden = true;
 			row.append(
@@ -393,7 +431,7 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 			}
 
 			if ( replaces && [ ...records ].some( ( record ) => record.replaces === replaces ) ) {
-				feedback.textContent = configuration.pending;
+				showPendingFeedback();
 				return;
 			}
 
@@ -410,10 +448,11 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 					file.size > Number( container.dataset.maxBytes ) ||
 					! extensions.includes( extension )
 				) {
-					feedback.textContent =
+					showFeedback(
 						atLimit
 							? rules.upload_count_message || configuration.limits
-							: rules.upload_limits_message || configuration.limits;
+							: rules.upload_limits_message || configuration.limits
+					);
 					continue;
 				}
 				const row = document.createElement( 'li' );
@@ -472,7 +511,7 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 			if ( input.disabled ) return null;
 			const record = [ ...records ].find( ( item ) => item.status !== 'complete' );
 			if ( ! record ) return null;
-			feedback.textContent = configuration.pending;
+			showPendingFeedback();
 			return input;
 		}
 		widgets.push( { container, invalidControl } );

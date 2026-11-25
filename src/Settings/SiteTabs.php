@@ -38,8 +38,10 @@ final class SiteTabs {
 			'position'    => 50,
 			'capability'  => 'manage_options',
 			'portable'    => [],
+			'icon'        => 'logical-forms-icon-settings',
 		];
 		$reserved = [
+			'general',
 			'captcha',
 			'email',
 			'messages',
@@ -53,6 +55,7 @@ final class SiteTabs {
 			|| ! is_string( $tab['title'] ?? null )
 			|| '' === trim( $tab['title'] )
 			|| ! is_string( $tab['description'] )
+			|| ! is_string( $tab['icon'] )
 			|| ! is_int( $tab['position'] )
 			|| ! Schema::valid_key( $tab['capability'] )
 			|| ! is_array( $tab['fields'] ?? null )

@@ -34,9 +34,9 @@ See [multi-page transport](multi-page.md#browser-request-envelope).
 
 The administrator-only Preview page checks the WordPress session and a nonce
 for the saved form. Native POSTs to that page must target the same form. Active
-Preview uses the ordinary signed form controls, AJAX and upload endpoints,
-and confirmation receipts. The normal credentials and receipts already bind
-to the browser and WordPress session.
+Preview uses the ordinary signed form controls, AJAX and upload endpoints.
+Its credentials bind to the native WordPress session; confirmations return in
+the accepted response without a private receipt GET.
 
 A successful Preview submission creates an ordinary entry. Saved action rules,
 notifications and confirmation messages or redirects apply as they do on the
@@ -46,7 +46,7 @@ JavaScript. Inactive forms and the Appearance iframe remain read-only.
 
 ## Request and save flow
 
-1. Verify scalar transport controls, browser/WordPress-session binding, expiry,
+1. Verify privately issued scalar attempt controls, native-session binding when signed in, expiry,
    complete-input marker and bounded native field value shapes.
 2. Look for an accepted attempt using the original field value fingerprint. Checkbox
    lists are deduplicated and bytewise sorted independently of current choices;
@@ -67,8 +67,8 @@ JavaScript. Inactive forms and the Appearance iframe remain read-only.
    submission-accepted actions. The shared Actions dispatcher resolves the required
    default from the accepted private configuration snapshot, then validates the
    provider and final confirmation-filter result.
-8. Message responses use HTTP 303 to a short-lived, browser-bound receipt GET on
-   the same page. Redirect responses use a direct 303 to a validated saved static
+8. Message responses render directly in the accepted POST response. Redirect
+   responses use a direct 303 to a validated saved static
    destination plus explicitly configured, value-encoded query parameters. No receipt
    secrets or implicit field values are appended. See the [Actions guide](actions.md).
 
@@ -165,8 +165,8 @@ permitted markup, placeholders and bounded redirect descriptors. Unsupported des
 empty sanitized messages, unavailable providers/destinations or confirmation
 exceptions fall back to generic success. Known accepted retries return generic
 success without rerunning provider/confirmation/workflow filters or repeating a
-configured redirect. Refreshing a live message receipt preserves its formatted
-message without dispatching. Protected Entry API creation/value edits never
+configured redirect. Refreshing a native POST returns generic accepted-retry
+feedback without dispatching or revealing the previous rich answer output. Protected Entry API creation/value edits never
 implicitly invoke submission Actions.
 
 Pre-save exceptions fail safely without writing. Post-commit action exceptions
@@ -185,30 +185,71 @@ existing builder hooks.
 
 ## Browser context, feedback and caching
 
-The host-only `lforms_browser` cookie is random, HttpOnly, SameSite=Lax, and Secure
-on HTTPS. It is a session cookie, not a stored field value. Each form instance has its
-own random attempt identity and a signature covering site, form ID/version,
-attempt, two-hour expiry, browser cookie and authenticated WordPress session.
+Signed-in forms bind to the authenticated WordPress user ID and native session
+token. No form creates or requires `lforms_browser`; its retired constant remains
+only as a diagnostic identifier for negative tests.
+A user ID without a native session token cannot issue public browser credentials;
+trusted imports continue to use the protected entry API. WordPress authentication
+and REST nonce checks remain in place; the signed form token is still required.
+
+Guest GET markup contains form identity/version and empty attempt controls.
+Before the first upload, navigation or submission, JavaScript requests private
+controls from `POST /logical-forms/v1/forms/{id}/attempts`, sending only the rendered
+version. The no-store response contains an independent random attempt and a
+signature covering site, form ID/version, attempt, two-hour expiry and actor realm.
+The credential is a private attempt capability, not a persistent visitor identity.
+One shared initialization promise per mounted form prevents concurrent uploads
+from receiving different attempts. After initialization, failed or uncertain writes
+retain the same controls; no automatic credential renewal or write replay occurs.
+
+JavaScript-disabled visitors use an explicit **Open form** POST before entering
+answers. That response renders fresh private controls without saving values,
+creating an entry or sending account commands. Subsequent native validation,
+navigation, uploads and accepted retries retain that attempt. Initial private
+guest issuance is never allowed on a web GET. Cached HTML therefore cannot share
+an attempt between visitors, including visitors without JavaScript.
+
 Initial repeated embeds retain separate attempts even though their DOM IDs now use
 the same saved form/field identities. Feedback still routes by saved form ID; see
 [repeated embed limitations](frontend.md#predictable-identifiers-and-repeated-embeds).
-Signing in/out invalidates earlier credentials. A WordPress guest nonce alone
+Signing in/out or changing the native session invalidates earlier credentials.
+Already open signed-in forms from before the context change require a refresh;
+no stored-data migration or legacy-token fallback is used. A WordPress guest nonce alone
 is not used as a visitor session or spam check.
 
-Ordinary shortcode pages establish the cookie and no-cache headers at
-`template_redirect`, before theme output. The renderer also marks forms with
-`DONOTCACHEPAGE` and attempts to prepare context. **Exclude pages containing forms
-from full-page/CDN caches**: PHP cannot fix HTML already served by a cache.
-Dynamic PHP embeddings must prepare context before output, for example call
-`LogicalForms\Submissions\Browser::start()` at `template_redirect` on the specific
-host page. If a new cookie cannot be issued after headers, rendering returns a
-controlled token error. This is an internal first-pass integration requirement,
-not an automatic integration with every builder/cache system.
+Guest GET form markup may be shared by a page cache. Private POST responses,
+authenticated markup, validation feedback and confirmations remain no-cache.
+Changed form versions still require current markup; initialization never silently
+substitutes a new version for stale controls. No persistent-data conversion or
+legacy token-verification fallback is provided for already open old forms.
+
+A valid incoming native login cookie cannot become a guest actor merely because
+WordPress REST resets the current user after a missing REST nonce. Such requests
+must use the native session and a valid nonce after refreshing the page.
+
+Guest account actions have a separate exact-origin check, not a shared guest nonce.
+Core's `Submissions\Origin` compares actual Origin, or HTTP Referer when Origin is
+absent, against the configured site's scheme/host/effective port. Foreign,
+conflicting, opaque, malformed or missing evidence fails before account effects.
+Posted referers, caller context flags, Host and forwarding headers are not authority.
+This check neither authenticates a visitor nor replaces upload ownership or spam
+controls. User Registration retains its journal, approved feed, email proof and
+one-time native sign-in guards.
+
+AJAX permission errors `logical_forms_submission_token` and
+`rest_cookie_invalid_nonce` show the shared, localized `sessionFailed` guidance:
+refresh the page because the form could not be verified or has expired.
+The adapter inserts plain text, focuses the alert and restores the
+controls without replacing answers or automatically retrying. Unknown failures
+retain the generic transport message; arbitrary REST error HTML is not rendered.
+Native token failures use the same message. This improves recovery feedback;
+it does not renew credentials, correct site URLs or bypass a rejected session.
 
 Invalid POSTs render entered values with destination escaping, a linked error
 summary and `aria-invalid`/associated field messages. Normal validation/storage
-errors retain valid attempt controls for a safe retry. Invalid/expired credentials
-are replaced with fresh credentials in the response. A changed form returns 409;
+errors retain valid attempt controls for a safe retry. A native re-render replaces
+invalid/expired credentials; an AJAX permission rejection requires a page refresh.
+A changed form returns 409;
 current labels/settings are rendered with the surviving entered field values for review.
 If a field was removed meanwhile, its unsupported value cannot be saved.
 Feedback is targeted by form ID; repeated copies of the same form on a page share

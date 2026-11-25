@@ -6,20 +6,15 @@
  */
 
 use LogicalForms\UI\Icons;
+use LogicalForms\Admin\ProPreview;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 $trigger_class .= ' logical-forms-locked-option-row';
-
-if ( isset( $notice ) ) {
-	echo '<details class="' . esc_attr( $editor_class ) . ' logical-forms-locked-action-option">';
-	echo '<summary class="' . esc_attr( $trigger_class ) . '">';
-} else {
-	echo '<div class="' . esc_attr( $editor_class ) . '">';
-	echo '<button type="button" class="' . esc_attr( $trigger_class ) . '" data-builder-pro-calculation>';
-}
+echo '<div class="' . esc_attr( $editor_class . ( 'pro-action_conditions' === $preview_key ? ' logical-forms-locked-action-option' : '' ) ) . '">';
+echo '<a href="' . esc_url( ProPreview::action()['url'] ) . '" class="' . esc_attr( $trigger_class ) . '" data-logical-forms-modal="' . esc_attr( $preview_key ) . '" aria-haspopup="dialog" aria-controls="logical-forms-modal">';
 ?>
 		<?php echo Icons::render( $icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shared escaped icon markup. ?>
 		<span>
@@ -28,9 +23,4 @@ if ( isset( $notice ) ) {
 		</span>
 		<span class="logical-forms-locked-option-pro"><?php esc_html_e( 'Pro', 'logical-forms' ); ?></span>
 <?php
-if ( isset( $notice ) ) {
-	echo '</summary>';
-	echo '<div class="logical-forms-notice logical-forms-notice--info"><p>' . esc_html( $notice ) . '</p></div></details>';
-} else {
-	echo '</button></div>';
-}
+echo '</a></div>';

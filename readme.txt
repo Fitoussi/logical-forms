@@ -35,6 +35,16 @@ notifications.
 
 == Changelog ==
 
+= Unreleased =
+* Preview locked Pro features and missing add-ons in one reusable, accessible admin modal.
+* Keep promotional add-on tabs out of the way for installed add-ons and sites with a saved suite key.
+* Install official add-ons with the saved suite license through guarded native WordPress actions; activate them separately after installation.
+* Keep bundled Add-ons cards available offline, with optional public version hints and compact action footers.
+* Use native WordPress sessions for signed-in forms and private, cache-safe POST attempts for guests without a Logical cookie.
+* Return native confirmations directly, verify signed temporary-upload references, and preserve entered answers and attempt identity on failures.
+* Provide an explicit Open form step without JavaScript and a separate exact-origin check for guest account operations.
+* Default message confirmations to Plain, with optional whole-message Notice styling and a reusable class for individual sections.
+
 = 0.1.0-beta.31 =
 * Require explicit review and enablement of duplicated/imported integration actions.
 * Add regression coverage for upload drops and retained single-file selections.

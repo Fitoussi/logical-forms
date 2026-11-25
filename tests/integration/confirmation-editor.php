@@ -119,9 +119,10 @@ $image = Responses::validate(
 );
 $assert( 'html' === $ok( $image )['format'], 'An image-only confirmation keeps its HTML format' );
 $plain    = [
-	'type'    => 'message',
-	'format'  => 'text',
-	'message' => "Plain text & more\nSecond line",
+	'type'       => 'message',
+	'format'     => 'text',
+	'appearance' => 'plain',
+	'message'    => "Plain text & more\nSecond line",
 ];
 $fallback = Responses::fallback();
 $renderer = new Renderer( Loader::forms() );

@@ -27,6 +27,7 @@ $sections        = $page_definition['tabs'] ?? [];
 $header_tabs     = $sections && $show_header && 'header' === $navigation['sections'];
 $sidebar_tabs    = $sections && 'sidebar' === $navigation['sections'];
 $child_layout    = 'sidebar' === $navigation['children'];
+$content_panel   = $sidebar_tabs && ! $child_layout;
 $parent          = $page_definition['tabs'][ $view['route']['tabs'][0] ?? '' ] ?? [];
 $has_children    = ! empty( $parent['children'] );
 $ui->scope_start();
@@ -66,8 +67,13 @@ $ui->scope_start();
 <?php if ( $sidebar_tabs ) : ?>
 <div class="<?php echo esc_attr( $prefix . '-workspace ' . $prefix . '-workspace--sidebar' ); ?>">
 	<nav class="<?php echo esc_attr( $prefix . '-sections' ); ?>" aria-label="<?php echo esc_attr( $page_definition['title'] ); ?>">
-		<?php $this->links( $sections ); ?>
+		<?php $this->links( $sections, [], false, true ); ?>
 	</nav>
+	<?php if ( $content_panel && $has_children ) : ?>
+		<nav class="<?php echo esc_attr( $prefix . '-tabs ' . $prefix . '-tabs--children' ); ?>" aria-label="<?php echo esc_attr( $parent['title'] ); ?>">
+			<?php $this->links( $parent['children'], [ $view['route']['tabs'][0] ] ); ?>
+		</nav>
+	<?php endif; ?>
 <?php endif; ?>
 <main class="<?php echo esc_attr( $prefix . '-content' . ( $wide ? ' ' . $prefix . '-content--wide' : '' ) ); ?>">
 	<?php if ( ( $render_heading && $show_heading ) || $heading_actions ) { ?>
@@ -111,7 +117,7 @@ $ui->scope_start();
 		echo '<div class="' . esc_attr( $prefix . '-settings-layout' . ( $has_children ? ' ' . $prefix . '-settings-layout--sidebar' : '' ) ) . '">';
 	}
 
-	if ( $has_children ) {
+	if ( $has_children && ! $content_panel ) {
 		?>
 		<nav class="<?php echo esc_attr( $prefix . '-tabs ' . $prefix . '-tabs--children' . ( $child_layout ? ' ' . $prefix . '-settings-sidebar' : '' ) ); ?>" aria-label="<?php echo esc_attr( $parent['title'] ); ?>">
 			<?php $this->links( $parent['children'], [ $view['route']['tabs'][0] ] ); ?>
@@ -120,6 +126,10 @@ $ui->scope_start();
 	}
 
 	if ( $child_layout ) {
+		echo '<div class="' . esc_attr( $prefix . '-settings-content' ) . '">';
+	}
+
+	if ( $content_panel ) {
 		echo '<div class="' . esc_attr( $prefix . '-settings-content' ) . '">';
 	}
 
@@ -155,6 +165,10 @@ $ui->scope_start();
 		}
 
 		$this->content( 'after_render' );
+	}
+
+	if ( $content_panel ) {
+		echo '</div>';
 	}
 
 	if ( $child_layout ) {

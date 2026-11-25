@@ -200,6 +200,9 @@
 	.has-error, [data-upload-feedback] {
 		color: #b32d2e;
 	}
+	[data-upload-feedback][data-upload-state="pending"] {
+		color: var(--logical-forms-muted, #626b76);
+	}
 	[data-upload-feedback]:not(:empty) {
 		margin-top: 10px;
 	}

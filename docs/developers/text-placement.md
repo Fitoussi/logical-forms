@@ -70,6 +70,12 @@ The shared `_field-layout.js` places newly created JS/AJAX error nodes using the
 same wrapper classes. Required/custom validation, temporal checks and repeated
 email feedback retain their existing timing and messages. Email confirmation uses
 separate grid rows for above/below messages, retaining two-column controls.
+When Email or Password has a confirmation control, newly placed feedback shares
+one `logical-forms-field-errors` container. Existing direct server feedback moves
+into that container without changing its node, ID, alert role or input references.
+Messages stack with a 6px gap inside the selected grid row; an empty container is
+hidden. Individual validators still own creation, updates and removal. Ordinary
+fields and PHP's single-message, no-JavaScript rendering retain their markup.
 
 Builder previews move existing PHP nodes and their component labels locally after
 ordinary settings updates. They use the draft form's defaults and participate in
@@ -86,3 +92,10 @@ positions through AJAX/reload/JS and no-JS submissions, server/live errors,
 General Settings save, builder Save/Undo, local updates and conditional logic.
 Fixture notifications are disabled; cleanup removes only recorded records and
 the dedicated session. Evidence is under `artifacts/text-placement/`.
+
+`node tests/js/field-error-layout.cjs` covers paired feedback lifecycle, retained
+server nodes and associations, repeated placement, clearing/reuse and ordinary
+field preservation in both positions. The November 23
+[overlap fix report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/validation-error-layout-20261123/REPORT.md>)
+records desktop/mobile browser checks with the real email validators and stacked
+password feedback. No public deployment accompanies that source fix.

@@ -285,6 +285,7 @@ final class Navigation {
 
 			$allowed = [
 				'title',
+				'icon',
 				'capability',
 				'description',
 				'render',
@@ -297,6 +298,10 @@ final class Navigation {
 
 			if ( array_diff( array_keys( $node ), $allowed ) ) {
 				return self::error( 'Unknown item option: ' . $id );
+			}
+
+			if ( array_key_exists( 'icon', $node ) && ! is_string( $node['icon'] ) ) {
+				return self::error( 'Navigation icons must be CSS class strings.' );
 			}
 
 			if ( array_key_exists( 'link_attributes', $node ) && ! Configuration::link_attributes( $node['link_attributes'] ) ) {

@@ -728,10 +728,8 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 		}
 		for ( const row of fragment.querySelectorAll( '[data-locked-option]' ) ) {
 			const enabled = field.settings[ row.dataset.lockedOption ] === true;
-			const badge = row.querySelector( '[data-locked-option-badge]' );
 			const status = row.querySelector( '[data-locked-option-status]' );
-			row.querySelector( 'label > span' ).append( badge, status );
-			row.querySelector( 'input[type="checkbox"]' ).checked = enabled;
+			row.dataset.enabled = String( enabled );
 			status.hidden = ! enabled;
 		}
 		const savedCalculation = fragment.querySelector( '.logical-forms-calculation-editor [data-locked-option-saved]' );
@@ -3320,18 +3318,17 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 	palette.addEventListener( 'click', ( event ) => {
 		const button = event.target.closest( '[data-builder-field-label]' );
 
-		if ( ! button || performance.now() < ignoreClickUntil || drag ) {
+		if ( ! button ) {
 			return;
 		}
 
-		if ( button.hasAttribute( 'data-builder-pro-field' ) ) {
-			showFieldMessage(
-				strings.proField.replace(
-					'%s',
-					() => button.dataset.builderFieldLabel
-				)
-			);
-		} else {
+		if ( performance.now() < ignoreClickUntil || drag ) {
+			event.preventDefault();
+			return;
+		}
+
+		// Locked fields are presentation-only; the shared preview owns their click.
+		if ( ! button.hasAttribute( 'data-builder-pro-field' ) ) {
 			append( button.dataset.dragType );
 		}
 	} );
@@ -3562,12 +3559,6 @@ for ( const root of document.querySelectorAll( '[data-form-builder]' ) ) {
 			next.focus();
 		} );
 	}
-	options.addEventListener( 'click', ( event ) => {
-		if ( event.target.closest( '[data-builder-pro-calculation]' ) ) {
-			showFieldMessage( strings.proCalculation );
-		}
-	} );
-
 	options.addEventListener( 'focusin', ( event ) => {
 		if ( editingControl !== event.target ) {
 			editingControl = null;

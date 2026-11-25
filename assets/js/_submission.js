@@ -1,4 +1,5 @@
 import { placeFieldError } from './_field-layout.js';
+import { prepareAttempt } from './_attempt.js';
 
 /**
  * Send one form instance through REST or native POST using the same envelope.
@@ -13,6 +14,10 @@ export function enhanceSubmission( form ) {
 	const $ = window.jQuery;
 	const configuration = window.logicalFormsSubmission;
 	if ( ! configuration || form.logicalFormsSubmission ) return;
+	const sessionErrors = [
+		'logical_forms_submission_token',
+		'rest_cookie_invalid_nonce',
+	];
 	let busy = false;
 
 	/**
@@ -29,6 +34,7 @@ export function enhanceSubmission( form ) {
 			$( '<div>', {
 				class: 'logical-forms-errors',
 				role: 'alert',
+				tabindex: -1,
 				text: result.message,
 			} ).appendTo( $( form ).find( '[data-submission-feedback]' ) );
 		}
@@ -163,6 +169,18 @@ export function enhanceSubmission( form ) {
 			}
 		);
 		if ( ! form.dispatchEvent( event ) ) return false;
+		busy = true;
+		form.setAttribute( 'aria-busy', 'true' );
+		try {
+			await prepareAttempt( form );
+		} catch {
+			feedback( { message: configuration.failed } );
+			form.querySelector( '.logical-forms-errors' )?.focus();
+			return false;
+		} finally {
+			busy = false;
+			form.removeAttribute( 'aria-busy' );
+		}
 		// Rich-text widgets synchronize on this event before values are serialized.
 		form.dispatchEvent(
 			new CustomEvent( 'logicalforms:values.sync', { bubbles: true } )
@@ -238,6 +256,7 @@ export function enhanceSubmission( form ) {
 			} catch ( failure ) {
 				if (
 					! failure.responseJSON ||
+					sessionErrors.includes( failure.responseJSON.code ) ||
 					! Object.hasOwn( failure.responseJSON, 'accepted' )
 				)
 					throw failure;
@@ -258,14 +277,21 @@ export function enhanceSubmission( form ) {
 			feedback( response );
 			return !! response.navigated;
 		} catch ( failure ) {
+			const sessionFailure = sessionErrors.includes(
+				failure?.responseJSON?.code
+			);
 			const message = document.createElement( 'div' );
 			message.className = 'logical-forms-errors';
 			message.setAttribute( 'role', 'alert' );
-			message.textContent = configuration.failed;
+			message.tabIndex = -1;
+			message.textContent = sessionFailure && configuration.sessionFailed
+				? configuration.sessionFailed
+				: configuration.failed;
 			$( form )
 				.find( '[data-submission-feedback]' )
 				.empty()
 				.append( message );
+			message.focus();
 			form.dispatchEvent(
 				new CustomEvent( 'logicalforms:submission.error', {
 					bubbles: true,

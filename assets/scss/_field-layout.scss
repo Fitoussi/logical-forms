@@ -1,8 +1,26 @@
 // Placement changes DOM order; these rules only supply spacing on the chosen side.
 .logical-forms .logical-forms-description-above > .logical-forms-field-description,
 .logical-forms .logical-forms-validation-above > .logical-forms-field-error,
-.logical-forms .logical-forms-validation-above > .logical-forms-input-error {
+.logical-forms .logical-forms-validation-above > .logical-forms-input-error,
+.logical-forms .logical-forms-validation-above > .logical-forms-field-errors {
 	margin: 0 0 8px;
+}
+// The group occupies one paired-input grid cell; its messages keep normal flow.
+.logical-forms .logical-forms-field-errors {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 8px 0 0;
+
+	&:empty {
+		display: none;
+	}
+
+	> .logical-forms-field-error, > .logical-forms-input-error {
+		margin: 0;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
 }
 .logical-forms-description-above > .logical-forms-control .logical-forms-input-description,
 .logical-forms-drag-field-preview.logical-forms-description-above .logical-forms-input-description {

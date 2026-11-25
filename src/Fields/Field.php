@@ -10,6 +10,7 @@ namespace LogicalForms\Fields;
 use LogicalForms\Admin\Dashboard\UI\Controls as UI;
 use LogicalForms\Admin\Forms\Builder\ChoicesEditor;
 use LogicalForms\Admin\SettingControls;
+use LogicalForms\Admin\ProPreview;
 use LogicalForms\Conditions;
 use LogicalForms\Forms\FieldIds;
 use LogicalForms\Forms\Identifier;
@@ -1943,20 +1944,11 @@ abstract class Field {
 	 */
 	protected function render_locked_option( UI $ui, string $label, string $key ): void {
 		$id = $ui->id( 'field-' . $this->id . '-locked-' . $key );
-		echo '<div class="logical-forms-builder-locked-option" data-locked-option="' . esc_attr( $key ) . '">';
-
-		$ui->checkbox(
-			[
-				'id'         => $id,
-				'name'       => null,
-				'label'      => $label,
-				'attributes' => [ 'disabled' => true ],
-			]
-		);
-
+		echo '<a id="' . esc_attr( $id ) . '" href="' . esc_url( ProPreview::action()['url'] ) . '" class="logical-forms-builder-locked-option" data-locked-option="' . esc_attr( $key ) . '" data-logical-forms-modal="pro-' . esc_attr( $key ) . '" aria-haspopup="dialog" aria-controls="logical-forms-modal">';
+		echo '<span class="logical-forms-pro-preview-checkbox" aria-hidden="true"></span><span>' . esc_html( $label ) . '</span>';
 		echo '<span class="logical-forms-builder-pro-badge" data-locked-option-badge>' . esc_html__( 'Pro', 'logical-forms' ) . '</span>';
 		echo '<span class="logical-forms-config-help" data-locked-option-status hidden>' . esc_html__( 'Saved · Inactive', 'logical-forms' ) . '</span>';
-		echo '</div>';
+		echo '</a>';
 	}
 
 	/**

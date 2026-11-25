@@ -10,6 +10,7 @@ namespace LogicalForms\Admin\Entries;
 use LogicalForms\Forms\Layout;
 use LogicalForms\Loader;
 use LogicalForms\API;
+use LogicalForms\Admin\ProPreview;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -411,9 +412,7 @@ final class Detail {
 			return;
 		}
 
-		echo '<details class="logical-forms-entry-edit-locked">';
-		echo '<summary class="button">' . esc_html__( 'Edit entry', 'logical-forms' ) . ' <span class="logical-forms-entry-pro-badge">' . esc_html__( 'Pro', 'logical-forms' ) . '</span></summary>';
-		echo '<div class="logical-forms-notice logical-forms-notice--info"><p>' . esc_html__( 'Entry editing is available in Logical Forms Pro. Activate Pro to use it.', 'logical-forms' ) . '</p></div></details>';
+		echo '<a class="button" href="' . esc_url( ProPreview::action()['url'] ) . '" data-logical-forms-modal="pro-entry_edit" aria-haspopup="dialog" aria-controls="logical-forms-modal">' . esc_html__( 'Edit entry', 'logical-forms' ) . ' <span class="logical-forms-entry-pro-badge">' . esc_html__( 'Pro', 'logical-forms' ) . '</span></a>';
 	}
 
 	/**

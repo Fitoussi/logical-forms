@@ -428,6 +428,29 @@ empty filtered messages fail without overwriting saved configuration. Image-only
 messages are valid. The provider's declared editor control carries max_bytes so
 validation and the UI use the same message contract.
 
+**Message appearance** is independent of the message format. `appearance: plain`
+is the default when omitted and adds no surrounding background, border or box
+padding. `appearance: notice` applies the notice box to the whole message. The
+setting is available only for Message confirmations; Page/Redirect settings do
+not include it. HTML and `{all_fields}` work with either appearance.
+
+For a notice around only one section, keep Plain selected and use the documented
+`logical-forms-confirmation-notice` class in the Code editor:
+
+```html
+<div class="logical-forms-confirmation-notice">
+  <p>Thank you! We received your support request.</p>
+</div>
+
+{all_fields}
+```
+
+The selected section and whole-message Notice share one CSS rule. The class is
+preserved by the existing WordPress post-content allowlist; scripts, event
+attributes and unsafe URLs remain filtered. Plain does not strip HTML or remove
+the recap's own formatting. No automatic content-length/HTML/tag detection or
+rewriting of existing form settings is performed.
+
 Existing plain-text configurations are not rewritten on read. The page converts
 only its displayed draft to escaped HTML paragraphs/line breaks; saving explicitly
 adopts HTML. API clients may retain plain text. Failed HTML input and held versions
@@ -523,12 +546,14 @@ Response providers return data, without printing, calling redirect functions or
 doing external work:
 
 ```json
-{"type":"message","format":"text","message":"Thank you."}
-{"type":"message","format":"html","message":"<p>Thank you.</p>"}
+{"type":"message","format":"text","appearance":"plain","message":"Thank you."}
+{"type":"message","format":"html","appearance":"notice","message":"<p>Thank you.</p>"}
 {"type":"redirect","url":"https://example.test/thank-you/"}
 ```
 
-Every message response must declare `format` as `text` or `html`. Provider and
+Every message response must declare `format` as `text` or `html`. Its optional
+`appearance` must be `plain` or `notice`; validation fills omitted appearance with
+`plain`. The generic fallback is also Plain. Provider and
 final-filter results pass through `Responses::validate()`. Invalid responses or
 exceptions fall back to the generic plain-text message after the entry is accepted.
 

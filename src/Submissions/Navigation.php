@@ -205,7 +205,7 @@ final class Navigation {
 		$intent  = $input['intent'] ?? 'submit';
 		$number  = $input['page'] ?? '1';
 		$intents = [ 'next', 'previous', 'submit', 'review', 'edit_review', 'return_review' ];
-		$maps    = [ 'fields', 'confirmations', 'uploads', 'remove_uploads', 'verification', 'secrets' ];
+		$maps    = [ 'fields', 'confirmations', 'uploads', 'remove_uploads', 'upload_proofs', 'verification', 'secrets' ];
 
 		if ( isset( $input['edit_review_step'] ) ) {
 			$intent = 'edit_review';
@@ -256,7 +256,7 @@ final class Navigation {
 		$upload_context             = $context + [ 'upload_owner' => Browser::key( $feedback['request']['attempt'] ) ];
 		$feedback['page']           = $number;
 		$feedback['eligible_pages'] = $state['eligible'];
-		$uploaded                   = Uploads::receive( $model, $upload_context, $feedback['values'], $files, $input['uploads'] ?? [], $input['remove_uploads'] ?? [], 'submit' === $intent );
+		$uploaded                   = Uploads::receive( $model, $upload_context, $feedback['values'], $files, $input['uploads'] ?? [], $input['remove_uploads'] ?? [], 'submit' === $intent, $input['upload_proofs'] ?? [] );
 
 		if ( is_wp_error( $uploaded ) ) {
 			return $uploaded;

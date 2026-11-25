@@ -286,7 +286,7 @@ $groups += [ 'general' => __( 'Settings', 'logical-forms' ) ];
 		$trigger_class = 'logical-forms-condition-trigger';
 		$icon          = 'logical-forms-icon-settings';
 		$label         = __( 'Conditional logic', 'logical-forms' );
-		$notice        = __( 'Conditional logic for actions is available in Logical Forms Pro. Activate Pro to use it.', 'logical-forms' );
+		$preview_key   = 'pro-action_conditions';
 		$option_saved  = $conditions['enabled'] || ! empty( $conditions['rules'] );
 		require __DIR__ . '/locked-option-row.php';
 	}

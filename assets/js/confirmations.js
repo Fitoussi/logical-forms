@@ -85,6 +85,7 @@ for ( const form of document.querySelectorAll( '[data-confirmation-settings]' ) 
 	const update = () => {
 		for ( const [ name, active ] of Object.entries( {
 			format: mode.value === 'message',
+			appearance: mode.value === 'message',
 			message: mode.value === 'message',
 			page_id: mode.value === 'page',
 			url: mode.value === 'redirect',

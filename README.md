@@ -1,5 +1,10 @@
 # Logical Forms
 
+[Suite licensing](docs/developers/licensing.md) uses the shared SDK widget in
+Settings → General, with Logical wording and no Connect dependency or prompts.
+Activation stays disabled until the approved store product is configured.
+The Add-ons page and installation policy remain subsequent steps.
+
 [Privacy](docs/developers/privacy.md) adds per-form subject identification,
 selected-field personal data export and opt-in permanent entry erasure through
 WordPress Tools. Existing forms retain their default policy; accounts, native

@@ -1,0 +1,289 @@
+<?php
+/**
+ * Official cards, licensed installation and native plugin activation.
+ *
+ * @package LogicalForms\Admin
+ */
+
+namespace LogicalForms\Admin;
+
+use LogicalForms\AddOns\Catalog;
+use LogicalForms\AddOns\Installer;
+use LogicalForms\AddOns\StoreCatalog;
+use LogicalForms\Licensing\LicenseManager;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Browse local inventory without requiring a store connection.
+ */
+final class AddOnsPage {
+
+	/**
+	 * Canonical page destination, independent of external return URLs.
+	 *
+	 * @return string Native admin URL.
+	 */
+	public static function url(): string {
+		return admin_url( 'admin.php?page=logical-forms-addons' );
+	}
+
+	/**
+	 * Prepare cards or process the explicit native plugin-state POST.
+	 *
+	 * @return array Prepared framework state.
+	 */
+	public function load(): array {
+		$error = null;
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Fixed request method; change_state() validates controls and nonce.
+		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- change_state() verifies the exact operation/add-on nonce before writing.
+			$result = $this->change_state( wp_unslash( $_POST ) );
+
+			if ( ! is_wp_error( $result ) ) {
+				wp_safe_redirect( self::url(), 303 );
+				exit;
+			}
+
+			$error = $result;
+		}
+
+		$license = class_exists( 'OddlyLogical\Licensing\LicenseManagerBase' ) ? ( new LicenseManager() )->catalog_status() : 'unavailable';
+		$catalog = 'valid' === $license ? StoreCatalog::read() : [];
+		wp_enqueue_style( 'logical-forms-addons', LFORMS_URL . 'build/css/addons.min.css', [], (string) filemtime( LFORMS_PATH . 'build/css/addons.min.css' ) );
+		add_filter( 'admin_body_class', [ $this, 'body_class' ] );
+		return [
+			'data' => [
+				'cards'         => $this->cards( is_wp_error( $catalog ) ? [] : $catalog ),
+				'license'       => $license,
+				'error'         => $error,
+				'catalog_error' => is_wp_error( $catalog ) ? $catalog : null,
+			],
+		];
+	}
+
+	/**
+	 * Read native installation state and requirements on this screen only.
+	 *
+	 * @param array $versions Validated public versions for known add-ons.
+	 * @return array Official cards with effective native state.
+	 */
+	public function cards( array $versions = [] ): array {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$installed = get_plugins();
+		$cards     = [];
+
+		foreach ( Catalog::all() as $slug => $definition ) {
+			$plugin  = Catalog::plugin( $slug );
+			$present = isset( $installed[ $plugin ] );
+			$active  = $present && is_plugin_active( $plugin );
+			$blocked = null;
+			$version = $present ? $installed[ $plugin ]['Version'] : '';
+			$latest  = $versions[ $slug ] ?? '';
+
+			if ( $present ) {
+				$blocked = $active ? $this->deactivation_error( $plugin ) : $this->activation_error( $plugin );
+			}
+
+			$cards[ $slug ] = $definition + [
+				'plugin'           => $plugin,
+				'state'            => $active ? 'active' : ( $present ? 'inactive' : 'missing' ),
+				'version'          => $present ? $version : $latest,
+				'update_available' => $present && '' !== $latest && version_compare( $latest, $version, '>' ) ? $latest : '',
+				'can_install'      => Installer::available(),
+				'blocked'          => $blocked,
+			];
+		}
+
+		return $cards;
+	}
+
+	/**
+	 * Install or change a known add-on with native permissions and hooks.
+	 *
+	 * @param array $input Unslashed native POST controls.
+	 * @param bool  $redirect_on_error Whether native activation may set its fatal-error recovery redirect.
+	 *
+	 * @return true|\WP_Error Native operation outcome.
+	 */
+	public function change_state( array $input, bool $redirect_on_error = true ) {
+		$slug       = $input['lforms_addon'] ?? null;
+		$nonce      = $input['lforms_addon_nonce'] ?? null;
+		$operation  = $input['lforms_addon_action'] ?? null;
+		$operations = [
+			'install',
+			'activate',
+			'deactivate',
+		];
+
+		if (
+			'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Exact method comparison only.
+			|| ! current_user_can( 'manage_options' )
+			|| ! is_string( $slug )
+			|| ! is_string( $nonce )
+			|| ! is_string( $operation )
+			|| ! in_array( $operation, $operations, true )
+			|| ! wp_verify_nonce( $nonce, 'lforms_addon:' . $operation . ':' . $slug )
+		) {
+			return new \WP_Error( 'logical_forms_addon_request', __( 'This add-on request could not be verified. Reload the page and try again.', 'logical-forms' ) );
+		}
+
+		$plugin = Catalog::plugin( $slug );
+
+		if ( '' === $plugin ) {
+			return new \WP_Error( 'logical_forms_addon_unknown', __( 'Choose an official Logical Forms add-on.', 'logical-forms' ) );
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+
+		if ( 'install' === $operation ) {
+			return Installer::install( $slug );
+		}
+
+		if ( 'deactivate' === $operation ) {
+			$error = $this->deactivation_error( $plugin );
+
+			if ( is_wp_error( $error ) ) {
+				return $error;
+			}
+
+			deactivate_plugins( $plugin, false, false );
+			return is_plugin_active( $plugin ) ? new \WP_Error( 'logical_forms_addon_deactivation', __( 'The add-on could not be deactivated. Review its status on the Plugins page.', 'logical-forms' ) ) : true;
+		}
+
+		$error = $this->activation_error( $plugin );
+
+		if ( is_wp_error( $error ) ) {
+			return $error;
+		}
+
+		if ( is_plugin_active( $plugin ) ) {
+			return true;
+		}
+
+		$result = activate_plugin( $plugin, $redirect_on_error ? self::url() : '' );
+		return is_wp_error( $result ) ? $result : true;
+	}
+
+	/**
+	 * Retain native per-plugin authority and active dependency protection.
+	 *
+	 * @param string $plugin Canonical allowlisted basename.
+	 *
+	 * @return \WP_Error|null Why site deactivation is blocked.
+	 */
+	private function deactivation_error( string $plugin ): ?\WP_Error {
+		if ( ! current_user_can( 'deactivate_plugin', $plugin ) ) {
+			return new \WP_Error( 'logical_forms_addon_forbidden', __( 'You do not have permission to deactivate this add-on.', 'logical-forms' ) );
+		}
+
+		if ( is_plugin_active_for_network( $plugin ) ) {
+			return new \WP_Error( 'logical_forms_addon_network', __( 'Manage this network-active add-on from Network Admin.', 'logical-forms' ) );
+		}
+
+		foreach ( get_plugins() as $file => $header ) {
+			if ( ! is_plugin_active( $file ) ) {
+				continue;
+			}
+
+			$dependencies = array_map( 'trim', explode( ',', $header['RequiresPlugins'] ) );
+
+			if ( in_array( dirname( $plugin ), $dependencies, true ) ) {
+				/* translators: %s: Name of an active dependent plugin. */
+				return new \WP_Error( 'logical_forms_addon_dependent', sprintf( __( 'Deactivate %s first because it requires this add-on.', 'logical-forms' ), $header['Name'] ) );
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Recheck activation authority, local package and native dependency rules.
+	 *
+	 * @param string $plugin Canonical allowlisted basename.
+	 *
+	 * @return \WP_Error|null Why activation is blocked, if anything.
+	 */
+	private function activation_error( string $plugin ): ?\WP_Error {
+		if ( ! current_user_can( 'activate_plugin', $plugin ) ) {
+			return new \WP_Error( 'logical_forms_addon_forbidden', __( 'You do not have permission to activate this add-on.', 'logical-forms' ) );
+		}
+
+		if ( is_multisite() && is_network_only_plugin( $plugin ) ) {
+			return new \WP_Error( 'logical_forms_addon_network', __( 'Activate this add-on from Network Admin.', 'logical-forms' ) );
+		}
+
+		$valid = validate_plugin( $plugin );
+
+		if ( is_wp_error( $valid ) ) {
+			return $valid;
+		}
+
+		if ( ! is_readable( WP_PLUGIN_DIR . '/' . dirname( $plugin ) . '/vendor/autoload.php' ) ) {
+			return new \WP_Error( 'logical_forms_addon_incomplete', __( 'Reinstall the complete add-on ZIP before activating it.', 'logical-forms' ) );
+		}
+
+		$headers = get_plugin_data( WP_PLUGIN_DIR . '/' . $plugin, false, false );
+
+		if ( ! is_wp_version_compatible( $headers['RequiresWP'] ) || ! is_php_version_compatible( $headers['RequiresPHP'] ) ) {
+			return new \WP_Error( 'logical_forms_addon_requirements', __( 'Update WordPress or PHP to meet this add-on’s requirements before activating it.', 'logical-forms' ) );
+		}
+
+		$installed    = get_plugins();
+		$dependencies = explode( ',', $headers['RequiresPlugins'] );
+
+		foreach ( $dependencies as $dependency ) {
+			$dependency = trim( $dependency );
+
+			if ( '' === $dependency ) {
+				continue;
+			}
+
+			$active = false;
+
+			foreach ( $installed as $file => $header ) {
+				if ( ( dirname( $file ) === $dependency || $file === $dependency . '.php' ) && is_plugin_active( $file ) ) {
+					$active = true;
+					break;
+				}
+			}
+
+			if ( ! $active ) {
+				$names = [
+					'logical-forms' => 'Logical Forms',
+					'geo-my-wp'     => 'GEO my WP',
+				];
+				/* translators: %s: Required plugin name, or its declared slug when unavailable locally. */
+				return new \WP_Error( 'logical_forms_addon_dependency', sprintf( __( 'Requires %s to be installed and active.', 'logical-forms' ), $names[ $dependency ] ?? $dependency ) );
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Keep styling on the Add-ons screen.
+	 *
+	 * @param string $classes Existing body classes.
+	 *
+	 * @return string Scoped classes.
+	 */
+	public function body_class( string $classes ): string {
+		return $classes . ' logical-forms-addons-screen';
+	}
+
+	/**
+	 * Render the PHP-owned catalog without key fields or a settings Save form.
+	 *
+	 * @param array $view Prepared framework state.
+	 *
+	 * @return void
+	 */
+	public function render( array $view ): void {
+		$data = $view['data'];
+		require LFORMS_PATH . 'templates/admin/addons.php';
+	}
+}

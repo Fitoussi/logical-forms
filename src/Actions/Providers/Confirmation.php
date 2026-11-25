@@ -59,9 +59,10 @@ class Confirmation extends ResponseAction {
 	 */
 	public function defaults(): array {
 		return [
-			'mode'    => 'message',
-			'format'  => 'text',
-			'message' => Responses::fallback()['message'],
+			'mode'       => 'message',
+			'format'     => 'text',
+			'appearance' => 'plain',
+			'message'    => Responses::fallback()['message'],
 		];
 	}
 
@@ -92,6 +93,20 @@ class Confirmation extends ResponseAction {
 				'options'    => [
 					'text' => __( 'Plain text', 'logical-forms' ),
 					'html' => __( 'Basic HTML', 'logical-forms' ),
+				],
+			],
+			'appearance'       => [
+				'type'        => 'select',
+				'value_type'  => 'string',
+				'label'       => __( 'Message appearance', 'logical-forms' ),
+				'description' => sprintf(
+					/* translators: %s: Example HTML for a notice around part of a confirmation. */
+					__( 'Plain has no surrounding box. Notice styles the whole message. With Plain, use %s in the Code editor to style one section, then place {all_fields} below it.', 'logical-forms' ),
+					'<div class="logical-forms-confirmation-notice">Thank you!</div>'
+				),
+				'options'     => [
+					'plain'  => __( 'Plain', 'logical-forms' ),
+					'notice' => __( 'Notice', 'logical-forms' ),
 				],
 			],
 			'message'          => [
@@ -186,10 +201,16 @@ class Confirmation extends ResponseAction {
 			'text',
 			'html',
 		];
+		$message_keys    = [
+			'mode',
+			'format',
+			'appearance',
+			'message',
+		];
 
 		if (
 			'message' !== $mode
-			|| count( $settings ) !== 3
+			|| array_diff( array_keys( $settings ), $message_keys )
 			|| ! isset( $settings['format'], $settings['message'] )
 			|| ! is_string( $settings['message'] )
 			|| ! in_array( $settings['format'], $allowed_formats, true )
@@ -199,9 +220,10 @@ class Confirmation extends ResponseAction {
 
 		$validated = Responses::validate(
 			[
-				'type'    => 'message',
-				'format'  => $settings['format'],
-				'message' => $settings['message'],
+				'type'       => 'message',
+				'format'     => $settings['format'],
+				'appearance' => array_key_exists( 'appearance', $settings ) ? $settings['appearance'] : 'plain',
+				'message'    => $settings['message'],
 			]
 		);
 
@@ -257,9 +279,10 @@ class Confirmation extends ResponseAction {
 		}
 
 		return [
-			'type'    => 'message',
-			'format'  => $settings['format'],
-			'message' => Resolver::replace( $settings['message'], $entry, $form, 'confirmation', 'html' === $settings['format'] ),
+			'type'       => 'message',
+			'format'     => $settings['format'],
+			'appearance' => $settings['appearance'] ?? 'plain',
+			'message'    => Resolver::replace( $settings['message'], $entry, $form, 'confirmation', 'html' === $settings['format'] ),
 		];
 	}
 

@@ -64,6 +64,15 @@ final class SubmissionsController {
 	public function register(): void {
 		register_rest_route(
 			Routes::API_NAMESPACE,
+			'/forms/(?P<form_id>[1-9][0-9]*)/attempts',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => [ $this, 'attempt_permission' ],
+				'callback'            => [ $this, 'attempt' ],
+			]
+		);
+		register_rest_route(
+			Routes::API_NAMESPACE,
 			'/forms/(?P<form_id>[1-9][0-9]*)/submissions',
 			[
 				'methods'             => 'POST',
@@ -71,6 +80,54 @@ final class SubmissionsController {
 				'callback'            => [ $this, 'process' ],
 			]
 		);
+	}
+
+	/**
+	 * Issue no private controls from shared GET markup or for a stale form.
+	 *
+	 * @param \WP_REST_Request $request Public initialization without answers.
+	 * @return true|\WP_Error Access result.
+	 */
+	public function attempt_permission( \WP_REST_Request $request ) {
+		$route = $request->get_url_params();
+		$model = $this->forms->get_public_object( (int) ( $route['form_id'] ?? 0 ) );
+
+		if ( is_wp_error( $model ) ) {
+			return $model;
+		}
+
+		$input = $this->input( $request );
+
+		if ( ! is_string( $input['version'] ?? null ) || (string) $model->get_version() !== $input['version'] ) {
+			return new \WP_Error( 'logical_forms_submission_token', Browser::error_message(), [ 'status' => 403 ] );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Return a private stateless attempt; never consume or replay a submission.
+	 *
+	 * @param \WP_REST_Request $request Initialization request.
+	 * @return \WP_REST_Response|\WP_Error Signed controls only.
+	 */
+	public function attempt( \WP_REST_Request $request ) {
+		$permission = $this->attempt_permission( $request );
+
+		if ( is_wp_error( $permission ) ) {
+			return $permission;
+		}
+
+		$route    = $request->get_url_params();
+		$model    = $this->forms->get_public_object( (int) $route['form_id'] );
+		$controls = is_wp_error( $model ) ? $model : Browser::issue( $model->to_public_array() );
+
+		if ( is_wp_error( $controls ) ) {
+			return $controls;
+		}
+
+		$controls['complete'] = $controls['token'];
+		return new \WP_REST_Response( $controls, 200, [ 'Cache-Control' => 'no-store, private' ] );
 	}
 
 	/**

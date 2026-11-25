@@ -203,6 +203,11 @@ $boundary->record = [
 // The recording boundary bypasses registration; only capability reads are needed.
 $registry = new LogicalForms\Fields\Registry();
 $types_property = new ReflectionProperty( $registry, 'types' );
+
+if ( PHP_VERSION_ID < 80100 ) {
+	$types_property->setAccessible( true );
+}
+
 $types_property->setValue( $registry, [
 	'text'  => new LogicalForms\Fields\Text(),
 	'email' => new LogicalForms\Fields\Email()

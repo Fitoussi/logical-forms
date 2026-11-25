@@ -127,7 +127,12 @@ final class UploadsController {
 		}
 
 		$controls = $this->controls( $request );
-		$result   = Uploads::delete_temporary( $id, (int) $request['form_id'], (int) $request['field_id'], Browser::key( $controls['attempt'] ) );
+
+		if ( ! Uploads::verify_reference( $id, (int) $request['form_id'], (int) $request['field_id'], Browser::key( $controls['attempt'] ), $body['reference'] ?? null ) ) {
+			return new \WP_Error( 'logical_forms_upload_forbidden', __( 'The selected upload could not be verified.', 'logical-forms' ), [ 'status' => 403 ] );
+		}
+
+		$result = Uploads::delete_temporary( $id, (int) $request['form_id'], (int) $request['field_id'], Browser::key( $controls['attempt'] ) );
 		return is_wp_error( $result ) ? $result : new \WP_REST_Response( [ 'deleted' => true ], 200, [ 'Cache-Control' => 'no-store' ] );
 	}
 

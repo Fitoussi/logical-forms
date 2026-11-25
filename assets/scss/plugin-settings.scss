@@ -1,6 +1,6 @@
 @use 'settings-defaults';
 
-/* Product settings use a compact header; only real child categories need a sidebar. */
+/* Settings and Tools share primary sidebars and horizontal secondary categories. */
 body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
 	--logical-forms-admin-canvas: #f7f7f4;
 	background: #f7f7f4;
@@ -13,7 +13,7 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
 
 		.logical-forms-header--compact {
 			display: grid;
-			grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+			grid-template-columns: auto minmax(0, 1fr);
 			align-items: center;
 			gap: 20px;
 			min-height: 74px;
@@ -35,22 +35,6 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
 				flex-shrink: 0;
 			}
 
-			.logical-forms-tabs {
-				display: flex;
-				align-self: stretch;
-				margin: 0;
-				border: 0;
-				gap: 26px;
-			}
-
-			.logical-forms-tabs a {
-				display: flex;
-				align-items: center;
-				min-height: 72px;
-				padding: 0;
-				font-weight: 500;
-			}
-
 			.logical-forms-header-actions {
 				display: flex;
 				justify-content: flex-end;
@@ -60,10 +44,6 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
 
 		.logical-forms-content {
 			padding-top: 36px;
-		}
-		.logical-forms-settings-content {
-			min-width: 0;
-			grid-column: 2;
 		}
 		.logical-forms-settings-field {
 			@include settings-defaults.field;
@@ -87,32 +67,6 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
 		.logical-forms-settings-content > form[data-settings-form] > .logical-forms-save {
 			max-width: 640px;
 			justify-content: flex-start;
-		}
-
-		.logical-forms-settings-layout {
-			display: grid;
-			grid-template-columns: 190px minmax(0, 1fr);
-			gap: 36px;
-		}
-
-		.logical-forms-settings-sidebar {
-			display: flex;
-			flex-direction: column;
-			align-items: stretch;
-			gap: 4px;
-			margin: 0;
-			padding-inline-end: 24px;
-			border: 0;
-			border-inline-end: 1px solid var(--logical-forms-admin-border);
-
-			a {
-				padding: 10px 0;
-				border: 0;
-				font-weight: 500;
-			}
-			[aria-current] {
-				color: var(--logical-forms-admin-accent);
-			}
 		}
 
 		.logical-forms-plugin-settings {
@@ -191,37 +145,12 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
 			.logical-forms-brand {
 				min-height: 60px;
 			}
-			.logical-forms-tabs {
-				grid-row: 2;
-				grid-column: 1 / -1;
-				justify-content: center;
-			}
-			.logical-forms-tabs a {
-				min-height: 44px;
-			}
 			.logical-forms-header-actions {
 				grid-row: 1;
 				grid-column: 2;
 			}
 		}
 
-		.logical-forms-app .logical-forms-settings-layout {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 24px;
-		}
-
-		.logical-forms-app .logical-forms-settings-content {
-			grid-column: 1;
-		}
-
-		.logical-forms-app .logical-forms-settings-sidebar {
-			flex-direction: row;
-			flex-wrap: wrap;
-			gap: 20px;
-			padding: 0;
-			border: 0;
-			border-bottom: 1px solid var(--logical-forms-admin-border);
-		}
 	}
 }
 
@@ -233,48 +162,92 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
 	.logical-forms-app {
 		--logical-forms-plugin-section-label: 150px;
 		--logical-forms-plugin-section-gap: 20px;
-		.logical-forms-content {
+		.logical-forms-workspace--sidebar {
+			box-sizing: border-box;
+			width: 100%;
 			max-width: 1110px;
-			padding-top: 38px;
-		}
-		.logical-forms-settings-layout {
+			margin: 0 auto;
+			padding: 24px 32px 48px;
 			grid-template-columns: 190px minmax(0, 1fr);
-			gap: 0;
 			align-items: start;
+			align-content: start;
+			row-gap: 0;
+
+			> .logical-forms-tabs--children {
+				grid-column: 2;
+				grid-row: 1;
+			}
+
+			&:has(> .logical-forms-tabs--children) > :is(.logical-forms-sections, .logical-forms-content) {
+				grid-row: 2;
+			}
+
+			> .logical-forms-content {
+				box-sizing: border-box;
+				grid-column: 2;
+				max-width: none;
+				margin: 0;
+				padding: 0;
+			}
 		}
 		.logical-forms-settings-content {
-			box-sizing: border-box;
 			padding: 24px;
 			border: 1px solid var(--logical-forms-admin-border);
 			border-radius: 4px;
 			background: #fff;
 		}
-		.logical-forms-settings-sidebar {
+		.logical-forms-sections {
+			display: flex;
+			flex-direction: column;
+			align-items: stretch;
 			border: 0;
-			padding-top: 7px;
+			background: transparent;
+			padding: 0;
 			gap: 0;
-			a {
+
+			> a {
 				position: relative;
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				margin: 0;
 				padding: 8px 18px;
+				border: 0;
+				border-radius: 0;
 				color: var(--logical-forms-admin-muted);
 				font-weight: 400;
+				overflow-wrap: break-word;
 			}
-			[aria-current] {
+			> a > .logical-forms-icon {
+				width: 18px;
+				height: 18px;
+				flex: none;
+			}
+			> a[aria-current] {
 				color: var(--logical-forms-admin-text);
+				background: transparent;
 				font-weight: 600;
 			}
-			[aria-current]::before {
-				position: absolute;
-				content: '';
-				width: 7px;
-				height: 7px;
-				inset-inline-start: 1px;
-				top: 50%;
-				transform: translateY(-50%) rotate(-14deg);
-				border-radius: 1px;
-				background: var(--logical-forms-admin-accent);
+			> a[aria-current]::before {
+				content: none;
+			}
+			> a:is([aria-current], :hover, :focus-visible) > .logical-forms-icon {
+				color: var(--logical-forms-admin-accent);
 			}
 		}
+		.logical-forms-tabs--children {
+			margin: 0 0 16px;
+			gap: 0 20px;
+
+			> a {
+				box-sizing: border-box;
+				display: inline-flex;
+				align-items: center;
+				min-height: 40px;
+				padding: 8px 2px;
+			}
+		}
+
 		.logical-forms-transfer > h2,
 		#logical-forms-export-forms > h2,
 		#logical-forms-export-entries > h2 {
@@ -312,7 +285,7 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
 			font-size: 13px;
 			line-height: 1.6;
 		}
-		:is(.logical-forms-captcha-settings, .logical-forms-messages-settings, .logical-forms-email-settings, .logical-forms-site-extension-settings, .logical-forms-transfer) {
+		:is(.logical-forms-general-settings, .logical-forms-captcha-settings, .logical-forms-messages-settings, .logical-forms-email-settings, .logical-forms-site-extension-settings, .logical-forms-transfer) {
 			.logical-forms-plugin-section {
 				display: grid;
 				grid-template-columns: var(--logical-forms-plugin-section-label) minmax(0, 1fr);
@@ -357,6 +330,26 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
 		}
 		.logical-forms-site-extension-settings .logical-forms-plugin-title:has(+ .logical-forms-plugin-sections) {
 			margin-bottom: 22px;
+		}
+		.logical-forms-general-settings {
+			.logical-forms-license-unavailable {
+				min-width: 0;
+				margin: 0;
+				padding: 0;
+				border: 0;
+			}
+			.wpgeofw-license-block .button {
+				min-height: 38px;
+				padding: 7px 14px;
+				border-radius: 4px;
+				font-size: 13px;
+				line-height: 1.6;
+			}
+			.wpgeofw-license-block .button-primary {
+				color: #fff;
+				border-color: var(--logical-forms-admin-accent);
+				background: var(--logical-forms-admin-accent);
+			}
 		}
 		.logical-forms-captcha-settings {
 			form > .logical-forms-settings-field:first-of-type {
@@ -426,13 +419,13 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
 			--logical-forms-plugin-section-label: 115px;
 			--logical-forms-plugin-section-gap: 18px;
 		}
-		.logical-forms-app .logical-forms-settings-layout {
+		.logical-forms-app .logical-forms-workspace--sidebar {
 			grid-template-columns: 135px minmax(0, 1fr);
 		}
 	}
 	@media (max-width: 1000px) {
 		.logical-forms-app {
-			:is(.logical-forms-captcha-settings, .logical-forms-messages-settings, .logical-forms-email-settings, .logical-forms-site-extension-settings, .logical-forms-transfer) .logical-forms-plugin-section {
+			:is(.logical-forms-general-settings, .logical-forms-captcha-settings, .logical-forms-messages-settings, .logical-forms-email-settings, .logical-forms-site-extension-settings, .logical-forms-transfer) .logical-forms-plugin-section {
 				display: block;
 				> :is(h2, h3) {
 					margin-bottom: 16px;
@@ -446,22 +439,40 @@ body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
 	}
 	@media (max-width: 782px) {
 		.logical-forms-app {
-			.logical-forms-content {
-				padding: 26px 20px 34px;
-			}
-			.logical-forms-settings-layout {
+			.logical-forms-workspace--sidebar {
 				grid-template-columns: minmax(0, 1fr);
-				row-gap: 24px;
+				padding: 20px 20px 34px;
+				row-gap: 16px;
+
+				> .logical-forms-content {
+					grid-column: 1;
+				}
+				> .logical-forms-tabs--children {
+					grid-column: 1;
+					grid-row: 2;
+					margin-bottom: 0;
+				}
+				&:has(> .logical-forms-tabs--children) > .logical-forms-sections {
+					grid-row: 1;
+				}
+				&:has(> .logical-forms-tabs--children) > .logical-forms-content {
+					grid-row: 3;
+				}
 			}
 			.logical-forms-settings-content {
-				grid-column: 1;
 				padding: 20px;
 			}
-			.logical-forms-settings-sidebar {
+			.logical-forms-sections {
 				flex-direction: row;
 				flex-wrap: wrap;
 				gap: 0 12px;
 				padding: 0;
+
+				> a {
+					box-sizing: border-box;
+					max-width: 100%;
+					min-height: 40px;
+				}
 			}
 		}
 	}
