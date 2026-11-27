@@ -66,11 +66,35 @@
 			throw new Error( settings.failed );
 		}
 
-		if ( ! response.ok || result?.success !== true || typeof result?.data?.html !== 'string' ) {
+		if ( ! response.ok || result?.success !== true || ( typeof result?.data?.html !== 'string' && ! result?.data?.handoff ) ) {
 			throw new Error( typeof result?.data?.message === 'string' ? result.data.message : settings.failed );
 		}
 
 		return result.data;
+	}
+
+	/**
+	 * Navigate the current tab using POST; proofs never enter a URL or iframe.
+	 *
+	 * @param {Object} handoff Server-validated store destination and browser proof.
+	 * @return {void}
+	 */
+	function handoff( handoff ) {
+		const form = document.createElement( 'form' );
+		form.method = 'post';
+		form.action = handoff.url;
+		form.autocomplete = 'off';
+
+		for ( const name of [ 'request_id', 'browser_token' ] ) {
+			const input = document.createElement( 'input' );
+			input.type = 'hidden';
+			input.name = name;
+			input.value = handoff.fields[ name ];
+			form.append( input );
+		}
+
+		document.body.append( form );
+		HTMLFormElement.prototype.submit.call( form );
 	}
 
 	/**
@@ -133,14 +157,21 @@
 		const body = new FormData( this );
 		body.set( 'action', 'lforms_manage_addon' );
 		const slug = body.get( 'lforms_addon' );
+		const busyLabel = settings.busy_labels?.[ body.get( 'lforms_addon_action' ) ];
 		const button = this.querySelector( 'button[type="submit"]' );
 		const label = button.textContent;
 		const unlock = lock();
-		button.textContent = settings.busy;
+		button.textContent = typeof busyLabel === 'string' ? busyLabel : settings.busy;
 		feedback.hidden = true;
 
 		try {
 			const result = await request( body );
+
+			if ( result.handoff ) {
+				handoff( result.handoff );
+				return;
+			}
+
 			cards.innerHTML = result.html;
 			announce( result.message || '', false );
 			const next = Array.from( cards.querySelectorAll( '[name="lforms_addon"]' ) ).find( input => input.value === slug );
@@ -150,11 +181,43 @@
 		} catch ( error ) {
 			announce( error.message || settings.failed, true );
 		} finally {
+			if ( this.hasAttribute( 'data-logical-forms-installation-resume' ) ) {
+				const url = new URL( window.location.href );
+				url.searchParams.delete( 'ollicense_installation' );
+				window.history.replaceState( null, '', url.href );
+
+				// A failed completion is never offered for retry with the consumed intent.
+				if ( this.isConnected ) {
+					const reload = document.createElement( 'a' );
+					reload.className = 'button';
+					reload.href = this.action;
+					reload.textContent = settings.reload;
+					this.replaceWith( reload );
+				}
+			}
+
 			button.textContent = label;
 			unlock();
 			flushRefresh();
 		}
 	} );
+
+	const returnUrl = new URL( window.location.href );
+
+	if ( returnUrl.searchParams.get( 'ollicense_installation_result' ) === 'cancelled' ) {
+		returnUrl.searchParams.delete( 'ollicense_installation_result' );
+		returnUrl.searchParams.delete( 'ollicense_installation' );
+		window.history.replaceState( null, '', returnUrl.href );
+	}
+
+	const resume = root.querySelector( '[data-logical-forms-installation-resume]' );
+	const nativeHandoff = root.querySelector( '[data-logical-forms-installation-handoff]' );
+
+	if ( nativeHandoff ) {
+		HTMLFormElement.prototype.submit.call( nativeHandoff );
+	} else if ( resume ) {
+		$( resume ).trigger( 'submit' );
+	}
 
 	$( document ).on( 'license:updated.logicalFormsAddons', function ( event, block ) {
 		if ( block?.[ 0 ] && root.contains( block[ 0 ] ) ) {

@@ -1,3 +1,53 @@
+@use 'admin-theme';
+
+// Also theme dialogs and pickers mounted outside the product's main wrapper.
+body.logical-forms-settings-screen,
+.logical-forms-app {
+	@include admin-theme.colors;
+}
+
+.logical-forms-app .button-primary:focus-visible {
+	outline: 2px solid var(--logical-forms-admin-accent);
+	outline-offset: 3px;
+	box-shadow: none;
+}
+
+.logical-forms-app .logical-forms-help-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1.25rem;
+}
+
+// Keep resource links recognizable across settings, builders and management panels.
+body.logical-forms-settings-screen .logical-forms-app :is(.logical-forms-help-links, .logical-forms-action-footer) a {
+	color: var(--logical-forms-admin-accent);
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+
+	&:hover {
+		color: var(--logical-forms-admin-accent-hover);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--logical-forms-admin-accent);
+		outline-offset: 3px;
+	}
+}
+
+// This picker stylesheet is shared with public forms; only its admin instance changes.
+body.logical-forms-settings-screen .flatpickr-calendar.logical-forms-picker {
+	.flatpickr-day.selected,
+	.flatpickr-day.selected:hover,
+	.flatpickr-day.selected:focus {
+		background: var(--logical-forms-admin-accent);
+		border-color: var(--logical-forms-admin-accent);
+	}
+
+	.flatpickr-day:focus-visible {
+		outline-color: var(--logical-forms-admin-accent);
+	}
+}
+
 // The wordmark includes the title. Keep the shell's text available to assistive technology.
 .logical-forms-app > .logical-forms-header > .logical-forms-brand {
 	> .logical-forms-product-logo {

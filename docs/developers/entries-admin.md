@@ -247,7 +247,7 @@ Forms lists and all Entries list/detail contexts opt into the product-owned
 `logical-forms-management-screen` body class after their normal load guards. The shared
 `assets/scss/_management-theme.scss` partial is compiled only through Forms and
 Entries stylesheets. It provides a neutral canvas, white working surfaces,
-charcoal routine links, quiet borders and retained orange selection/primary actions.
+charcoal routine links, quiet borders and teal selection/primary actions.
 The warm header and existing typography remain. The native Entries ListTable still
 owns columns, sorting and bulk/pagination markup; the Forms table stays custom.
 

@@ -12,6 +12,7 @@ use LogicalForms\Admin\Forms\Settings\ActionList;
 use LogicalForms\Admin\Forms\Settings\ActionSettings;
 use LogicalForms\Admin\MergeTags;
 use LogicalForms\Admin\SettingControls;
+use LogicalForms\Admin\HelpLinks;
 use LogicalForms\Admin\SettingEditor;
 use LogicalForms\Admin\Settings\EmailTab;
 use LogicalForms\UI\Icons;
@@ -175,6 +176,8 @@ $groups += [ 'general' => __( 'Settings', 'logical-forms' ) ];
 				<h2 id="<?php echo esc_attr( $group_id ); ?>"><?php echo esc_html( $label ); ?></h2>
 				<div>
 					<?php
+					HelpLinks::render_action_group( $group, $item['type'] );
+
 					if ( 'details' === $group ) {
 						$ui->input(
 							[

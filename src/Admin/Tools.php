@@ -336,11 +336,31 @@ final class Tools {
 			echo '<h2 class="logical-forms-plugin-title">' . esc_html__( 'Maintenance', 'logical-forms' ) . '</h2>';
 			echo '<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-action-queue-title"><h3 id="logical-forms-action-queue-title">' . esc_html__( 'Action queue', 'logical-forms' ) . '</h3><div>';
 			echo '<p>' . esc_html__( 'Process a batch of actions due across this site, including queued email notifications.', 'logical-forms' ) . '</p>';
+			HelpLinks::render(
+				[
+					[
+						'label' => __( 'About processing pending actions', 'logical-forms' ),
+						'url'   => 'https://logicalforms.io/docs/maintenance-pending-actions/',
+					],
+				]
+			);
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			self::hidden( 'process_pending_actions' );
 			echo '<button class="button logical-forms-button" type="submit">' . esc_html__( 'Process pending actions', 'logical-forms' ) . '</button></form></div></section>';
 		} else {
 			echo '<h2 class="logical-forms-plugin-title">' . esc_html__( 'Import configuration', 'logical-forms' ) . '</h2><p>' . esc_html__( 'Form files import as new forms. Settings files replace all Logical Forms settings, including saved keys.', 'logical-forms' ) . '</p>';
+			HelpLinks::render(
+				[
+					[
+						'label' => __( 'About form imports', 'logical-forms' ),
+						'url'   => 'https://logicalforms.io/docs/import-forms/',
+					],
+					[
+						'label' => __( 'About site settings imports', 'logical-forms' ),
+						'url'   => 'https://logicalforms.io/docs/transfer-site-settings/#import',
+					],
+				]
+			);
 			echo '<section class="logical-forms-plugin-section" aria-labelledby="logical-forms-import-file-title"><h3 id="logical-forms-import-file-title">' . esc_html__( 'Configuration file', 'logical-forms' ) . '</h3><div>';
 			echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( self::url() ) . '">';
 			self::hidden( 'upload' );

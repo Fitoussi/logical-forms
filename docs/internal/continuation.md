@@ -1,5 +1,215 @@
 # Logical Forms continuation
 
+## November 26 authorized GitHub release handoff
+
+The owner authorized commit, push and GitHub publication of SDK 0.1.5 and Core
+beta.37 with six coordinated add-on betas. The reviewed runtime remains unchanged;
+Core finalizes its Composer reference against the actual SDK release. Normal
+commit-built packages are compared with the accepted Test Site 3 candidates and
+all published assets are downloaded back and checksummed. Existing activation
+choices, production and store mappings remain unchanged. The workspace
+[publication report and complete inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/beta37-github-20261126/REPORT.md>)
+own exact revisions, assets, comparisons and final publication state.
+
+## November 26 beta.37 coordinated packages and Test Site 3
+
+Prepared Core beta.37 and six coordinated companion betas with the approved teal,
+Help and contextual documentation work. The current SDK 0.1.5 candidate, including
+the verified native bulk-updater fix, is now Composer-installed from a distinct
+SHA-bound local dist. Its remote publication/pin is still separate; other locked
+dependencies are unchanged. New add-ons require Core beta.37; update Core first.
+
+All seven verified ZIPs are installed on Test Site 3, with Core active and the new
+add-ons inactive. Retained forms/entries/settings/license and activation choices
+match; an exact pre-update Core backup is retained. Production and store download
+records are unchanged. The owner will install the same files on the website.
+Read [beta.37 notes](release-beta.37.md) and the
+[coordinated report/full inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/beta37-20261126/REPORT.md>).
+
+## November 26 Embed, merge-tag and staff-editor help — local source
+
+The owner authorized three more ready audit placements: C21 Embedding guide in
+the native dialog, C20 About merge tags below the shared picker's results, and
+P04 About editing saved entries in Pro's authorized editor. Each calls the existing
+Core HelpLinks renderer, retaining teal underlines, keyboard focus and protected,
+announced new tabs. No new schema, API, asset or save/permission behavior is added.
+
+Targeted runtime standards, PHP 7.4 compatibility/lint, Core's six normal standalone
+suites, Pro's dependency-guard unit test and both normal builds pass. Actual browser
+checks verify all three destinations, unsaved dialog/notification/entry draft
+preservation, keyboard focus and 390px layout. Read-only local data hashes match;
+build outputs are byte-identical. The [report and full inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/three-help-links-20261126/REPORT.md>)
+own exact evidence and limits. Fourteen audit rows remain pending. Production,
+Test Site 3, versions, packages, frontend forms and artwork remain unchanged.
+
+## November 26 contextual link styling consistency — local source
+
+The owner approved persistent underlines and teal for contextual help links across
+site/form settings, extension help, builder footers and the calculation dialog.
+The product-owned branding stylesheet supplies the shared rule, darker hover and
+visible focus; Notifications' Email settings footer uses it too. Its separate
+charcoal override is removed. Navigation, buttons and routine row links keep their
+own styling. No PHP, JavaScript, destinations, native handlers or public forms change.
+
+Normal build and actual desktop/390px browser checks pass, including keyboard focus,
+hover, the Email internal destination, Help Scout and existing Upload/calculation
+panels. Source hashes preserve all six extensions, logos, frontend assets, versions
+and dependency pins. Read [palette ownership](../developers/admin-theme.md#contextual-resource-links)
+and the [report/full inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/help-link-styling-20261126/REPORT.md>).
+Production, Test Site 3 and packages remain unchanged.
+
+## November 26 contextual help rollout — local source
+
+The owner authorized the ready first-pass audit placements. Structured optional
+`help_links` now work on form screens/tabs through the escaped shared heading.
+A named action-group filter lets add-ons supply narrow group guidance without
+changing settings schemas or their save lifecycle. Core also adds Email/delay,
+Verification troubleshooting, Import/Maintenance, entry delivery, CAPTCHA/upload
+field-footer and calculation help. Availability and calculation UI are Core-owned,
+so Pro source remains unchanged. Five add-ons declare their setup/group guides.
+
+Read [form metadata](../developers/form-settings.md#contextual-help-metadata),
+[action-group help](../developers/actions.md#contextual-action-group-help) and the
+[report, placements and complete inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/contextual-help-rollout-20261126/REPORT.md>).
+Native PHP 7.4/8.3 each pass 42 checks; Core's six standalone suites, all six
+add-on unit suites, targeted standards/compatibility/lint and normal build pass.
+Actual desktop/phone checks cover active Core/Pro/Help Scout surfaces, safe new
+tabs, an unsaved notification draft and keyboard focus. Inactive add-ons were
+verified through native request-only declarations without activation. Data hashes
+match, including all 22 forms, 57 entries, settings and active-plugin state.
+Content-dependent and optional placements remain pending in the report.
+Production, Test Site 3, public forms, logos, versions and packages are unchanged.
+
+## November 26 permanent Help page — local source
+
+The owner approved the cream/deep-teal Help mockup. Help is now the final native
+submenu item, with getting-started steps, optional setup guides, selected docs
+and support. Forms remains the default page; Getting started opens Help and
+Create a form reuses the existing chooser. The former welcome dialog and
+first-visit flag issuance are removed without retained-data cleanup. The owner
+selected logicalforms.io/support/ while the dedicated support page is prepared.
+The owner subsequently removed the unnecessary top section-menu row; the button
+arrow and decorative envelope use the existing bundled CSS icon system.
+
+Read [page ownership](../developers/help-page.md) and the workspace
+[report and complete inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/help-page-20261126/REPORT.md>).
+Native PHP 7.4/8.3 checks, the existing isolated installation suite, targeted
+standards/compatibility, normal build and real desktop/mobile navigation checks
+pass. All 22 forms, 57 entries, settings, license and add-on state remain unchanged.
+Production, Test Site 3, versions, dependencies and release packages are unchanged.
+
+## November 26 contextual setup help — local source
+
+Global Captcha and Help Scout settings now show quiet new-tab setup-guide links.
+Captcha retains Get Turnstile keys. `Admin/HelpLinks` and optional SiteTabs
+`help_links` metadata own presentation only: descriptions remain plain text;
+saved values, portable settings, nonces and native test/save commands are unchanged.
+The row uses the product teal palette and wraps on narrow screens. See
+[plugin settings](../developers/plugin-settings.md) for the contract.
+
+Focused PHP 7.4/8.3 checks, existing CAPTCHA layout checks, normal build,
+standards/compatibility, actual browser link/draft/mobile checks and retained-data
+fingerprints are recorded in the
+[task report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/contextual-help-setup-20261126/REPORT.md>).
+Expanded sections of the two existing public guides are prepared locally and
+previewed, not published. Current links open their existing public pages.
+Production, Test Site 3, versions, dependencies and consumer packages are unchanged.
+
+## November 26 frontend teal defaults — local source
+
+The owner separately approved replacing public orange defaults with teal, keeping
+explicit saved Appearance values and using no legacy palette/migration. Core's
+frontend-defaults partial now supplies teal to Clean/Soft, base fields, owner-list
+actions and picker defaults. The body-mounted picker copies its form's computed
+accent when initialized/opened so custom colors and live preview edits remain
+independent. Date values, callbacks and storage contracts are unchanged.
+User Registration's standalone confirmation button also defaults to teal; the
+other five add-ons required no source changes. The orange logo remains.
+
+Normal Core/Registration builds, existing temporal/validation/upload checks,
+source/compiled picker regression, actual public/Appearance desktop/mobile UI and
+native read-only Appearance/data fingerprints are recorded in the
+[report and complete file inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/frontend-teal-20261126/REPORT.md>).
+Production, Test Site 3, versions, pins and prepared ZIPs remain unchanged.
+
+## November 26 deep teal administration — local source
+
+The owner approved the deep teal comparison for Logical Forms admin only. A small
+product-owned SCSS mixin themes primary/hover/link/soft roles through the existing
+branding stylesheet, including detached dialogs and admin date pickers. Management
+selection follows the accent; the standalone authenticated Print button shares it.
+The orange logo, red errors, green success, neutral surfaces and public form
+appearance remain independent. No reusable Dashboard/SDK defaults or PHP handlers
+changed. See [palette ownership](../developers/admin-theme.md) and the
+[implementation report and complete file inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/admin-teal-20261126/REPORT.md>).
+Source version, dependency pins and existing release ZIPs remain unchanged;
+production and other retained sites were not deployed.
+
+## November 25 card-owned hosted completion — beta.36 candidate
+
+The owner reported a stray Installing button above the license widget after
+hosted approval. The original fresh nonce/intent form now belongs to the target
+card and supplies its progress button, with no top-level completion paragraph.
+No-JS completion remains available. Failed completion is replaced by a clean
+Reload Add-ons link, preserving one-shot/no-retry behavior. Account Service
+0.1.23 separately removes outcome-confirmation flashes during immediate returns.
+SDK 0.1.5 and all six add-ons remain unchanged. See release-beta.36.md and the
+workspace hosted-progress-refinement-20261125 report. Production/publication
+remain separate; preserve the current exact Composer lock.
+
+## November 25 hosted return refinement — beta.35 candidate
+
+Account Service 0.1.21 now renders the approved product-aware pages and redirects
+after valid explicit decisions. Core beta.35 adds a neutral cancellation notice,
+suppresses resume on cancellation and removes display-only navigation fields
+from history. Expired-return links contain no intent and trigger no install.
+SDK 0.1.5 and all other dependency lock records remain unchanged; its existing
+honest local review archive remains the publication-time pin boundary. No new
+SDK API or six-add-on change is needed. Read the workspace
+[report and exact inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/hosted-return-design-20261125/REPORT.md>).
+These new candidates remain local; production/Test Site 3 and Git publication
+are unchanged by this refinement. Earlier uploaded beta.34/Service 0.1.20 remain
+the retained live versions until a separately authorized rollout.
+
+## November 25 Add-ons operation label refinement
+
+Pending buttons now use localized Installing…, Activating… and Deactivating…;
+hosted completion uses Installing… and the generic fallback is Please wait….
+Existing source/bundle AJAX and hosted suites plus focused PHP standards and
+compatibility pass. Applied to development and Test Site 3's two runtime files.
+Core stays beta.34; prepared ZIPs remain immutable and need this change in the
+next package. See the
+[refinement report and full inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/addon-busy-labels-20261125/REPORT.md>).
+
+## November 25 Core beta.34 coordinated local packages
+
+Prepared with SDK 0.1.5, Account Service 0.1.20 and six companion paid beta ZIPs.
+The SDK is installed through Composer with a SHA-bound local review archive;
+final remote publication/pinning remains separate. Both PHP versions verify
+native first/direct installation from extracted packages with embedded SDK
+provenance, and each of the six paid providers is checked active then inactive.
+See [release notes](release-beta.34.md) and the authoritative
+[package report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/hosted-packages-20261125/REPORT.md>).
+No production, Test Site 3, EDD mapping or Git publication change is included.
+Earlier notes below retain their historical authorization/version boundaries.
+
+## November 25 hosted first-paid-add-on integration — local source
+
+Core now chooses hosted first installation unless a running official paid add-on
+registers an installation provider. All six paid add-ons have a small guarded
+integration; Pro remains optional. Same-tab POST handoff follows the inspected
+WPForms/EDD clients. Approve/Cancel and Return to Add-ons stay on the hosted page;
+the return GET prepares a one-shot nonce-protected completion POST. No permanent
+Connect relationship or blanket approval is retained. Installed plugin lifecycle
+and license entitlement remain independently guarded.
+
+Read docs/developers/addons.md and workspace
+logical-forms-planning/hosted-client-integration-20261125/REPORT.md for tests, limits
+and complete inventory. Tests elect current SDK source only in a disposable
+candidate. The normal Composer pin/vendor remains released SDK 0.1.4. A coordinated
+SDK release/adoption and rebuilt six add-on packages are required before shipping;
+no versions, production files or retained site data were changed.
+
 ## SDK/Core remote release checkpoint — November 25, 2026
 
 The owner authorized SDK 0.1.4/Core beta.33 commit, push and publication. Core's

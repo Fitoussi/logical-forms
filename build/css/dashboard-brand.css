@@ -1,3 +1,46 @@
+body.logical-forms-settings-screen,
+.logical-forms-app {
+  --logical-forms-admin-accent: #176b67;
+  --logical-forms-admin-link: #176b67;
+  --logical-forms-admin-accent-hover: #10534f;
+  --logical-forms-admin-soft: #e8f3f1;
+}
+
+.logical-forms-app .button-primary:focus-visible {
+  outline: 2px solid var(--logical-forms-admin-accent);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.logical-forms-app .logical-forms-help-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+body.logical-forms-settings-screen .logical-forms-app :is(.logical-forms-help-links, .logical-forms-action-footer) a {
+  color: var(--logical-forms-admin-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+body.logical-forms-settings-screen .logical-forms-app :is(.logical-forms-help-links, .logical-forms-action-footer) a:hover {
+  color: var(--logical-forms-admin-accent-hover);
+}
+body.logical-forms-settings-screen .logical-forms-app :is(.logical-forms-help-links, .logical-forms-action-footer) a:focus-visible {
+  outline: 2px solid var(--logical-forms-admin-accent);
+  outline-offset: 3px;
+}
+
+body.logical-forms-settings-screen .flatpickr-calendar.logical-forms-picker .flatpickr-day.selected,
+body.logical-forms-settings-screen .flatpickr-calendar.logical-forms-picker .flatpickr-day.selected:hover,
+body.logical-forms-settings-screen .flatpickr-calendar.logical-forms-picker .flatpickr-day.selected:focus {
+  background: var(--logical-forms-admin-accent);
+  border-color: var(--logical-forms-admin-accent);
+}
+body.logical-forms-settings-screen .flatpickr-calendar.logical-forms-picker .flatpickr-day:focus-visible {
+  outline-color: var(--logical-forms-admin-accent);
+}
+
 .logical-forms-app > .logical-forms-header > .logical-forms-brand > .logical-forms-product-logo {
   display: block;
   width: min(160px, 100%);

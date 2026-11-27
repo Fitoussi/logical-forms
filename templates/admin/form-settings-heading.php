@@ -7,6 +7,8 @@
  * @package LogicalForms\Admin
  */
 
+use LogicalForms\Admin\HelpLinks;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -24,4 +26,5 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php } ?>
 	</div>
 	<p class="logical-forms-general-description"><?php echo esc_html( $heading['description'] ); ?></p>
+	<?php HelpLinks::render( $heading['help_links'] ?? [] ); ?>
 </div>

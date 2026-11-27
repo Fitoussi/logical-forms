@@ -7,6 +7,7 @@
 
 namespace LogicalForms\Admin\Settings;
 
+use LogicalForms\Admin\HelpLinks;
 use LogicalForms\Admin\Dashboard\UI\Controls;
 use LogicalForms\Captcha\Settings;
 use LogicalForms\Fields\Captcha;
@@ -64,7 +65,19 @@ final class CaptchaTab {
 		$secret_saved = '' !== $settings['secret_key'];
 		echo '<section class="logical-forms-plugin-settings logical-forms-captcha-settings" aria-label="' . esc_attr__( 'Captcha', 'logical-forms' ) . '">';
 		echo '<h2 class="logical-forms-plugin-title">' . esc_html__( 'Captcha', 'logical-forms' ) . '</h2>';
-		echo '<p class="logical-forms-plugin-intro">' . esc_html__( 'Configure Cloudflare Turnstile, then add a CAPTCHA field to each form you want to protect.', 'logical-forms' ) . ' <a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Get Turnstile keys', 'logical-forms' ) . '</a></p>';
+		echo '<p class="logical-forms-plugin-intro">' . esc_html__( 'Configure Cloudflare Turnstile, then add a CAPTCHA field to each form you want to protect.', 'logical-forms' ) . '</p>';
+		HelpLinks::render(
+			[
+				[
+					'label' => __( 'Set up Cloudflare Turnstile', 'logical-forms' ),
+					'url'   => 'https://logicalforms.io/docs/captcha-settings/#keys',
+				],
+				[
+					'label' => __( 'Get Turnstile keys', 'logical-forms' ),
+					'url'   => 'https://dash.cloudflare.com/?to=/:account/turnstile',
+				],
+			]
+		);
 
 		if ( ! empty( $view['data']['message'] ) ) {
 			echo '<div role="status">' . esc_html( $view['data']['message'] ) . '</div>';
@@ -136,6 +149,14 @@ final class CaptchaTab {
 			echo '<div data-captcha data-captcha-test data-captcha-options="' . esc_attr( wp_json_encode( $options ) ) . '" data-test-url="' . esc_url( Routes::url( 'captcha/test' ) ) . '" data-test-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '"><div data-captcha-widget></div><input type="hidden" data-captcha-token value=""><div data-captcha-status role="status" aria-live="polite"></div><button type="button" class="button logical-forms-button" data-captcha-test-button>' . esc_html__( 'Test configuration', 'logical-forms' ) . '</button></div>';
 		}
 
+		HelpLinks::render(
+			[
+				[
+					'label' => __( 'Troubleshoot CAPTCHA', 'logical-forms' ),
+					'url'   => 'https://logicalforms.io/docs/troubleshoot-captcha/',
+				],
+			]
+		);
 		echo '</div></section></div></section>';
 	}
 }

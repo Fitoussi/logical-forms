@@ -136,13 +136,13 @@ if ( 'handoff' === $operation || 'disabled' === $operation ) {
 		lforms_core_update_check( ! isset( $updates->response[ $basename ] ), 'Disabled beta updates still offered a Core update.' );
 	}
 } elseif ( 'after' === $operation ) {
-	lforms_core_update_check( '0.1.0-beta.33' === LFORMS_VERSION, 'Installed runtime version is wrong.' );
-	lforms_core_update_check( '0.1.4' === OLLICENSE_VERSION, 'Core did not select SDK 0.1.4.' );
+	lforms_core_update_check( '0.1.0-beta.35' === LFORMS_VERSION, 'Installed runtime version is wrong.' );
+	lforms_core_update_check( '0.1.5' === OLLICENSE_VERSION, 'Core did not select SDK 0.1.5.' );
 	lforms_core_update_check( ! isset( $updates->response[ $basename ] ) && isset( $updates->no_update[ $basename ] ), 'Current build did not retain its native public updater.' );
 	$ids = get_option( 'lforms_core_updater_qa_ids' );
 	lforms_core_update_check( ! is_wp_error( API::get_form( $ids['form'] ) ) && ! is_wp_error( API::get_entry( $ids['entry'] ) ), 'Retained records are no longer accessible.' );
 } else {
-	lforms_core_update_check( '0.1.0-beta.33' === ( $updates->response[ $basename ]->new_version ?? '' ), 'Real EDD store Core offer was not accepted.' );
+	lforms_core_update_check( '0.1.0-beta.35' === ( $updates->response[ $basename ]->new_version ?? '' ), 'Real EDD store Core offer was not accepted.' );
 
 	if ( 'automatic' === $operation ) {
 		require_once ABSPATH . 'wp-admin/includes/class-wp-automatic-updater.php';
@@ -163,7 +163,7 @@ if ( 'handoff' === $operation || 'disabled' === $operation ) {
 			remove_filter( 'wp_doing_cron', '__return_true' );
 		}
 
-		lforms_core_update_check( '0.1.0-beta.33' === get_plugin_data( LFORMS_PLUGIN_FILE )['Version'] && is_plugin_active( $basename ), 'Native automatic Core update did not retain activation.' );
+		lforms_core_update_check( '0.1.0-beta.35' === get_plugin_data( LFORMS_PLUGIN_FILE )['Version'] && is_plugin_active( $basename ), 'Native automatic Core update did not retain activation.' );
 	} elseif ( 'upgrade' === $operation || 'corrupt' === $operation || 'revoked' === $operation ) {
 		$GLOBALS['olpublic_corrupt_download'] = 'corrupt' === $operation;
 		$skin = new Automatic_Upgrader_Skin();
@@ -173,7 +173,7 @@ if ( 'handoff' === $operation || 'disabled' === $operation ) {
 
 		if ( 'upgrade' === $operation ) {
 			lforms_core_update_check( $success, 'Native Core upgrade failed: ' . wp_json_encode( $skin->get_upgrade_messages() ) );
-			lforms_core_update_check( '0.1.0-beta.33' === get_plugin_data( LFORMS_PLUGIN_FILE )['Version'], 'Exact Core artifact was not installed.' );
+			lforms_core_update_check( '0.1.0-beta.35' === get_plugin_data( LFORMS_PLUGIN_FILE )['Version'], 'Exact Core artifact was not installed.' );
 		} else {
 			lforms_core_update_check( ! $success && $file_before === hash_file( 'sha256', LFORMS_PLUGIN_FILE ), 'Rejected download replaced Core.' );
 			lforms_core_update_check( false !== strpos( implode( ' ', $skin->get_upgrade_messages() ), 'public plugin update could not be verified' ), 'Expected the scoped verification failure.' );

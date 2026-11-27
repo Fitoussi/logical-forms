@@ -40,6 +40,12 @@ final class Notifications {
 		return [
 			'title'       => __( 'Notifications', 'logical-forms' ),
 			'description' => __( 'Send emails after a valid submission. Entry details show their sending status.', 'logical-forms' ),
+			'help_links'  => [
+				[
+					'label' => __( 'Configure notifications', 'logical-forms' ),
+					'url'   => 'https://logicalforms.io/docs/form-notifications/',
+				],
+			],
 			'capability'  => 'manage_options',
 			'action_type' => 'email',
 			'selects'     => [],

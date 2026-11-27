@@ -28,13 +28,6 @@ final class Installer {
 	const VERSION = '8';
 
 	/**
-	 * Site flag for the first visit to the Forms list.
-	 *
-	 * @var string
-	 */
-	public const WELCOME_PENDING = 'lforms_welcome_pending';
-
-	/**
 	 * Resolve complete entry storage for the current site.
 	 *
 	 * @return string Owned entry table.
@@ -190,7 +183,6 @@ final class Installer {
 	private static function install_schema( bool $installed ) {
 		global $wpdb;
 
-		$fresh    = ! $installed;
 		$required = [
 			self::table()         => 'id title status schema_version version next_field_id definition created_by created_at updated_at',
 			self::entries_table() => 'id form_id form_version version schema_version index_version status is_read is_test origin user_id created_by field_values request_key_hash request_fingerprint created_at updated_at',
@@ -215,8 +207,6 @@ final class Installer {
 
 				continue;
 			}
-
-			$fresh = false;
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Verify existing owned columns before installation.
 			$existing = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $table ) );
@@ -281,10 +271,6 @@ final class Installer {
 
 		if ( self::VERSION !== get_option( 'lforms_db_version' ) ) {
 			return new \WP_Error( 'logical_forms_storage', __( 'The storage version could not be recorded.', 'logical-forms' ), [ 'status' => 503 ] );
-		}
-
-		if ( $fresh ) {
-			add_option( self::WELCOME_PENDING, '1', '', false );
 		}
 
 		return true;

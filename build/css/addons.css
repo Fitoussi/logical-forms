@@ -18,7 +18,7 @@ body.logical-forms-settings-screen.logical-forms-management-screen .logical-form
   --logical-forms-management-table-heading:#f8f9fa;
   --logical-forms-management-hover:#fafbfc;
   --logical-forms-management-link-line:#aeb5bb;
-  --logical-forms-management-active:#b63f21;
+  --logical-forms-management-active:var(--logical-forms-admin-accent);
   color: var(--logical-forms-admin-text);
 }
 body.logical-forms-settings-screen.logical-forms-management-screen .logical-forms-app > .logical-forms-header {
@@ -294,6 +294,7 @@ body.logical-forms-addons-screen .logical-forms-addons-grid {
   gap: 20px;
 }
 body.logical-forms-addons-screen .logical-forms-addon-card {
+  scroll-margin-top: 48px;
   display: flex;
   flex-direction: column;
   min-width: 0;

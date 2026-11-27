@@ -85,7 +85,6 @@ final class Screen {
 			'lf_page',
 			'lf_receipt',
 			'lf_delete',
-			'lf_welcome',
 		];
 
 		return add_query_arg(
@@ -233,15 +232,6 @@ final class Screen {
 			$counts[ $status ] = $count['total'];
 		}
 
-		$list_parameters = $state + [ 'lf_receipt' => '' ];
-		$welcome         = '1' === ( $input['lf_welcome'] ?? '' );
-
-		if ( $welcome ) {
-			delete_option( Installer::WELCOME_PENDING );
-		} elseif ( ! array_intersect_key( $input, $list_parameters ) && '1' === get_option( Installer::WELCOME_PENDING ) && delete_option( Installer::WELCOME_PENDING ) ) {
-			$welcome = 0 === $counts['all'] + $counts['trash'];
-		}
-
 		$entry_counts = [];
 
 		foreach ( $result['items'] as $form ) {
@@ -264,7 +254,7 @@ final class Screen {
 		}
 
 		return [
-			'data' => $result + compact( 'state', 'counts', 'entry_counts', 'feedback', 'welcome' ),
+			'data' => $result + compact( 'state', 'counts', 'entry_counts', 'feedback' ),
 		];
 	}
 
@@ -802,7 +792,6 @@ final class Screen {
 		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
 		$table = new ListTable( $data );
 		$table->prepare_items();
-		require LFORMS_PATH . 'templates/admin/forms-welcome.php';
 		do_action( 'logical_forms_forms_list_before', $data['state'] );
 		require LFORMS_PATH . 'templates/admin/forms-list.php';
 		do_action( 'logical_forms_forms_list_after', $data['state'] );

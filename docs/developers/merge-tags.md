@@ -1,5 +1,11 @@
 # Merge tags
 
+The shared picker has an **About merge tags** guide after its scrollable results.
+It uses `Admin\HelpLinks` for the consistent underlined teal treatment and a
+protected, announced new tab. It is an ordinary link without `data-merge-value`,
+so the existing selection/insertion handler ignores it. Search, tag insertion,
+Escape/close and the owning editor's unsaved draft retain their normal lifecycle.
+
 The notification header and body, confirmation message and confirmation redirect
 query-value pickers share the merge-tag registry. Whole-field tags such as
 `{field:5}` and declared compound input tags such as `{field:5.first}` come from

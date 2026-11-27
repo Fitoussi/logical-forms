@@ -1,5 +1,43 @@
 # Plugin-wide Settings
 
+## Contextual setup links
+
+Site tabs may declare optional `help_links` presentation metadata as a list of
+`label` and absolute HTTPS `url` pairs. Core's `Admin\HelpLinks` validates the
+shape locally and renders escaped, translated labels in a quiet wrapping link
+row below the plain-text introduction. External links use a new tab with
+`noopener noreferrer`, a decorative arrow and a screen-reader new-tab indication.
+The product-owned dashboard stylesheet supplies persistent underlines, teal
+normal/darker hover colors and visible keyboard focus, consistently with form
+settings and add-on help. See [resource-link styling](admin-theme.md#contextual-resource-links).
+
+```php
+'help_links' => [
+	[
+		'label' => __( 'How to connect Help Scout', 'logical-forms-help-scout' ),
+		'url'   => 'https://logicalforms.io/docs/help-scout-addon/#connection',
+	],
+],
+```
+
+The declaration is separate from `fields` and `portable`: it is not a saved
+setting, credential, form definition or exported value. Descriptions remain
+escaped plain text. Existing tabs default to no help row. Invalid link metadata
+is rejected during tab registration; rendering itself emits nothing for an empty
+or invalid list. No remote checks run while constructing the page.
+
+The first adoption covers global Help Scout connection settings and Core's
+Captcha setup, which directly uses the same renderer for the guide and existing
+Get Turnstile keys destination. The subsequent authorized rollout adds
+[form-screen/tab metadata](form-settings.md#contextual-help-metadata),
+[action-group guidance](actions.md#contextual-action-group-help) and selected
+builder footers while preserving their native settings/save schemas.
+These help links are independent of the same-tab connection consent workflow.
+
+The local implementation, unpublished guide section replacements, exact files
+and verification are in the workspace
+[setup-help report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/contextual-help-setup-20261126/REPORT.md>).
+
 Configuration copying lives separately under **Logical Forms → Tools**, using the
 same compact shell. See [configuration transfer](configuration-transfer.md) for
 the complete settings snapshot and native import/export workflow. The feature

@@ -63,6 +63,7 @@ if ( $settings_error && 'logical_forms_title_invalid' === $settings_error->get_e
 			$heading = [
 				'title'       => $tab_details['heading'] ?? $tab_details['title'],
 				'description' => $tab_details['description'],
+				'help_links'  => $tab_details['help_links'] ?? [],
 			];
 			require __DIR__ . '/form-settings-heading.php';
 

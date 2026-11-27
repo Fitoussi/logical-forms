@@ -49,8 +49,6 @@ $exists       = static fn( $table ) => (int) $wpdb->get_var( $wpdb->prepare( 'SE
 $wpdb->prefix = $qa_prefix;
 add_filter( 'pre_option_lforms_db_version', $version_read );
 add_filter( 'pre_update_option_lforms_db_version', $version_save, 10, 2 );
-// This prefixed table fixture shares the site's options table.
-add_filter( 'pre_option_' . Installer::WELCOME_PENDING, '__return_true' );
 try {
 	wp_set_current_user( 0 );
 	$assert( is_wp_error( Installer::install() ) && 0 === array_sum( array_map( $exists, Installer::tables() ) ), 'Anonymous installation creates no tables' );
@@ -169,7 +167,6 @@ try {
 
 	remove_filter( 'pre_option_lforms_db_version', $version_read );
 	remove_filter( 'pre_update_option_lforms_db_version', $version_save );
-	remove_filter( 'pre_option_' . Installer::WELCOME_PENDING, '__return_true' );
 	delete_option( $version_key );
 	$wpdb->prefix = $prefix;
 	wp_set_current_user( $user );

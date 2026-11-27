@@ -10,7 +10,8 @@ const dom = new JSDOM( `<section data-logical-forms-addons><div id="logical-form
 const { window } = dom;
 const document = window.document;
 window.eval( wordpressJQuery() );
-window.logicalFormsAddons = { url: 'https://example.invalid/wp-admin/admin-ajax.php', nonce: 'refresh-nonce', busy: 'Working', failed: 'Reload to check its status.', license_busy: 'Wait for license update.' };
+window.logicalFormsAddons = { url: 'https://example.invalid/wp-admin/admin-ajax.php', nonce: 'refresh-nonce', busy: 'Please wait…', failed: 'Reload to check its status.', license_busy: 'Wait for license update.' };
+window.logicalFormsAddons.busy_labels = { install: 'Installing…', complete_install: 'Installing…', activate: 'Activating…', deactivate: 'Deactivating…' };
 const calls = [];
 let respond;
 window.fetch = async ( target, options ) => {
@@ -31,6 +32,7 @@ const response = ( html, message = 'Done' ) => ( { ok: true, json: async () => (
 	submit();
 	submit();
 	assert.equal( calls.length, 1, 'Duplicate submissions cannot repeat a mutation' );
+	assert.equal( document.querySelector( 'form button' ).textContent, 'Installing…' );
 	assert.equal( root.getAttribute( 'aria-busy' ), 'true' );
 	assert.equal( key.disabled, true, 'License changes cannot race a pending plugin operation' );
 	const refreshLink = document.createElement( 'a' );
@@ -64,11 +66,13 @@ const response = ( html, message = 'Done' ) => ( { ok: true, json: async () => (
 
 	respond = () => response( card( 'deactivate', 'Deactivate' ), 'Activated' );
 	submit();
+	assert.equal( document.querySelector( 'form button' ).textContent, 'Activating…' );
 	await flush();
 	assert.equal( calls.at( -1 ).options.body.get( 'lforms_addon_action' ), 'activate' );
 	assert.equal( document.querySelector( 'form button' ).textContent, 'Deactivate' );
 	respond = () => response( card( 'activate', 'Activate' ), 'Deactivated' );
 	submit();
+	assert.equal( document.querySelector( 'form button' ).textContent, 'Deactivating…' );
 	await flush();
 	assert.equal( calls.at( -1 ).options.body.get( 'lforms_addon_action' ), 'deactivate' );
 	assert.equal( document.querySelector( 'form button' ).textContent, 'Activate' );
@@ -81,6 +85,7 @@ const response = ( html, message = 'Done' ) => ( { ok: true, json: async () => (
 	assert.match( feedback.textContent, /Denied/ );
 	assert.equal( document.activeElement, feedback );
 	assert.equal( document.querySelector( 'form button' ).disabled, false );
+	assert.equal( document.querySelector( 'form button' ).textContent, 'Activate', 'Failure restores the original action label' );
 	const beforeFailure = calls.length;
 	respond = () => { throw new Error( 'private transport detail' ); };
 	submit();

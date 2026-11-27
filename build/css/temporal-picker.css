@@ -818,10 +818,10 @@ span.flatpickr-weekday {
 }
 .flatpickr-calendar.logical-forms-picker .flatpickr-day.selected, .flatpickr-calendar.logical-forms-picker .flatpickr-day.selected:hover,
 .flatpickr-calendar.logical-forms-picker .flatpickr-day.selected:focus {
-  background: #cb4827;
-  border-color: #cb4827;
+  background: var(--logical-forms-accent, #176b67);
+  border-color: var(--logical-forms-accent, #176b67);
 }
 .flatpickr-calendar.logical-forms-picker .flatpickr-day:focus-visible {
-  outline: 2px solid #cb4827;
+  outline: 2px solid var(--logical-forms-accent, #176b67);
   outline-offset: -2px;
 }

@@ -2,7 +2,7 @@
 Tags: forms
 Requires at least: 6.5
 Requires PHP: 7.4
-Stable tag: 0.1.0-beta.33
+Stable tag: 0.1.0-beta.37
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -34,6 +34,20 @@ Submitting a form in Preview creates a regular entry and runs its configured
 notifications.
 
 == Changelog ==
+
+= 0.1.0-beta.37 =
+* Add deep-teal admin/public defaults, permanent Help and contextual documentation links; include the verified SDK bulk-update correction.
+
+= 0.1.0-beta.36 =
+* Keep hosted return navigation quiet and installation progress inside its add-on card.
+
+= 0.1.0-beta.35 =
+* Show a quiet cancellation notice after returning from hosted installation approval, without resuming installation.
+* Use action-specific Installing, Activating and Deactivating progress labels on Add-ons.
+
+= 0.1.0-beta.34 =
+* Add hosted approval for the first paid add-on installation and direct licensed installs while a supported paid add-on is active.
+* Embed Licensing SDK 0.1.5 and keep Pro optional for the other add-ons.
 
 = 0.1.0-beta.33 =
 * Enable license-free Core beta update checks through the native WordPress updater.

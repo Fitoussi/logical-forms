@@ -8,6 +8,8 @@
 namespace LogicalForms\Fields;
 
 use LogicalForms\Captcha\Settings;
+use LogicalForms\Admin\Dashboard\UI\Controls as UI;
+use LogicalForms\Admin\HelpLinks;
 use LogicalForms\Forms\Layout;
 use LogicalForms\Forms\Pages;
 
@@ -106,6 +108,24 @@ class Captcha extends Field {
 				]
 			),
 		];
+	}
+
+	/**
+	 * Link setup help only from the administrator's field settings.
+	 *
+	 * @param UI $ui Existing builder controls.
+	 *
+	 * @return void
+	 */
+	public function render_builder_settings_footer( UI $ui ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Shared field footer signature.
+		HelpLinks::render(
+			[
+				[
+					'label' => __( 'Configure CAPTCHA protection', 'logical-forms' ),
+					'url'   => 'https://logicalforms.io/docs/captcha-settings/#add-to-form',
+				],
+			]
+		);
 	}
 
 	/**

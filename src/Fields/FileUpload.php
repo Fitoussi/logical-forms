@@ -9,6 +9,7 @@ namespace LogicalForms\Fields;
 
 use LogicalForms\Admin\Dashboard\UI\Controls as UI;
 use LogicalForms\Admin\SettingControls;
+use LogicalForms\Admin\HelpLinks;
 use LogicalForms\Messages;
 use LogicalForms\Uploads;
 
@@ -178,6 +179,28 @@ class FileUpload extends Field {
 		if ( 'max_files' === $key ) {
 			echo '</div>';
 		}
+	}
+
+	/**
+	 * Explain upload configuration without adding help to visitors' controls.
+	 *
+	 * @param UI $ui Existing builder controls.
+	 *
+	 * @return void
+	 */
+	public function render_builder_settings_footer( UI $ui ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Shared field footer signature.
+		HelpLinks::render(
+			[
+				[
+					'label' => __( 'File upload setup and limits', 'logical-forms' ),
+					'url'   => 'https://logicalforms.io/docs/file-upload-field/#settings',
+				],
+				[
+					'label' => __( 'Troubleshoot uploads', 'logical-forms' ),
+					'url'   => 'https://logicalforms.io/docs/troubleshoot-uploads/',
+				],
+			]
+		);
 	}
 
 	/**

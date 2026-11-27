@@ -1,12 +1,76 @@
 # Unreleased data changes
 
+November 26 Help page: the owner approved the cream/deep-teal permanent Help page
+at the bottom of the existing plugin submenu. Forms remains the default landing
+page; its Getting started link opens Help's introductory section. Reuse the
+existing New form chooser and keep the empty Forms list's direct Add form action.
+The owner removed the top section-menu row; retain the section target for the
+Forms Getting started link. Use bundled CSS icons for the arrow and envelope.
+The former welcome dialog, handlers and first-visit flag issuance are removed,
+without a data cleanup/migration. Help has no save controller, setup side effects,
+remote requests or separate script. Use the existing HelpLinks renderer for guide
+links. Help Scout setup appears only for a registered, accessible settings tab.
+The owner explicitly selected https://logicalforms.io/support/ while a dedicated
+support page is being prepared there; do not substitute another support site.
+Read docs/developers/help-page.md and the workspace help-page-20261126 report.
+Production, Test Site 3, public forms, other add-ons and packages are unchanged.
+
+November 26 frontend palette follow-up: the owner approved teal as the current
+public default, superseding the earlier admin-only preservation boundary below.
+Use assets/scss/_frontend-defaults.scss for Core's default accent. Explicit saved
+Appearance colors remain authoritative; blank values use the current preset.
+Do not migrate saved records, detect old orange values, or introduce compatibility
+palettes. Body-mounted date pickers copy their owning form's current accent on
+initialization/open without changing date values or existing provider hooks.
+User Registration's standalone account confirmation button also defaults to teal.
+Keep logos, error colors, SDK/store pages and production unchanged. Read
+docs/developers/appearance.md and the workspace frontend-teal-20261126 report.
+
+November 26 admin palette: the owner approved deep teal for Logical Forms admin
+only, retaining the orange logo and public form appearance. The product-owned
+assets/scss/_admin-theme.scss mixin is applied by dashboard-brand.scss and the
+authenticated entry print stylesheet. Management selection follows the same
+accent; routine management links remain charcoal. Keep danger/success separate,
+and keep the shared Dashboard defaults, SDK/vendor assets, frontend assets,
+saved Appearance values, store-hosted pages and other products unchanged. Read
+docs/developers/admin-theme.md and the workspace admin-teal-20261126 report.
+
+November 25 progress refinement: beta.36 puts the hosted completion form and busy
+button inside its target add-on card. Preserve its fresh intent-bound nonce,
+one-shot POST and no-JS fallback. Failure offers Reload Add-ons, never an automatic
+retry. Account Service 0.1.23 separately keeps successful returns visually quiet.
+
+November 25 hosted return refinement: beta.35 retains SDK 0.1.5 and works with
+Account Service 0.1.21's approved page styling/automatic returns. The cancellation
+result URL is only a presentation hint: show a quiet notice, suppress resume and
+remove navigation fields from history without calling install/redeem or writing
+the held intent. Expired returns carry no intent and start no operation. Preserve
+all existing approval/session/nonce guards. New test ZIPs remain local; production,
+retained sites and publication are separate from this implementation.
+
+November 25: the local hosted first-install integration supersedes direct Free-only
+installation. Read docs/developers/addons.md. Without a registered active official
+paid runtime, Install uses a same-tab form POST to the pinned store's approval
+page. Return only prepares a fresh guarded local completion POST; the SDK retains
+the private verifier and atomically consumes its original session-bound intent.
+All six paid add-ons register an installation entry point. Recheck native provider
+activation per command; inactive files and a saved key alone do not enable direct
+installs. Pro stays optional. Never retry failed writes or fall back from failed
+approval to a direct key ticket. Existing license/activation/dependency guards stay
+in place. Source tests use an isolated SDK candidate; do not copy candidate files
+into vendor. The subsequent package-preparation authorization adopts SDK 0.1.5
+normally through Composer in Core beta.34 using a SHA-bound local review archive.
+Finalize the real remote pin only after authorized publication; no fake Git ref.
+Production, commits, pushes and publication remain separate from package preparation.
+
 Pro clicks use the reusable Admin/Modal component through Admin/ProPreview copy,
 with native dialog, inert PHP templates and delegated key-based triggers. Keep
 content/visuals post-safe, titles escaped and ordinary link fallbacks. No automatic
 opening or feature/permission change occurs from viewing a preview. Form Settings
 preview links cover unavailable Create Posts, User Registration, Front-end Editing
 and Help Scout. Missing without a saved key opens the upsell; missing with any
-valid cached suite license opens Manage add-ons. Missing add-ons with invalid,
+valid cached suite license offers Install add-on and opens its card on Add-ons.
+Navigation alone performs no installation. Missing add-ons with invalid,
 unverified or expired saved licenses show their problem and Review license,
 linking to the Add-ons license section in the same tab. Use LicenseManager::catalog_status()
 without a network check while opening the modal; key presence alone is insufficient.
@@ -22,7 +86,7 @@ Real registered settings replace previews in their usual positions. This superse
 the earlier owner-suppression rule. The owner subsequently approved the same
 modal-destination rule for Pro fields/options. Keep their existing Pro markers,
 positions, locks and real active providers; installed inactive Pro offers Activate
-add-on and missing Pro with a valid cached suite license offers Manage add-ons;
+add-on and missing Pro with a valid cached suite license offers Install add-on;
 unusable saved licenses offer explicit Review license. A key grants
 no feature access. Help Scout's preview/card symbol
 is now bundled identically in Core at the owner's request, superseding the earlier

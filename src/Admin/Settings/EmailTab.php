@@ -8,6 +8,7 @@
 namespace LogicalForms\Admin\Settings;
 
 use LogicalForms\Admin\Dashboard\UI\Controls;
+use LogicalForms\Admin\HelpLinks;
 use LogicalForms\Entries\Storage;
 use LogicalForms\Notifications\Delivery;
 use LogicalForms\Actions\RunStorage;
@@ -144,6 +145,14 @@ final class EmailTab {
 		echo '<section class="logical-forms-plugin-settings logical-forms-email-settings" aria-label="' . esc_attr__( 'Email', 'logical-forms' ) . '">';
 		echo '<h2 class="logical-forms-plugin-title">' . esc_html__( 'Email', 'logical-forms' ) . '</h2>';
 		echo '<p>' . esc_html__( 'Applies to notifications from every form on this site. Changing this setting does not send existing queued emails.', 'logical-forms' ) . '</p>';
+		HelpLinks::render(
+			[
+				[
+					'label' => __( 'About email sending', 'logical-forms' ),
+					'url'   => 'https://logicalforms.io/docs/email-sending-settings/',
+				],
+			]
+		);
 
 		if ( $data['error'] ) {
 			$ui->notice( $data['error']->get_error_message(), 'error' );
@@ -155,6 +164,14 @@ final class EmailTab {
 
 		if ( $data['delayed'] ) {
 			$ui->notice( __( 'Background sending is delayed. Check site loopback requests and cron, or choose During submission for new emails. To process queued emails, go to Tools → Maintenance and choose Process pending actions.', 'logical-forms' ), 'warning' );
+			HelpLinks::render(
+				[
+					[
+						'label' => __( 'Troubleshoot delayed notifications', 'logical-forms' ),
+						'url'   => 'https://logicalforms.io/docs/troubleshoot-notification-email/#queue',
+					],
+				]
+			);
 		}
 
 		if ( $data['settings'] ) {

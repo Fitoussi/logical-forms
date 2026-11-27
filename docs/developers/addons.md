@@ -5,6 +5,68 @@ other add-ons depend on Core, with their own declared integration prerequisites.
 The GEO bridge additionally requires GEO my WP. Only the relevant integration is
 available when Create Posts or User Registration is active.
 
+## Local first-install integration — November 25
+
+The current local source adapts the WPForms/EDD same-tab hosted upgrade pattern
+to independently optional paid add-ons. This does not require Pro. It is not a
+claim of WordPress.org reviewer acceptance, and no production deployment occurred.
+
+- With no running official installation provider, Install starts the SDK's
+  `Compatibility\WPGeo\HostedInstallation` protocol. The browser navigates to the
+  pinned store by form POST in the same tab, carrying only request/browser proof.
+  No account login, permanent Connect relationship, iframe or popup is introduced.
+- The store shows the site, add-on/version and Approve/Cancel. Its return link is
+  confined to that site's `wp-admin/admin.php` page and a nonsecret intent locator.
+  After approval Account Service 0.1.21 returns the browser automatically, with
+  a Return to Add-ons fallback link. A GET only prepares markup;
+  JavaScript submits a fresh nonce-protected completion POST once. Without JS,
+  Continue to approval and Complete installation remain ordinary form buttons.
+- Cancellation returns directly to Add-ons with a neutral notice and no resume
+  intent. The public `ollicense_installation_result=cancelled` hint is display-only,
+  never install authority. Core suppresses resume even if an old locator is also
+  present, and JavaScript removes both navigation fields from browser history.
+  No approval, redemption, installation or local intent write occurs from that GET.
+- Expired approvals keep a browser-authenticated, revalidated Return to Add-ons
+  link while the store's bounded recovery record remains available. That link
+  carries no installation intent. Approval authority still expires at five
+  minutes; no automatic redirect, completion attempt or extension is introduced.
+- The SDK rechecks administrator/session, HTTPS site, original saved key,
+  current file-modification policy, product/package and exact basename. It claims
+  the local intent atomically before redemption, compares the returned context
+  and installs through the existing verified native writer. Failure never falls
+  back to a direct key ticket or retries an uncertain write. Installation remains
+  inactive; activation is the next explicit native action.
+- Core beta.36 renders the fresh completion form only inside the requested
+  add-on card. Its button shows Installing… during the one-shot AJAX completion;
+  there is no separate progress button or paragraph above the license widget.
+  Without JavaScript the card offers Complete installation. On failure, remove
+  that intent/form and offer Reload Add-ons in the card; never retry it silently.
+  Account Service 0.1.23 keeps automatic returns quiet, revealing neutral manual
+  navigation help only if delayed, without flashing outcome confirmation content.
+- All six official add-ons register a small request-local paid installation
+  callback from their successful runtime initialization. Core rechecks native
+  activation for the providing add-on on every command. An installed inactive
+  add-on, saved license alone, or failed initialization supplies no provider.
+  With a provider, subsequent installs use the existing fresh key-ticket route
+  and AJAX page behavior. Deactivating the last provider restores hosted approval.
+- A paid provider grants no license entitlement. Both paths still require the
+  usable saved suite license and fresh store authorization for each package.
+
+The SDK retains at most one nonautoloaded pending intent per administrator/site,
+bound to the original browser session for five minutes. It stores a key fingerprint,
+not the key. Expiry cleanup is registered for cron/user zero; exact-value deletion
+cannot remove a newer intent. Completion consumption prevents duplicate execution.
+Existing configuration transfer and installed add-on feature behavior are unchanged.
+
+**Dependency boundary:** Core beta.35 retains SDK 0.1.5 through normal Composer
+installation from a checksum-bound local review archive. The package works without
+a source override or separate SDK plugin. Publication and conversion to its real
+immutable remote reference remain separate. All six companion beta ZIPs contain
+the paid-runtime integration; older active add-ons without it do not enable direct
+installation automatically. Account Service 0.1.21 supplies the polished return
+flow; its REST protocol remains compatible with SDK 0.1.5. No SDK/add-on rebuild
+or new approval system is needed for this refinement.
+
 ## Card states and native actions
 
 `AddOns\Catalog` owns names, descriptions, icons, Logical Forms learning URLs,
@@ -40,7 +102,7 @@ locally. Docs and Support use Logical Forms URLs; the maker credit links to Oddl
 Logical. SDK files and other plugins' widgets retain their own presentation.
 Widget titles use 14px. The license input's normal/valid border uses the same
 neutral border token as the page's cards, with existing focus and error styling
-retained. Card artwork is orange only for the native active state; inactive and
+retained. Card artwork uses the teal accent only for the native active state; inactive and
 missing add-ons use muted artwork. PHP-rendered AJAX fragments carry
 the same data-state attribute, so action responses update icon styling naturally.
 Names, descriptions and action buttons retain their normal contrast and behavior.
@@ -54,8 +116,8 @@ inventory/dependencies, suite/store identities, icons and theme. It is not yet a
 configuration-only shared package. The dashboard already accepts page callbacks
 and per-product footer links. No shared-package extraction is part of this change.
 
-`AddOns\Installer` delegates authorization and installation to the elected released
-SDK 0.1.3 `Compatibility\WPGeo\LicenseKeyInstaller`. It obtains a fresh license
+`AddOns\Installer` delegates direct authorization and installation to the elected
+SDK's `Compatibility\WPGeo\LicenseKeyInstaller`. It obtains a fresh license
 ticket and streams its package through the pinned store profile. The SDK checks
 ticket identity/expiry, response headers, digest, archive tree, plugin identity and
 version, and uses its destination lease and native Plugin_Upgrader. Existing folders

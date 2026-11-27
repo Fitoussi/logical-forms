@@ -292,8 +292,8 @@ final class ProPreview {
 
 		if ( 'valid' === $status ) {
 			return [
-				'url'   => AddOnsPage::url(),
-				'label' => __( 'Manage add-ons', 'logical-forms' ),
+				'url'   => AddOnsPage::url() . '#' . $slug,
+				'label' => __( 'Install add-on', 'logical-forms' ),
 				/* translators: %s: Missing add-on name. */
 				'title' => sprintf( __( '%s is not installed.', 'logical-forms' ), $name ),
 				'note'  => __( 'Your license is active. Open Add-ons to install this add-on.', 'logical-forms' ),

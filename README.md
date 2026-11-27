@@ -1,5 +1,9 @@
 # Logical Forms
 
+[Help](docs/developers/help-page.md) provides permanent getting-started steps,
+setup guides, documentation and support under Logical Forms → Help. Forms stays
+the default page and the existing New form chooser still owns form creation.
+
 [Suite licensing](docs/developers/licensing.md) uses the shared SDK widget in
 Settings → General, with Logical wording and no Connect dependency or prompts.
 Activation stays disabled until the approved store product is configured.

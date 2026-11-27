@@ -5,6 +5,7 @@
  * @package LogicalForms\Admin
  */
 
+use LogicalForms\Admin\HelpLinks;
 use LogicalForms\UI\Icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -31,6 +32,16 @@ $picker_id = $editor_id . '_merge_tags';
 			<?php endforeach; ?>
 			<p data-merge-empty hidden role="status"><?php esc_html_e( 'No matching tags.', 'logical-forms' ); ?></p>
 		</div>
+		<?php
+		HelpLinks::render(
+			[
+				[
+					'label' => __( 'About merge tags', 'logical-forms' ),
+					'url'   => 'https://logicalforms.io/docs/merge-tags/',
+				],
+			]
+		);
+		?>
 	</div>
 	<noscript><details><summary><?php esc_html_e( 'Available merge tags', 'logical-forms' ); ?></summary><ul>
 		<?php foreach ( $groups as $tags ) : ?>

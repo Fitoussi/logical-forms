@@ -1196,7 +1196,7 @@
   min-height: 18px;
   padding: 0;
   margin: 0.2em 0 0;
-  accent-color: var(--logical-forms-accent, #cb4827);
+  accent-color: var(--logical-forms-accent, #176b67);
 }
 
 .logical-forms .logical-forms-field-description.logical-forms-consent-description,
@@ -1253,7 +1253,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  accent-color: var(--logical-forms-accent, #cb4827);
+  accent-color: var(--logical-forms-accent, #176b67);
 }
 .logical-forms .logical-forms-slider .logical-forms-slider-value,
 .logical-forms-drag-field-preview .logical-forms-slider .logical-forms-slider-value {
@@ -1282,10 +1282,10 @@
 }
 .logical-forms-rating .logical-forms-rating-choice:has(input:checked) .logical-forms-rating-star,
 .logical-forms-rating .logical-forms-rating-choice:has(~ .logical-forms-rating-choice input:checked) .logical-forms-rating-star {
-  color: var(--logical-forms-accent, #cb4827);
+  color: var(--logical-forms-accent, #176b67);
 }
 .logical-forms-rating .logical-forms-rating-choice:has(input:focus-visible) {
-  outline: 2px solid var(--logical-forms-accent, #cb4827);
+  outline: 2px solid var(--logical-forms-accent, #176b67);
   outline-offset: 2px;
   border-radius: 3px;
 }
@@ -1296,7 +1296,7 @@
   }
   .logical-forms .logical-forms-rating:has(.logical-forms-rating-choice:hover input:enabled) .logical-forms-rating-choice:hover:has(input:enabled) .logical-forms-rating-star,
   .logical-forms .logical-forms-rating:has(.logical-forms-rating-choice:hover input:enabled) .logical-forms-rating-choice:has(~ .logical-forms-rating-choice:hover input:enabled) .logical-forms-rating-star {
-    color: var(--logical-forms-accent, #cb4827);
+    color: var(--logical-forms-accent, #176b67);
   }
 }
 .logical-forms .logical-forms-rating-choice input[type=radio],
@@ -1342,11 +1342,11 @@
   cursor: pointer;
 }
 .logical-forms-image-choices > .logical-forms-image-choice:has(input:checked) {
-  border-color: var(--logical-forms-accent, #cb4827);
-  box-shadow: 0 0 0 1px var(--logical-forms-accent, #cb4827);
+  border-color: var(--logical-forms-accent, #176b67);
+  box-shadow: 0 0 0 1px var(--logical-forms-accent, #176b67);
 }
 .logical-forms-image-choices > .logical-forms-image-choice:focus-within {
-  outline: 2px solid var(--logical-forms-accent, #cb4827);
+  outline: 2px solid var(--logical-forms-accent, #176b67);
   outline-offset: 2px;
 }
 .logical-forms-image-choices > .logical-forms-image-choice > input:is([type=radio], [type=checkbox]) {
@@ -1358,7 +1358,7 @@
   padding: 0;
   margin: 0;
   flex: 0 0 auto;
-  accent-color: var(--logical-forms-accent, #cb4827);
+  accent-color: var(--logical-forms-accent, #176b67);
 }
 .logical-forms-image-choices > .logical-forms-image-choice > input:is([type=radio], [type=checkbox])::before, .logical-forms-image-choices > .logical-forms-image-choice > input:is([type=radio], [type=checkbox])::after {
   content: none;

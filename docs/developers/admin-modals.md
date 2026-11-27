@@ -113,7 +113,7 @@ These four sidebar previews use the following presentation states:
 | State | Click / normal link fallback |
 | --- | --- |
 | Missing, without a nonempty saved suite key | Feature upsell / public product information |
-| Missing, with a valid cached suite license | Short not-installed message with Manage add-ons / native Add-ons page |
+| Missing, with a valid cached suite license | Short not-installed message with Install add-on / the corresponding card on Add-ons |
 | Missing, with an invalid, unverified or expired saved license | Explicit license problem with Review license / Add-ons license section |
 | Installed but inactive | Explicit Activate add-on button / native Add-ons page fallback |
 | Real settings provider registered | Native settings tab, without a duplicate preview |
@@ -141,7 +141,9 @@ This supersedes the previous suppression of installed/saved-key preview tabs.
 The owner subsequently approved the same modal-destination rule for all twelve
 Pro feature previews. Missing Pro without a saved key keeps the contextual
 feature upsell and purchase action. Installed inactive Pro offers Activate add-on;
-missing Pro with a valid cached suite license offers Manage add-ons. An unusable
+missing Pro with a valid cached suite license offers Install add-on, linking to
+its card on Add-ons. This navigation starts no installation; the user clicks
+Install on that card. Card anchors retain space below the admin toolbar. An unusable
 saved license offers Review license with an explicit explanation instead.
 The existing Pro field/option markers, positions, availability and markup remain
 unchanged. Active Pro retains real fields and editors; an entered key never

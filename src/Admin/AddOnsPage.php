@@ -12,6 +12,7 @@ use LogicalForms\AddOns\Installer;
 use LogicalForms\AddOns\StoreCatalog;
 use LogicalForms\Licensing\LicenseManager;
 use LogicalForms\Licensing\LicenseUIHelper;
+use OddlyLogical\Licensing\Compatibility\WPGeo\HostedInstallation;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -67,19 +68,22 @@ final class AddOnsPage {
 	 * @return array Prepared framework state.
 	 */
 	public function load(): array {
-		$error = null;
+		$error   = null;
+		$handoff = null;
 
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Fixed request method; change_state() validates controls and nonce.
 		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- change_state() verifies the exact operation/add-on nonce before writing.
 			$result = $this->change_state( wp_unslash( $_POST ) );
 
-			if ( ! is_wp_error( $result ) ) {
+			if ( is_array( $result ) && isset( $result['handoff'] ) ) {
+				$handoff = $result['handoff'];
+			} elseif ( ! is_wp_error( $result ) ) {
 				wp_safe_redirect( self::url(), 303 );
 				exit;
 			}
 
-			$error = $result;
+			$error = is_wp_error( $result ) ? $result : null;
 		}
 
 		$this->register();
@@ -96,13 +100,22 @@ final class AddOnsPage {
 			[
 				'url'          => admin_url( 'admin-ajax.php' ),
 				'nonce'        => wp_create_nonce( 'lforms_refresh_addons' ),
-				'busy'         => __( 'Working…', 'logical-forms' ),
+				'busy'         => __( 'Please wait…', 'logical-forms' ),
+				'busy_labels'  => [
+					'install'          => __( 'Installing…', 'logical-forms' ),
+					'complete_install' => __( 'Installing…', 'logical-forms' ),
+					'activate'         => __( 'Activating…', 'logical-forms' ),
+					'deactivate'       => __( 'Deactivating…', 'logical-forms' ),
+				],
 				'failed'       => __( 'The request could not be completed. Reload Add-ons to check its status before trying again.', 'logical-forms' ),
 				'license_busy' => __( 'Wait for the license update to finish before changing an add-on.', 'logical-forms' ),
+				'reload'       => __( 'Reload Add-ons', 'logical-forms' ),
 			]
 		);
 		add_filter( 'admin_body_class', [ $this, 'body_class' ] );
-		return [ 'data' => $this->data( $error ) ];
+		$data            = $this->data( $error );
+		$data['handoff'] = $handoff;
+		return [ 'data' => $data ];
 	}
 
 	/**
@@ -114,11 +127,28 @@ final class AddOnsPage {
 	public function data( ?\WP_Error $error = null ): array {
 		$license = class_exists( 'OddlyLogical\\Licensing\\LicenseManagerBase' ) ? ( new LicenseManager() )->catalog_status() : 'unavailable';
 		$catalog = 'valid' === $license ? StoreCatalog::read() : [];
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only navigation result. It never authorizes or performs an installation or other write.
+		$cancelled = isset( $_GET['ollicense_installation_result'] ) && is_string( $_GET['ollicense_installation_result'] ) && 'cancelled' === sanitize_text_field( wp_unslash( $_GET['ollicense_installation_result'] ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only return locator; completion requires its own session-bound POST nonce.
+		$intent  = isset( $_GET['ollicense_installation'] ) && is_string( $_GET['ollicense_installation'] ) ? sanitize_text_field( wp_unslash( $_GET['ollicense_installation'] ) ) : '';
+		$pending = ! $cancelled && class_exists( HostedInstallation::class ) && 1 === preg_match( '/\A[a-f0-9]{64}\z/', $intent ) ? ( new HostedInstallation() )->pending( $intent ) : null;
+
+		if ( null !== $pending && Catalog::plugin( $pending['product_id'] ) !== $pending['plugin_basename'] ) {
+			$pending = null;
+		}
+
+		if ( ! $cancelled && null === $error && '' !== $intent && null === $pending ) {
+			$error = new \WP_Error( 'logical_forms_addon_return', __( 'This installation request is no longer available. Check the add-on status below before starting again.', 'logical-forms' ) );
+		}
+
 		return [
 			'cards'         => $this->cards( is_wp_error( $catalog ) ? [] : $catalog ),
 			'license'       => $license,
 			'error'         => $error,
+			'notice'        => $cancelled ? __( 'Installation cancelled.', 'logical-forms' ) : '',
 			'catalog_error' => is_wp_error( $catalog ) ? $catalog : null,
+			'pending'       => $pending,
+			'handoff'       => null,
 		];
 	}
 
@@ -136,11 +166,16 @@ final class AddOnsPage {
 			wp_send_json_error( [ 'message' => wp_strip_all_tags( $result->get_error_message() ) ], 400 );
 		}
 
+		if ( is_array( $result ) && isset( $result['handoff'] ) ) {
+			wp_send_json_success( $result );
+		}
+
 		$operation = $input['lforms_addon_action'];
 		$messages  = [
-			'install'    => __( 'Add-on installed. You can activate it when ready.', 'logical-forms' ),
-			'activate'   => __( 'Add-on activated.', 'logical-forms' ),
-			'deactivate' => __( 'Add-on deactivated.', 'logical-forms' ),
+			'install'          => __( 'Add-on installed. You can activate it when ready.', 'logical-forms' ),
+			'complete_install' => __( 'Add-on installed. You can activate it when ready.', 'logical-forms' ),
+			'activate'         => __( 'Add-on activated.', 'logical-forms' ),
+			'deactivate'       => __( 'Add-on deactivated.', 'logical-forms' ),
 		];
 		wp_send_json_success(
 			[
@@ -236,14 +271,22 @@ final class AddOnsPage {
 	 * @param array $input Unslashed native POST controls.
 	 * @param bool  $redirect_on_error Whether native activation may set its fatal-error recovery redirect.
 	 *
-	 * @return true|\WP_Error Native operation outcome.
+	 * @return true|array|\WP_Error Native operation outcome or first-install handoff.
 	 */
 	public function change_state( array $input, bool $redirect_on_error = true ) {
-		$slug       = $input['lforms_addon'] ?? null;
-		$nonce      = $input['lforms_addon_nonce'] ?? null;
-		$operation  = $input['lforms_addon_action'] ?? null;
+		$slug         = $input['lforms_addon'] ?? null;
+		$nonce        = $input['lforms_addon_nonce'] ?? null;
+		$operation    = $input['lforms_addon_action'] ?? null;
+		$intent       = $input['lforms_installation_intent'] ?? '';
+		$nonce_action = 'lforms_addon:' . ( is_string( $operation ) ? $operation : '' ) . ':' . ( is_string( $slug ) ? $slug : '' );
+
+		if ( 'complete_install' === $operation && is_string( $intent ) ) {
+			$nonce_action .= ':' . $intent;
+		}
+
 		$operations = [
 			'install',
+			'complete_install',
 			'activate',
 			'deactivate',
 		];
@@ -255,7 +298,7 @@ final class AddOnsPage {
 			|| ! is_string( $nonce )
 			|| ! is_string( $operation )
 			|| ! in_array( $operation, $operations, true )
-			|| ! wp_verify_nonce( $nonce, 'lforms_addon:' . $operation . ':' . $slug )
+			|| ! wp_verify_nonce( $nonce, $nonce_action )
 		) {
 			return new \WP_Error( 'logical_forms_addon_request', __( 'This add-on request could not be verified. Reload the page and try again.', 'logical-forms' ) );
 		}
@@ -270,6 +313,11 @@ final class AddOnsPage {
 
 		if ( 'install' === $operation ) {
 			return Installer::install( $slug );
+		}
+
+		if ( 'complete_install' === $operation ) {
+			return is_string( $intent ) && 1 === preg_match( '/\A[a-f0-9]{64}\z/', $intent ) ? Installer::complete( $slug, $intent )
+				: new \WP_Error( 'logical_forms_addon_intent', __( 'This installation request is unavailable. Start again from Add-ons.', 'logical-forms' ) );
 		}
 
 		if ( 'deactivate' === $operation ) {

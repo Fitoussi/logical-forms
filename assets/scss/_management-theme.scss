@@ -19,7 +19,7 @@ body.logical-forms-settings-screen.logical-forms-management-screen {
 		--logical-forms-management-table-heading:#f8f9fa;
 		--logical-forms-management-hover:#fafbfc;
 		--logical-forms-management-link-line:#aeb5bb;
-		--logical-forms-management-active:#b63f21;
+		--logical-forms-management-active:var(--logical-forms-admin-accent);
 		color: var(--logical-forms-admin-text);
 		> .logical-forms-header {
 			padding-inline: max(var(--logical-forms-content-gutter), calc((100% - var(--logical-forms-content-width)) / 2));

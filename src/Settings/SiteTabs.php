@@ -8,6 +8,7 @@
 namespace LogicalForms\Settings;
 
 use LogicalForms\Admin\SettingControls;
+use LogicalForms\Admin\HelpLinks;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -29,7 +30,7 @@ final class SiteTabs {
 	 * Register a site Settings tab and its portable field allowlist.
 	 *
 	 * @param string $slug Stable extension slug.
-	 * @param array  $tab  Title, optional description, position, capability, fields and portable keys.
+	 * @param array  $tab  Title, optional description/help links, position, capability, fields and portable keys.
 	 * @return true|\WP_Error Registration outcome.
 	 */
 	public static function register( string $slug, array $tab ) {
@@ -39,6 +40,7 @@ final class SiteTabs {
 			'capability'  => 'manage_options',
 			'portable'    => [],
 			'icon'        => 'logical-forms-icon-settings',
+			'help_links'  => [],
 		];
 		$reserved = [
 			'general',
@@ -56,6 +58,7 @@ final class SiteTabs {
 			|| '' === trim( $tab['title'] )
 			|| ! is_string( $tab['description'] )
 			|| ! is_string( $tab['icon'] )
+			|| ! HelpLinks::valid( $tab['help_links'] )
 			|| ! is_int( $tab['position'] )
 			|| ! Schema::valid_key( $tab['capability'] )
 			|| ! is_array( $tab['fields'] ?? null )

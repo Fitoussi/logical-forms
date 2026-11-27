@@ -10,6 +10,7 @@ namespace LogicalForms\Forms;
 use LogicalForms\Actions\TaskAction;
 use LogicalForms\Admin\Forms\Settings\ActionSettings;
 use LogicalForms\Admin\SettingControls;
+use LogicalForms\Admin\HelpLinks;
 use LogicalForms\Loader;
 use LogicalForms\Settings\Schema;
 
@@ -71,6 +72,7 @@ final class SettingsRegistry {
 	public static function register_screen( string $slug, array $screen ) {
 		$defaults = [
 			'description' => '',
+			'help_links'  => [],
 			'icon'        => 'logical-forms-icon-settings',
 			'position'    => 50,
 			'capability'  => 'manage_options',
@@ -91,6 +93,7 @@ final class SettingsRegistry {
 			|| ! is_string( $screen['title'] ?? null )
 			|| '' === trim( $screen['title'] )
 			|| ! is_string( $screen['description'] )
+			|| ! HelpLinks::valid( $screen['help_links'] )
 			|| ! is_int( $screen['position'] )
 			|| ! is_string( $screen['icon'] )
 			|| ! Schema::valid_key( $screen['capability'] )
@@ -242,6 +245,7 @@ final class SettingsRegistry {
 			} else {
 				$tab_keys = [
 					'title',
+					'help_links',
 					'icon',
 					'description',
 					'position',
@@ -253,6 +257,7 @@ final class SettingsRegistry {
 					|| ! is_string( $tab['title'] ?? null )
 					|| '' === trim( $tab['title'] )
 					|| ! is_string( $tab['description'] ?? '' )
+					|| ! HelpLinks::valid( $tab['help_links'] ?? [] )
 					|| ! is_int( $tab['position'] ?? 50 )
 					|| ! is_string( $tab['icon'] ?? '' )
 				) {
@@ -263,6 +268,7 @@ final class SettingsRegistry {
 					'title'       => $tab['title'],
 					'icon'        => $tab['icon'] ?? 'logical-forms-icon-settings',
 					'description' => $tab['description'] ?? '',
+					'help_links'  => $tab['help_links'] ?? [],
 					'position'    => $tab['position'] ?? 50,
 					'capability'  => $capability,
 					'sections'    => [],

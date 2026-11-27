@@ -1,4 +1,8 @@
+@use 'admin-theme';
+
 .logical-forms-entry-print {
+	@include admin-theme.colors;
+
 	margin: 0;
 	background: #f7f7f4;
 	color: #252723;
@@ -30,9 +34,9 @@
 	}
 	button {
 		padding: 7px 16px;
-		border: 1px solid #b63f21;
+		border: 1px solid var(--logical-forms-admin-accent);
 		border-radius: 4px;
-		background: #b63f21;
+		background: var(--logical-forms-admin-accent);
 		color: #fff;
 		font: inherit;
 		cursor: pointer;

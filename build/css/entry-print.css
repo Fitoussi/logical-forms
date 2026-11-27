@@ -1,4 +1,8 @@
 .logical-forms-entry-print {
+  --logical-forms-admin-accent: #176b67;
+  --logical-forms-admin-link: #176b67;
+  --logical-forms-admin-accent-hover: #10534f;
+  --logical-forms-admin-soft: #e8f3f1;
   margin: 0;
   background: #f7f7f4;
   color: #252723;
@@ -30,9 +34,9 @@
 }
 .logical-forms-entry-print-controls button {
   padding: 7px 16px;
-  border: 1px solid #b63f21;
+  border: 1px solid var(--logical-forms-admin-accent);
   border-radius: 4px;
-  background: #b63f21;
+  background: var(--logical-forms-admin-accent);
   color: #fff;
   font: inherit;
   cursor: pointer;

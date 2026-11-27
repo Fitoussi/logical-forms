@@ -14,7 +14,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php endif; ?>
 	<div class="logical-forms-addons-grid">
 		<?php foreach ( $data['cards'] as $slug => $card ) : ?>
-			<article tabindex="-1" class="logical-forms-addon-card" data-state="<?php echo esc_attr( $card['state'] ); ?>" aria-labelledby="<?php echo esc_attr( $slug . '-title' ); ?>">
+			<?php
+			$pending  = $data['pending'] ?? null;
+			$resuming = is_array( $pending ) && $slug === $pending['product_id'];
+			?>
+			<article id="<?php echo esc_attr( $slug ); ?>" tabindex="-1" class="logical-forms-addon-card" data-state="<?php echo esc_attr( $card['state'] ); ?>" aria-labelledby="<?php echo esc_attr( $slug . '-title' ); ?>">
 				<div class="logical-forms-addon-body">
 				<div class="logical-forms-addon-artwork">
 					<?php echo \LogicalForms\UI\Icons::render( $card['icon'], 'logical-forms-addon-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shared helper escapes classes and produces decorative markup. ?>
@@ -32,7 +36,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</div>
 				<div class="logical-forms-addon-footer">
 				<div class="logical-forms-addon-actions">
-					<?php if ( 'missing' === $card['state'] && 'valid' !== $data['license'] ) { ?>
+					<?php if ( ! $resuming && 'missing' === $card['state'] && 'valid' !== $data['license'] ) { ?>
 							<a class="button" href="<?php echo esc_url( $card['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Learn more', 'logical-forms' ); ?> <span class="logical-forms-icon logical-forms-icon-external-link" aria-hidden="true"></span><span class="screen-reader-text"><?php /* translators: %s: Add-on name. */ echo esc_html( sprintf( __( ' about %s (opens in a new tab)', 'logical-forms' ), $card['name'] ) ); ?></span></a>
 					<?php } else { ?>
 						<?php
@@ -40,7 +44,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 						$label     = 'active' === $card['state'] ? __( 'Deactivate', 'logical-forms' ) : __( 'Activate', 'logical-forms' );
 						$blocked   = is_wp_error( $card['blocked'] );
 
-						if ( 'missing' === $card['state'] ) {
+						if ( $resuming ) {
+							$operation = 'complete_install';
+							$label     = __( 'Complete installation', 'logical-forms' );
+							$blocked   = false;
+						} elseif ( 'missing' === $card['state'] ) {
 							$operation = 'install';
 							$label     = __( 'Install', 'logical-forms' );
 							$blocked   = ! $card['can_install'];
@@ -48,11 +56,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 						/* translators: 1: Install, Activate or Deactivate, 2: Add-on name. */
 						$accessible_label = sprintf( __( '%1$s %2$s', 'logical-forms' ), $label, $card['name'] );
+						$nonce_action     = 'lforms_addon:' . $operation . ':' . $slug;
+
+						if ( $resuming ) {
+							$nonce_action .= ':' . $pending['intent_id'];
+						}
 						?>
-						<form data-logical-forms-addon-form method="post" action="<?php echo esc_url( \LogicalForms\Admin\AddOnsPage::url() ); ?>">
+						<form data-logical-forms-addon-form <?php echo $resuming ? 'data-logical-forms-installation-resume' : ''; ?> method="post" action="<?php echo esc_url( \LogicalForms\Admin\AddOnsPage::url() ); ?>">
 							<input type="hidden" name="lforms_addon" value="<?php echo esc_attr( $slug ); ?>">
 							<input type="hidden" name="lforms_addon_action" value="<?php echo esc_attr( $operation ); ?>">
-							<?php wp_nonce_field( 'lforms_addon:' . $operation . ':' . $slug, 'lforms_addon_nonce' ); ?>
+							<?php if ( $resuming ) : ?>
+								<input type="hidden" name="lforms_installation_intent" value="<?php echo esc_attr( $pending['intent_id'] ); ?>">
+							<?php endif; ?>
+							<?php wp_nonce_field( $nonce_action, 'lforms_addon_nonce' ); ?>
 							<button type="submit" class="<?php echo esc_attr( 'active' === $card['state'] ? 'button' : 'button button-primary' ); ?>" aria-label="<?php echo esc_attr( $accessible_label ); ?>" <?php disabled( $blocked ); ?>><?php echo esc_html( $label ); ?></button>
 						</form>
 					<?php } ?>

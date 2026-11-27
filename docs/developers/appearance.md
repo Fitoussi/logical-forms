@@ -1,5 +1,28 @@
 # Form Appearance
 
+## Current default accent — November 26, 2026
+
+Core's public controls now default to deep teal `#176B67`, matching the approved
+admin action color while keeping the orange logo. `_frontend-defaults.scss`
+owns the public accent used by Clean/Soft, base form styles, frontend owner-list
+actions and field-preview defaults. Validation errors remain red.
+
+Explicit Appearance accents and button colors keep their saved values, including
+orange. Blank overrides use the current preset directly. There is no old-palette
+detection, migration, legacy switch or saved-default rewrite.
+
+The Flatpickr popup is mounted outside the form, so `temporal-picker.js` copies
+the owning form's computed accent to its popup after initialization and whenever
+it opens. This keeps independent/repeated embeds and local Appearance preview
+changes aligned without changing date values, parsing or provider callbacks.
+User Registration's separate account confirmation button also defaults to teal;
+it can inherit the same public accent variable when present.
+
+The [frontend palette acceptance report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/frontend-teal-20261126/REPORT.md>)
+owns the Core/extension inventory, verification and unchanged-production boundary.
+
+## Presets and controls
+
 **Form → Settings → Appearance** provides Clean and Soft presets and optional
 form-wide overrides. Clean is the default. Soft uses a tinted input surface,
 lighter borders and rounder corners. Both inherit the site's font family, with

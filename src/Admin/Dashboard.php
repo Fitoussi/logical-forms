@@ -60,6 +60,13 @@ final class Dashboard extends Framework {
 	private AddOnsPage $addons_page;
 
 	/**
+	 * Permanent getting-started and help resources.
+	 *
+	 * @var HelpPage
+	 */
+	private HelpPage $help_page;
+
+	/**
 	 * Receive the host service before Framework reads configuration.
 	 *
 	 * @param FormsScreen|null    $forms_screen Saved-form listing.
@@ -73,6 +80,7 @@ final class Dashboard extends Framework {
 		$this->entries_screen  = $entries_screen;
 		$this->site_settings   = new SettingsPage();
 		$this->addons_page     = new AddOnsPage();
+		$this->help_page       = new HelpPage();
 		$this->addons_page->register();
 		PreviewActivation::register();
 	}
@@ -271,6 +279,12 @@ final class Dashboard extends Framework {
 							'render' => [ $this, 'render_tools' ],
 						],
 					],
+				],
+				'help'     => [
+					'title'      => __( 'Help', 'logical-forms' ),
+					'menu_title' => __( 'Help', 'logical-forms' ),
+					'load'       => [ $this->help_page, 'load' ],
+					'render'     => [ $this->help_page, 'render' ],
 				],
 			],
 		];

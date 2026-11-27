@@ -1,14 +1,15 @@
 @use '../../node_modules/flatpickr/dist/flatpickr.min.css';
+@use 'frontend-defaults' as defaults;
 
 .flatpickr-calendar.logical-forms-picker {
 	font-family: inherit;
 	.flatpickr-day.selected, .flatpickr-day.selected:hover,
 	.flatpickr-day.selected:focus {
-		background: #cb4827;
-		border-color: #cb4827;
+		background: var(--logical-forms-accent, #{defaults.$accent});
+		border-color: var(--logical-forms-accent, #{defaults.$accent});
 	}
 	.flatpickr-day:focus-visible {
-		outline: 2px solid #cb4827;
+		outline: 2px solid var(--logical-forms-accent, #{defaults.$accent});
 		outline-offset: -2px;
 	}
 }

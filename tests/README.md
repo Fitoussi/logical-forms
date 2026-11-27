@@ -1,5 +1,21 @@
 # Logical Forms tests
 
+## Contextual help rollout
+
+`tests/integration/contextual-help-rollout.php` runs as administrator WP-CLI only
+on gmwdev.local, with cron disabled and plugins/themes skipped. Require Core's
+bootstrap explicitly, then the installed autoloaders for Create Posts, User
+Registration, GEO my WP, Front-end Editing and Help Scout before requiring the
+test. It exercises real request-local declarations and callbacks without booting
+or activating those add-ons. Run on PHP 7.4 and 8.3; use the local MySQL socket.
+
+Its 42 checks cover safe/invalid/omitted metadata, escaped descriptions, native
+values/exports, builder footers, Email/Verification rendering and real add-on
+screen/group declarations. It reads one existing form and confirms it remains
+unchanged; no settings saves, account/post operations, remote requests or cleanup
+are required. See the [rollout report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/contextual-help-rollout-20261126/REPORT.md>)
+for the tested command, browser coverage, data fingerprints and limitations.
+
 ## Free Core public updates
 
 `tests/unit/core-updates.php` runs with the normal standalone suites. Its 11

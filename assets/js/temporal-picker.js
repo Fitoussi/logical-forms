@@ -159,6 +159,24 @@ function initializePickers( root = document ) {
 		}
 		if ( ! picker?.setDate ) continue;
 		picker.calendarContainer.classList.add( 'logical-forms-picker' );
+
+		/**
+		 * Give the body-mounted popup the owning form's current Appearance accent.
+		 *
+		 * Re-read when opening so the local Appearance preview also stays current.
+		 *
+		 * @return {void}
+		 */
+		function syncPickerAccent() {
+			const accent = getComputedStyle( form )
+				.getPropertyValue( '--logical-forms-accent' )
+				.trim();
+			picker.calendarContainer.style.setProperty( '--logical-forms-accent', accent );
+		}
+
+		syncPickerAccent();
+		picker.config.onOpen.push( syncPickerAccent );
+
 		for ( const eventName of [ 'pointerdown', 'input', 'keydown' ] ) {
 			picker.calendarContainer.addEventListener(
 				eventName,

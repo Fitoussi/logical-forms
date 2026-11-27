@@ -55,6 +55,12 @@ final class AvailabilitySettings {
 		return [
 			'title'       => __( 'Availability', 'logical-forms' ),
 			'description' => __( 'Set when this form can accept submissions.', 'logical-forms' ),
+			'help_links'  => [
+				[
+					'label' => __( 'Schedule and submission limits', 'logical-forms' ),
+					'url'   => 'https://logicalforms.io/docs/form-availability/',
+				],
+			],
 			'position'    => 25,
 			'sections'    => [
 				'schedule' => [

@@ -9,12 +9,13 @@
 @use 'rich-text';
 @use 'field-layout';
 @use 'appearance' as appearance;
+@use 'frontend-defaults' as defaults;
 
 .logical-forms {
 	&.logical-forms-conditions-ready .logical-forms-condition-hidden {
 		display: none !important;
 	}
-	--logical-forms-accent: #cb4827;
+	--logical-forms-accent: #{defaults.$accent};
 	--logical-forms-border: #bfc0b7;
 	width: 100%;
 	color: inherit;
@@ -325,7 +326,7 @@ body.logical-forms-preview-page {
 	}
 	.logical-forms-preview-header a {
 		margin-inline-start: auto;
-		color: #b63f21;
+		color: defaults.$accent;
 	}
 	.logical-forms-preview-canvas {
 		margin-block: 48px;
@@ -335,7 +336,7 @@ body.logical-forms-preview-page {
 		background: #fff;
 	}
 	.logical-forms-preview-canvas .logical-forms-field-content a[href] {
-		color: #b63f21;
+		color: var(--logical-forms-accent, #{defaults.$accent});
 		text-decoration: underline;
 	}
 	.logical-forms-preview-canvas .logical-forms > .logical-forms-availability {

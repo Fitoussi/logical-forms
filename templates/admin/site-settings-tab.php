@@ -6,6 +6,7 @@
  */
 
 use LogicalForms\Admin\SettingControls;
+use LogicalForms\Admin\HelpLinks;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -19,6 +20,7 @@ $clear      = $view['values']['_clear'] ?? [];
 	<?php if ( '' !== $tab['description'] ) : ?>
 		<p><?php echo esc_html( $tab['description'] ); ?></p>
 	<?php endif; ?>
+	<?php HelpLinks::render( $tab['help_links'] ); ?>
 	<div class="logical-forms-plugin-sections">
 		<section class="logical-forms-plugin-section" aria-labelledby="<?php echo esc_attr( $section_id ); ?>">
 			<h3 id="<?php echo esc_attr( $section_id ); ?>"><?php esc_html_e( 'Configuration', 'logical-forms' ); ?></h3>

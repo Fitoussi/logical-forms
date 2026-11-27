@@ -83,6 +83,7 @@ $strings             = [
 			$heading = [
 				'title'       => $screen['title'],
 				'description' => $screen['description'],
+				'help_links'  => $screen['help_links'] ?? [],
 			];
 
 			if ( isset( $screen['action_type'] ) ) {

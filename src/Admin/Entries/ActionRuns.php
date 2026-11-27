@@ -9,6 +9,7 @@ namespace LogicalForms\Admin\Entries;
 
 use LogicalForms\API;
 use LogicalForms\Actions\Events;
+use LogicalForms\Admin\HelpLinks;
 use LogicalForms\Entries\Storage;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -278,6 +279,14 @@ final class ActionRuns {
 		}
 
 		echo '<div class="logical-forms-entry-run-panel">';
+		HelpLinks::render(
+			[
+				[
+					'label' => __( 'Understand delivery status and retries', 'logical-forms' ),
+					'url'   => 'https://logicalforms.io/docs/notification-status-retry-resend/',
+				],
+			]
+		);
 		$receipt_result = self::receipt( $entry );
 		$groups         = [];
 		$actions        = $form['definition']['actions']['items'];

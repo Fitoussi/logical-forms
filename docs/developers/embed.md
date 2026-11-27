@@ -3,6 +3,11 @@
 Select **Embed** beside the Preview icon in the form's Build, Settings or Entries
 header.
 
+The dialog includes an **Embedding guide** link through Core's shared `HelpLinks`
+renderer. It opens the existing public guide in a protected, announced new tab,
+retaining dialog inputs and the underlying form draft. It remains available with
+the shortcode controls; it does not create/select a page or submit an Embed action.
+
 - **Select an existing page** searches pages your WordPress account can edit.
   Choose a page and select **Insert form**. WordPress opens the page editor
   with the form at the end of the content. Move it where you want, then save

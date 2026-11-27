@@ -5,6 +5,8 @@
  * @package LogicalForms\Admin\Forms
  */
 
+use LogicalForms\Admin\HelpLinks;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -18,6 +20,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</header>
 	<div class="logical-forms-embed-body">
 		<p data-embed-unsaved hidden><?php esc_html_e( 'Save your form changes before opening a page editor.', 'logical-forms' ); ?></p>
+		<?php
+		HelpLinks::render(
+			[
+				[
+					'label' => __( 'Embedding guide', 'logical-forms' ),
+					'url'   => 'https://logicalforms.io/docs/embed-a-form/',
+				],
+			]
+		);
+		?>
 		<?php if ( $can_edit || $can_create ) : ?>
 			<div data-embed-page-options>
 				<?php if ( $can_edit ) : ?>

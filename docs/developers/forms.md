@@ -12,6 +12,11 @@ released compatibility promise yet. Start at [Forms](http://gmwdev.local/wp-admi
 Choose Add form to open the [New form chooser](new-form.md), or use Edit to reopen a saved form. Its editor URL is the same
 Forms page with a numeric form_id query parameter. GET never creates a form.
 
+The list's Getting started link opens the introductory section of the permanent
+[Help page](help-page.md). There is no welcome dialog, automatic onboarding
+redirect or first-visit flag. Forms remains the default landing page; Add form is
+available on empty and populated lists and opens the existing chooser.
+
 The Forms list uses the 1110px outer width of the combined Form Settings/sidebar
 layout, with matching pale canvas and a compact branding-only header. Add form sits
 beside the Forms H1 above the list. The compact shell is enabled

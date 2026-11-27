@@ -109,10 +109,14 @@ $license_url = AddOnsPage::license_url();
 $valid_statuses = [ 'valid', 'lifetime' ];
 $cached_valid_statuses = [ 'valid', 'past_expiry', 'malformed_expiry', 'wrong_product', 'lifetime' ];
 $normalize_preview_url = static function ( string $html ): string {
-	$destinations = [
-		esc_url( AddOnsPage::license_url() ),
-		esc_url( AddOnsPage::url() ),
-	];
+	$destinations = [];
+
+	foreach ( Catalog::all() as $slug => $definition ) {
+		$destinations[] = esc_url( AddOnsPage::url() . '#' . $slug );
+	}
+
+	$destinations[] = esc_url( AddOnsPage::license_url() );
+	$destinations[] = esc_url( AddOnsPage::url() );
 	return str_replace( $destinations, esc_url( ProPreview::url() ), $html );
 };
 
@@ -145,11 +149,12 @@ foreach ( $statuses as $status ) {
 		$review = ! $installed && $has_key && ! $valid;
 		$action = ProPreview::action( $feature['addon'] );
 		$manage = $installed || $valid;
-		$assert( $manage === ( AddOnsPage::url() === $action['url'] ), $status . '/' . $key . ': only installed or valid-license state routes to Add-ons management' );
+		$expected_url = AddOnsPage::url() . ( $installed ? '' : '#' . $feature['addon'] );
+		$assert( $manage === ( $expected_url === $action['url'] ), $status . '/' . $key . ': installed management or valid-license card navigation uses the expected destination' );
 		$assert( $review === ( $license_url === $action['url'] ), $status . '/' . $key . ': unusable saved licenses route to license review' );
 		$assert( ! $review || ( 'Review license' === $action['label'] && isset( $action['title'] ) && ! isset( $action['post'] ) ), $status . '/' . $key . ': license review is explicit navigation without activation' );
 		$inactive = $installed && ! is_plugin_active( Catalog::plugin( $feature['addon'] ) );
-		$expected_label = $inactive ? 'Activate add-on' : 'Manage add-ons';
+		$expected_label = $inactive ? 'Activate add-on' : ( $installed ? 'Manage add-ons' : 'Install add-on' );
 		$assert( ! $manage || ( $expected_label === $action['label'] && isset( $action['title'] ) ), $status . '/' . $key . ': setup has a clear state-specific label and status title' );
 		$assert( $inactive === isset( $action['post'] ), $status . '/' . $key . ': only an installed inactive add-on receives an explicit activation form' );
 
@@ -171,7 +176,8 @@ foreach ( $statuses as $status ) {
 	$has_key = is_string( $license['key'] ) && '' !== trim( $license['key'] );
 	$valid = in_array( $status, $valid_statuses, true );
 	$review = ! $pro_installed && $has_key && ! $valid;
-	$assert( ( $pro_installed || $valid ) === ( AddOnsPage::url() === $pro_action['url'] ), $status . ': Pro fields/options offer Add-ons management only for installed Pro or a valid license' );
+	$expected_url = AddOnsPage::url() . ( $pro_installed ? '' : '#logical-forms-pro' );
+	$assert( ( $pro_installed || $valid ) === ( $expected_url === $pro_action['url'] ), $status . ': Pro fields/options use installed management or the missing Pro card destination' );
 	$assert( $review === ( $license_url === $pro_action['url'] ), $status . ': unusable saved license cannot masquerade as valid Pro installation access' );
 
 	if ( $pro_installed && ! is_plugin_active( Catalog::plugin( 'logical-forms-pro' ) ) ) {

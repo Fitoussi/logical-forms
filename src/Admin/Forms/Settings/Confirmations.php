@@ -40,6 +40,12 @@ final class Confirmations {
 		return [
 			'title'       => __( 'Confirmations', 'logical-forms' ),
 			'description' => __( 'Choose what visitors see after a successful submission.', 'logical-forms' ),
+			'help_links'  => [
+				[
+					'label' => __( 'Configure confirmations', 'logical-forms' ),
+					'url'   => 'https://logicalforms.io/docs/form-confirmations/',
+				],
+			],
 			'capability'  => 'manage_options',
 			'action_type' => 'confirmation',
 			'selects'     => [],

@@ -862,9 +862,6 @@ body.logical-forms-form-settings-screen :is(.logical-forms-confirmations, .logic
   margin: 24px 0 0;
   font-size: 13px;
 }
-body.logical-forms-form-settings-screen :is(.logical-forms-confirmations, .logical-forms-notifications, .logical-forms-action-settings) .logical-forms-action-footer a {
-  color: var(--logical-forms-admin-text);
-}
 body.logical-forms-form-settings-screen :is(.logical-forms-confirmations, .logical-forms-notifications, .logical-forms-action-settings) .logical-forms-action-merge-field {
   margin-top: 18px;
 }

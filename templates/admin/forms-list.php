@@ -7,6 +7,7 @@
 
 use LogicalForms\Admin\Forms\Screen as FormsScreen;
 use LogicalForms\Admin\Forms\NewForm;
+use LogicalForms\Admin\HelpPage;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -18,7 +19,7 @@ $state = $data['state'];
 	<div class="logical-forms-forms-heading">
 		<h1><?php esc_html_e( 'Forms', 'logical-forms' ); ?></h1>
 		<a class="button button-primary logical-forms-button" href="<?php echo esc_url( NewForm::url() ); ?>"><?php esc_html_e( '+ Add form', 'logical-forms' ); ?></a>
-		<a class="logical-forms-getting-started" href="<?php echo esc_url( FormsScreen::list_url( [ 'lf_welcome' => '1' ] ) ); ?>" data-welcome-open><?php esc_html_e( 'Getting started', 'logical-forms' ); ?></a>
+		<a class="logical-forms-getting-started" href="<?php echo esc_url( HelpPage::url() . '#logical-forms-help-getting-started' ); ?>"><?php esc_html_e( 'Getting started', 'logical-forms' ); ?></a>
 	</div>
 	<?php if ( $data['feedback'] ) : ?>
 	<div class="logical-forms-forms-feedback" role="status">

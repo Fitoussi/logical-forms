@@ -1,5 +1,22 @@
 # Actions API and Confirmations
 
+## Contextual action group help
+
+`logical_forms_action_settings_group_help_links` filters an initially empty list
+of HTTPS `label`/`url` pairs. It receives three arguments: `$links`, the native
+`$group` key and registered action `$type`. Register a named public callback with
+priority 10 and three accepted arguments; append only for the action types and
+groups owned by that integration, returning other declarations unchanged.
+Create Posts, User Registration and GEO my WP demonstrate this contract.
+
+The shared action template calls `Admin\HelpLinks::render_action_group()` only
+inside an existing, visible, nonempty settings group. It renders the list before
+that group's native controls. The existing safe renderer validates the complete
+list, escapes labels/URLs and announces a protected new-tab link. A non-array or
+invalid result renders nothing. No group is created or made visible by help.
+The filter adds no saved keys, validation, API calls or task behavior. Screen-wide
+guides belong in [form settings metadata](form-settings.md#contextual-help-metadata).
+
 ## Request-only submission actions — November 22, 2026
 
 `Actions\RequestAction` extends TaskAction to reuse the configured feed/editor

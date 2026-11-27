@@ -1,5 +1,38 @@
 # General form settings
 
+## Contextual help metadata
+
+`SettingsRegistry::register_screen()` / `register_action_screen()` and normal
+tabs passed to `SettingsRegistry::register()` accept optional `help_links`.
+Declare a list of arrays containing only translated `label` and absolute HTTPS
+`url` strings. Omission defaults to an empty list. Invalid shapes, empty labels
+and non-HTTPS destinations reject the registration through the existing schema
+error path; no remote availability request is made.
+
+```php
+'help_links' => [
+	[
+		'label' => __( 'Set up post creation', 'logical-forms-create-posts' ),
+		'url'   => 'https://logicalforms.io/docs/create-posts-addon/#setup',
+	],
+],
+```
+
+The shared heading renders links below its escaped plain-text description using
+`Admin\HelpLinks`. Labels and URLs are escaped independently. External help opens
+in a new tab with `noopener noreferrer` and a screen-reader announcement, retaining
+the local draft. Links are presentation metadata: they do not become controls,
+saved settings, field definitions or portable exports. Existing capabilities,
+native Save/Test handlers and local navigation remain authoritative.
+
+For specific action groups, use the documented
+[group-help filter](actions.md#contextual-action-group-help). Field providers can
+reuse their existing `render_builder_settings_footer(Controls $ui)` extension
+point and call `HelpLinks::render()` there; this does not add a field setting or
+change public form output. Core's CAPTCHA and File Upload providers do so.
+
+## Existing settings workspace
+
 General → Layout now provides [field text placement](text-placement.md) defaults
 for descriptions, validation messages and applicable sub-labels. Per-field
 Appearance overrides share the existing versioned settings APIs.
@@ -42,7 +75,7 @@ are unchanged. The shared header alone shows receipt-verified save feedback.
 
 The October 27 implementation now uses the reviewed minimal form-workspace header:
 small Logical Forms identity linking back to Forms, current form name, ordinary
-centered Build/Settings/Entries links, an outlined eye preview and compact orange Save button.
+centered Build/Settings/Entries links, an outlined eye preview and compact teal Save button.
 The larger product banner is hidden only on this page. The quiet sidebar starts
 directly with General; its accessible navigation label remains. The November 2
 design trial uses a pale warm-gray canvas and one white working panel with a thin

@@ -1,3 +1,5 @@
+@use 'frontend-defaults' as defaults;
+
 // Shared image cards retain native radio/checkbox controls on every surface.
 .logical-forms-image-choices {
 	display: grid;
@@ -24,11 +26,11 @@
 		font: inherit;
 		cursor: pointer;
 		&:has(input:checked) {
-			border-color: var(--logical-forms-accent, #cb4827);
-			box-shadow: 0 0 0 1px var(--logical-forms-accent, #cb4827);
+			border-color: var(--logical-forms-accent, #{defaults.$accent});
+			box-shadow: 0 0 0 1px var(--logical-forms-accent, #{defaults.$accent});
 		}
 		&:focus-within {
-			outline: 2px solid var(--logical-forms-accent, #cb4827);
+			outline: 2px solid var(--logical-forms-accent, #{defaults.$accent});
 			outline-offset: 2px;
 		}
 		> input:is([type=radio], [type=checkbox]) {
@@ -40,7 +42,7 @@
 			padding: 0;
 			margin: 0;
 			flex: 0 0 auto;
-			accent-color: var(--logical-forms-accent, #cb4827);
+			accent-color: var(--logical-forms-accent, #{defaults.$accent});
 			&::before, &::after {
 				content: none;
 			}

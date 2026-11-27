@@ -116,7 +116,7 @@
 }
 .logical-forms-owner-list .logical-forms-owner-list__actions a:focus-visible,
 .logical-forms-owner-list .logical-forms-owner-list__pagination a:focus-visible {
-  outline: 2px solid #cb4827;
+  outline: 2px solid #176b67;
   outline-offset: 2px;
 }
 .logical-forms-owner-list .logical-forms-owner-list__actions a {
@@ -125,8 +125,8 @@
   font-size: 18px;
 }
 .logical-forms-owner-list .logical-forms-owner-list__pagination [aria-current] {
-  border-color: #cb4827;
-  background: #cb4827;
+  border-color: #176b67;
+  background: #176b67;
   color: #ffffff;
   font-weight: 600;
 }

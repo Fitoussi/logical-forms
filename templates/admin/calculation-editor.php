@@ -6,6 +6,7 @@
  */
 
 use LogicalForms\UI\Icons;
+use LogicalForms\Admin\HelpLinks;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -36,6 +37,16 @@ $operators    = [
 			<button type="button" class="logical-forms-calculation-button" data-calculation-close><?php esc_html_e( 'Close', 'logical-forms' ); ?></button>
 		</header>
 		<div class="logical-forms-calculation-dialog-body">
+			<?php
+			HelpLinks::render(
+				[
+					[
+						'label' => __( 'Calculation syntax and examples', 'logical-forms' ),
+						'url'   => 'https://logicalforms.io/docs/number-calculations/',
+					],
+				]
+			);
+			?>
 			<?php $this->render_builder_setting( $ui, 'calculation_enabled', $schema['calculation_enabled'], $schema, $errors ); ?>
 			<div data-calculation-settings hidden>
 				<div class="logical-forms-calculation-formula">

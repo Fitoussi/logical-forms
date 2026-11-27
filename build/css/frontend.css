@@ -482,7 +482,7 @@
   min-height: 18px;
   padding: 0;
   margin: 0.2em 0 0;
-  accent-color: var(--logical-forms-accent, #cb4827);
+  accent-color: var(--logical-forms-accent, #176b67);
 }
 
 .logical-forms .logical-forms-field-description.logical-forms-consent-description,
@@ -539,7 +539,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  accent-color: var(--logical-forms-accent, #cb4827);
+  accent-color: var(--logical-forms-accent, #176b67);
 }
 .logical-forms .logical-forms-slider .logical-forms-slider-value,
 .logical-forms-drag-field-preview .logical-forms-slider .logical-forms-slider-value {
@@ -568,10 +568,10 @@
 }
 .logical-forms-rating .logical-forms-rating-choice:has(input:checked) .logical-forms-rating-star,
 .logical-forms-rating .logical-forms-rating-choice:has(~ .logical-forms-rating-choice input:checked) .logical-forms-rating-star {
-  color: var(--logical-forms-accent, #cb4827);
+  color: var(--logical-forms-accent, #176b67);
 }
 .logical-forms-rating .logical-forms-rating-choice:has(input:focus-visible) {
-  outline: 2px solid var(--logical-forms-accent, #cb4827);
+  outline: 2px solid var(--logical-forms-accent, #176b67);
   outline-offset: 2px;
   border-radius: 3px;
 }
@@ -582,7 +582,7 @@
   }
   .logical-forms .logical-forms-rating:has(.logical-forms-rating-choice:hover input:enabled) .logical-forms-rating-choice:hover:has(input:enabled) .logical-forms-rating-star,
   .logical-forms .logical-forms-rating:has(.logical-forms-rating-choice:hover input:enabled) .logical-forms-rating-choice:has(~ .logical-forms-rating-choice:hover input:enabled) .logical-forms-rating-star {
-    color: var(--logical-forms-accent, #cb4827);
+    color: var(--logical-forms-accent, #176b67);
   }
 }
 .logical-forms .logical-forms-rating-choice input[type=radio],
@@ -628,11 +628,11 @@
   cursor: pointer;
 }
 .logical-forms-image-choices > .logical-forms-image-choice:has(input:checked) {
-  border-color: var(--logical-forms-accent, #cb4827);
-  box-shadow: 0 0 0 1px var(--logical-forms-accent, #cb4827);
+  border-color: var(--logical-forms-accent, #176b67);
+  box-shadow: 0 0 0 1px var(--logical-forms-accent, #176b67);
 }
 .logical-forms-image-choices > .logical-forms-image-choice:focus-within {
-  outline: 2px solid var(--logical-forms-accent, #cb4827);
+  outline: 2px solid var(--logical-forms-accent, #176b67);
   outline-offset: 2px;
 }
 .logical-forms-image-choices > .logical-forms-image-choice > input:is([type=radio], [type=checkbox]) {
@@ -644,7 +644,7 @@
   padding: 0;
   margin: 0;
   flex: 0 0 auto;
-  accent-color: var(--logical-forms-accent, #cb4827);
+  accent-color: var(--logical-forms-accent, #176b67);
 }
 .logical-forms-image-choices > .logical-forms-image-choice > input:is([type=radio], [type=checkbox])::before, .logical-forms-image-choices > .logical-forms-image-choice > input:is([type=radio], [type=checkbox])::after {
   content: none;
@@ -927,7 +927,7 @@
   --logical-forms-text: #252b33;
   --logical-forms-label: #303740;
   --logical-forms-muted: #626b76;
-  --logical-forms-accent: #cb4827;
+  --logical-forms-accent: #176b67;
   --logical-forms-input-background: #ffffff;
   --logical-forms-border: #9da6b2;
   --logical-forms-border-width: 1px;
@@ -1472,7 +1472,7 @@
   display: none !important;
 }
 .logical-forms {
-  --logical-forms-accent: #cb4827;
+  --logical-forms-accent: #176b67;
   --logical-forms-border: #bfc0b7;
   width: 100%;
   color: inherit;
@@ -1805,7 +1805,7 @@ body.logical-forms-preview-page {
 }
 .logical-forms-preview-page .logical-forms-preview-header a {
   margin-inline-start: auto;
-  color: #b63f21;
+  color: #176b67;
 }
 .logical-forms-preview-page .logical-forms-preview-canvas {
   margin-block: 48px;
@@ -1815,7 +1815,7 @@ body.logical-forms-preview-page {
   background: #fff;
 }
 .logical-forms-preview-page .logical-forms-preview-canvas .logical-forms-field-content a[href] {
-  color: #b63f21;
+  color: var(--logical-forms-accent, #176b67);
   text-decoration: underline;
 }
 .logical-forms-preview-page .logical-forms-preview-canvas .logical-forms > .logical-forms-availability {
