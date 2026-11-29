@@ -38,6 +38,10 @@ final class CoreUpdater {
 	 * @return void
 	 */
 	public static function register(): void {
+		if ( ! is_admin() && ! wp_doing_cron() && ( ! defined( 'WP_CLI' ) || ! WP_CLI ) ) {
+			return;
+		}
+
 		if ( self::$registered ) {
 			return;
 		}

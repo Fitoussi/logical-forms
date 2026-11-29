@@ -20,10 +20,10 @@ by default. Local multipart tests verified independent sources, cross-form
 enforcement and shared staging capacity under concurrent requests. See the
 [source allowance results](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/beta-readiness-2026-11-02/REPORT.md#november-8-per-source-staging-allowance>).
 
-November 8 follow-up adds a configurable 2 GiB site-wide limit on staged and
-saved upload bytes. The local multipart tests cover both quota checks, storage
-recovery and concurrent requests across forms. See the
-[storage budget results](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/beta-readiness-2026-11-02/REPORT.md#november-8-total-upload-storage-budget>).
+November 29 supersedes the earlier total-storage budget: the owner removed the
+cumulative quota and historical-upload scan. Per-file limits, field file counts,
+source/site temporary budgets, staging locks and cleanup remain. See the
+[current removal and upload-protection acceptance](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/upload-quota-removal-20261129/REPORT.md>).
 
 November 8 follow-up simplifies upload navigation and the shared 256 KiB action
 payload limit. The local WordPress upload and notification regressions passed.

@@ -7,6 +7,9 @@
 
 namespace LogicalForms\Licensing;
 
+use LogicalForms\AddOns\Inventory;
+use LogicalForms\AddOns\StoreCatalog;
+use OddlyLogical\Licensing\PluginUpdater;
 use OddlyLogical\Licensing\Compatibility\WPGeo\LicenseManagerBase;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -32,19 +35,20 @@ final class LicenseManager extends LicenseManagerBase {
 	 */
 	public function __construct( $license_key = '' ) {
 		$args = [
-			'prefix'              => 'lforms',
-			'catalog_id'          => 'logical-forms-all-access',
-			'license_meta'        => 'lforms_license',
-			'item_id'             => defined( 'LFORMS_LICENSE_ITEM_ID' ) ? absint( LFORMS_LICENSE_ITEM_ID ) : self::ITEM_ID,
-			'item_name'           => 'Logical Forms All Access Pass',
-			'version'             => LFORMS_VERSION,
-			'full_path'           => LFORMS_PLUGIN_FILE,
-			'store_url'           => 'https://geomywp.com',
-			'account_url'         => 'https://geomywp.com/your-account/',
-			'support_url'         => 'https://logicalforms.io/support/',
-			'settings_url'        => 'admin.php?page=logical-forms-addons#logical-forms-license',
-			'enable_updater'      => false,
-			'enable_action_links' => false,
+			'prefix'                 => 'lforms',
+			'catalog_id'             => 'logical-forms-all-access',
+			'license_meta'           => 'lforms_license',
+			'network_license_option' => 'lforms_network_update_license',
+			'item_id'                => defined( 'LFORMS_LICENSE_ITEM_ID' ) ? absint( LFORMS_LICENSE_ITEM_ID ) : self::ITEM_ID,
+			'item_name'              => 'Logical Forms All Access Pass',
+			'version'                => LFORMS_VERSION,
+			'full_path'              => LFORMS_PLUGIN_FILE,
+			'store_url'              => 'https://geomywp.com',
+			'account_url'            => 'https://geomywp.com/your-account/',
+			'support_url'            => 'https://logicalforms.io/support/',
+			'settings_url'           => 'admin.php?page=logical-forms-addons#logical-forms-license',
+			'enable_updater'         => false,
+			'enable_action_links'    => false,
 		];
 		parent::__construct( $license_key, $args );
 	}
@@ -56,6 +60,61 @@ final class LicenseManager extends LicenseManagerBase {
 	 */
 	public function configured(): bool {
 		return 0 < (int) $this->get_config( 'item_id', 0 );
+	}
+
+	/**
+	 * Register installed companions with the one saved suite key.
+	 *
+	 * Read installed headers so inactive companions receive updates too. Keep
+	 * activation/check operations on the master pass; each updater identifies its
+	 * own Download. The store remains responsible for download authorization.
+	 *
+	 * @return void
+	 */
+	public function register_addon_updaters(): void {
+		if ( ! $this->configured() ) {
+			return;
+		}
+
+		$context = $this->get_update_license_context();
+		$store   = $this->get_store_url();
+
+		if ( [] === $context || null === $store ) {
+			return;
+		}
+
+		StoreCatalog::read();
+
+		foreach ( Inventory::all() as $addon ) {
+			if ( 0 === $addon['item_id'] || 'logical-forms-all-access' !== $addon['license_group'] || ( ! empty( $addon['conflict'] ) && empty( $addon['registered'] ) ) ) {
+				continue;
+			}
+
+			$file = WP_PLUGIN_DIR . '/' . $addon['plugin'];
+
+			if ( ! is_readable( $file ) ) {
+				continue;
+			}
+
+			$headers = get_file_data( $file, [ 'Version' => 'Version' ] );
+
+			if ( '' === $headers['Version'] ) {
+				continue;
+			}
+
+			PluginUpdater::register(
+				$store,
+				[
+					'file'    => $file,
+					'version' => $headers['Version'],
+					'license' => $context['key'],
+					'url'     => rawurlencode( $context['url'] ),
+					'item_id' => $addon['item_id'],
+					'author'  => 'Oddly Logical',
+					'beta'    => false,
+				]
+			);
+		}
 	}
 
 	/**

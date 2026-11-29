@@ -2,7 +2,7 @@
 Tags: forms
 Requires at least: 6.5
 Requires PHP: 7.4
-Stable tag: 0.1.0-beta.37
+Stable tag: 0.1.0-beta.44
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -34,6 +34,33 @@ Submitting a form in Preview creates a regular entry and runs its configured
 notifications.
 
 == Changelog ==
+
+= 0.1.0-beta.44 =
+* Adopt published Licensing SDK 0.1.9 and include the upload performance audit correction.
+
+= 0.1.0-beta.43 =
+* Adopt Licensing SDK 0.1.9 with WordPress's native plugin-details layout on the active subsite.
+
+= 0.1.0-beta.42 =
+* Adopt Licensing SDK 0.1.8 with same-subsite changelogs and shared update-offer persistence for native Network Admin updates.
+* Include the SDK's local HTTP hosted-installation client support.
+
+= 0.1.0-beta.41 =
+* Adopt shared Licensing SDK 0.1.7 with independent site licenses and optional network update credentials, without legacy discovery or migration.
+* Retain native EDD caching and keep verification-page choices scoped to their settings editor.
+
+= 0.1.0-beta.40 =
+* Complete online/local add-on discovery and extension-owned licensing registration using shared SDK 0.1.6.
+
+= 0.1.0-beta.39 =
+* Keep licensed add-on update offers available after fresh main-site and network checks using the existing licensed subsite as their update-only source.
+* Show available version details and changelog links on multisite plugin notices, and populate the native plugin-information modal correctly.
+* Keep pass keys stored on their existing sites without another activation or SDK dependency change.
+
+= 0.1.0-beta.38 =
+* Enable WordPress updates for all six installed official add-ons using the saved All Access Pass key, including inactive add-ons and multisite update offers.
+* Preserve prepared notification HTML across WordPress upgrades without a redundant sanitizer comparison.
+* Match native admin checkbox and radio accents to the Logical Forms dashboard theme.
 
 = 0.1.0-beta.37 =
 * Add deep-teal admin/public defaults, permanent Help and contextual documentation links; include the verified SDK bulk-update correction.

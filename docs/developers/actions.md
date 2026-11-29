@@ -388,7 +388,9 @@ and last. A duplicate of the default opens as an ordinary disabled alternative.
 Controls come from the provider's `settings_fields( $form )`. For a choice
 list that depends on a remote service or the current form, set `selects` on
 the screen declaration. Each entry is keyed by a provider setting and takes a
-`choices` callable, a `placeholder` label and optional `required` flag. The
+`choices` callable, a `placeholder` label and optional boolean `required` and
+`searchable` flags. `searchable` is applied to the editor's select only; runtime
+text declarations must not carry select-only presentation flags. The
 callable receives the saved form and setting key and returns an array of
 option values and labels, or `WP_Error`. Declare the empty value as `''` for a
 string or `0` for an integer in the provider's settings. The shared editor

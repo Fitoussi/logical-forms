@@ -1,5 +1,13 @@
 # Logical Forms
 
+Core beta.44 adopts published Licensing SDK 0.1.9 through its permanent GitHub
+source reference and includes the owner-approved upload quota/scan removal. The
+coordinated User Registration beta.7 adds editor-only choices and authorized
+journal setup; all five original audit findings now have source fixes. The
+November 29 night task authorizes scoped commit/push and fresh ZIPs, with live
+sites, store mappings and excluded repositories unchanged. See
+docs/internal/release-beta.44.md and the workspace night-release-20261129 report.
+
 [Help](docs/developers/help-page.md) provides permanent getting-started steps,
 setup guides, documentation and support under Logical Forms → Help. Forms stays
 the default page and the existing New form chooser still owns form creation.

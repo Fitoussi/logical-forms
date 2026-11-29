@@ -36,7 +36,9 @@ final class Installer {
 	 * @return void
 	 */
 	public static function register_provider( string $slug, callable $callback ): void {
-		if ( '' !== Catalog::plugin( $slug ) ) {
+		$product = Inventory::get( $slug );
+
+		if ( null !== $product && 0 < $product['item_id'] && 'logical-forms-all-access' === $product['license_group'] ) {
 			self::$providers[ $slug ] = $callback;
 		}
 	}
@@ -122,9 +124,10 @@ final class Installer {
 	 * @return true|array|\WP_Error
 	 */
 	private static function run( string $slug, string $mode, string $intent = '' ) {
+		$product = Inventory::get( $slug, current_user_can( 'manage_options' ) );
 		$package = Catalog::package( $slug );
 
-		if ( ! current_user_can( 'manage_options' ) || ! self::available() || ! $package ) {
+		if ( ! current_user_can( 'manage_options' ) || ! self::available() || ! $package || 'logical-forms-all-access' !== $product['license_group'] ) {
 			return new \WP_Error( 'logical_forms_addon_install_forbidden', __( 'You cannot install this add-on. Check your WordPress permissions and try again.', 'logical-forms' ) );
 		}
 

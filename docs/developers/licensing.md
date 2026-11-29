@@ -1,9 +1,12 @@
 # Embedded Licensing SDK foundation
 
-Core requires `oddlylogical/licensing-sdk` **0.1.4** through runtime Composer.
-The lock resolves published tag `v0.1.4` to immutable private-repository commit
-`b801d94a413064a56dac88d999b743da50b9e6ba`, installed normally by Composer. This
-supersedes the earlier local-archive candidate lock. EDD SL SDK **1.0.4** remains locked to
+Core beta.44 requires `oddlylogical/licensing-sdk` **0.1.9** through runtime Composer.
+The VCS repository resolves published tag v0.1.9 at
+`6f1ff2cc813eb3ea999b65783da2a1cf3b6f662b`; no local review dist or invented source
+reference remains. EDD stays at 1.0.4 and other locked dependencies are unchanged.
+The November 29 night task owns coordinated source/ZIP preparation; production
+deployment, store mappings and excluded consumer adoption remain separate.
+EDD SL SDK **1.0.4** remains locked to
 `67188096ea33a00585d5adde06201d006071a92e`. Existing password-strength dependencies
 are unchanged. Runtime dependencies ship in the plugin ZIP; build/quality tools
 stay under `tools/` and are excluded. Source builds require authorized access to
@@ -65,8 +68,9 @@ adopted. An empty widget render performs no activation or settings write.
 Pass, EDD Download 372558**, with catalog identity `logical-forms-all-access`.
 All three pass price variations use that same master product; EDD returns the
 selected price ID, activation allowance and expiration. Free Core is Download
-372559 and is never the paid license target. The six add-on Download IDs live
-beside their stable slug identities in `AddOns\Catalog`; see [Add-ons](addons.md).
+372559 and is never the paid license target. Each loaded add-on declares its own
+Download ID and stable product identity; `AddOns\Catalog` retains the six original
+offline fallbacks. See [Add-ons](addons.md) for online discovery and merge rules.
 The widget labels known native price IDs 0/1/2 as 1 Site/3 Sites/20 Sites when
 EDD omits the optional WPGeo price-name response. Explicit store labels win;
 unknown prices and foreign cached identities are not guessed. These labels
@@ -91,12 +95,98 @@ The owner subsequently published the products and completed real pass/installati
 acceptance; see addons.md. Draft-stage reports describe their historical boundary,
 not the current publication state.
 
-## Following steps
+## Paid add-on updates
+
+Core calls `LicenseManager::register_addon_updaters()` at init priority 5,
+after SDK runtime election, only for admin, cron or WP-CLI requests. Ordinary
+front-end requests do not compose license/update operations or refresh discovery.
+Passive SDK/add-on declarations do not check keys or contact the store.
+The master manager keeps `enable_updater=false` for
+Free Core. Each installed official companion instead gets one existing SDK
+updater through SDK `PluginUpdater::register()`, with its own Download ID, canonical plugin path and installed header
+version, plus the same saved suite key. Inactive companions are included without
+loading their runtime. Missing companions and explicit foreign suite records send
+no add-on update requests. Server authorization still determines whether a
+download package is supplied for an expired or otherwise unusable key.
+
+There is no per-add-on credential storage, extra activation, feature lock or
+custom transport. `beta=false` intentionally uses the native EDD Current slot
+containing the beta releases. Core refreshes the shared bounded public directory
+when registering licensed updates; individual updater registration does not
+activate a license. The SDK handles WordPress checks, details and packages.
+WordPress's own Enable auto-updates choice controls unattended installation.
+
+The November 28 local implementation replaces beta.39's recurring source search
+with `lforms_network_update_license`, a persistent network update credential.
+Every subsite keeps its own `lforms_license` and native widget. Explicit
+activation/Refresh of a valid suite key selects the network key and its original
+activated URL. A recognized expired key can seed an empty/expired selection but
+cannot replace a valid, unexpired selection. Invalid keys and transport failures
+preserve the selected credential. Background verification never promotes another
+site's key; it can update the matching selection's state. Expiration leaves
+native version checks enabled; the store controls download authorization.
+
+Core enables the SDK's optional `network_license_option` with the existing
+`lforms_network_update_license` name. SDK LicenseManagerBase/NetworkUpdateLicense
+own lifecycle wiring, record/priority policy and get_update_license_context().
+Core retains product configuration, its catalog and add-on registration. EDD
+transport, cache, metadata, notices and popup handling remain native. The SDK
+checks newly submitted expired keys read-only for product ownership before
+selection, because EDD Activate checks expiration before product ownership.
+
+Network/main-site update jobs use the network record even when the main site has
+a different local key. Subsite jobs use their own key. The record contains key,
+URL, product/store identity, status/expiration and source ID; the ID is reference
+metadata, not a live lookup dependency. Customer/payment details are not copied,
+and credentials remain out of public responses and logs. Matching explicit
+remove/deactivate clears the network record; removing a different site's key
+does not. Deleting the source site alone retains credentials, subject to store
+authorization. There is no checkbox or separate Network Admin setting.
+
+There is no old-source migration, main-site key adoption or empty checkpoint.
+Logical Forms is unreleased development; earlier betas are not compatibility
+contracts. Existing test installations use **Refresh** in a licensed subsite's
+Add-ons license box to populate the network record. Empty reads perform no
+discovery, HTTP or storage writes; removal deletes the matching record and reads
+do not recreate it. Core must still load on the network/main-site request; this change
+does not install a must-use loader or change activation choices. Network activation
+is optional. When Core runs only on a subsite, an update check there can populate
+WordPress's shared network cache; Network Admin can display/install that offer
+without Core loaded on the main site. An independent fresh check still needs the
+updater code loaded on that request. The owner explicitly retained this normal
+flow rather than adding an always-loaded component.
+
+Core beta.41's local test ZIP now embeds SDK 0.1.7 through a SHA-bound Composer
+review dist. Separate-request PHP 7.4/8.3 tests cover subsite discovery, persisted
+cache, native Network Admin row/upgrade with Core and SDK unloaded there, and
+the fresh-network-check boundary. The workspace subsite-only-beta41-20261128
+report owns exact package/provenance and all files. Published beta.40, live sites
+and store products are unchanged; GitHub publication remains separate.
+
+Core's former AddOnUpdater subclass is removed. Core collects product parameters
+and requests the SDK's license context; SDK forwards these to EDD's native
+updater through its callback owner. EDD retains metadata, notifications and popup
+behavior. The owner's later clarification excludes custom overrides or a new
+popup endpoint. The reproduced subsite details limitation is documented separately;
+it does not expand this registration change into an update UI implementation.
+
+The current catalog-registration-sdk-20261127 workspace report records SDK 0.1.6,
+Core beta.40, six self-registering companions and Account Service 0.1.24 candidate
+acceptance and exact package hashes. The reports below are historical releases.
+
+The [implementation/package report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/addon-updates-20261127/REPORT.md>)
+owns native single-site/multisite upgrades, background opt-in, PHP boundaries,
+actual saved-pass store delivery and the complete file inventory.
+The [beta.39 correction report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/addon-update-ui-audit-20261127/REPORT.md>)
+supersedes beta.38's network limitation and adds fresh context, notice and native
+changelog-panel acceptance using the exact corrected ZIP.
+
+## Free Core distribution
 
 ### Free Core beta updater
 
 `Licensing\CoreUpdater` is composed independently of the suite manager, after
-SDK election and on admin, frontend and cron requests. It requires both the
+SDK election on admin, cron and WP-CLI requests. It requires both the
 exact-true `LFORMS_BETA_UPDATES` build constant and the main file's
 `Update URI: false`. It registers only Free Core Download **372559** against
 `https://geomywp.com/`, with the installed `LFORMS_VERSION`. `beta=false` selects
@@ -129,7 +219,7 @@ The approved commercial direction is one suite key on Add-ons and
 minimal Add-ons cards. Core invokes the SDK's opt-in installer introduced in 0.1.3,
 `Compatibility\WPGeo\LicenseKeyInstaller` through its guarded Add-ons POST handler.
 See [Add-ons](addons.md) for local identity, metadata, fresh authorization and
-installation contracts. Automatic add-on updater wiring remains subsequent work.
+installation contracts. Paid updater wiring is described above.
 Consume released dependencies through Composer; never copy
 uncommitted SDK files into Core's vendor directory.
 

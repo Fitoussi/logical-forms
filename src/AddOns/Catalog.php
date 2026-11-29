@@ -76,7 +76,7 @@ final class Catalog {
 	 * @return string Empty for unknown identities.
 	 */
 	public static function plugin( string $slug ): string {
-		return isset( self::all()[ $slug ] ) ? $slug . '/' . $slug . '.php' : '';
+		return Inventory::get( $slug )['plugin'] ?? '';
 	}
 
 	/**
@@ -90,13 +90,15 @@ final class Catalog {
 	 * @return array Trusted package identity, or empty for an unknown add-on.
 	 */
 	public static function package( string $slug ): array {
-		if ( '' === self::plugin( $slug ) ) {
+		$product = Inventory::get( $slug );
+
+		if ( null === $product || '' === $product['package_id'] || ! empty( $product['conflict'] ) ) {
 			return [];
 		}
 
 		return [
-			'product_id' => $slug,
-			'package_id' => 'standard',
+			'product_id' => $product['product_id'],
+			'package_id' => $product['package_id'],
 		];
 	}
 }

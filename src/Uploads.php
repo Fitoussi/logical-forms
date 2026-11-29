@@ -510,12 +510,6 @@ final class Uploads {
 				return $available;
 			}
 
-			$available = self::check_storage_quota( $bytes );
-
-			if ( is_wp_error( $available ) ) {
-				return $available;
-			}
-
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 			require_once ABSPATH . 'wp-admin/includes/image.php';
 			$file['name']    = bin2hex( random_bytes( 16 ) ) . '.' . $extension;
@@ -707,68 +701,12 @@ final class Uploads {
 	}
 
 	/**
-	 * Check the total recorded upload bytes while holding the site upload lock.
-	 *
-	 * Ownership metadata stays in place on claim and until successful removal.
-	 * Read it in batches to bound memory regardless of the attachment count.
-	 *
-	 * @param int $bytes Actual incoming file size.
-	 *
-	 * @return true|\WP_Error Available capacity or a storage failure.
-	 */
-	private static function check_storage_quota( int $bytes ) {
-		global $wpdb;
-		$limit     = defined( 'LFORMS_UPLOAD_STORAGE_MAX_BYTES' ) ? max( 1, (int) LFORMS_UPLOAD_STORAGE_MAX_BYTES ) : 2 * GB_IN_BYTES;
-		$remaining = $limit - $bytes;
-		$last_id   = 0;
-		$page_size = 250;
-
-		if ( $remaining < 0 ) {
-			return self::quota_full( false );
-		}
-
-		do {
-			$uploads = $wpdb->get_results(
-				$wpdb->prepare( 'SELECT meta_id, meta_value FROM %i WHERE meta_key=%s AND meta_id>%d ORDER BY meta_id LIMIT %d', $wpdb->postmeta, self::META, $last_id, $page_size ),
-				ARRAY_A
-			);
-
-			if ( $wpdb->last_error ) {
-				return self::error( __( 'Upload storage is temporarily unavailable. Please try again.', 'logical-forms' ), 503 );
-			}
-
-			foreach ( $uploads as $upload ) {
-				$meta = self::decode_metadata( $upload['meta_value'] );
-				$size = $meta['size'] ?? null;
-
-				if ( ! is_int( $size ) || $size < 1 ) {
-					return self::error( __( 'Upload storage is temporarily unavailable. Please try again.', 'logical-forms' ), 503 );
-				}
-
-				if ( $size > $remaining ) {
-					return self::quota_full( false );
-				}
-
-				$remaining -= $size;
-				$last_id    = (int) $upload['meta_id'];
-			}
-
-			$count = count( $uploads );
-		} while ( $count === $page_size );
-
-		return true;
-	}
-
-	/**
-	 * Return a retryable capacity error without exposing site usage.
-	 *
-	 * @param bool $staging Whether the temporary quota is full.
+	 * Return a retryable temporary capacity error without exposing site usage.
 	 *
 	 * @return \WP_Error Upload quota rejection.
 	 */
-	private static function quota_full( bool $staging = true ): \WP_Error {
-		$message = $staging ? __( 'Temporary upload storage is full. Please try again later.', 'logical-forms' ) : __( 'Upload storage is full. Please contact the site administrator.', 'logical-forms' );
-		return new \WP_Error( 'logical_forms_upload_quota', $message, [ 'status' => 429 ] );
+	private static function quota_full(): \WP_Error {
+		return new \WP_Error( 'logical_forms_upload_quota', __( 'Temporary upload storage is full. Please try again later.', 'logical-forms' ), [ 'status' => 429 ] );
 	}
 
 	/**

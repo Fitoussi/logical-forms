@@ -24,6 +24,15 @@ orange literal. Existing red danger and green success tokens remain independent.
 Backgrounds, borders, typography, dimensions and neutral secondary actions retain
 their current rules. Primary buttons use a visible teal keyboard-focus outline.
 
+Native checkbox/radio controls inside `.logical-forms-app` also receive the admin
+accent through a low-specificity `:where()` rule in `dashboard-brand.scss`. This
+includes Entries' Columns disclosure and management selection controls. Keep the
+WordPress admin theme variables on those inputs too: WordPress can paint checked
+backgrounds/borders through its own CSS even when `accent-color` is correct. Keep
+native appearance, focus, keyboard, disabled and checked behavior. More-specific
+form/preview rules retain their own Appearance accent; controls outside this
+product wrapper are unaffected.
+
 `entry-print.scss` includes the same mixin for its authenticated standalone Print
 control. The printed entry values and print-media rules are unchanged. The shared
 Flatpickr stylesheet retains its public defaults; `dashboard-brand.scss` overrides

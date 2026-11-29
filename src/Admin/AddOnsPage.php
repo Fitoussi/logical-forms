@@ -9,6 +9,7 @@ namespace LogicalForms\Admin;
 
 use LogicalForms\AddOns\Catalog;
 use LogicalForms\AddOns\Installer;
+use LogicalForms\AddOns\Inventory;
 use LogicalForms\AddOns\StoreCatalog;
 use LogicalForms\Licensing\LicenseManager;
 use LogicalForms\Licensing\LicenseUIHelper;
@@ -126,14 +127,14 @@ final class AddOnsPage {
 	 */
 	public function data( ?\WP_Error $error = null ): array {
 		$license = class_exists( 'OddlyLogical\\Licensing\\LicenseManagerBase' ) ? ( new LicenseManager() )->catalog_status() : 'unavailable';
-		$catalog = 'valid' === $license ? StoreCatalog::read() : [];
+		$catalog = StoreCatalog::read();
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only navigation result. It never authorizes or performs an installation or other write.
 		$cancelled = isset( $_GET['ollicense_installation_result'] ) && is_string( $_GET['ollicense_installation_result'] ) && 'cancelled' === sanitize_text_field( wp_unslash( $_GET['ollicense_installation_result'] ) );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only return locator; completion requires its own session-bound POST nonce.
 		$intent  = isset( $_GET['ollicense_installation'] ) && is_string( $_GET['ollicense_installation'] ) ? sanitize_text_field( wp_unslash( $_GET['ollicense_installation'] ) ) : '';
 		$pending = ! $cancelled && class_exists( HostedInstallation::class ) && 1 === preg_match( '/\A[a-f0-9]{64}\z/', $intent ) ? ( new HostedInstallation() )->pending( $intent ) : null;
 
-		if ( null !== $pending && Catalog::plugin( $pending['product_id'] ) !== $pending['plugin_basename'] ) {
+		if ( null !== $pending && ( Inventory::product( $pending['product_id'] )['plugin'] ?? '' ) !== $pending['plugin_basename'] ) {
 			$pending = null;
 		}
 
@@ -142,7 +143,7 @@ final class AddOnsPage {
 		}
 
 		return [
-			'cards'         => $this->cards( is_wp_error( $catalog ) ? [] : $catalog ),
+			'cards'         => $this->cards( is_wp_error( $catalog ) ? StoreCatalog::cached() : $catalog ),
 			'license'       => $license,
 			'error'         => $error,
 			'notice'        => $cancelled ? __( 'Installation cancelled.', 'logical-forms' ) : '',
@@ -240,26 +241,27 @@ final class AddOnsPage {
 		$installed = get_plugins();
 		$cards     = [];
 
-		foreach ( Catalog::all() as $slug => $definition ) {
-			$plugin  = Catalog::plugin( $slug );
+		foreach ( Inventory::all( $versions ? $versions : StoreCatalog::cached() ) as $slug => $definition ) {
+			$plugin  = $definition['plugin'];
 			$present = isset( $installed[ $plugin ] );
 			$active  = $present && is_plugin_active( $plugin );
 			$blocked = null;
 			$version = $present ? $installed[ $plugin ]['Version'] : '';
-			$latest  = $versions[ $slug ] ?? '';
+			$latest  = $definition['latest_version'];
 
 			if ( $present ) {
 				$blocked = $active ? $this->deactivation_error( $plugin ) : $this->activation_error( $plugin );
 			}
 
-			$cards[ $slug ] = $definition + [
+			$state          = [
 				'plugin'           => $plugin,
 				'state'            => $active ? 'active' : ( $present ? 'inactive' : 'missing' ),
 				'version'          => $present ? $version : $latest,
 				'update_available' => $present && '' !== $latest && version_compare( $latest, $version, '>' ) ? $latest : '',
-				'can_install'      => Installer::available(),
+				'can_install'      => Installer::available() && '' !== $definition['package_id'] && empty( $definition['conflict'] ) && 'logical-forms-all-access' === $definition['license_group'],
 				'blocked'          => $blocked,
 			];
+			$cards[ $slug ] = array_replace( $definition, $state );
 		}
 
 		return $cards;
@@ -303,6 +305,7 @@ final class AddOnsPage {
 			return new \WP_Error( 'logical_forms_addon_request', __( 'This add-on request could not be verified. Reload the page and try again.', 'logical-forms' ) );
 		}
 
+		StoreCatalog::read();
 		$plugin = Catalog::plugin( $slug );
 
 		if ( '' === $plugin ) {

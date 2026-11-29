@@ -38,10 +38,12 @@ use LogicalForms\Frontend\Downloads;
 use LogicalForms\Frontend\Renderer;
 use LogicalForms\Http\Routes;
 use LogicalForms\Licensing\CoreUpdater;
+use LogicalForms\Licensing\LicenseManager;
 use LogicalForms\MergeTags\Registry as MergeTagRegistry;
 use LogicalForms\MergeTags\Resolver as MergeTagResolver;
 use LogicalForms\Submissions;
 use LogicalForms\Uploads;
+use OddlyLogical\Licensing\Compatibility\WPGeo\LicenseManagerBase;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -249,6 +251,7 @@ final class Plugin {
 
 		$this->registered = true;
 		CoreUpdater::register();
+		add_action( 'init', [ $this, 'register_addon_updaters' ], 5 );
 		$this->fields          = new Fields\Registry();
 		$this->action_registry = new ActionRegistry();
 		$this->forms           = new Forms( new Definition( $this->fields, $this->action_registry ), $this->fields, $this->action_registry );
@@ -278,6 +281,21 @@ final class Plugin {
 			} else {
 				add_action( 'init', [ $this, 'register_admin' ], 20 );
 			}
+		}
+	}
+
+	/**
+	 * Register paid updates after the embedded SDK has elected its runtime.
+	 *
+	 * @return void
+	 */
+	public function register_addon_updaters(): void {
+		if ( ! is_admin() && ! wp_doing_cron() && ( ! defined( 'WP_CLI' ) || ! WP_CLI ) ) {
+			return;
+		}
+
+		if ( class_exists( LicenseManagerBase::class ) ) {
+			( new LicenseManager() )->register_addon_updaters();
 		}
 	}
 

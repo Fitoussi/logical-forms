@@ -9,8 +9,9 @@
  */
 
 $fixtures = [
-	'/private/tmp/lf-hosted-client-20261125'   => 'lf_hosted_client_20261125',
-	'/private/tmp/lf-hosted-packages-20261125' => 'lf_hosted_packages_20261125',
+	'/private/tmp/lf-hosted-client-20261125'      => 'lf_hosted_client_20261125',
+	'/private/tmp/lf-hosted-packages-20261125'    => 'lf_hosted_packages_20261125',
+	'/private/tmp/lf-local-http-install-20261128' => 'lf_local_http_install_20261128',
 ];
 
 if ( 'cli' !== PHP_SAPI || ! isset( $fixtures[ $argv[1] ?? '' ] ) ) {
@@ -139,6 +140,10 @@ $assert = static function ( bool $pass, string $label ) use ( &$checks ): void {
 
 	$checks[] = $label;
 };
+
+if ( '/private/tmp/lf-local-http-install-20261128' === $argv[1] ) {
+	$assert( ! is_ssl() && 'http://gmwdevmu.local/site-2' === site_url(), 'Local HTTP client runs without SSL or a site URL rewrite' );
+}
 
 if ( false !== $package_root && '' !== $package_root ) {
 	$assert( '0.1.5' === OLLICENSE_VERSION && 0 === strpos( OLLICENSE_PATH, WP_PLUGIN_DIR . '/logical-forms/vendor/' ), 'Packaged Core elects its own embedded SDK 0.1.5 without a source override' );

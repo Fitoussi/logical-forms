@@ -259,6 +259,10 @@ final class ActionSettings {
 				}
 
 				$field['type'] = 'select';
+
+				if ( isset( $selects[ $key ]['searchable'] ) ) {
+					$field['searchable'] = $selects[ $key ]['searchable'];
+				}
 			}
 
 			if ( ! SettingControls::supports( $field['type'] ) ) {

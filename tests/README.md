@@ -1,5 +1,49 @@
 # Logical Forms tests
 
+## Network update credential policy
+
+Network policy tests now belong to the SDK's NetworkUpdateLicenseTest. They cover
+generic hosts, opt-in/default behavior, priority, expiration, storage isolation,
+periodic non-promotion, matching removal and native updater context. The former
+Core helper/test and legacy source-adoption path are removed.
+
+The workspace `logical-forms-planning/sdk-network-license-20261128` report owns
+native disposable WordPress/SDK acceptance: no migration/checkpoint, zero source
+switches, explicit Refresh, visitor gating, single-site storage, inactive add-on
+offers and real manual/user-zero automatic upgrades in copied plugin folders.
+HTTP and license writes are intercepted. Do not point these helpers at the shared
+development database or a live site. The prior multisite-license-20261128 store
+receipts retain native EDD/All Access expired-pass coverage as historical evidence.
+
+## Shared-pass add-on updates
+
+`tests/integration/addon-updates.php` is restricted to the separately owned
+`/private/tmp/lf-addon-updates-20261127-*` fixtures and matching database prefix.
+The workspace addon-updates-20261127 harness supplies six immutable released
+packages and blocks all real HTTP/mail. Run with the provided administrator or
+cron context before WordPress boots; the SDK deliberately skips frontend managers.
+
+The suite checks native offers for six installed companions, installed header
+versions, one callback owner per plugin despite repeated registration, shared-key
+and licensed-site URL routing, no-key/foreign-product records, denied packages,
+native bulk upgrades, native opted-in background upgrades and current-version
+no_update entries. It preserves site/network activation choices and the suite
+record. The harness additionally proves PHP 7.4/8.3 offers and a licensed subsite
+contributing offers consumed by network upgrades with Core absent on the main site.
+See the workspace [report and commands](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/addon-updates-20261127/REPORT.md>).
+
+`tests/integration/addon-update-ui.php` extends this coverage in the owned
+multisite fixture. Force a fresh update check separately in licensed-subsite,
+main-site and network-admin contexts; inspect native update-page inclusion,
+available-version/details/update links, canonical plugin information and the
+rendered WordPress changelog panel. The beta.39 workspace
+[correction harness](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/addon-update-ui-audit-20261127/REPORT.md>)
+owns exact commands, blocked HTTP/mail transport, network bootstrap and scope
+cases for cron, local-key priority and expired/removed/inactive source rejection.
+Its package-check driver installs the exact ZIP and verifies every Core member
+before and after six native add-on upgrades. Never use these fixture mutation
+drivers on gmwdev or a retained/live site.
+
 ## Contextual help rollout
 
 `tests/integration/contextual-help-rollout.php` runs as administrator WP-CLI only
@@ -1938,3 +1982,19 @@ database after testing.
 ```sh
 LF_SUBMIT_FIXTURE=/tmp/logical-forms-submit-fixtures.json wp --user=1 eval-file tests/integration/submit-conditions.php
 ```
+
+## Frozen email body regression
+
+Run `tests/integration/email-payload.php` through WP-CLI as an administrator on a
+disposable WordPress site with the candidate Core active. Set
+`LFORMS_EMAIL_PAYLOAD_SITE` to that site's exact absolute path (without a trailing
+slash) and `LFORMS_EMAIL_PAYLOAD_DB` to its exact database name. Both must match
+the running fixture. Mail is captured locally, the previous delivery preference
+is restored, and only the suite's own form/entries/action rows are deleted.
+
+The suite checks ordinary body sanitation/escaping, both trusted preparation
+filters, numeric HTML entities, unchanged frozen-body execution, once-only handoff,
+payload purge and malformed header/recipient/type/attachment/size rejection.
+Repeat on supported WordPress/PHP boundaries. A real cross-WordPress queue test
+also seeds on the older core, processes on the newer core without changing the
+saved envelope, and restores the owned fixture's original core files afterward.

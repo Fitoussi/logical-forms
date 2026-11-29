@@ -8,6 +8,7 @@
 namespace LogicalForms;
 
 use LogicalForms\Admin\SettingControls;
+use LogicalForms\AddOns\Registry as AddOnRegistry;
 use LogicalForms\Forms\SettingsRegistry;
 use LogicalForms\Settings\SiteTabs;
 
@@ -25,7 +26,7 @@ abstract class AddOn {
 	 *
 	 * @var int
 	 */
-	public const API_VERSION = 3;
+	public const API_VERSION = 4;
 
 	/**
 	 * Results of class-based registration, keyed by add-on class.
@@ -62,6 +63,15 @@ abstract class AddOn {
 	 */
 	protected function title(): string {
 		return $this->slug();
+	}
+
+	/**
+	 * Declare this extension's update identity without credentials or side effects.
+	 *
+	 * @return array Product parameters, or empty for an unlicensed extension.
+	 */
+	protected function licensing(): array {
+		return [];
 	}
 
 	/**
@@ -189,7 +199,17 @@ abstract class AddOn {
 			return new \WP_Error( 'logical_forms_addon_late', __( 'Register Logical Forms add-on classes before init.', 'logical-forms' ) );
 		}
 
-		$addon   = new $addon_class();
+		$addon     = new $addon_class();
+		$licensing = $addon->licensing();
+
+		if ( $licensing ) {
+			$result = AddOnRegistry::register( $licensing + [ 'name' => $addon->title() ] );
+
+			if ( is_wp_error( $result ) ) {
+				do_action( 'logical_forms_addon_licensing_error', $result, $addon_class );
+			}
+		}
+
 		$minimum = $addon->minimum_core_version();
 
 		if ( '' !== $minimum && ( ! defined( 'LFORMS_VERSION' ) || version_compare( LFORMS_VERSION, $minimum, '<' ) ) ) {

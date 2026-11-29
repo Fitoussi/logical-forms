@@ -52,8 +52,7 @@ ownership independently before showing a retained file’s name and size, includ
 on early request errors. An identical final-submit retry can reuse its own
 claimed references to find the original receipt.
 
-Each WordPress site has a staging budget of **1,000 files and 512 MiB** and a
-total budget of **2 GiB** for staged files and files attached to saved entries.
+Each WordPress site has a staging budget of **1,000 files and 512 MiB**.
 Each upload source can hold **25 staged files and 64 MiB** within the site's
 staging budget. The limits apply across forms, fields and browser attempts to
 REST uploads, native multipart submissions and the authenticated PHP API. A
@@ -69,8 +68,8 @@ information. Logical Forms ignores client forwarding headers. The pending
 record stores a site-specific keyed hash of the source. Claiming the upload
 clears that hash.
 
-Claiming a staged file releases its temporary allocation and leaves its bytes
-counted in the total. Successful removal releases those bytes. Expired files and
+Claiming a staged file releases its temporary allocation. Files attached to saved
+entries do not consume the staging allowance. Expired unclaimed files and
 files awaiting a deletion retry continue to count until cleanup removes them.
 An identical upload retry at capacity reuses the original attachment. New uploads
 that exceed a budget receive `logical_forms_upload_quota` (HTTP 429 for
@@ -83,13 +82,13 @@ define( 'LFORMS_UPLOAD_STAGING_MAX_FILES', 1000 );
 define( 'LFORMS_UPLOAD_STAGING_MAX_BYTES', 512 * 1024 * 1024 );
 define( 'LFORMS_UPLOAD_SOURCE_MAX_FILES', 25 );
 define( 'LFORMS_UPLOAD_SOURCE_MAX_BYTES', 64 * 1024 * 1024 );
-define( 'LFORMS_UPLOAD_STORAGE_MAX_BYTES', 2 * 1024 * 1024 * 1024 );
 ```
 
-The total covers bytes recorded in Logical Forms upload metadata, including
-existing uploads. Lowering the limit below current usage blocks new files until
-capacity is available. Existing files remain accessible under the normal
-download rules. Keep the source allowances below the corresponding site staging
+Logical Forms imposes no cumulative storage cap on retained entry uploads and
+does not scan their metadata when admitting a new file. Long-term storage capacity
+belongs to the site/host administrator. Per-file field/server limits, field file
+counts and temporary source/site budgets remain enforced. Keep the source
+allowances below the corresponding site staging
 limits to leave capacity for other sources. A single file must fit the source
 byte allowance as well as the configured field and server limits. Request
 frequency is a separate control.

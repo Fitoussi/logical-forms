@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php foreach ( $data['cards'] as $slug => $card ) : ?>
 			<?php
 			$pending  = $data['pending'] ?? null;
-			$resuming = is_array( $pending ) && $slug === $pending['product_id'];
+			$resuming = is_array( $pending ) && $card['product_id'] === $pending['product_id'];
 			?>
 			<article id="<?php echo esc_attr( $slug ); ?>" tabindex="-1" class="logical-forms-addon-card" data-state="<?php echo esc_attr( $card['state'] ); ?>" aria-labelledby="<?php echo esc_attr( $slug . '-title' ); ?>">
 				<div class="logical-forms-addon-body">

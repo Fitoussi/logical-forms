@@ -517,7 +517,10 @@ final class Email extends TaskAction {
 	}
 
 	/**
-	 * Validate resolved typed mail data after filters and again at execution.
+	 * Validate the typed envelope after trusted PHP filters and at execution.
+	 *
+	 * Body HTML is sanitized during preparation. Do not re-sanitize or compare
+	 * stored markup here: WordPress can normalize equivalent entities differently.
 	 *
 	 * @param array $payload Frozen email.
 	 *
@@ -595,7 +598,6 @@ final class Email extends TaskAction {
 			|| '' === trim( $payload['subject'] )
 			|| strlen( $payload['subject'] ) > self::MAX_SUBJECT_BYTES
 			|| '' === trim( $payload['message'] )
-			|| wp_kses_post( $payload['message'] ) !== $payload['message']
 			|| count( array_unique( array_merge( $payload['to'], $payload['cc'], $payload['bcc'] ) ) ) > 25
 			|| strlen( wp_json_encode( $payload ) ) > RunStorage::MAX_PAYLOAD_BYTES
 		) {

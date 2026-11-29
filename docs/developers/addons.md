@@ -1,9 +1,40 @@
 # Add-ons catalog and installation
 
-Core owns the six official cards at `logical-forms-addons`. Pro is optional;
+Core merges remote discovery and installed add-ons at `logical-forms-addons`. Pro is optional;
 other add-ons depend on Core, with their own declared integration prerequisites.
 The GEO bridge additionally requires GEO my WP. Only the relevant integration is
 available when Create Posts or User Registration is active.
+
+## Catalog and self-registration — Core beta.40
+
+The optional protected `AddOn::licensing()` declaration supplies `plugin`
+(plugin_basename of the add-on's own main-file constant), stable `product_id`,
+`package_id`, numeric EDD `item_id` and `license_group` (default
+`logical-forms-all-access`). AddOn API 4 collects this before feature requirements
+are checked. Collection makes no request and does not gate features or save a key.
+The six coordinated companions require Core beta.40; install Core first.
+
+AddOns/Registry collects declarations; Inventory merges their technical identity
+with the trusted public directory, known installed products and the bundled six
+fallbacks. Native WordPress headers and activation state describe installed
+software. Remote latest versions never replace installed versions. Conflicting
+identities do not silently retarget an installed plugin. An incomplete public
+entry can appear without an install/update action; missing values are not guessed.
+
+StoreCatalog accepts new products in family `logical-forms`, including before a
+Pass is saved. Account Service 0.1.24 adds public `update_item_id` and an
+unambiguous `install_package_id`; no credentials or authorized URLs are public.
+One directory request is shared/cached for five minutes, failures for 30 seconds.
+The last valid snapshot survives outages; historical identities are retained
+only for products still installed. Inactive PHP is never executed for discovery.
+
+Cards, explicit native operations and updates use the same resolved inventory.
+Installation keeps existing nonce/capability, fresh store authorization and
+verified inactive-on-install behavior. The SDK receives each product's own ID
+and the existing central Pass context; there are no per-add-on key copies.
+Generic updater behavior belongs to SDK 0.1.6; Core retains its suite-specific
+license source policy. The bundled catalog is an offline fallback, not a
+prerequisite for new online products. See licensing.md for multisite scope.
 
 ## Local first-install integration — November 25
 
@@ -36,6 +67,11 @@ claim of WordPress.org reviewer acceptance, and no production deployment occurre
   and installs through the existing verified native writer. Failure never falls
   back to a direct key ticket or retries an uncertain write. Installation remains
   inactive; activation is the next explicit native action.
+- Hosted installation permits HTTP for local clients using `.local`, `.test`,
+  `.localhost`, `localhost`, `127.0.0.1` or `[::1]`. Public clients still require
+  HTTPS on the request and WordPress Address. The SDK and service enforce this
+  policy; Core does not add its own transport guard. Store requests, approval
+  pages and package downloads retain their HTTPS requirements.
 - Core beta.36 renders the fresh completion form only inside the requested
   add-on card. Its button shows Installing… during the one-shot AJAX completion;
   there is no separate progress button or paragraph above the license widget.
@@ -69,8 +105,8 @@ or new approval system is needed for this refinement.
 
 ## Card states and native actions
 
-`AddOns\Catalog` owns names, descriptions, icons, Logical Forms learning URLs,
-canonical plugin basenames and trusted store package identities. Missing add-ons
+`AddOns\Inventory` resolves presentation, canonical plugin basenames and trusted
+store package identities from registrations, directory and offline fallbacks. Missing add-ons
 show Learn more without a configured valid suite license. A valid saved suite key
 and native installation permission expose Install. Installed add-ons expose native
 Activate/Deactivate regardless of license status, subject to WordPress permissions,
@@ -78,7 +114,7 @@ dependencies, complete packages and runtime requirements.
 
 Install uses an explicit POST with an operation/add-on-specific WordPress nonce.
 The handler verifies manage_options, and Installer independently checks
-install_plugins, the bundled allowlist and the saved license again. Browser-supplied
+install_plugins, the resolved product and the saved license again. Browser-supplied
 keys, product/package IDs, URLs and return destinations are never adopted.
 Signed-in AJAX enhances these forms through `lforms_manage_addon`, reusing the
 same operation/add-on nonce and native lifecycle checks. It returns fresh card

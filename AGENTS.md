@@ -1,5 +1,115 @@
 # Unreleased data changes
 
+November 29 night task authorizes scoped review/tests, source commits/pushes,
+published SDK 0.1.9 provenance and Core beta.44/six-addon ZIP preparation. This
+supersedes earlier source-only publication limits for these coordinated candidates.
+Keep retained/live sites, store mappings and all excluded plugin/tool source
+unchanged. The workspace night-release-20261129 report owns final source and ZIPs.
+
+November 29 upload policy supersedes the earlier total-storage budget. The owner
+removes the cumulative quota, its historical metadata scan, configuration constant
+and total-quota error branch cleanly. Do not retain a compatibility reader,
+migration, switch, counter or replacement ledger. Keep per-file/server limits,
+field file counts, temporary source/site allowances, the staging lock, ownership,
+claims, expiry and cleanup. Test real multipart uploads and concurrent temporary
+capacity on isolated data. This source-only change does not rebuild beta.43 or
+alter live/retained sites. See workspace upload-quota-removal-20261129/REPORT.md.
+
+November 29 follow-up authorizes normal WordPress details layout in SDK 0.1.9,
+Core beta.43 Composer adoption, packaged subsite-only tests and a fresh local ZIP.
+The new explicit testing request supersedes the prior quick-no-retests instruction
+below. Keep independent activation/network-cache policy and live/retained sites
+unchanged. See workspace native-details-beta43-20261129/REPORT.md.
+
+November 29: owner authorizes a quick local Core beta.42 ZIP with SDK 0.1.8
+adopted normally through Composer. Reuse prior source acceptance; do not rerun
+suites or compare files byte for byte. Basic package/version checks only. The SDK
+owns the approved same-subsite changelog and native shared-offer correction.
+Live sites, store products, retained multisite installs and Git publication stay
+unchanged. See workspace beta42-20261129/REPORT.md for package/files/provenance.
+
+November 28 local HTTP follow-up permits hosted first-install clients at local
+development hostnames/loopbacks through matching SDK and Account Service policy.
+Core adds no duplicate transport policy; the temporary generic HTTPS feedback
+branch is removed. See docs/developers/addons.md and the workspace
+local-http-install-20261128 report. Consumer vendor/pins/versions and live sites
+remain unchanged; adopt the SDK normally when packaging is authorized.
+
+November 28 beta.41 local package is authorized with SDK 0.1.7 adopted through
+normal Composer from an immutable SHA-bound local review dist. The owner retained
+the normal subsite-only discovery/shared network cache flow: no mandatory network
+activation, main-site activation or MU updater loader. Core must load for a fresh
+private check, but Network Admin can install a subsite-discovered cached offer
+without loading Core there. Test separate requests and exact embedded ZIP bytes.
+Versions/pins may change for this local candidate; live sites, store products,
+real licenses and GitHub publication remain unchanged. See the workspace
+subsite-only-beta41-20261128 report and docs/internal/release-beta.41.md.
+
+November 28 multisite licensing supersedes the beta.39 source-ID-only policy
+below. The owner approved independent site licenses with automatic network
+update credentials: explicit activation/Refresh selects the last valid key;
+recognized expired keys can seed/replace an empty or expired selection, never a
+valid one. Keep the original activated URL. Periodic verification observes only
+the matching selection. Expiration retains update checks; EDD authorizes package
+downloads. Matching removal clears the record; source deletion alone does not.
+No checkbox or separate Network Admin setting is added. The owner's subsequent
+clarification places reusable storage, selection and lifecycle wiring in the SDK;
+Core enables network_license_option and consumes get_update_license_context().
+Do not retain the removed Core NetworkUpdateLicense, old-source migration or
+adoption checkpoint. Logical Forms is unreleased: existing beta keys seed through
+ordinary explicit activation/Refresh. No subsite scan, SQL replacement scan,
+frontend job, silent network activation or live change is authorized. See
+docs/developers/licensing.md and the workspace sdk-network-license-20261128 report.
+
+November 27 beta.40 supersedes beta.39's adapter-only boundary below. The owner
+authorized online/local catalog merge, optional AddOn licensing declarations,
+thin updater registration in SDK 0.1.6, coordinated packages and local tests.
+The owner's later clarification excludes custom metadata/notice/popup behavior;
+pass product parameters and the existing license context to EDD's updater.
+The owner also requires licensing/update jobs to stay off ordinary front-end
+requests. Compose Core and paid updaters only in admin, cron or WP-CLI; passive
+SDK/add-on declarations must not perform key checks or store requests.
+Keep one Pass option, existing IDs and licensed-site policy. Account Service
+0.1.24 supplies additive public update/package identity. Read docs/developers/addons.md
+and licensing.md. Live sites and GitHub remain unchanged. Review new guards for
+actual boundary needs; do not impose arbitrary identifier/version naming rules.
+
+November 27 beta.39 follow-up supersedes beta.38's fresh network-check limitation.
+The owner observed notices only on logicalforms.io, absent network offers and no
+version/details link. Keep the fix in the Logical Forms adapter, leaving SDK and
+other consumers unchanged. Network/main administrators and cron can resolve an
+existing valid licensed site with Core active; cache only its blog ID, never copy
+its key or activate the pass again. Current-site explicit keys take precedence.
+Authorize remote update requests using the source site's home URL. Core must be
+loaded on the main/network request for fresh checks and the native details modal.
+AddOnUpdater extends the existing SDK transport/installer, retaining changelog
+metadata and publishing fallback row offers to native sitewide update state.
+Test fresh subsite/main/network checks and native panel rendering, not only
+pre-populated transient upgrades. No live installation or GitHub publication is
+authorized by the request for an installable correction package.
+
+November 27: the owner authorized shared-pass update wiring for all six official
+add-ons and multisite acceptance, then requested a Core installable ZIP. Core
+beta.38 registers their existing SDK updaters at init after runtime election,
+using installed headers and the same per-site lforms_license key. Keep the master
+pass's activation/check identity and Free Core's independent public updater.
+Include inactive companions; do not create per-add-on keys, copy keys across
+blogs, change SDK dependencies or add a custom update/download protocol. Native
+sitewide offers support network upgrades after a licensed subsite's update check.
+Keep Core active on the licensed site so its normal update checks can contribute.
+The package includes the already-approved notification/checkbox fixes below.
+ZIP handoff does not authorize live installation or GitHub publication.
+
+November 26 notification follow-up: the owner approved reviewing and removing
+unnecessary guards that cause user failures. Email body safety belongs to saved
+configuration/resolved-body preparation; trusted PHP filters own replacement HTML.
+Remove the sanitizer-equality check from frozen payload validation without an
+entity compatibility layer or send-time body rewrite. Keep typed envelope/header,
+attachment and lifecycle controls. Native admin checkbox/radio accents use the
+product-owned dashboard branding stylesheet; preserve public/saved Appearance
+colors and shared Dashboard defaults. See the notification-guard-and-checkbox-
+20261126 workspace report. No release/publication/deployment is included.
+
 November 26 Help page: the owner approved the cream/deep-teal permanent Help page
 at the bottom of the existing plugin submenu. Forms remains the default landing
 page; its Getting started link opens Help's introductory section. Reuse the
@@ -141,7 +251,7 @@ SDK 0.1.3, with optional bounded public version metadata and mocked-store accept
 Keep local identities authoritative; fresh tickets authorize each install. Never
 accept posted keys/URLs/product/package IDs or overwrite existing folders. Install
 does not activate; installed controls remain independent of license expiry. Pro
-is optional. Paid add-on updater registration remains later work. See
+is optional. Core beta.38 now registers installed paid add-on updaters. See
 docs/developers/licensing.md and docs/developers/addons.md.
 
 CoreUpdater separately opts this beta build into anonymous public updates for

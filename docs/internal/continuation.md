@@ -1,5 +1,126 @@
 # Logical Forms continuation
 
+## November 29 scoped source checkpoint / beta.44 ZIP
+
+The owner authorized reviewing/testing/committing/pushing Core and six add-ons,
+publishing SDK 0.1.9 and replacing the local Composer review reference. Core
+beta.44 now locks the published SDK commit 6f1ff2cc813eb3ea999b65783da2a1cf3b6f662b;
+EDD and other dependency versions remain unchanged. The ZIP includes A2's total
+upload quota/scan removal, while User Registration beta.7 includes A1/A5.
+All five original audit findings now have source resolutions. The workspace
+night-release-20261129 report owns exact source, package hashes and acceptance.
+No retained/live site, store mapping, excluded plugin or packaging tool is changed.
+
+## November 29 audit A2 — remove cumulative upload storage policy
+
+Owner selected removal instead of more accounting. Uploads::stage no longer calls
+the historical storage scan; the scan, total-cap configuration and full-storage
+error branch are deleted. Temporary quota responses remain specific to staging.
+No compatibility reader, migration, toggle, counter or new schema was introduced.
+Per-file/server and field-count validation, temporary site/source budgets, shared
+lock/rollback, retained ownership and lifecycle/cleanup stay in place.
+
+Acceptance uses fresh disposable blogs, real PHP multipart uploads and separate
+workers on PHP 7.4/8.3. Retained metadata above the former cap does not block new
+uploads, no historical scan runs, and existing temporary/per-file/count protections
+remain enforced. Both concurrent last-slot requests release the staging lock.
+The seven standalone Core suites and focused WPCS/PHP compatibility pass. The
+workspace upload-quota-removal-20261129/REPORT.md owns exact receipts and files.
+A2 is resolved in source; A5 remains open. Beta.43 ZIPs, versions, SDK dependencies,
+retained owner sites, live sites and Git publication are unchanged.
+
+## November 29 beta.43 native WordPress details
+
+Core beta.43 adopts SDK 0.1.9 through Composer. The SDK's scoped active-subsite
+route calls WordPress's plugin-information renderer, retaining EDD metadata and
+native caching/update behavior. Core adds no details renderer or license logic.
+The final ZIP passes 224 native checks on PHP 7.4/8.3 with Core active only on
+the licensed subsite, plus browser layout and tab checks. Network Admin's first
+AJAX upgrade succeeds with Core/SDK unloaded there. See release-beta.43.md and
+workspace native-details-beta43-20261129/REPORT.md for files/provenance/limits.
+No owner-retained site installation, store changelog edit or live/Git publication.
+
+## November 29 beta.42 quick local Core/SDK candidate
+
+Core beta.42 adopts SDK 0.1.8 through normal Composer from the immutable SHA-bound
+local review archive. It includes the previously tested same-subsite changelog,
+shared-offer persistence and local HTTP hosted-install client policy. No runtime
+feature edit, suite rerun or byte comparison was added for this quick handoff.
+The owner will test on the retained local multisite; that installation is not done
+by this task. See release-beta.42.md and workspace beta42-20261129/REPORT.md.
+Live sites, remote products and Git publication are unchanged.
+
+## November 28 beta.41 local Core/SDK candidate
+
+Owner retained the current multisite approach and authorized exact subsite-only
+acceptance plus a fresh Core ZIP. Core beta.41 adopts SDK 0.1.7 normally through
+Composer from an immutable hash-referenced local review dist. No source SDK
+override is used in package tests. Separate native requests prove discovery on
+the licensed subsite and shared-cache row/install in Network Admin with Core and
+SDK unloaded there. No network/main activation requirement or MU loader is added.
+The accepted independent-fresh-check boundary remains documented in licensing.md.
+
+The workspace [report and ZIP inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/subsite-only-beta41-20261128/REPORT.md>)
+owns versions, exact hashes, provenance and tests. Earlier source-only sections
+below describe their original checkpoints. GitHub tags/publication, production,
+store mappings and existing customer license records remain unchanged.
+
+## November 28 automatic network update credentials - local source
+
+Core now saves an independent network update credential after explicit suite
+activation/Refresh while leaving all local license boxes unchanged. Valid keys
+outrank expired; expired credentials continue native update checks. Periodic
+verification cannot select another site. Matching removal clears the record;
+source deletion alone does not. The owner's subsequent clarification moved
+reusable storage, selection and lifecycle wiring into the SDK. Core supplies
+network_license_option and calls get_update_license_context() for its add-ons.
+
+Recurring discovery and legacy adoption are removed. Existing beta test keys seed
+through normal explicit activation/Refresh. There is no migration checkpoint or
+old-source reader. Generic SDK hosts without opt-in retain their behavior.
+See the workspace [implementation report and complete inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/sdk-network-license-20261128/REPORT.md>)
+for generic-host tests and native single/multisite/automatic upgrade acceptance.
+Live sites, original development database services and released ZIPs are unchanged.
+
+## November 28 first audit fixes — local source
+
+Core's existing dynamic action-select API now accepts an optional boolean
+searchable flag and applies it only when preparing the actual select. This lets
+User Registration defer page discovery while retaining its searchable picker and
+pure runtime schema. No provider registration or security callback is moved behind
+is_admin(). The coordinated User Registration source uses this capability; assign
+matching release/minimum versions together during package preparation.
+
+Both first audit fixes pass PHP 7.4/8.3 native acceptance. All seven normal Core
+standalone suites pass on tools PHP 8.3; the six runtime-only suites also pass
+PHP 7.4. Formatting tools require PHP 8.3. Source SDK cache tests use its supported
+runtime election; Core's embedded SDK and Composer pin remain untouched. No
+versions, release ZIPs, live sites or Git publication changed. The workspace
+[report and complete inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/cache-editor-fixes-20261128/REPORT.md>)
+owns evidence and the remaining packaging gate and three audit findings.
+
+## November 26 local email guard removal and native admin accents
+
+The owner authorized removing the redundant frozen-body sanitizer comparison
+after reviewing the actual trust boundary. Normal notification configuration and
+resolved-body preparation still sanitize HTML. Trusted PHP preparation filters own
+replacement HTML. Typed envelope/header/address/attachment/size and worker lifecycle
+checks remain. There is no entity normalizer, send-time rewrite, data conversion
+or automatic retry of old failed jobs. A new native integration suite covers this.
+
+Entries' Columns checkboxes now receive both the product accent and WordPress
+admin color variables through the product wrapper. Shared Dashboard defaults,
+WordPress navigation and public form/saved Appearance styles remain independent.
+The normal build changes only the two dashboard-brand CSS outputs.
+
+The [local report and full inventory](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/notification-guard-and-checkbox-20261126/REPORT.md>)
+own 253 native assertions across 11 WordPress/PHP runs, the actual 6.5-to-7.1.5
+queue reproduction now sending once, 20 loopback SMTP assertions, 12 actual
+desktop/390px browser checks, normal standards/unit/compatibility/lint/build gates,
+restoration receipts and all files. The original failed job remains failed.
+Versions, dependency pins and published ZIPs/tags remain unchanged. These are
+unreleased local changes; production and retained Test Site 3 are unchanged.
+
 ## November 26 authorized GitHub release handoff
 
 The owner authorized commit, push and GitHub publication of SDK 0.1.5 and Core
@@ -2604,3 +2725,15 @@ are supported. Existing buttons share artwork through UI/Icons and dynamic spans
 No frontend input icons were inserted automatically. See ../developers/icons.md
 and the shared-icons acceptance report. Field class renaming is deferred until
 after this task; Logical Profiles is unchanged.
+## November 27 Core beta.40 local catalog and SDK integration
+
+The owner authorized online/local discovery merge, AddOn API 4 self-registration,
+thin updater registration in SDK 0.1.6 and coordinated local packages/tests.
+The owner's later clarification excludes custom metadata/notice/popup behavior;
+earlier UI experiments are removed and upstream limitations are reported separately.
+Read developers/addons.md and developers/licensing.md. Account Service 0.1.24
+adds public update_item_id/install_package_id; existing IDs, one Pass storage and
+multisite source policy remain. Core must be installed before the new companions.
+The workspace catalog-registration-sdk-20261127 report owns acceptance, hashes,
+guard review, source baseline and every changed/generated file. Live sites and
+GitHub publication remain excluded from this implementation authorization.

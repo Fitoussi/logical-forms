@@ -141,6 +141,7 @@ final class SettingsRegistry {
 			'choices',
 			'placeholder',
 			'required',
+			'searchable',
 		];
 
 		foreach ( $selects as $key => $select ) {
@@ -151,6 +152,7 @@ final class SettingsRegistry {
 				|| ! is_callable( $select['choices'] ?? null )
 				|| ! is_string( $select['placeholder'] ?? null )
 				|| ! is_bool( $select['required'] ?? false )
+				|| ! is_bool( $select['searchable'] ?? false )
 			) {
 				return Schema::error( __( 'Invalid integration settings choices.', 'logical-forms' ) );
 			}

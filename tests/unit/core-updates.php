@@ -43,6 +43,9 @@ namespace {
 	$cases = [
 		'default',
 		'late-init',
+		'frontend',
+		'cron',
+		'wp-cli',
 		'flag-off',
 		'flag-unset',
 		'flag-string',
@@ -79,6 +82,10 @@ namespace {
 	define( 'LFORMS_PLUGIN_FILE', dirname( __DIR__, 2 ) . '/logical-forms.php' );
 	define( 'LFORMS_VERSION', '0.1.0-beta.33' );
 
+	if ( 'wp-cli' === $case ) {
+		define( 'WP_CLI', true );
+	}
+
 	if ( 'flag-unset' !== $case ) {
 		define( 'LFORMS_BETA_UPDATES', 'flag-string' === $case ? '1' : 'flag-off' !== $case );
 	}
@@ -93,6 +100,25 @@ namespace {
 	}
 
 	$GLOBALS['core_update_hooks'] = [];
+
+	/**
+	 * Supply the native request context for composition checks.
+	 *
+	 * @return bool Whether this is an administrator request.
+	 */
+	function is_admin(): bool {
+		$background = [ 'frontend', 'cron', 'wp-cli' ];
+		return ! in_array( $GLOBALS['case'], $background, true );
+	}
+
+	/**
+	 * Distinguish scheduled work from an ordinary visitor request.
+	 *
+	 * @return bool Whether this is cron.
+	 */
+	function wp_doing_cron(): bool {
+		return 'cron' === $GLOBALS['case'];
+	}
 
 	/**
 	 * Capture named initialization hooks.
@@ -141,6 +167,15 @@ namespace {
 	\LogicalForms\Licensing\CoreUpdater::register();
 	$hooks = $GLOBALS['core_update_hooks'];
 
+	if ( 'frontend' === $case ) {
+		if ( [] !== $hooks || [] !== \OddlyLogical\Licensing\PublicPluginUpdater::$calls ) {
+			throw new \RuntimeException( 'Visitor requests must not compose update work.' );
+		}
+
+		echo 'PASS frontend' . "\n";
+		return;
+	}
+
 	if ( 'late-init' !== $case ) {
 		$expected = [ 'init', [ \LogicalForms\Licensing\CoreUpdater::class, 'register_updater' ], 5 ];
 
@@ -153,7 +188,7 @@ namespace {
 		throw new \RuntimeException( 'Late composition should register immediately.' );
 	}
 
-	$enabled = [ 'default', 'late-init', 'trusted-overrides' ];
+	$enabled = [ 'default', 'late-init', 'trusted-overrides', 'cron', 'wp-cli' ];
 	$calls = class_exists( \OddlyLogical\Licensing\PublicPluginUpdater::class ) ? \OddlyLogical\Licensing\PublicPluginUpdater::$calls : [];
 
 	if ( in_array( $case, $enabled, true ) ) {

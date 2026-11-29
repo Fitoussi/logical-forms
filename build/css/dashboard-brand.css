@@ -12,6 +12,13 @@ body.logical-forms-settings-screen,
   box-shadow: none;
 }
 
+.logical-forms-app :where(input[type=checkbox], input[type=radio]) {
+  --wp-admin-theme-color: var(--logical-forms-admin-accent);
+  --wp-admin-theme-color-darker-10: var(--logical-forms-admin-accent-hover);
+  --wp-admin-theme-color-darker-20: var(--logical-forms-admin-accent-hover);
+  accent-color: var(--logical-forms-admin-accent);
+}
+
 .logical-forms-app .logical-forms-help-links {
   display: flex;
   flex-wrap: wrap;

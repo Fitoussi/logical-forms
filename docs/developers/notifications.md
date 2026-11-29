@@ -128,8 +128,13 @@ the payload budget. If the expanded message exceeds the serialized envelope
 limit, the email body becomes a short notice with the entry ID. The complete
 submission remains in the saved entry. An empty expanded body also gets a short
 entry notice. These rules apply before planning filters. Filter output and
-queued messages still have to pass the existing address, header, HTML and
-size checks.
+queued messages still have to pass the typed envelope, address, header, attachment
+identity and size checks. The already-prepared body is not sanitized again or
+compared byte-for-byte with current WordPress sanitizer output; harmless entity
+normalization across WordPress upgrades must not invalidate a queued email.
+Trusted PHP filters that replace the body own the safety of their replacement
+HTML, including escaping any untrusted values they insert. These filters do not
+accept browser-supplied envelopes. Retry executes the frozen body unchanged.
 
 ## Acceptance and background execution
 

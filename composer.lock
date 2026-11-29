@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c53d164870cd4eaacc252c4d48026bfa",
+    "content-hash": "8bff36eb9a13da83fad03889e8c12a22",
     "packages": [
         {
             "name": "bjeavons/zxcvbn-php",
@@ -99,16 +99,16 @@
         },
         {
             "name": "oddlylogical/licensing-sdk",
-            "version": "v0.1.5",
+            "version": "v0.1.9",
             "source": {
                 "type": "git",
                 "url": "git@github.com:Fitoussi/oddly-logical-licensing.git",
-                "reference": "ef2ef0dc35d02fdf0db2d9f965b9abe6778e604f"
+                "reference": "6f1ff2cc813eb3ea999b65783da2a1cf3b6f662b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Fitoussi/oddly-logical-licensing/zipball/ef2ef0dc35d02fdf0db2d9f965b9abe6778e604f",
-                "reference": "ef2ef0dc35d02fdf0db2d9f965b9abe6778e604f",
+                "url": "https://api.github.com/repos/Fitoussi/oddly-logical-licensing/zipball/6f1ff2cc813eb3ea999b65783da2a1cf3b6f662b",
+                "reference": "6f1ff2cc813eb3ea999b65783da2a1cf3b6f662b",
                 "shasum": ""
             },
             "require": {
@@ -141,10 +141,10 @@
             ],
             "description": "Embeddable native EDD licensing SDK with an optional standalone WordPress wrapper.",
             "support": {
-                "source": "https://github.com/Fitoussi/oddly-logical-licensing/tree/v0.1.5",
+                "source": "https://github.com/Fitoussi/oddly-logical-licensing/tree/v0.1.9",
                 "issues": "https://github.com/Fitoussi/oddly-logical-licensing/issues"
             },
-            "time": "2026-11-27T03:15:43+00:00"
+            "time": "2026-11-29T12:04:19+00:00"
         },
         {
             "name": "symfony/polyfill-mbstring",
