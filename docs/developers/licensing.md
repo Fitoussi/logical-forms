@@ -98,7 +98,11 @@ not the current publication state.
 ## Paid add-on updates
 
 Core calls `LicenseManager::register_addon_updaters()` at init priority 5,
-after SDK runtime election, only for admin, cron or WP-CLI requests. Ordinary
+after SDK runtime election, only for administrative requests with `manage_options`
+or `update_plugins`, cron or WP-CLI. The `manage_options` path preserves licensed
+subsite discovery for administrators without network-wide update permission.
+Unauthenticated administrative AJAX and ordinary subscriber requests do not compose
+paid updaters or refresh the catalog. Cron and WP-CLI need no browser user. Ordinary
 front-end requests do not compose license/update operations or refresh discovery.
 Passive SDK/add-on declarations do not check keys or contact the store.
 The master manager keeps `enable_updater=false` for
@@ -115,6 +119,16 @@ containing the beta releases. Core refreshes the shared bounded public directory
 when registering licensed updates; individual updater registration does not
 activate a license. The SDK handles WordPress checks, details and packages.
 WordPress's own Enable auto-updates choice controls unattended installation.
+
+Catalog reads use a nonblocking MySQL advisory lock scoped to the database,
+WordPress base prefix, current network and trusted store origin. The cache is read
+under that lock so concurrent misses cannot start overlapping HTTP refreshes or
+reuse an earlier negative options-cache lookup. A busy or unavailable lock returns
+the last valid catalog, or the existing unavailable result if none exists, without
+waiting or contacting the store. Success/failure transient lifetimes remain five
+minutes/30 seconds. `finally` releases the connection-owned lock on success,
+failure or exception; connection shutdown also releases it. No new persistent lock
+record, license write or network activation requirement is introduced.
 
 The November 28 local implementation replaces beta.39's recurring source search
 with `lforms_network_update_license`, a persistent network update credential.
@@ -182,6 +196,21 @@ supersedes beta.38's network limitation and adds fresh context, notice and nativ
 changelog-panel acceptance using the exact corrected ZIP.
 
 ## Free Core distribution
+
+### Initial release and release-candidate packages
+
+The canonical 1.0.0 build uses WordPress.org updates: it omits the Update URI
+header and defines LFORMS_BETA_UPDATES as false. The separately generated
+1.0.0-rc.1 package retains Update URI: false and enables that build flag, so
+pre-approval installations continue receiving license-free GEO my WP updates.
+Both use logical-forms/logical-forms.php; paid add-on update policy is unchanged.
+
+After 1.0.0 is approved and published in the directory, offer the exact same
+1.0.0 ZIP through GEO my WP. The installed RC updater downloads that higher
+version; the next request uses directory updates. Keep that transition download
+available for late RC users. Do not switch the store package before directory
+publication or claim that a directory listing alone changes an installed RC.
+Site-level automatic-installation preferences remain authoritative.
 
 ### Free Core beta updater
 

@@ -29,20 +29,6 @@ final class Page extends DashboardPage {
 	private Controls $controls;
 
 	/**
-	 * Own the General tab and its SDK adapter for this dashboard request.
-	 *
-	 * @var GeneralTab
-	 */
-	private GeneralTab $general;
-
-	/**
-	 * Prepare the tab before navigation definitions are resolved.
-	 */
-	public function __construct() {
-		$this->general = new GeneralTab();
-	}
-
-	/**
 	 * Attach the dashboard's controls after registration.
 	 *
 	 * @param Controls $controls Scoped control renderer.
@@ -62,15 +48,14 @@ final class Page extends DashboardPage {
 	}
 
 	/**
-	 * Preserve the Settings menu entry and its default tab.
+	 * Preserve the Settings menu entry and use the first available tab.
 	 *
 	 * @return array Dashboard page options.
 	 */
 	protected function options(): array {
 		return [
-			'menu_title'  => $this->title(),
-			'default_tab' => 'general',
-			'navigation'  => [
+			'menu_title' => $this->title(),
+			'navigation' => [
 				'sections' => 'sidebar',
 				'children' => 'horizontal',
 			],
@@ -98,12 +83,6 @@ final class Page extends DashboardPage {
 
 		$email_tab = new EmailTab();
 		$tabs      = [
-			'general'  => [
-				'title'  => __( 'General', 'logical-forms' ),
-				'icon'   => 'logical-forms-icon-settings',
-				'load'   => [ $this->general, 'load' ],
-				'render' => [ $this->general, 'render' ],
-			],
 			'captcha'  => [
 				'title'  => __( 'Captcha', 'logical-forms' ),
 				'icon'   => 'logical-forms-icon-check',
@@ -128,7 +107,6 @@ final class Page extends DashboardPage {
 			],
 		];
 		$positions = [
-			'general'  => 0,
 			'captcha'  => 10,
 			'email'    => 20,
 			'messages' => 30,

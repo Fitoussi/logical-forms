@@ -126,7 +126,9 @@ final class AddOnsPage {
 	 * @return array Current, locally authoritative page state.
 	 */
 	public function data( ?\WP_Error $error = null ): array {
-		$license = class_exists( 'OddlyLogical\\Licensing\\LicenseManagerBase' ) ? ( new LicenseManager() )->catalog_status() : 'unavailable';
+		$manager = class_exists( 'OddlyLogical\\Licensing\\LicenseManagerBase' ) ? new LicenseManager() : null;
+		$license = null !== $manager ? $manager->catalog_status() : 'unavailable';
+		$key     = null !== $manager ? $manager->get_license_key() : '';
 		$catalog = StoreCatalog::read();
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only navigation result. It never authorizes or performs an installation or other write.
 		$cancelled = isset( $_GET['ollicense_installation_result'] ) && is_string( $_GET['ollicense_installation_result'] ) && 'cancelled' === sanitize_text_field( wp_unslash( $_GET['ollicense_installation_result'] ) );
@@ -143,13 +145,14 @@ final class AddOnsPage {
 		}
 
 		return [
-			'cards'         => $this->cards( is_wp_error( $catalog ) ? StoreCatalog::cached() : $catalog ),
-			'license'       => $license,
-			'error'         => $error,
-			'notice'        => $cancelled ? __( 'Installation cancelled.', 'logical-forms' ) : '',
-			'catalog_error' => is_wp_error( $catalog ) ? $catalog : null,
-			'pending'       => $pending,
-			'handoff'       => null,
+			'cards'           => $this->cards( is_wp_error( $catalog ) ? StoreCatalog::cached() : $catalog ),
+			'license'         => $license,
+			'has_license_key' => is_string( $key ) && '' !== trim( $key ),
+			'error'           => $error,
+			'notice'          => $cancelled ? __( 'Installation cancelled.', 'logical-forms' ) : '',
+			'catalog_error'   => is_wp_error( $catalog ) ? $catalog : null,
+			'pending'         => $pending,
+			'handoff'         => null,
 		];
 	}
 

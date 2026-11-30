@@ -104,6 +104,7 @@ $fixtures = [
 	'conditions',
 	'date-time',
 	'date-time-storage',
+	'dropdown-default',
 	'editor-batch',
 	'image-choices',
 	'input-mask',

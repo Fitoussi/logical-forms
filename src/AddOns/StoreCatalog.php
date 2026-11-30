@@ -48,13 +48,40 @@ final class StoreCatalog {
 	 * @return array|\WP_Error Products keyed by plugin directory, or unavailable.
 	 */
 	public static function read() {
+		global $wpdb;
+
 		$profile = class_exists( StoreEndpointProfile::class ) ? StoreEndpointProfile::runtime() : null;
 
 		if ( null === $profile ) {
 			return self::unavailable();
 		}
 
-		$cache  = 'lforms_addon_directory_' . md5( $profile->origin() );
+		$cache = 'lforms_addon_directory_' . md5( $profile->origin() );
+		$lock  = 'lforms_catalog_' . substr( hash( 'sha256', $wpdb->dbname . '|' . $wpdb->base_prefix . '|' . get_current_network_id() . '|' . $profile->origin() ), 0, 40 );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Nonblocking, connection-owned lock shared by this network's catalog readers.
+		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s,0)', $lock ) ) ) {
+			$products = self::cached();
+			return [] !== $products ? $products : self::unavailable();
+		}
+
+		try {
+			// Read the transient only after acquiring the lock, avoiding stale negative option caches.
+			return self::refresh( $profile, $cache );
+		} finally {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Release only the advisory lock held by this database connection.
+			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+		}
+	}
+
+	/**
+	 * Reuse or fill the catalog cache while holding the network refresh lock.
+	 *
+	 * @param StoreEndpointProfile $profile Trusted store profile.
+	 * @param string               $cache Network transient key.
+	 * @return array|\WP_Error Current public products or an unavailable result.
+	 */
+	private static function refresh( StoreEndpointProfile $profile, string $cache ) {
 		$cached = get_site_transient( $cache );
 
 		if ( is_array( $cached ) ) {

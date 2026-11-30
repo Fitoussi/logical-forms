@@ -62,6 +62,66 @@ body.logical-forms-settings-screen .flatpickr-calendar.logical-forms-picker .fla
   white-space: nowrap;
 }
 
+.logical-forms-app > .logical-forms-header .logical-forms-general-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+  justify-content: center;
+  grid-column: 2;
+  grid-row: 1;
+  gap: 4px 24px;
+}
+.logical-forms-app > .logical-forms-header .logical-forms-general-navigation > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 2px;
+  border-bottom: 3px solid transparent;
+  color: var(--logical-forms-admin-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+.logical-forms-app > .logical-forms-header .logical-forms-general-navigation > a:hover, .logical-forms-app > .logical-forms-header .logical-forms-general-navigation > a[aria-current=page] {
+  color: var(--logical-forms-admin-link);
+}
+.logical-forms-app > .logical-forms-header .logical-forms-general-navigation > a[aria-current=page] {
+  border-bottom-color: currentColor;
+}
+.logical-forms-app > .logical-forms-header .logical-forms-general-navigation > a:focus-visible {
+  outline: 2px solid var(--logical-forms-admin-accent);
+  outline-offset: 3px;
+}
+.logical-forms-app > .logical-forms-header .logical-forms-header-actions:empty {
+  display: none;
+}
+
+.logical-forms-app .logical-forms-dashboard-footer-version {
+  color: var(--logical-forms-admin-muted);
+  font-size: 12px;
+}
+
+body .logical-forms-app > .logical-forms-header.logical-forms-header--compact:has(> .logical-forms-general-navigation) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+body .logical-forms-app > .logical-forms-header.logical-forms-header--compact:has(> .logical-forms-general-navigation) > .logical-forms-brand {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  body .logical-forms-app > .logical-forms-header.logical-forms-header--compact:has(> .logical-forms-general-navigation) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 4px;
+  }
+  .logical-forms-app > .logical-forms-header > .logical-forms-general-navigation {
+    grid-column: 1;
+    grid-row: 2;
+    gap: 4px 20px;
+  }
+}
 .logical-forms-app .logical-forms-select.multi .ts-control > .item {
   gap: 0;
   padding: 2px 0;

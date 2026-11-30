@@ -151,24 +151,26 @@ final class Dashboard extends Framework {
 		$assets = $this->assets();
 
 		return [
-			'prefix'          => LFORMS_PREFIX,
-			'ui_prefix'       => LFORMS_SLUG,
-			'instance'        => 'main',
-			'slug'            => LFORMS_SLUG,
-			'title'           => LFORMS_PLUGIN_NAME,
-			'description'     => __( 'Forms and plugin settings', 'logical-forms' ),
-			'capability'      => 'manage_options',
-			'default_page'    => 'forms',
-			'show_navigation' => false,
-			'show_heading'    => false,
-			'show_footer'     => true,
-			'header_style'    => 'compact',
-			'navigation'      => [
+			'prefix'            => LFORMS_PREFIX,
+			'ui_prefix'         => LFORMS_SLUG,
+			'instance'          => 'main',
+			'slug'              => LFORMS_SLUG,
+			'title'             => LFORMS_PLUGIN_NAME,
+			'description'       => __( 'Forms and plugin settings', 'logical-forms' ),
+			'capability'        => 'manage_options',
+			'default_page'      => 'forms',
+			'show_navigation'   => false,
+			'header_navigation' => [ 'forms', 'settings', 'addons' ],
+			'show_heading'      => false,
+			'show_footer'       => true,
+			'header_style'      => 'compact',
+			'navigation'        => [
 				'sections' => 'header',
 				'children' => 'sidebar',
 			],
-			'branding'        => [ 'logo_url' => LFORMS_URL . 'assets/images/logical-forms-full-charcoal.png' ],
-			'footer'          => [
+			'branding'          => [ 'logo_url' => LFORMS_URL . 'assets/images/logical-forms-full-charcoal.png' ],
+			'footer'            => [
+				'version' => LFORMS_VERSION,
 				'new_tab' => true,
 				'credit'  => [
 					'label'    => __( 'By Oddly Logical', 'logical-forms' ),
@@ -190,15 +192,15 @@ final class Dashboard extends Framework {
 					],
 				],
 			],
-			'menu'            => [
+			'menu'              => [
 				'title'  => LFORMS_PLUGIN_NAME,
 				'parent' => null,
 				// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Native menu SVG support encodes trusted local artwork.
 				'icon'   => 'data:image/svg+xml;base64,' . base64_encode( file_get_contents( LFORMS_PATH . 'assets/images/logical-forms-menu.svg' ) ),
 			],
-			'assets'          => $assets,
-			'strings'         => $this->strings(),
-			'pages'           => [
+			'assets'            => $assets,
+			'strings'           => $this->strings(),
+			'pages'             => [
 				'forms'    => [
 					'slug'       => LFORMS_SLUG . '-forms',
 					'title'      => __( 'Forms', 'logical-forms' ),

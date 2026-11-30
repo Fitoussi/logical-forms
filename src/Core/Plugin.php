@@ -290,7 +290,7 @@ final class Plugin {
 	 * @return void
 	 */
 	public function register_addon_updaters(): void {
-		if ( ! is_admin() && ! wp_doing_cron() && ( ! defined( 'WP_CLI' ) || ! WP_CLI ) ) {
+		if ( ! wp_doing_cron() && ( ! defined( 'WP_CLI' ) || ! WP_CLI ) && ( ! is_admin() || ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'update_plugins' ) ) ) ) {
 			return;
 		}
 

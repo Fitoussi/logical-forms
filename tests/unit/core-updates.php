@@ -143,7 +143,7 @@ namespace {
 	}
 
 	/**
-	 * Read the real header, or simulate a directory transition header.
+	 * Supply each distribution's header independently of the source build default.
 	 *
 	 * @param string $file Main plugin.
 	 * @param array  $headers Requested headers.
@@ -158,8 +158,7 @@ namespace {
 			return [ 'UpdateURI' => 'https://another.example.test/' ];
 		}
 
-		preg_match( '/Update URI:\s*(\S+)/', file_get_contents( $file ), $match );
-		return [ 'UpdateURI' => $match[1] ?? '' ];
+		return [ 'UpdateURI' => 'false' ];
 	}
 
 	require dirname( __DIR__, 2 ) . '/src/Licensing/CoreUpdater.php';

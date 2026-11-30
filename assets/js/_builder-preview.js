@@ -225,7 +225,7 @@ export function updateFieldPreview( preview, field, baseline = {}, strings = {} 
 
 			$select.empty();
 
-			if ( ! multiple ) {
+			if ( ! multiple && settings.placeholder ) {
 				const emptyOption =
 					originalOptions.get( '' )?.cloneNode( true ) ||
 					document.createElement( 'option' );
@@ -255,9 +255,13 @@ export function updateFieldPreview( preview, field, baseline = {}, strings = {} 
 			}
 
 			if ( ! multiple ) {
-				const selectedValue = selectedValues.has( settings.defaults?.[ 0 ] )
-					? settings.defaults[ 0 ]
-					: '';
+				const defaultValue = settings.defaults?.[ 0 ];
+				let selectedValue = settings.placeholder ? '' : settings.choices[ 0 ]?.value || '';
+
+				if ( settings.choices.some( ( choice ) => choice.value === defaultValue ) ) {
+					selectedValue = defaultValue;
+				}
+
 				$select.prop( 'value', selectedValue );
 			}
 		} else if ( group && rebuildChoices ) {

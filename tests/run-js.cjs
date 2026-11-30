@@ -63,6 +63,7 @@ function main() {
 		'conditions',
 		'date-time',
 		'date-time-storage',
+		'dropdown-default',
 		'input-mask',
 		'phone-url',
 		'password',

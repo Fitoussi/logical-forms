@@ -288,6 +288,25 @@ body.logical-forms-addons-screen [data-logical-forms-addons-feedback][hidden] {
     flex: 1 1 auto;
   }
 }
+body.logical-forms-addons-screen .logical-forms-addons-installation-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--logical-forms-admin-warning-border);
+  border-radius: 4px;
+  background: var(--logical-forms-admin-warning-soft);
+  color: var(--logical-forms-admin-text);
+}
+body.logical-forms-addons-screen .logical-forms-addons-installation-notice > .dashicons {
+  flex: none;
+  margin-top: 1px;
+  color: var(--logical-forms-admin-warning);
+}
+body.logical-forms-addons-screen .logical-forms-addons-installation-notice > p {
+  margin: 0;
+}
 body.logical-forms-addons-screen .logical-forms-addons-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -360,6 +379,7 @@ body.logical-forms-addons-screen .logical-forms-addon-actions {
 }
 body.logical-forms-addons-screen .logical-forms-addon-actions form {
   margin: 0;
+  margin-inline-start: auto;
 }
 body.logical-forms-addons-screen .logical-forms-addon-actions button {
   max-width: 100%;

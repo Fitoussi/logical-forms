@@ -68,6 +68,39 @@ class CatalogTestProfile {
 
 class_alias( CatalogTestProfile::class, 'OddlyLogical\Licensing\Compatibility\WPGeo\StoreEndpointProfile' );
 
+class CatalogTestDatabase {
+
+	public $dbname = 'catalog_fixture';
+	public $base_prefix = 'wp_';
+	public $available = true;
+	public $acquired = 0;
+	public $released = 0;
+
+	public function prepare( $query, $lock ) {
+		return sprintf( $query, $lock );
+	}
+
+	public function get_var( $query ) {
+		if ( 0 === strpos( $query, 'SELECT GET_LOCK(' ) ) {
+			if ( ! $this->available ) {
+				return '0';
+			}
+
+			++$this->acquired;
+		} else {
+			++$this->released;
+		}
+
+		return '1';
+	}
+}
+
+$GLOBALS['wpdb'] = new CatalogTestDatabase();
+
+function get_current_network_id() {
+	return 1;
+}
+
 function get_site_option( $key, $default = false ) {
 	return $GLOBALS['catalog_options'][ $key ] ?? $default;
 }
@@ -86,6 +119,11 @@ function set_site_transient( $key, $value, $ttl = 0 ) {
 
 function wp_safe_remote_get( $url, $args ) {
 	$GLOBALS['catalog_requests'][] = $url;
+
+	if ( ! empty( $GLOBALS['catalog_throw'] ) ) {
+		throw new RuntimeException( 'Synthetic transport exception.' );
+	}
+
 	return $GLOBALS['catalog_response'];
 }
 
@@ -232,4 +270,24 @@ $inventory = \LogicalForms\AddOns\Inventory::all( [ 'logical-forms-seventh' => $
 $assert( 900007 === $inventory['logical-forms-seventh']['item_id'] );
 $assert( ! empty( $inventory['logical-forms-seventh']['conflict'] ) );
 $assert( [] === \LogicalForms\AddOns\Catalog::package( 'unknown-product' ) );
+$assert( $GLOBALS['wpdb']->acquired === $GLOBALS['wpdb']->released );
+$requests = count( $GLOBALS['catalog_requests'] );
+$GLOBALS['wpdb']->available = false;
+$assert( isset( \LogicalForms\AddOns\StoreCatalog::read()['logical-forms-seventh'] ) );
+$assert( $requests === count( $GLOBALS['catalog_requests'] ) );
+$GLOBALS['catalog_options'] = [];
+$assert( is_wp_error( \LogicalForms\AddOns\StoreCatalog::read() ) );
+$assert( $requests === count( $GLOBALS['catalog_requests'] ) );
+$GLOBALS['wpdb']->available = true;
+$GLOBALS['catalog_transients'] = [];
+$GLOBALS['catalog_throw'] = true;
+
+try {
+	\LogicalForms\AddOns\StoreCatalog::read();
+	$assert( false );
+} catch ( RuntimeException $failure ) {
+	$assert( 'Synthetic transport exception.' === $failure->getMessage() );
+}
+
+$assert( $GLOBALS['wpdb']->acquired === $GLOBALS['wpdb']->released );
 echo $checks . " add-on catalog assertions passed.\n";

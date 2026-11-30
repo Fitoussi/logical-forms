@@ -1,5 +1,159 @@
 # Logical Forms continuation
 
+## November 30 published SDK / source checkpoint
+
+Owner authorized published Licensing SDK v0.1.11 adoption through normal Composer,
+review/tests and Core/six-add-on commits/pushes. Core retains the current 1.0.0
+directory configuration and approved source changes. The six add-ons start clean
+at their already-pushed night checkpoints and use Core's SDK; no independent pin
+or empty commit is needed. No final ZIP, tag/release, live deployment or store
+mapping is included. The workspace core-sdk-source-push-20261130 report owns exact
+dependency/source/remote provenance and verification. Prior ZIPs remain immutable.
+
+## Initial release candidates — November 29
+
+Owner authorized two local ZIPs: canonical 1.0.0 for directory submission and
+1.0.0-rc.1 for pre-approval GEO my WP distribution. Stable omits Update URI and
+disables LFORMS_BETA_UPDATES; the staged RC enables the existing external updater.
+Both include the approved beta.52 changes and translation fix. Their only runtime
+file difference is the bootstrap; readmes also differ in version/install/update
+copy. The source readme uses the existing Logical Forms name to preserve the
+intended slug, the reviewed listing copy and seven screenshot captions. A generated
+POT retains the languages directory; two upload REST error strings now declare
+the product text domain. No upload permission/storage behavior changed.
+
+The workspace release-candidates-20261129 report owns final checks, exact ZIPs,
+listing assets, native handover evidence and remaining publication authorization.
+No live deployment, store change, submission, commit or push occurs in this task.
+
+## Add-on translation timing — November 29 source follow-up
+
+Core collects licensing identities before init without evaluating translated
+titles. Missing display names resolve at init priority 0, before updater setup;
+explicit names, product identity and feature timing remain unchanged. The focused
+regression fails on the original code and passes on PHP 7.4/8.3. All ten standalone
+PHP 8.3 suites and focused standards/compatibility pass. Native WordPress startup
+reproduces six notices with the old class; corrected PHP 7.4/8.3 requests preserve
+six identities and Pro registration with no translation notices or outbound calls.
+The private database/server/files are removed. See workspace
+translation-timing-20261129/REPORT.md for evidence, limits and the disk investigation.
+This source change is not included in the existing beta.52 ZIP or retained sites.
+
+## Core beta.52 — hide the empty global General tab
+
+Owner approved hiding General and a new quick test ZIP. Global Settings no longer
+registers the empty General destination or forces it as the default. The existing
+Dashboard resolver chooses the first available authorized tab, currently Captcha;
+Email, Messages, extension tabs and per-form General remain unchanged. The unused
+GeneralTab adapter is retained unregistered; this is a navigation change only.
+Includes beta.51's card button order and unchanged SDK 0.1.11. The workspace
+quick-beta52-20261129 report owns focused checks, package and complete files.
+No live deployment, data migration, new preference or publication is included.
+
+## Core beta.51 — add-on card action order
+
+Owner approved Learn more on the left and Install on the right for enabled and
+disabled installation states, matching native Activate/Deactivate positioning.
+The template DOM order and product-owned SCSS implement this presentation only;
+existing license, permission, nonce and resume handling are unchanged. SDK stays
+at 0.1.11. The workspace quick-beta51-20261129 report owns the quick local test ZIP,
+focused checks and complete files. No live changes or publication are included.
+
+## Owner pass restored after beta.50 message confirmation
+
+Owner explicitly approved a backed-up one-time production correction of the
+expired/active pass markers on order 346009. Native EDD access and all six add-on
+eligibility checks now pass; license/order/items, all customer pass snapshots
+and unrelated metadata hashes are unchanged. See the
+[repair report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/owner-pass-repair-20261129/REPORT.md>).
+No billing, deployment or installation action occurred. The owner confirmed the
+correct beta.50 authorization message before this repair. General manual-license/
+pass synchronization remains deferred; historical pending-repair statements below
+describe the prior state and are superseded by this specific completed repair.
+
+## Core beta.50 — SDK 0.1.11 adopted for quick local testing
+
+Owner authorized the next quick Core ZIP. The SDK now comes from an immutable
+SHA-bound local review source archive via normal Composer; only that dependency
+changed. Beta.50 includes the error-message, CLI and compatible Store changes.
+See [candidate notes](release-beta.50.md) and the
+[quick handoff report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/quick-beta50-20261129/REPORT.md>).
+Prior source acceptance is reused; basic archive checks only for this candidate.
+This supersedes the pending Core adoption statements below. Other consumers,
+live/pass data, old ZIPs and publication remain unchanged.
+
+## SDK 0.1.11 follow-up — source ready for later adoption
+
+The [SDK audit follow-up](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/sdk-store-cli-20261129/REPORT.md>)
+fixes generic user-zero CLI startup and introduces canonical Store adapters with
+old-name aliases. Existing Core references remain compatible and unchanged.
+The hosted-error source fix is preserved and its native Core message acceptance
+passes through the old aliases. Full SDK suites and old/new runtime tests pass.
+For the next authorized candidate, adopt 0.1.11 through normal Composer with
+immutable provenance before migrating imports. Current embedded SDK, Composer
+pin, beta.49 ZIP, retained/live sites and real pass markers remain unchanged.
+
+## Deferred — manual license/pass synchronization
+
+Owner requested parking this store-side feature and revisiting it, potentially
+after WordPress.org submission. It is not a submission requirement. Preserve the
+[investigation and safety requirements](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/edd-pass-debug-20261129/REPORT.md#owner-deferral--after-wordpressorg-submission>)
+for later scoping; no persistent synchronization or live pass repair is authorized
+by this note. The one-time owner-pass recovery and the misleading installation
+message are separate from this deferred feature.
+
+## Installation failure messages — SDK source fixed, package adoption pending
+
+Owner authorized the scoped error-propagation fix, tests and reports. SDK source
+now preserves the recognized not_entitled/403 refusal, allowing Core's existing
+authorization message to render. It also preserves approval, rate-limit and
+service errors with exact code/status validation. No new expired-pass reason or
+store protocol change was added. The baseline reproduced the misleading message;
+corrected native WordPress/Core begin and redeem tests pass on PHP 7.4/8.3,
+including no-install/no-retry and intent consumption. SDK suites pass 205 tests /
+795 assertions on each runtime. The
+[messaging report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/install-error-messages-20261129/REPORT.md>)
+owns exact acceptance and all files. Core runtime code already mapped these errors
+and needed no edits. Adopt corrected SDK source through normal Composer for the
+next authorized candidate. Current embedded vendor, pins, beta.49 ZIP, installed
+sites and pass data are unchanged. Historical diagnosis below describes the
+pre-fix SDK still embedded in that ZIP.
+
+Owner also requires any proposed manual license/pass synchronization to preserve
+other flows. The [EDD investigation report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/edd-pass-debug-20261129/REPORT.md#safety-requirements-for-a-proposed-persistent-synchronization>)
+records explicit admin-only/current-pass scope, persisted-state verification,
+race/rollback safeguards and required regression gates. This is design review
+only; no persistent synchronizer is implemented or production-ready. In particular,
+the renewal harness must be corrected before claiming other flows are protected.
+
+The subsequent [native EDD debug report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/edd-pass-debug-20261129/REPORT.md>)
+confirms the expired-pass rule is intentional in vendor documentation and native
+local reproduction. The existing edd_all_access_pass_status hook can override
+runtime access but leaves the expired marker/history unchanged. A fixture-only
+probe allowed the restored active key and still denied disabled/expired keys;
+no override is installed on any retained or live site. Full renewal checkout
+acceptance remains unverified because the renewal harness did not retain its
+checkout options. Keep that separate from the confirmed manual-edit behavior.
+
+Owner explicitly requested noting this correction for the next plugin task;
+do not silently treat the note as implementation or production-change approval.
+HostedInstallation::request() currently collapses unexpected HTTP statuses into
+approval_unavailable, hiding the store's not_entitled refusal behind the misleading
+cancelled/expired approval message. Preserve bounded, recognized service errors
+and map them to useful Core messages. Distinguish authorization refusal, actual
+approval expiry/cancellation, rate limiting and service/transport failure; never
+display arbitrary remote response bodies or expose credentials. Add focused
+SDK/Core regression coverage when implementing. Keep licensing checks intact.
+
+The [diagnosis report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/install-error-20261129/REPORT.md>)
+owns exact live/local evidence. The matching license is active with future expiry,
+but its native All Access order retains an expired marker. No data repair has
+been approved or performed. Debug EDD's manual-edit versus supported
+renewal/reactivation behavior separately on disposable local test purchases,
+matching production EDD/Software Licensing/All Access versions. Plugin files for
+EDD Pro, Software Licensing, All Access, Recurring and Account Service already
+exist in gmw-dev; their presence is not a verified isolated test-store setup.
+
 ## November 29 scoped source checkpoint / beta.44 ZIP
 
 The owner authorized reviewing/testing/committing/pushing Core and six add-ons,
@@ -2717,6 +2871,21 @@ See [the report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-fo
 and maintained Actions/Forms/Entries/builder guides. Leave Profiles/shared Settings
 unchanged. Historical reports above describe earlier behavior, not current scope.
 
+## November 29 New form hover actions — owner accepted
+
+The owner approved direct per-card Create blank form / Use starter buttons,
+shown on desktop hover and keyboard focus and always visible on touch devices.
+Radio selection and the distant bottom create action are removed. The name,
+nonce, permission and canonical native creation handler remain in use. Local
+filtering does not create records. Busy state preserves the clicked starter
+before disabling buttons and restores labels on history return.
+
+The owner tested and accepted the quick 1.0.0 ZIP and authorized rebuilding both
+1.0.0-rc.1 / 1.0.0 release packages. Use the workspace release-refresh-20261129
+report for the current handoff; original ZIPs and acceptance evidence are retained.
+The new-form-hover-20261129 report owns the implementation checks and inventory.
+No live deployment or GitHub publication.
+
 ## Shared SVG icons — October 29
 
 The builder now uses one source SVG map and generated CSS masks. Field `$icon`
@@ -2737,3 +2906,14 @@ multisite source policy remain. Core must be installed before the new companions
 The workspace catalog-registration-sdk-20261127 report owns acceptance, hashes,
 guard review, source baseline and every changed/generated file. Live sites and
 GitHub publication remain excluded from this implementation authorization.
+# Dropdown automatic first choice — November 30, 2026
+
+The owner approved making the generated Dropdown placeholder optional. With empty
+Placeholder, omit its empty option and resolve the first available choice as the
+initial default, while preserving an explicit configured default. A nonempty
+placeholder retains the empty initial selection. PHP prefill/conditions and local
+builder preview share that policy; submission validation never invents defaults.
+Native/enhanced clearing, reset and conditional hiding retain their lifecycles.
+The [workspace report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/dropdown-default-20261130/REPORT.md>)
+owns checks, source inventory and one owner-test ZIP. Final RC/directory packages
+are deferred until submission preparation; existing ZIPs and live sites stay as-is.

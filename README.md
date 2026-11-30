@@ -279,6 +279,15 @@ For an installable ZIP, stage the built plugin using `.distignore` and remove
 empty directories from the staged copy. Archive the staged `logical-forms/`
 directory.
 
+The canonical 1.0.0 distribution has no `Update URI` header and defaults
+`LFORMS_BETA_UPDATES` to false, leaving Core updates to WordPress.org. The
+pre-approval 1.0.0-rc.1 distribution changes its header/runtime version, adds
+`Update URI: false`, enables that flag and uses matching release-candidate readme
+metadata, ZIP installation steps and external-update disclosure. Other runtime
+files are identical. Exclude `.gitkeep` placeholders at every depth; keep the
+generated `languages/logical-forms.pot`. Directory banners, icons and numbered
+screenshots belong to the separate WordPress.org SVN assets directory.
+
 PHP formatting follows the shared workspace guide and the detailed repository
 array-layout rules; complete if/foreach blocks have separating blank lines.
 The configured PHPCS rules enforce this for runtime PHP.

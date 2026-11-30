@@ -50,6 +50,13 @@ abstract class AddOn {
 	private array $registered_controls = [];
 
 	/**
+	 * Product identity awaiting its translated display name during init.
+	 *
+	 * @var array
+	 */
+	private array $licensing_product = [];
+
+	/**
 	 * Identify this add-on in the settings registries.
 	 *
 	 * @return string Stable, prefixed settings slug.
@@ -203,10 +210,13 @@ abstract class AddOn {
 		$licensing = $addon->licensing();
 
 		if ( $licensing ) {
-			$result = AddOnRegistry::register( $licensing + [ 'name' => $addon->title() ] );
+			$result = AddOnRegistry::register( $licensing );
 
 			if ( is_wp_error( $result ) ) {
 				do_action( 'logical_forms_addon_licensing_error', $result, $addon_class );
+			} elseif ( ! array_key_exists( 'name', $licensing ) ) {
+				$addon->licensing_product = $licensing;
+				add_action( 'init', [ $addon, 'register_licensing_name' ], 0 );
 			}
 		}
 
@@ -234,6 +244,24 @@ abstract class AddOn {
 		add_action( 'logical_forms_register_setting_controls', [ $addon, 'register_setting_controls' ] );
 		add_action( 'logical_forms_initialize_addons', [ $addon, 'initialize' ] );
 		return true;
+	}
+
+	/**
+	 * Resolve the display name after WordPress can select the current locale.
+	 *
+	 * Keep identity registration before init and reuse its original declaration.
+	 * Updater composition runs later at priority 5; features initialize at 10.
+	 *
+	 * @return void
+	 */
+	final public function register_licensing_name(): void {
+		$product         = $this->licensing_product;
+		$product['name'] = $this->title();
+		$result          = AddOnRegistry::register( $product );
+
+		if ( is_wp_error( $result ) ) {
+			do_action( 'logical_forms_addon_licensing_error', $result, static::class );
+		}
 	}
 
 	/**

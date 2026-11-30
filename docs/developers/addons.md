@@ -14,6 +14,12 @@ The optional protected `AddOn::licensing()` declaration supplies `plugin`
 are checked. Collection makes no request and does not gate features or save a key.
 The six coordinated companions require Core beta.40; install Core first.
 
+Product identity is collected before init without evaluating `title()`. When
+`licensing()` omits `name`, Core resolves the translated title at init priority 0,
+before updater composition at 5 and feature initialization at 10. The original
+identity declaration is reused; explicit names remain unchanged. Early registry
+readers see the normalized plugin slug until the translated name is ready.
+
 AddOns/Registry collects declarations; Inventory merges their technical identity
 with the trusted public directory, known installed products and the bundled six
 fallbacks. Native WordPress headers and activation state describe installed
@@ -107,10 +113,26 @@ or new approval system is needed for this refinement.
 
 `AddOns\Inventory` resolves presentation, canonical plugin basenames and trusted
 store package identities from registrations, directory and offline fallbacks. Missing add-ons
-show Learn more without a configured valid suite license. A valid saved suite key
-and native installation permission expose Install. Installed add-ons expose native
+show Learn more when no key is saved. A saved key exposes Install, enabled only
+for a valid license and native installation permission. Other saved-key states
+retain a disabled Install button and one shared license note above the grid,
+associated through `aria-describedby`; detailed status/recovery stays in the
+license widget. When both actions appear, Learn more sits on the left and Install
+on the right, including disabled Install states. The DOM/tab order follows that
+same sequence; lone native actions remain right-aligned. Card-specific
+permission/dependency/package requirements retain their existing messages.
+Installed add-ons expose native
 Activate/Deactivate regardless of license status, subject to WordPress permissions,
 dependencies, complete packages and runtime requirements.
+
+Only a missing add-on with a currently valid license can expose a held hosted
+completion form and its automatic resume marker. A changed/removed key leaves the
+held intent untouched and renders the normal disabled Install or Learn more state;
+no completion POST is automatically started. Installation authorization remains
+server-owned. Card preparation passes only a key-presence boolean to the template;
+AJAX refreshes return credential-free HTML, never the key.
+This presentation change does not alter saved license status, verification,
+expiry, installed feature availability or any add-on runtime.
 
 Install uses an explicit POST with an operation/add-on-specific WordPress nonce.
 The handler verifies manage_options, and Installer independently checks

@@ -1,6 +1,6 @@
 <?php
 /**
- * Local blank/starter chooser; selecting a card never creates a form.
+ * Local blank/starter chooser with explicit card creation actions.
  *
  * @package LogicalForms\Admin
  */
@@ -14,7 +14,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $categories = Templates::categories();
-$selection  = $data['templates'][ $data['selected'] ]['title'] ?? __( 'Choose a starter', 'logical-forms' );
 ?>
 <div class="logical-forms-forms logical-forms-new-form">
 	<div class="logical-forms-forms-heading"><h1><?php esc_html_e( 'New form', 'logical-forms' ); ?></h1></div>
@@ -27,7 +26,7 @@ $selection  = $data['templates'][ $data['selected'] ]['title'] ?? __( 'Choose a 
 		<div class="logical-forms-new-form-name">
 			<label for="logical-forms-new-form-title"><?php esc_html_e( 'Form name', 'logical-forms' ); ?> <span><?php esc_html_e( '(optional)', 'logical-forms' ); ?></span></label>
 			<input id="logical-forms-new-form-title" name="title" type="text" maxlength="255" value="<?php echo esc_attr( $data['title'] ); ?>" placeholder="<?php esc_attr_e( 'Untitled form', 'logical-forms' ); ?>" aria-describedby="logical-forms-new-form-name-description">
-			<div id="logical-forms-new-form-name-description"><?php esc_html_e( 'Leave blank to use the selected starter’s name.', 'logical-forms' ); ?></div>
+			<div id="logical-forms-new-form-name-description"><?php esc_html_e( 'Leave blank to use the starter’s name.', 'logical-forms' ); ?></div>
 		</div>
 		<fieldset class="logical-forms-form-templates">
 			<legend><?php esc_html_e( 'Choose a starting point', 'logical-forms' ); ?></legend>
@@ -53,21 +52,21 @@ $selection  = $data['templates'][ $data['selected'] ]['title'] ?? __( 'Choose a 
 					$labels[] = $field['settings']['label'] ?? $field['type'];
 				}
 				?>
-				<label class="logical-forms-form-template" data-template-card="<?php echo esc_attr( $template_id ); ?>" data-category="<?php echo esc_attr( $template['category'] ?? 'business' ); ?>">
-					<input type="radio" name="template" value="<?php echo esc_attr( $template_id ); ?>" data-suggested-name="<?php echo esc_attr( $template['name'] ); ?>" <?php checked( $data['selected'], $template_id ); ?> required>
-					<span class="logical-forms-form-template-content">
-						<span class="logical-forms-form-template-title"><?php echo esc_html( $template['title'] ); ?></span>
-						<span class="logical-forms-form-template-description"><?php echo esc_html( $template['description'] ); ?></span>
-						<span class="logical-forms-form-template-fields"><?php echo esc_html( $labels ? implode( ' · ', $labels ) : __( 'No fields added', 'logical-forms' ) ); ?></span>
-					</span>
-				</label>
+				<article class="logical-forms-form-template" data-template-card="<?php echo esc_attr( $template_id ); ?>" data-category="<?php echo esc_attr( $template['category'] ?? 'business' ); ?>">
+					<div class="logical-forms-form-template-content">
+						<h2 class="logical-forms-form-template-title" id="logical-forms-template-title-<?php echo esc_attr( $template_id ); ?>"><?php echo esc_html( $template['title'] ); ?></h2>
+						<p class="logical-forms-form-template-description"><?php echo esc_html( $template['description'] ); ?></p>
+						<p class="logical-forms-form-template-fields"><?php echo esc_html( $labels ? implode( ' · ', $labels ) : __( 'No fields added', 'logical-forms' ) ); ?></p>
+					</div>
+					<div class="logical-forms-form-template-actions">
+						<button type="submit" name="template" value="<?php echo esc_attr( $template_id ); ?>" class="button button-primary logical-forms-button logical-forms-template-create" data-template-create data-creating-label="<?php esc_attr_e( 'Creating…', 'logical-forms' ); ?>" aria-describedby="logical-forms-template-title-<?php echo esc_attr( $template_id ); ?>"><?php echo esc_html( 'blank' === $template_id ? __( 'Create blank form', 'logical-forms' ) : __( 'Use starter', 'logical-forms' ) ); ?></button>
+					</div>
+				</article>
 			<?php endforeach; ?>
 			</div>
 		</fieldset>
 		<div class="logical-forms-new-form-actions">
-			<button type="submit" class="button button-primary logical-forms-button" data-creating-label="<?php esc_attr_e( 'Creating…', 'logical-forms' ); ?>"><?php esc_html_e( 'Create form', 'logical-forms' ); ?></button>
 			<a href="<?php echo esc_url( FormsScreen::list_url() ); ?>"><?php esc_html_e( 'Cancel', 'logical-forms' ); ?></a>
-			<span class="logical-forms-template-selection"><?php esc_html_e( 'Selected:', 'logical-forms' ); ?> <span data-template-selection aria-live="polite"><?php echo esc_html( $selection ); ?></span></span>
 		</div>
 	</form>
 </div>

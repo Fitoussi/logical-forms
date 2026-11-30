@@ -1013,7 +1013,7 @@ final class Uploads {
 	 */
 	public static function protect_media_request( $result, \WP_REST_Server $server, \WP_REST_Request $request ) {
 		if ( ! current_user_can( 'manage_options' ) && preg_match( '#^/wp/v2/media/([1-9][0-9]*)(?:/|$)#', $request->get_route(), $matches ) && self::metadata( (int) $matches[1], false, true ) ) {
-			return new \WP_Error( 'rest_post_invalid_id', __( 'Invalid post ID.' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'rest_post_invalid_id', __( 'Invalid post ID.', 'logical-forms' ), [ 'status' => 404 ] );
 		}
 
 		return $result;
@@ -1028,7 +1028,7 @@ final class Uploads {
 	 * @return mixed Original response or a nondisclosing error.
 	 */
 	public static function protect_media_response( $response, \WP_Post $post ) {
-		return ! current_user_can( 'manage_options' ) && self::metadata( $post->ID, false, true ) ? new \WP_Error( 'rest_post_invalid_id', __( 'Invalid post ID.' ), [ 'status' => 404 ] ) : $response;
+		return ! current_user_can( 'manage_options' ) && self::metadata( $post->ID, false, true ) ? new \WP_Error( 'rest_post_invalid_id', __( 'Invalid post ID.', 'logical-forms' ), [ 'status' => 404 ] ) : $response;
 	}
 
 	/**

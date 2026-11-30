@@ -127,6 +127,7 @@ final class Configuration {
 			'credit',
 			'links',
 			'new_tab',
+			'version',
 		];
 
 		if ( ! is_array( $footer ) || array_diff( array_keys( $footer ), $keys ) || ( array_key_exists( 'new_tab', $footer ) && ! is_bool( $footer['new_tab'] ) ) ) {
@@ -134,6 +135,10 @@ final class Configuration {
 		}
 
 		if ( array_key_exists( 'credit', $footer ) && ! self::footer_link( $footer['credit'], true ) ) {
+			return false;
+		}
+
+		if ( array_key_exists( 'version', $footer ) && ! is_string( $footer['version'] ) ) {
 			return false;
 		}
 
@@ -189,6 +194,16 @@ final class Configuration {
 	 * @return array|\WP_Error Complete configuration or a definition error.
 	 */
 	public static function normalize( array $config ) {
+		if ( ! is_array( $config['header_navigation'] ) || ! array_is_list( $config['header_navigation'] ) ) {
+			return self::error();
+		}
+
+		foreach ( $config['header_navigation'] as $page ) {
+			if ( ! is_string( $page ) || ! isset( $config['pages'][ $page ] ) ) {
+				return self::error();
+			}
+		}
+
 		$registrations = [
 			'framework',
 			'host',

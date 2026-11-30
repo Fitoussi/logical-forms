@@ -26,6 +26,14 @@ $new_tab = $footer['new_tab'] ?? false;
 				<span><?php echo esc_html( $credit['label'] ); ?></span>
 			</a>
 		<?php endif; ?>
+		<?php if ( ! empty( $footer['version'] ) ) : ?>
+			<span class="<?php echo esc_attr( $prefix . '-dashboard-footer-version' ); ?>">
+				<?php
+				/* translators: %s: Installed plugin version. */
+				echo esc_html( sprintf( __( 'Version %s', 'logical-forms' ), $footer['version'] ) );
+				?>
+			</span>
+		<?php endif; ?>
 		<?php if ( $links ) : ?>
 			<ul class="<?php echo esc_attr( $prefix . '-dashboard-footer-links' ); ?>">
 				<?php foreach ( $links as $footer_link ) : ?>

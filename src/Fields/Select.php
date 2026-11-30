@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Render explicit values with a separate unselected placeholder.
+ * Render explicit values with an optional unselected placeholder.
  */
 class Select extends Choice {
 
@@ -74,6 +74,23 @@ class Select extends Choice {
 	}
 
 	/**
+	 * Select the first available choice initially when no placeholder is configured.
+	 *
+	 * @return string Explicit default, first choice or empty placeholder value.
+	 */
+	public function default_value() {
+		$value = parent::default_value();
+
+		if ( '' !== $value || '' !== $this->get_setting( 'placeholder' ) ) {
+			return $value;
+		}
+
+		$choices = $this->get_choices();
+
+		return $choices[0]['value'] ?? '';
+	}
+
+	/**
 	 * Render safely with exact selected-value comparisons.
 	 *
 	 * @param mixed $value Display value.
@@ -86,7 +103,12 @@ class Select extends Choice {
 		$attributes['multiple'] = false;
 		$attributes             = $this->enhanced_attributes( $attributes );
 		$choices                = $this->get_choices();
-		$html                   = '<select' . $this->attributes( $attributes ) . '><option value=""' . ( '' === $value || null === Choices::label( $value, $choices ) ? ' selected' : '' ) . '>' . esc_html( $this->get_setting( 'placeholder' ) ) . '</option>';
+		$placeholder            = $this->get_setting( 'placeholder' );
+		$html                   = '<select' . $this->attributes( $attributes ) . '>';
+
+		if ( '' !== $placeholder ) {
+			$html .= '<option value=""' . ( '' === $value || null === Choices::label( $value, $choices ) ? ' selected' : '' ) . '>' . esc_html( $placeholder ) . '</option>';
+		}
 
 		foreach ( $choices as $choice ) {
 			$option = $this->choice_attributes(

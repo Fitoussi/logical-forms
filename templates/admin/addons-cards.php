@@ -8,15 +8,33 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+$show_installation_notice = false;
+
+if ( 'valid' !== $data['license'] && ! empty( $data['has_license_key'] ) ) {
+	foreach ( $data['cards'] as $card ) {
+		if ( 'missing' === $card['state'] ) {
+			$show_installation_notice = true;
+			break;
+		}
+	}
+}
 ?>
 	<?php if ( is_wp_error( $data['catalog_error'] ) ) : ?>
 		<div class="notice notice-warning inline" role="status"><p><?php echo esc_html( $data['catalog_error']->get_error_message() ); ?></p></div>
+	<?php endif; ?>
+	<?php if ( $show_installation_notice ) : ?>
+		<div id="logical-forms-addons-installation-note" class="logical-forms-addons-installation-notice" role="note">
+			<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+			<p><?php esc_html_e( 'An active license is required to install add-ons. See your license status above.', 'logical-forms' ); ?></p>
+		</div>
 	<?php endif; ?>
 	<div class="logical-forms-addons-grid">
 		<?php foreach ( $data['cards'] as $slug => $card ) : ?>
 			<?php
 			$pending  = $data['pending'] ?? null;
-			$resuming = is_array( $pending ) && $card['product_id'] === $pending['product_id'];
+			$missing  = 'missing' === $card['state'];
+			$resuming = $missing && 'valid' === $data['license'] && is_array( $pending ) && $card['product_id'] === $pending['product_id'];
 			?>
 			<article id="<?php echo esc_attr( $slug ); ?>" tabindex="-1" class="logical-forms-addon-card" data-state="<?php echo esc_attr( $card['state'] ); ?>" aria-labelledby="<?php echo esc_attr( $slug . '-title' ); ?>">
 				<div class="logical-forms-addon-body">
@@ -36,9 +54,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</div>
 				<div class="logical-forms-addon-footer">
 				<div class="logical-forms-addon-actions">
-					<?php if ( ! $resuming && 'missing' === $card['state'] && 'valid' !== $data['license'] ) { ?>
-							<a class="button" href="<?php echo esc_url( $card['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Learn more', 'logical-forms' ); ?> <span class="logical-forms-icon logical-forms-icon-external-link" aria-hidden="true"></span><span class="screen-reader-text"><?php /* translators: %s: Add-on name. */ echo esc_html( sprintf( __( ' about %s (opens in a new tab)', 'logical-forms' ), $card['name'] ) ); ?></span></a>
-					<?php } else { ?>
+					<?php if ( $missing && ! $resuming ) : ?>
+						<a class="button" href="<?php echo esc_url( $card['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Learn more', 'logical-forms' ); ?> <span class="logical-forms-icon logical-forms-icon-external-link" aria-hidden="true"></span><span class="screen-reader-text"><?php /* translators: %s: Add-on name. */ echo esc_html( sprintf( __( ' about %s (opens in a new tab)', 'logical-forms' ), $card['name'] ) ); ?></span></a>
+					<?php endif; ?>
+					<?php if ( ! $missing || $resuming || 'valid' === $data['license'] || ! empty( $data['has_license_key'] ) ) { ?>
 						<?php
 						$operation = 'active' === $card['state'] ? 'deactivate' : 'activate';
 						$label     = 'active' === $card['state'] ? __( 'Deactivate', 'logical-forms' ) : __( 'Activate', 'logical-forms' );
@@ -51,7 +70,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						} elseif ( 'missing' === $card['state'] ) {
 							$operation = 'install';
 							$label     = __( 'Install', 'logical-forms' );
-							$blocked   = ! $card['can_install'];
+							$blocked   = ! $card['can_install'] || 'valid' !== $data['license'];
 						}
 
 						/* translators: 1: Install, Activate or Deactivate, 2: Add-on name. */
@@ -69,7 +88,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 								<input type="hidden" name="lforms_installation_intent" value="<?php echo esc_attr( $pending['intent_id'] ); ?>">
 							<?php endif; ?>
 							<?php wp_nonce_field( $nonce_action, 'lforms_addon_nonce' ); ?>
-							<button type="submit" class="<?php echo esc_attr( 'active' === $card['state'] ? 'button' : 'button button-primary' ); ?>" aria-label="<?php echo esc_attr( $accessible_label ); ?>" <?php disabled( $blocked ); ?>><?php echo esc_html( $label ); ?></button>
+							<button type="submit" class="<?php echo esc_attr( 'active' === $card['state'] ? 'button' : 'button button-primary' ); ?>" aria-label="<?php echo esc_attr( $accessible_label ); ?>" <?php echo $missing && $show_installation_notice ? 'aria-describedby="logical-forms-addons-installation-note"' : ''; ?> <?php disabled( $blocked ); ?>><?php echo esc_html( $label ); ?></button>
 						</form>
 					<?php } ?>
 				</div>

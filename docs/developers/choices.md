@@ -175,7 +175,21 @@ and Tom Select controls, including newly added repeater rows. Clearing emits the
 normal change event and returns focus to the control; form reset restores defaults
 and updates the clear button. Without JS the inactive clear control is hidden.
 Dropdown's Placeholder setting sits next to Choices in General. When conditional
-logic clears the selection, the dropdown returns to its empty placeholder.
+logic clears the selection, a configured placeholder becomes visible again.
+An empty Placeholder setting omits that generated option entirely. On initial
+render, an explicit default takes priority; otherwise the first currently
+available choice is selected automatically, including taxonomy choices and the
+string value `"0"`. This initial value also feeds prefill and conditional logic.
+A configured placeholder keeps the unselected initial state unless an explicit
+default is present. The built-in `Select an option` placeholder is unchanged.
+
+Clearing an optional dropdown, or clearing it through conditional hiding, still
+leaves it unselected rather than immediately applying its initial default again.
+Form reset restores its initial selection. Missing submitted values do not gain
+defaults: Required validation and choice membership remain authoritative. Error
+redisplay retains submitted choices; with no placeholder, a native select with
+no selected option naturally displays its first choice. Defaults are not written
+into the saved form or into recovered entry values.
 Checkbox controls use `logical_forms[fields][FIELD_ID][]`; group requiredness is checked on the
 server as at least one selection, without requiring every individual checkbox.
 

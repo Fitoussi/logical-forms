@@ -4,7 +4,7 @@ Forms → **+ Add form** and the **New form** WordPress submenu open the same
 `admin.php?page=logical-forms-new` screen. It uses the compact Forms header,
 1110px outer width, warm canvas, white panel and 38px/4px controls.
 
-Blank form is initially selected. Fifteen bundled starters provide editable native
+Blank form has its own creation action. Fifteen bundled starters provide editable native
 fields, each on its own row:
 
 | Starter | Fields |
@@ -38,25 +38,28 @@ Calculation** before using the starter for your own pricing.
 
 Local search and categories (All, Contact & business, Applications, Events,
 Feedback) filter the PHP-rendered cards without network requests. Blank always
-remains visible. Filtering retains the selected starter and edited name; the
-selection is identified beside Create form even when its card is filtered out.
+remains visible. Filtering preserves the edited name and does not select a starter.
 Enter in search does not create a form. Without JavaScript, every card remains
 available and the search/category controls stay hidden.
 
 Form name is optional. Empty names use Untitled form or the starter's suggested
-name. JavaScript updates the suggestion until the user edits the name, including
-clearing it. PHP applies the same empty-name fallback without JavaScript.
-Only **Create form** saves a record, then redirects to the existing builder.
-GET, radio selection and Cancel do not create records. The native POST verifies
+name through the existing PHP fallback. Each card has a direct **Use starter**
+button; Blank has **Create blank form**. Buttons appear on hover or keyboard focus
+on desktop and remain visible on touch/coarse-pointer devices, including hybrids.
+Their reserved action row prevents card movement when a button appears.
+Only these explicit actions save a record, then redirect to the existing builder.
+GET, card browsing and Cancel do not create records. The native POST verifies
 administrator permission and `lforms_create_form` nonce, resolves the selected
 server-owned definition and uses `Forms::create()` for canonical validation.
-Failures retain the name and selection with escaped feedback. Posted definitions
+Failures retain the name with escaped feedback. Posted definitions
 are ignored. Creation includes the ordinary default confirmation and admin
 notification, without running either action or sending mail.
 
 `Admin\Forms\NewForm` owns screen loading/rendering and native creation;
 `Forms\Templates` supplies the catalog. Fixed controls/cards render in PHP;
-`new-form.js` filters existing cards, suggests names and displays native-submit progress. There is
+`new-form.js` filters existing cards and displays progress on the submitted card.
+It preserves that card's starter in a hidden successful control before disabling
+the buttons, and restores individual labels and controls on history return. There is
 no remote library request or new storage schema. Saved forms retain no starter
 identifier or dependency and use ordinary Field, layout, settings and Action APIs.
 The former inline Forms creation panel and its admin-post callback are removed.

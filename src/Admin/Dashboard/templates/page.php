@@ -43,6 +43,11 @@ $ui->scope_start();
 			<small><?php echo esc_html( $config['description'] ); ?></small>
 		<?php endif; ?>
 	</div>
+	<?php if ( $config['header_navigation'] ) : ?>
+		<nav class="<?php echo esc_attr( $prefix . '-general-navigation' ); ?>" aria-label="<?php echo esc_attr( $config['title'] ); ?>">
+			<?php $this->links( array_intersect_key( $config['pages'], array_flip( $config['header_navigation'] ) ), [], true ); ?>
+		</nav>
+	<?php endif; ?>
 	<?php if ( $header_tabs ) : ?>
 		<nav class="<?php echo esc_attr( $prefix . '-tabs' ); ?>" aria-label="<?php echo esc_attr( $page_definition['title'] ); ?>">
 			<?php $this->links( $sections ); ?>

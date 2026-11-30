@@ -314,6 +314,10 @@ remains future work.
   headerless pages place them with the page heading. Use `show_heading` to
   control heading visibility independently.
 - `navigation.sections` accepts `horizontal`, `header` or `sidebar`.
+- `header_navigation` optionally lists registered page IDs to show inside the
+  product header, using the normal capability-aware URL/current-page renderer.
+  It defaults to an empty list and is absent on headerless form workspaces.
+  Logical Forms supplies Forms, Settings and Add-ons on its general screens.
   `navigation.children` accepts `horizontal` or `sidebar`. A header tab row
   falls back to horizontal content tabs when the header is absent.
 - `branding` accepts a `logo_url` and a `show_maker` flag for the normal header.
@@ -322,6 +326,9 @@ remains future work.
 - `show_footer` defaults to `false` and accepts a boolean at the root and page
   levels. Declare footer content at the root in `footer`. Its optional
   `credit` accepts `label`, `url`, and an optional decorative `logo_url`.
+  Its optional `version` string appears as plain installed-version text beside
+  the credit. Logical Forms supplies its runtime version constant. Footer
+  positioning and scrolling remain unchanged.
   Its optional `links` list accepts `label` and `url` for each link, in display
   order. A link can also supply `icon_class` for a decorative icon styled by
   the host and `aria_label` to supplement the visible label with context.

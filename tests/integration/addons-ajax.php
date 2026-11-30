@@ -94,7 +94,7 @@ try {
 		'expires' => '2099-01-01',
 	], false );
 	$refresh = $call( 'ajax_refresh', [ 'nonce' => wp_create_nonce( 'lforms_refresh_addons' ) ] );
-	$assert( true === $refresh['success'] && false !== strpos( $refresh['data']['html'], 'Learn more' ), 'Invalid license refresh returns informational cards' );
+	$assert( true === $refresh['success'] && false !== strpos( $refresh['data']['html'], 'Learn more' ) && false !== strpos( $refresh['data']['html'], 'logical-forms-addons-installation-note' ) && false !== strpos( $refresh['data']['html'], 'disabled="disabled"' ), 'Invalid saved license refresh returns disabled installation and one shared note' );
 	$assert( false === strpos( $refresh['data']['html'], 'qa-suite-valid' ) && false === strpos( $refresh['data']['html'], 'wpgeofw-license-block' ), 'Card fragments never contain the key or replace the widget' );
 	$assert( false === $call( 'ajax_change', $command( 'install' ) )['success'], 'Invalid license still cannot install through AJAX' );
 	update_option( 'lforms_license', [

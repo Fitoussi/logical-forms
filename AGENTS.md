@@ -1,5 +1,21 @@
 # Unreleased data changes
 
+November 30 owner authorizes normal Composer adoption of published Licensing SDK
+v0.1.11, review/tests and source commits/pushes for Core and all six official
+add-ons. Preserve their existing versions, live sites and unrelated repositories.
+Do not generate final ZIPs, tags, GitHub releases or directory submissions in
+this checkpoint. The workspace core-sdk-source-push-20261130 report owns source,
+dependency provenance, tests and verified remote heads.
+
+November 29 initial-release preparation authorizes a WordPress.org-ready 1.0.0
+ZIP and a GEO my WP 1.0.0-rc.1 ZIP, coding checks, packaged/native acceptance,
+listing assets and reports. Canonical source uses the directory configuration;
+the staged RC retains the external-update header/flag and matching disclosures.
+Preserve live sites, existing shared-site installations and old ZIPs. No commit,
+push, GitHub publication, store mapping or directory submission is authorized by
+package preparation. The workspace release-candidates-20261129 report owns both
+immutable artifacts, source/dependency provenance, assets and remaining approvals.
+
 November 29 night task authorizes scoped review/tests, source commits/pushes,
 published SDK 0.1.9 provenance and Core beta.44/six-addon ZIP preparation. This
 supersedes earlier source-only publication limits for these coordinated candidates.
