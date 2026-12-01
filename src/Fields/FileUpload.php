@@ -102,17 +102,19 @@ class FileUpload extends Field {
 		];
 		$settings['max_size']      = $this->text_setting(
 			[
-				'type'       => 'number',
-				'label'      => __( 'Maximum file size (MB)', 'logical-forms' ),
-				'default'    => '5',
-				'attributes' => [
+				'type'        => 'number',
+				'label'       => __( 'Maximum file size (MB)', 'logical-forms' ),
+				'default'     => '5',
+				'attributes'  => [
 					'min'  => '0.01',
 					'step' => '0.01',
 				],
-				'tooltip'    => __( 'The server upload limit still applies. This limit is per file.', 'logical-forms' ),
+				/* translators: %s: Current WordPress upload limit, including its size unit. */
+				'description' => sprintf( __( 'WordPress upload limit: %s per file. The lower of this limit and your field setting applies.', 'logical-forms' ), size_format( wp_max_upload_size(), 2 ) ),
+				'tooltip'     => __( 'The server upload limit still applies. This limit is per file.', 'logical-forms' ),
 			]
 		);
-		$settings['max_files']     = $this->text_setting(
+		$settings['max_files']    = $this->text_setting(
 			[
 				'type'       => 'number',
 				'value_type' => 'integer',
@@ -125,7 +127,7 @@ class FileUpload extends Field {
 				],
 			]
 		);
-		$settings['instructions']  = $this->text_setting(
+		$settings['instructions'] = $this->text_setting(
 			[
 				'label'   => __( 'Upload instructions', 'logical-forms' ),
 				'default' => __( 'Drop files here or choose files.', 'logical-forms' ),
@@ -320,7 +322,7 @@ class FileUpload extends Field {
 	public function upload_message( string $key, string $fallback ): string {
 		$tokens = [
 			'{max}'   => (string) $this->file_limit(),
-			'{size}'  => size_format( $this->byte_limit() ),
+			'{size}'  => size_format( $this->byte_limit(), 2 ),
 			'{types}' => implode( ', ', $this->get_setting( 'allowed_types' ) ),
 		];
 		return $this->get_validation_message( 'invalid', Messages::get( $key, $fallback, $tokens ) );
@@ -428,7 +430,7 @@ class FileUpload extends Field {
 		}
 
 		if ( $file ) {
-			$html .= '<span class="logical-forms-upload-size">' . esc_html( size_format( $file['size'] ) ) . '</span>';
+			$html .= '<span class="logical-forms-upload-size">' . esc_html( size_format( $file['size'], 2 ) ) . '</span>';
 		}
 
 		$html .= '</div><input type="hidden" name="' . esc_attr( $reference ) . '" value="' . esc_attr( $id ) . '"><label data-upload-remove-native><input type="checkbox" name="' . esc_attr( $remove ) . '" value="' . esc_attr( $id ) . '">' . esc_html__( 'Remove file', 'logical-forms' ) . '<span class="screen-reader-text"> ' . esc_html( $name ) . '</span></label>';
@@ -456,8 +458,28 @@ class FileUpload extends Field {
 		$html                          .= '<svg class="logical-forms-upload-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="' . esc_url( LFORMS_URL . 'assets/icons.svg#upload' ) . '"></use></svg>';
 		$html                          .= '<div id="' . esc_attr( $instructions_id ) . '" data-upload-instructions>' . esc_html( $instructions ) . '</div>';
 		$html                          .= '<span class="logical-forms-upload-select" data-upload-select data-single-label="' . esc_attr__( 'Select file', 'logical-forms' ) . '" data-multiple-label="' . esc_attr__( 'Select files', 'logical-forms' ) . '">' . ( ! empty( $attributes['multiple'] ) ? esc_html__( 'Select files', 'logical-forms' ) : esc_html__( 'Select file', 'logical-forms' ) ) . '</span>';
-		$html                          .= '<div class="logical-forms-upload-limits" id="' . esc_attr( $limits_id ) . '">' . esc_html( implode( ', ', $this->get_setting( 'allowed_types' ) ) . ' · ' . size_format( $this->byte_limit() ) ) . '</div><input' . $this->attributes( $attributes ) . '></div>';
+		$html                          .= '<div class="logical-forms-upload-limits" id="' . esc_attr( $limits_id ) . '" data-upload-wordpress-max-bytes="' . esc_attr( wp_max_upload_size() ) . '" data-upload-size-format="' . esc_attr( wp_json_encode( $this->upload_size_format() ) ) . '">' . esc_html( implode( ', ', $this->get_setting( 'allowed_types' ) ) . ' · ' . size_format( $this->byte_limit(), 2 ) ) . '</div><input' . $this->attributes( $attributes ) . '></div>';
 		return $html . '<div id="' . esc_attr( $status_id ) . '" data-upload-limit-status role="status"></div>';
+	}
+
+	/**
+	 * Share WordPress number separators and native size units with local previews.
+	 *
+	 * @return array Formatting data, without changing exact byte enforcement.
+	 */
+	private function upload_size_format(): array {
+		global $wp_locale;
+
+		return [
+			'decimal'   => $wp_locale->number_format['decimal_point'],
+			'thousands' => $wp_locale->number_format['thousands_sep'],
+			'units'     => [
+				_x( 'B', 'unit symbol', 'default' ),
+				_x( 'KB', 'unit symbol', 'default' ),
+				_x( 'MB', 'unit symbol', 'default' ),
+				_x( 'GB', 'unit symbol', 'default' ),
+			],
+		];
 	}
 
 	/**

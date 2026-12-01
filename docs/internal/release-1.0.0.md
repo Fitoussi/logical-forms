@@ -1,5 +1,43 @@
 # Initial release and GEO my WP release candidate
 
+November 30 final submission preparation supersedes the temporary source pin
+below. Owner authorizes published SDK 0.1.13 adoption, Core 1.0.0 verification,
+fresh submission packaging and matching commit/push/tag/GitHub publication.
+SDK reference: 2a72ae08354f8684fe8584b9dd95ee842e4020f4. Connect stays disabled;
+approved summary/upload changes are included. Exact ZIP checks, Plugin Check
+findings and release receipts belong to workspace
+artifacts/logical-forms-submission-release-20261130/REPORT.md. This checkpoint
+builds the stable submission package only; earlier RC packages remain immutable.
+WordPress.org submission, production uploads, store mappings and ready Gravity
+packages are excluded. The historical RC-to-directory transition policy below
+remains in effect until directory approval/publication.
+
+November 30 summary follow-up supersedes the source SDK pin below with unpublished
+0.1.13, adopted normally through an immutable local Composer archive. The summary
+uses a thin divider and content-sized centered Activations column between flexible
+outer tracks. Connect remains disabled; Core remains 1.0.0. Workspace
+artifacts/license-summary-unboxed-20261130/REPORT.md owns checks and provenance.
+Replace the local package repository with published SDK provenance before a future
+release; do not claim the archive digest as a Git revision. Existing SDK 0.1.12
+owner-test ZIPs and ready Gravity/Search release ZIPs have not been rebuilt.
+No publication, production upload or source commit/push is authorized here.
+
+November 30 Licensing 0.1.12 follow-up is source-only. Core now embeds the published
+SDK at 3ad988a446ea5f902af0b547a58a323106e5d73f through normal Composer, with
+Connect disabled and no new dependency. The manual-only license widget uses the
+current compact active row and responsive summary with product styling. Native
+licensing/AJAX, quality suites and responsive checks are recorded in workspace
+licensing-0112-20261130/REPORT.md. Include this adoption when final packaging is
+authorized; existing RC/directory ZIPs still retain their historical dependencies.
+No version, ZIP, commit, push, release or production change is included here.
+
+November 30 upload-limit display follow-up is source-only. The builder explains
+WordPress's cap and its live preview respects it; picker/file/message labels use
+two-decimal native formatting without changing exact-byte validation or saved
+settings. See the workspace upload-limit-display-20261130 report for tests.
+Include this correction and the dropdown change when final packaging is authorized.
+Existing release ZIPs remain immutable and final ZIP generation remains deferred.
+
 November 30 dropdown follow-up is available as one separate owner-test ZIP in the
 [dropdown report](</Users/Fitoussi/Documents/ChatGPT/WPGEO Development/logical-forms-planning/dropdown-default-20261130/REPORT.md>).
 A blank placeholder now omits the generated option and selects the first real

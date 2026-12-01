@@ -20,6 +20,7 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI || '127.0.0.1' !== wp_parse_url( home_url
 
 $checks = [];
 $requests = [];
+$feedback_calls = 0;
 $stored = get_option( 'lforms_license', null );
 $notice_option = ( new LicenseManager() )->get_license_messages_option();
 $notices = get_option( $notice_option, null );
@@ -58,9 +59,10 @@ $transport = static function ( $preempt, $args, $url ) use ( &$requests ) {
 		'activations_left' => 4,
 	];
     $errors = [
-		'qa-invalid' => 'invalid',
-		'qa-expired' => 'expired',
-		'qa-limit'   => 'no_activations_left',
+		'qa-invalid'  => 'invalid',
+		'qa-expired'  => 'expired',
+		'qa-disabled' => 'disabled',
+		'qa-limit'    => 'no_activations_left',
 	];
 
 	if ( isset( $errors[ $key ] ) ) {
@@ -78,9 +80,20 @@ $transport = static function ( $preempt, $args, $url ) use ( &$requests ) {
 $connect = static function () {
 	return '<p>QA CONNECT CONTENT MUST NOT APPEAR</p>';
 };
+$feedback = static function () use ( &$feedback_calls ) {
+	++$feedback_calls;
+	return '<p>QA CONNECT ACTION FEEDBACK MUST NOT APPEAR</p>';
+};
+$ajax_die = static function () {
+	return static function () {
+		throw new RuntimeException( 'logical_forms_license_ajax_complete' );
+	};
+};
 add_filter( 'pre_http_request', $transport, PHP_INT_MAX, 3 );
 add_filter( 'wpgeofw_license_account_prompt_html', $connect );
 add_filter( 'wpgeofw_license_account_notice_html', $connect );
+add_filter( 'wpgeofw_license_account_action_feedback', $feedback );
+add_filter( 'wp_die_ajax_handler', $ajax_die );
 
 try {
 	delete_option( 'lforms_license' );
@@ -89,7 +102,7 @@ try {
 	$ui = new LicenseUIHelper();
 	$page = new Page();
 	$definition = $page->definition();
-	$assert( 'general' === $definition['default_tab'] && 'general' === array_key_first( $page->tabs() ), 'General is the first and default global Settings tab' );
+	$assert( ! isset( $definition['default_tab'] ) && ! isset( $page->tabs()['general'] ) && 'captcha' === array_key_first( $page->tabs() ), 'Settings uses its first available tab without restoring the retired General destination' );
 	$assert( ! isset( $page->tabs()['general']['save'] ), 'License widget has no competing settings Save form' );
 	$collision = SiteTabs::register(
 		'general',
@@ -156,6 +169,63 @@ try {
 		$result = ( new LicenseManager( 'qa-valid' ) )->deactivate();
 		$assert( true === $result['status'] && [] === $manager->get_license_data(), 'Successful native deactivation clears suite state' );
 
+		if ( ! defined( 'DOING_AJAX' ) ) {
+			define( 'DOING_AJAX', true );
+		}
+
+		$nonce_method = new ReflectionMethod( $ui, 'get_ajax_action_nonce' );
+		$nonce_method->setAccessible( true );
+		$original_post = $_POST;
+		$original_request = $_REQUEST;
+		$commands = [
+			[ 'activate', 'qa-valid', 'valid', '' ],
+			[ 'refresh', '', 'valid', '' ],
+			[ 'remove', '', 'inactive', '' ],
+			[ 'activate', 'qa-expired', 'invalid', 'expired' ],
+			[ 'remove', '', 'inactive', '' ],
+			[ 'activate', 'qa-disabled', 'invalid', 'disabled' ],
+		];
+
+		try {
+			foreach ( $commands as $command ) {
+				$_POST = [
+					'license_action' => $command[0],
+					'license_key'    => $command[1],
+					'collapsible'    => '0',
+					'security'       => wp_create_nonce( $nonce_method->invoke( $ui ) ),
+				];
+				$_REQUEST = $_POST;
+				ob_start();
+
+				try {
+					$ui->ajax_update_license();
+				} catch ( RuntimeException $exception ) {
+					if ( 'logical_forms_license_ajax_complete' !== $exception->getMessage() ) {
+						throw $exception;
+					}
+				} finally {
+					$output = ob_get_clean();
+				}
+
+				$response = json_decode( $output, true );
+				$html = $response['data']['html'] ?? '';
+				$license = $manager->get_license_data();
+				$assert( true === ( $response['success'] ?? false ) && '' !== $html, 'Protected native AJAX rerenders: ' . $command[0] . '/' . $command[1] );
+				$assert( $command[2] === ( $license['status'] ?? 'inactive' ) && $command[3] === ( $license['error'] ?? '' ), 'AJAX retains native EDD state: ' . $command[0] . '/' . $command[1] );
+				$assert( 0 === $feedback_calls && false === strpos( $html, 'QA CONNECT' ), 'Manual-only AJAX never calls optional account reconciliation or renders account content' );
+
+				if ( 'valid' === $command[2] ) {
+					$assert( false !== strpos( $html, 'wpgeofw-license-status-compact' ) && false !== strpos( $html, '<dl class="wpgeofw-license-details wpgeofw-license-summary' ), 'Active AJAX uses compact status and the current semantic summary' );
+					$assert( 3 === substr_count( $html, '<dt>' ) && false === strpos( $html, '<table' ) && false === strpos( $html, '<form' ), 'Summary has exactly three details and no duplicate table or settings form' );
+				} elseif ( '' !== $command[3] ) {
+					$assert( false === strpos( $html, 'wpgeofw-license-status-compact' ) && false !== strpos( $html, 'data-error="' . $command[3] . '"' ), 'Expired or disabled guidance remains persistent after AJAX' );
+				}
+			}
+		} finally {
+			$_POST = $original_post;
+			$_REQUEST = $original_request;
+		}
+
 		foreach ( $requests as $request ) {
 			$assert( (int) $manager->get_config( 'item_id' ) === $request['item'] && 'geomywp.com' === $request['host'], 'SDK requests use the exact configured suite identity and guarded store origin' );
 		}
@@ -172,6 +242,8 @@ try {
 	remove_filter( 'pre_http_request', $transport, PHP_INT_MAX );
 	remove_filter( 'wpgeofw_license_account_prompt_html', $connect );
 	remove_filter( 'wpgeofw_license_account_notice_html', $connect );
+	remove_filter( 'wpgeofw_license_account_action_feedback', $feedback );
+	remove_filter( 'wp_die_ajax_handler', $ajax_die );
 
 	$restore = [
 		'lforms_license' => $stored,

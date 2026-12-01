@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T06:17:06+00:00\n"
+"POT-Creation-Date: 2026-11-30T19:43:22+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: logical-forms\n"
@@ -1144,7 +1144,7 @@ msgstr ""
 #: src/Admin/Dashboard.php:395
 #: src/Fields/Address.php:153
 #: src/Fields/Choice.php:201
-#: src/Fields/FileUpload.php:280
+#: src/Fields/FileUpload.php:282
 #, php-format
 msgid "Remove %s"
 msgstr ""
@@ -7266,95 +7266,101 @@ msgstr ""
 msgid "Maximum file size (MB)"
 msgstr ""
 
-#: src/Fields/FileUpload.php:112
+#. translators: %s: Current WordPress upload limit, including its size unit.
+#: src/Fields/FileUpload.php:113
+#, php-format
+msgid "WordPress upload limit: %s per file. The lower of this limit and your field setting applies."
+msgstr ""
+
+#: src/Fields/FileUpload.php:114
 msgid "The server upload limit still applies. This limit is per file."
 msgstr ""
 
-#: src/Fields/FileUpload.php:119
+#: src/Fields/FileUpload.php:121
 msgid "Maximum files"
 msgstr ""
 
-#: src/Fields/FileUpload.php:130
+#: src/Fields/FileUpload.php:132
 msgid "Upload instructions"
 msgstr ""
 
-#: src/Fields/FileUpload.php:131
+#: src/Fields/FileUpload.php:133
 msgid "Drop files here or choose files."
 msgstr ""
 
-#: src/Fields/FileUpload.php:155
+#: src/Fields/FileUpload.php:157
 msgid "Choose allowed file types, a positive size limit and a file count between 1 and 50."
 msgstr ""
 
-#: src/Fields/FileUpload.php:195
+#: src/Fields/FileUpload.php:197
 msgid "File upload setup and limits"
 msgstr ""
 
-#: src/Fields/FileUpload.php:199
+#: src/Fields/FileUpload.php:201
 msgid "Troubleshoot uploads"
 msgstr ""
 
-#: src/Fields/FileUpload.php:215
-#: src/Fields/FileUpload.php:220
+#: src/Fields/FileUpload.php:217
+#: src/Fields/FileUpload.php:222
 #: src/Messages.php:238
 msgid "Choose a valid file."
 msgstr ""
 
-#: src/Fields/FileUpload.php:286
+#: src/Fields/FileUpload.php:288
 msgid "Search file types"
 msgstr ""
 
-#: src/Fields/FileUpload.php:288
+#: src/Fields/FileUpload.php:290
 msgid "No matching file types."
 msgstr ""
 
-#: src/Fields/FileUpload.php:336
+#: src/Fields/FileUpload.php:338
 #: src/Messages.php:245
 #: src/Uploads.php:416
 msgid "Choose an allowed file type within the maximum file size."
 msgstr ""
 
-#: src/Fields/FileUpload.php:337
-#: src/Fields/FileUpload.php:361
+#: src/Fields/FileUpload.php:339
+#: src/Fields/FileUpload.php:363
 #: src/Uploads.php:1446
 msgid "Too many files selected."
 msgstr ""
 
-#: src/Fields/FileUpload.php:338
+#: src/Fields/FileUpload.php:340
 #: src/Frontend/Renderer.php:908
 #: src/Messages.php:259
 msgid "Upload failed. Please try again."
 msgstr ""
 
-#: src/Fields/FileUpload.php:368
+#: src/Fields/FileUpload.php:370
 msgid "A selected file is missing or does not meet this field’s file limits."
 msgstr ""
 
-#: src/Fields/FileUpload.php:422
-#: src/Fields/FileUpload.php:493
-#: src/Fields/FileUpload.php:532
+#: src/Fields/FileUpload.php:424
+#: src/Fields/FileUpload.php:515
+#: src/Fields/FileUpload.php:554
 msgid "File unavailable"
 msgstr ""
 
-#: src/Fields/FileUpload.php:434
+#: src/Fields/FileUpload.php:436
 msgid "Remove file"
 msgstr ""
 
-#: src/Fields/FileUpload.php:458
+#: src/Fields/FileUpload.php:460
 msgid "Select file"
 msgstr ""
 
-#: src/Fields/FileUpload.php:458
+#: src/Fields/FileUpload.php:460
 msgid "Select files"
 msgstr ""
 
-#: src/Fields/FileUpload.php:502
+#: src/Fields/FileUpload.php:524
 #: src/Frontend/Renderer.php:906
 msgid "Replace file"
 msgstr ""
 
 #. translators: %d: missing uploaded file identity.
-#: src/Fields/FileUpload.php:530
+#: src/Fields/FileUpload.php:552
 #, php-format
 msgid "Unavailable file #%d"
 msgstr ""

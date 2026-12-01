@@ -1,5 +1,28 @@
 # Unreleased data changes
 
+November 30 submission preparation approval supersedes the source-only limits
+below: publish SDK 0.1.13, adopt its exact published reference, verify/build the
+1.0.0 submission ZIP, then commit/push/tag and publish the matching Core GitHub
+release. Preserve Connect-disabled behavior, approved upload changes, earlier ZIPs,
+ready Gravity/Search packages and all other repositories. WordPress.org submission,
+production uploads and store mappings are excluded. See workspace
+artifacts/logical-forms-submission-release-20261130/REPORT.md.
+
+November 30 summary follow-up adopts unpublished Licensing SDK 0.1.13 through
+normal Composer using the immutable SHA-bound local review archive. The unboxed
+summary has a thin divider, centered content-sized Activations column and equal
+flexible outer tracks; mobile stays stacked and start-aligned. Keep Connect
+disabled, Core 1.0.0, current upload work and existing ZIPs unchanged. Ready
+Gravity/Search packages are excluded. See workspace
+artifacts/license-summary-unboxed-20261130/REPORT.md. No commit/push/release.
+
+November 30 follow-up authorizes source-only adoption of published Licensing SDK
+v0.1.12 through normal Composer, manual-only account options, license-box styling,
+tests and reports. Connect remains disabled and absent from dependencies. Preserve
+current File Upload work and all previous ZIPs. No version change, package build,
+commit, push, tag, release or deployment is included. The workspace
+licensing-0112-20261130 report owns the exact dependency, checks and file inventory.
+
 November 30 owner authorizes normal Composer adoption of published Licensing SDK
 v0.1.11, review/tests and source commits/pushes for Core and all six official
 add-ons. Preserve their existing versions, live sites and unrelated repositories.

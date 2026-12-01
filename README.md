@@ -1,5 +1,14 @@
 # Logical Forms
 
+Logical Forms 1.0.0 embeds published Licensing SDK 0.1.13 through normal Composer
+VCS resolution. The Add-ons license summary uses a thin divider with
+Activations centered between flexible outer columns, giving long plan names more
+room. Connect remains disabled. The workspace
+artifacts/logical-forms-submission-release-20261130/REPORT.md owns the source,
+submission ZIP, verification and matching GitHub publication. Existing test/release
+ZIPs and ready Gravity packages are unchanged. WordPress.org submission and
+production uploads are separate actions.
+
 Core beta.44 adopts published Licensing SDK 0.1.9 through its permanent GitHub
 source reference and includes the owner-approved upload quota/scan removal. The
 coordinated User Registration beta.7 adds editor-only choices and authorized
@@ -12,10 +21,10 @@ docs/internal/release-beta.44.md and the workspace night-release-20261129 report
 setup guides, documentation and support under Logical Forms → Help. Forms stays
 the default page and the existing New form chooser still owns form creation.
 
-[Suite licensing](docs/developers/licensing.md) uses the shared SDK widget in
-Settings → General, with Logical wording and no Connect dependency or prompts.
-Activation stays disabled until the approved store product is configured.
-The Add-ons page and installation policy remain subsequent steps.
+[Suite licensing](docs/developers/licensing.md) uses the shared SDK widget on
+Add-ons, with Logical Forms wording and no Connect dependency or prompts.
+The configured master pass owns manual license activation; existing forms and
+installed add-ons remain available without an active license.
 
 [Privacy](docs/developers/privacy.md) adds per-form subject identification,
 selected-field personal data export and opt-in permanent entry erasure through

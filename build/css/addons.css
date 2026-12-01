@@ -132,6 +132,9 @@ body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-
 body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block .wpgeofw-license-title {
   font-size: 14px;
 }
+body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block .wpgeofw-license-heading {
+  padding: 0;
+}
 body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block h3.wpgeofw-license-title {
   padding: 16px 24px;
   color: var(--logical-forms-admin-text);
@@ -169,6 +172,7 @@ body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-
   outline: 2px solid transparent;
 }
 body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block .wpgeofw-license-input button.wpgeofw-license-action, body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block .wpgeofw-license-input a.button {
+  box-sizing: border-box;
   min-height: 38px;
   padding: 7px 14px;
   border-color: var(--logical-forms-admin-border);
@@ -224,29 +228,33 @@ body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-
   margin: 4px 0 0 25px;
   color: var(--logical-forms-admin-muted);
 }
-body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block .wpgeofw-license-details {
-  margin-top: 16px;
-  border-color: var(--logical-forms-admin-border);
+body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block .wpgeofw-license-status-message.wpgeofw-license-status-compact {
+  gap: 4px 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block .wpgeofw-license-status-message.wpgeofw-license-status-compact > .dashicons {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  line-height: 1;
+}
+body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block dl.wpgeofw-license-summary {
+  margin: 16px 0 0;
+  border-top-color: var(--logical-forms-admin-border);
   font-size: 13px;
 }
-body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block .wpgeofw-license-details thead {
-  background: var(--logical-forms-admin-canvas);
-}
-body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block .wpgeofw-license-details tbody {
-  border-color: var(--logical-forms-admin-border);
-}
-body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block .wpgeofw-license-details th, body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block .wpgeofw-license-details td {
-  padding: 12px 14px;
-  color: var(--logical-forms-admin-text);
-  border-color: var(--logical-forms-admin-border);
-}
-body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block .wpgeofw-license-details th {
+body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block dl.wpgeofw-license-summary dt {
+  color: var(--logical-forms-admin-muted);
+  font-size: 12px;
   font-weight: 500;
 }
-body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block .wpgeofw-license-details[data-status=valid] .wpgeofw-license-details-status {
-  background: var(--logical-forms-admin-success-soft);
-  border-color: var(--logical-forms-admin-border);
-  color: var(--logical-forms-admin-success);
+body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block dl.wpgeofw-license-summary dd {
+  color: var(--logical-forms-admin-text);
+  font-size: 13px;
+  font-weight: 500;
 }
 body.logical-forms-addons-screen .logical-forms-addons-license #wpgeofw-license-block[data-status=valid] .wpgeofw-license-input .wpgeofw-license-key {
   color: var(--logical-forms-admin-text);

@@ -1,11 +1,15 @@
 # Embedded Licensing SDK foundation
 
-Core beta.44 requires `oddlylogical/licensing-sdk` **0.1.9** through runtime Composer.
-The VCS repository resolves published tag v0.1.9 at
-`6f1ff2cc813eb3ea999b65783da2a1cf3b6f662b`; no local review dist or invented source
-reference remains. EDD stays at 1.0.4 and other locked dependencies are unchanged.
-The November 29 night task owns coordinated source/ZIP preparation; production
-deployment, store mappings and excluded consumer adoption remain separate.
+Current Core source requires published `oddlylogical/licensing-sdk` **0.1.13**
+through normal runtime Composer VCS resolution at
+`2a72ae08354f8684fe8584b9dd95ee842e4020f4`. Source and dist references agree;
+the temporary local package repository is removed. Installed sites use embedded
+runtime files and require no GitHub access. Source builds need authorized access
+to the private SDK repository. Previous review/test ZIPs remain immutable.
+The workspace artifacts/logical-forms-submission-release-20261130 report owns
+exact source/package verification and release receipts. EDD and other locked
+packages, store mappings and live sites are unchanged. Ready Gravity/Search
+packages intentionally retain SDK 0.1.12.
 EDD SL SDK **1.0.4** remains locked to
 `67188096ea33a00585d5adde06201d006071a92e`. Existing password-strength dependencies
 are unchanged. Runtime dependencies ship in the plugin ZIP; build/quality tools
@@ -46,15 +50,20 @@ attaches the native SDK AJAX handler before admin-ajax dispatch. Add-ons alone
 enqueues the elected SDK assets. Its native widget has no surrounding settings
 Save form; Verify Key, Remove Key and Refresh license use the SDK's existing
 manage_options check, AJAX nonce, state writer and remote operation semantics.
-General is the first/default global tab, links to Add-ons and remains reserved
-against extension replacement. License destinations use the Add-ons widget anchor.
+Global Settings uses its first available tab; the retired General destination is
+not restored. License destinations use the Add-ons widget anchor.
 
 `Licensing\LicenseUIHelper` binds `Licensing\LicenseManager`, changes the suite
-copy, and returns empty strings from both Connect presentation methods. This also
-suppresses account feedback injected by another product's Connect installation.
+copy, returns empty strings from both Connect presentation methods and explicitly
+sets the SDK's connected_account option to false. This also suppresses account
+feedback and post-action reconciliation when another product loads Connect.
 No license-lock selectors are configured. The SDK retains masking, status/details,
-renewal/account links and refresh/removal behavior. Add-ons SCSS supplies scoped
-borders, typography, controls, notices and details styling; markup and scripts
+renewal/account links and refresh/removal behavior. The active status is compact;
+Plan, Activations and Expires use the SDK's unboxed semantic summary with a thin
+top divider. A content-sized center track keeps Activations centered between equal
+flexible outer tracks, allowing longer plan names; mobile stacks all three with
+start alignment. Expired and disabled guidance stays persistent. Add-ons SCSS supplies scoped
+borders, typography, controls, notices and summary styling; markup and scripts
 remain shared. SDK updates trigger a credential-free card refresh on the same page.
 
 SDK license records live in the dedicated **lforms_license** option and the SDK's

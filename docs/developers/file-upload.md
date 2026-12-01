@@ -27,6 +27,19 @@ and max_files (default 5 when multiple is enabled). Appearance adds instructions
 Shared visibility, CSS, labels and validation messages remain available.
 There are no arbitrary default URLs, masks or No duplicates setting.
 
+The builder shows the current WordPress per-file upload cap below Maximum file
+size. The effective limit is the lower of the configured MB value and
+`wp_max_upload_size()`, including WordPress's applicable server, network and
+filter limits. Raising the field setting does not raise that WordPress cap.
+The setting remains stored as authored; there is no settings rewrite or migration.
+
+Picker limits, `{size}` message tokens and file-row sizes use two decimal places
+with WordPress's number separators and translated units. The local builder preview
+uses the same cap and formatting when settings change or Undo restores them.
+Both the browser and PHP continue to enforce exact bytes, independently of the
+rounded label. Native multipart requests also remain subject to PHP's total
+request limit, which can be reached by several individually valid files.
+
 ## Transport and ownership
 
 JS enhances the real native file input with progress, removal and explicit Retry.

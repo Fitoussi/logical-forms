@@ -1,30 +1,6 @@
 import { fieldValidationOptions } from './_validation-config.js';
 import { prepareAttempt } from './_attempt.js';
-
-/**
- * Format native byte counts without theme or upload-library markup.
- *
- * @param {number} bytes File size from the browser.
- * @return {string} Compact size for the file row.
- */
-function fileSize( bytes ) {
-	let value = bytes;
-	let unit = 'B';
-	if ( bytes >= 1048576 ) {
-		value = bytes / 1048576;
-		unit = 'MB';
-	} else if ( bytes >= 1024 ) {
-		value = bytes / 1024;
-		unit = 'KB';
-	}
-	return (
-		new Intl.NumberFormat( document.documentElement.lang || undefined, {
-			maximumFractionDigits: 1,
-		} ).format( value ) +
-		' ' +
-		unit
-	);
-}
+import { formatFileSize } from './_file-size.js';
 
 /**
  * Handle file drops on the picker shared by submissions and entry edits.
@@ -92,6 +68,7 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 		const feedback = container.querySelector( '[data-upload-feedback]' );
 		const limitStatus = container.querySelector( '[data-upload-limit-status]' );
 		const limit = Number( container.dataset.limit );
+		const sizeFormat = JSON.parse( container.querySelector( '.logical-forms-upload-limits' )?.dataset.uploadSizeFormat || '{}' );
 		const rules = fieldValidationOptions( form, field );
 		const referenceName = 'logical_forms[' + ( ownerEdit ? 'edit_files' : 'uploads' ) + '][' + field.dataset.fieldId + '][]';
 		const failedMessage =
@@ -464,7 +441,7 @@ for ( const form of document.querySelectorAll( 'form.logical-forms' ) ) {
 				name.textContent = file.name;
 				const size = document.createElement( 'span' );
 				size.className = 'logical-forms-upload-size';
-				size.textContent = fileSize( file.size );
+				size.textContent = formatFileSize( file.size, sizeFormat );
 				details.append( name, size );
 				const progress = document.createElement( 'progress' );
 				progress.max = 100;

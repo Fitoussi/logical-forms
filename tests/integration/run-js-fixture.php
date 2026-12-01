@@ -114,6 +114,7 @@ $fixtures = [
 	'settings-help',
 	'shared-validation',
 	'temporal-styles',
+	'upload-size',
 ];
 
 if ( 'check' === $fixture ) {

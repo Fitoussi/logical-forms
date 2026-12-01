@@ -7,6 +7,7 @@ import { updateContentPreview } from './_content-editor.js';
 import { updateBasicFieldPreview } from './_basic-fields.js';
 import { maskExample } from './_input-mask.js';
 import { choiceImageSource, rememberChoiceImage } from './_choice-images.js';
+import { formatFileSize } from './_file-size.js';
 
 /**
  * Update an inert builder preview from the current draft settings.
@@ -40,9 +41,16 @@ export function updateFieldPreview( preview, field, baseline = {}, strings = {} 
 			.join( ',' );
 		upload.querySelector( '[data-upload-instructions]' ).textContent =
 			settings.instructions || '';
-		upload.querySelector( '.logical-forms-upload-limits' ).textContent =
-			( settings.allowed_types || [] ).join( ', ' ) +
-			' · ' + settings.max_size + ' MB';
+		if ( settingChanged( 'max_size' ) || settingChanged( 'allowed_types' ) ) {
+			const limits = upload.querySelector( '.logical-forms-upload-limits' );
+			const format = JSON.parse( limits.dataset.uploadSizeFormat );
+			const configuredBytes = Math.floor( Number( settings.max_size ) * 1048576 );
+			const maxBytes = Math.min( configuredBytes, Number( limits.dataset.uploadWordpressMaxBytes ) );
+
+			upload.dataset.maxBytes = String( maxBytes );
+			limits.textContent = ( settings.allowed_types || [] ).join( ', ' ) +
+				' · ' + formatFileSize( maxBytes, format );
+		}
 	}
 	const pageTitle = preview.querySelector( '[data-preview-page-title]' );
 	if ( pageTitle ) $( pageTitle ).text( settings.label );

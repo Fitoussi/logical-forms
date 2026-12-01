@@ -15,7 +15,7 @@
   ],
   "require": {
     "bjeavons/zxcvbn-php": "^1.4",
-    "oddlylogical/licensing-sdk": "0.1.11",
+    "oddlylogical/licensing-sdk": "0.1.13",
     "php": ">=7.4"
   },
   "autoload": {

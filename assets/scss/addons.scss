@@ -84,6 +84,9 @@ body.logical-forms-addons-screen {
 			.wpgeofw-license-title {
 				font-size: 14px;
 			}
+			.wpgeofw-license-heading {
+				padding: 0;
+			}
 			h3.wpgeofw-license-title {
 				padding: 16px 24px;
 				color: var(--logical-forms-admin-text);
@@ -115,6 +118,7 @@ body.logical-forms-addons-screen {
 					}
 				}
 				button.wpgeofw-license-action, a.button {
+					box-sizing: border-box;
 					min-height: 38px;
 					padding: 7px 14px;
 					border-color: var(--logical-forms-admin-border);
@@ -161,18 +165,32 @@ body.logical-forms-addons-screen {
 				.dashicons { vertical-align: text-bottom; }
 				div.wpgeofw-refresh-license-message { margin: 4px 0 0 25px; color: var(--logical-forms-admin-muted); }
 			}
-			.wpgeofw-license-details {
-				margin-top: 16px;
-				border-color: var(--logical-forms-admin-border);
+			.wpgeofw-license-status-message.wpgeofw-license-status-compact {
+				gap: 4px 6px;
+				margin: 6px 0 0;
+				padding: 0;
+				border: 0;
+				background: transparent;
+				> .dashicons {
+					width: 16px;
+					height: 16px;
+					font-size: 16px;
+					line-height: 1;
+				}
+			}
+			dl.wpgeofw-license-summary {
+				margin: 16px 0 0;
+				border-top-color: var(--logical-forms-admin-border);
 				font-size: 13px;
-				thead { background: var(--logical-forms-admin-canvas); }
-				tbody { border-color: var(--logical-forms-admin-border); }
-				th, td { padding: 12px 14px; color: var(--logical-forms-admin-text); border-color: var(--logical-forms-admin-border); }
-				th { font-weight: 500; }
-				&[data-status=valid] .wpgeofw-license-details-status {
-					background: var(--logical-forms-admin-success-soft);
-					border-color: var(--logical-forms-admin-border);
-					color: var(--logical-forms-admin-success);
+				dt {
+					color: var(--logical-forms-admin-muted);
+					font-size: 12px;
+					font-weight: 500;
+				}
+				dd {
+					color: var(--logical-forms-admin-text);
+					font-size: 13px;
+					font-weight: 500;
 				}
 			}
 			&[data-status=valid] .wpgeofw-license-input .wpgeofw-license-key { color: var(--logical-forms-admin-text); border-color: var(--logical-forms-admin-border); }

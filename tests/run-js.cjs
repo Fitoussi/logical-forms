@@ -71,6 +71,7 @@ function main() {
 		'settings-help',
 		'shared-validation',
 		'temporal-styles',
+		'upload-size',
 	];
 	let cleanupFailed = false;
 

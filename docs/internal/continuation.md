@@ -1,5 +1,63 @@
 # Logical Forms continuation
 
+## November 30 final submission package / SDK 0.1.13
+
+Owner authorized the proposed SDK-first publication and Core submission-package
+flow. SDK 0.1.13 is published at 2a72ae08354f8684fe8584b9dd95ee842e4020f4;
+normal Composer replaces the local archive entry with the exact published pin.
+Core stays 1.0.0 with Connect disabled, the unboxed summary and approved upload-size
+display fixes. The exact submission ZIP is built from the reviewed commit and
+checked with Plugin Check, native installation/licensing and PHP/JS acceptance.
+Workspace artifacts/logical-forms-submission-release-20261130/REPORT.md owns exact
+commits, assets, checksums, checks and matching GitHub release verification.
+Prior ZIPs and ready Gravity/Search packages remain immutable. No WordPress.org
+submission, production upload or store/account mutation is included.
+
+## November 30 unboxed summary / local SDK 0.1.13 candidate
+
+Owner approved shared summary refinement and Logical Forms adoption while freezing
+ready Gravity/Search packages. The SDK now uses a thin divider, transparent summary
+and content-sized centered Activations track between symmetric flexible outer
+columns. Long plan names get more space than equal thirds; mobile stays stacked.
+Product SCSS keeps typography and divider color without restoring a panel.
+
+Composer adopts an immutable local archive with SHA-bound provenance described in
+developers/licensing.md. This candidate is unpublished and must be replaced with
+published provenance before a future source/release handoff. Core stays 1.0.0;
+Connect stays disabled and absent. Native PHP/JS behavior, current upload work and
+all older ZIPs remain unchanged. Full SDK/consumer checks, 134 native license checks
+and sixteen responsive measurements pass; see workspace
+artifacts/license-summary-unboxed-20261130/REPORT.md for evidence and inventory.
+No new consumer ZIP, commit, push, tag, release or deployment is included.
+
+## November 30 Licensing 0.1.12 / manual-only widget
+
+Owner approved normal Composer adoption of published Licensing SDK v0.1.12 at
+3ad988a446ea5f902af0b547a58a323106e5d73f, product-owned license-box styling,
+tests and reports, without a release. Connect remains absent from dependencies;
+the Logical Forms adapter explicitly disables connected-account options, including
+post-action account reconciliation, and retains its prompt/notice suppression.
+Manual EDD operations, suite storage and add-on update authorization remain intact.
+
+The active row and responsive Plan/Activations/Expires summary use the current
+SDK markup with Logical Forms typography, borders and palette. Expired/disabled
+guidance remains persistent. The native widget fixture now follows the approved
+removed-General-tab navigation and exercises protected AJAX with account hooks
+present. Workspace licensing-0112-20261130/REPORT.md owns current checks, visual
+evidence, dependency provenance and every changed/generated file. Existing upload
+work, versions, final ZIPs, live sites and Git publication are preserved.
+
+## November 30 upload-limit display follow-up
+
+Owner authorized correcting the confusing File Upload size display, tests and
+reports, with final ZIPs still deferred. Builder settings now explain the current
+WordPress cap; local previews use the lower configured/WordPress limit. PHP and
+JavaScript labels share two-decimal formatting and native separators/unit labels,
+including owner editing, file rows and message tokens. Exact-byte enforcement,
+configured values, transport and storage remain unchanged. The workspace
+upload-limit-display-20261130 report owns regression evidence and current checks.
+No version change, final ZIP, live deployment or Git publication is included.
+
 ## November 30 published SDK / source checkpoint
 
 Owner authorized published Licensing SDK v0.1.11 adoption through normal Composer,

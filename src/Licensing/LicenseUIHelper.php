@@ -32,6 +32,17 @@ final class LicenseUIHelper extends \OddlyLogical\Licensing\LicenseUIHelper {
 	}
 
 	/**
+	 * Keep optional account rendering and post-action reconciliation disabled.
+	 *
+	 * @return array Developer-owned manual licensing options.
+	 */
+	protected function get_widget_options(): array {
+		$options                      = parent::get_widget_options();
+		$options['connected_account'] = false;
+		return $options;
+	}
+
+	/**
 	 * Keep the widget visible but non-interactive before the suite is configured.
 	 *
 	 * @param array $args SDK presentation arguments.
