@@ -75,9 +75,11 @@ calling write APIs. Examples are development references and are not loaded by Co
 ## Distribution and license
 
 Build assets and install locked production Composer dependencies before staging
-an installable package. Apply `.distignore` to the staged copy, include required
-runtime libraries and third-party notices, and archive the `logical-forms/`
-directory. Source archives and installable packages have different contents.
+an installable package. Start with a fresh staging directory and ZIP. Apply
+`.distignore` to the whole tree, including `vendor/`, to omit the password
+library's raw word lists and Python generators. Keep its two runtime JSON files
+and third-party notices. Archive the `logical-forms/` directory and run the
+[password package check](tests/README.md#password-package-check) on that ZIP.
 
 Logical Forms is licensed under [GPL-3.0-or-later](LICENSE.md). Third-party notices
 are retained under [licenses/](licenses/) and [build/licenses/](build/licenses/).

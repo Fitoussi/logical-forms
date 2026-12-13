@@ -8,7 +8,6 @@
 namespace LogicalForms\Entries;
 
 use LogicalForms\Database\Installer;
-use LogicalForms\Database\SQLiteText;
 use LogicalForms\Fields\Decimal;
 use LogicalForms\Fields\Temporal;
 use LogicalForms\Forms\FieldIds;
@@ -30,9 +29,9 @@ final class Query {
 	/**
 	 * Retrieve summaries or full payloads in one bulk page query.
 	 *
-	 * MySQL and MariaDB use utf8mb4_unicode_ci. SQLite folds case and retains
-	 * accents. Default equality ignores trailing spaces. Strict mode compares
-	 * complete bytes and may use the raw-value hash as an equality candidate.
+	 * MySQL and MariaDB use utf8mb4_unicode_ci. SQLite uses native LOWER()
+	 * for ASCII case matching. Default equality ignores trailing spaces.
+	 * Strict mode compares complete bytes and can narrow matches by hash.
 	 *
 	 * @param array $args Native protected query arguments.
 	 *
@@ -355,16 +354,8 @@ final class Query {
 				$pattern = 'date' === $clause['type'] ? '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' : '^[0-9]{2}:[0-9]{2}$';
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Comparison is selected from the fixed ordered-operator list above.
 				$filter .= $wpdb->prepare( " AND i.value_kind='text' AND i.value_text REGEXP %s AND BINARY i.value_text {$compare} BINARY %s", $pattern, $value );
-			} elseif ( $wpdb instanceof \WP_SQLite_DB ) {
-				if ( ! SQLiteText::register( ! $args['case_sensitive'] ) ) {
-					return Storage::error();
-				}
-
-				if ( $args['case_sensitive'] && '=' === $compare ) {
-					$filter .= $wpdb->prepare( ' AND i.value_hash=%s', hash( 'sha256', $value ) );
-				}
-
-				$filter .= $wpdb->prepare( ' AND logical_forms_text_match(i.value_text,%s,%s,%d)=1', $value, $compare, (int) $args['case_sensitive'] );
+			} elseif ( $wpdb instanceof \WP_SQLite_DB && '=' === $compare && ! $args['case_sensitive'] ) {
+				$filter .= $wpdb->prepare( ' AND LOWER(RTRIM(i.value_text))=LOWER(RTRIM(%s))', $value );
 			} elseif ( '=' === $compare ) {
 				if ( $args['case_sensitive'] ) {
 					$filter .= $wpdb->prepare( ' AND i.value_hash=%s', hash( 'sha256', $value ) );
@@ -373,6 +364,12 @@ final class Query {
 				$comparison = $args['case_sensitive'] ? ' AND BINARY i.value_text = BINARY %s' : ' AND CONVERT(i.value_text USING utf8mb4) COLLATE utf8mb4_unicode_ci = CONVERT(%s USING utf8mb4)';
 				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Fixed one-placeholder comparison selected above.
 				$filter .= $wpdb->prepare( $comparison, $value );
+			} elseif ( $wpdb instanceof \WP_SQLite_DB ) {
+				// INSTR treats wildcard characters literally and returns a one-based position.
+				$position = $args['case_sensitive'] ? ' AND INSTR(i.value_text,%s)' : ' AND INSTR(LOWER(i.value_text),LOWER(%s))';
+				$test     = 'contains' === $compare ? '>0' : '=1';
+				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Fixed one-placeholder position expression selected above.
+				$filter .= $wpdb->prepare( $position, $value ) . $test;
 			} else {
 				$value      = ( 'contains' === $compare ? '%' : '' ) . $wpdb->esc_like( $value ) . '%';
 				$comparison = $args['case_sensitive'] ? ' AND BINARY i.value_text LIKE BINARY %s' : ' AND CONVERT(i.value_text USING utf8mb4) COLLATE utf8mb4_unicode_ci LIKE CONVERT(%s USING utf8mb4)';

@@ -54,8 +54,17 @@ $registry = Loader::fields();
 $operators = Conditions::operators();
 $vectors = [];
 $samples = [
-	[ 'text', 'Straße', 'is', 'STRASSE', true ],
-	[ 'text', 'Été', 'is', 'été', true ],
+	[ 'text', ' John ', 'is', 'JOHN', true ],
+	[ 'text', '001', 'is', '1', false ],
+	[ 'text', 'Straße', 'is', 'STRASSE', false ],
+	[ 'text', 'Straße', 'contains', 'SS', false ],
+	[ 'text', 'Été', 'is', 'été', false ],
+	[ 'text', 'Été', 'is_not', 'été', true ],
+	[ 'text', 'éTé', 'is', 'été', true ],
+	[ 'text', 'Café Paris', 'contains', 'CAFÉ', false ],
+	[ 'text', 'Café Paris', 'not_contains', 'CAFÉ', true ],
+	[ 'text', 'Éric', 'starts_with', 'é', false ],
+	[ 'text', 'Café', 'ends_with', 'É', false ],
 	[ 'text', 'été', 'is', 'ete', false ],
 	[ 'text', 'ABC', 'is_not', 'abc', false ],
 	[ 'text', 'A business trip', 'contains', 'BUSINESS', true ],

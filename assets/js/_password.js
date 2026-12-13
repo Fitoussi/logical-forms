@@ -34,6 +34,7 @@ export function passwordScore( value ) {
  */
 export function enhancePasswords( form ) {
 	const inputs = Array.from( form.querySelectorAll( '[data-password-primary],[data-password-confirmation]' ) );
+	if ( ! inputs.length ) return;
 
 	/** Keep the decorative icon and accessible action label in agreement. */
 	function labelToggle( button, visible ) {
@@ -84,25 +85,30 @@ export function enhancePasswords( form ) {
 	}
 
 	/** Erase both inputs and restore masking without storing a copy anywhere. */
-	function clear() {
-		for ( const input of inputs ) {
+	function clear( scope = form ) {
+		for ( const input of scope.querySelectorAll( '[data-password-primary],[data-password-confirmation]' ) ) {
 			input.value = '';
 			input.type = 'password';
 			input.setCustomValidity( '' );
 		}
-		for ( const button of form.querySelectorAll( '[data-password-toggle]' ) ) {
+		for ( const button of scope.querySelectorAll( '[data-password-toggle]' ) ) {
 			labelToggle( button, false );
 		}
-		for ( const meter of form.querySelectorAll( '[data-password-meter]' ) ) {
+		for ( const meter of scope.querySelectorAll( '[data-password-meter]' ) ) {
 			meter.hidden = true;
 			meter.textContent = '';
 		}
 	}
+	form.addEventListener( 'logicalforms:field.visibility_changed', ( event ) => {
+		if ( event.detail.visible ) return;
+		const field = form.querySelector( '[data-field-id="' + event.detail.fieldId + '"]' );
+		if ( field?.querySelector( '[data-password-primary]' ) ) clear( field );
+	} );
 	form.addEventListener( 'logicalforms:submission.response', ( event ) => {
 		if ( ! event.detail.response.accepted && ! event.detail.response.navigated ) {
 			clear();
 		}
 	} );
-	form.addEventListener( 'logicalforms:submission.error', clear );
-	form.addEventListener( 'reset', clear );
+	form.addEventListener( 'logicalforms:submission.error', () => clear() );
+	form.addEventListener( 'reset', () => clear() );
 }

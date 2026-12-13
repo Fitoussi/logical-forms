@@ -69,6 +69,7 @@ function initializeConditions() {
 			].filter(
 				( control ) =>
 					control.name.startsWith( prefix ) ||
+					control.name.startsWith( 'logical_forms[secrets][' + id + '][' ) ||
 					control.name === 'logical_forms[confirmations][' + id + ']' ||
 					control.name === 'logical_forms[present][' + id + ']' ||
 					( ( control.hasAttribute( 'data-calculation' ) || ( control.type === 'number' && control.readOnly ) ) &&
@@ -146,6 +147,7 @@ function initializeConditions() {
 			const nodes = ( controls[ id ] || [] ).filter(
 				( node ) =>
 					! node.disabled &&
+					! node.matches( '[data-password-primary],[data-password-confirmation]' ) &&
 					! node.hasAttribute( 'data-entry-edit-presence' ) &&
 					! node.hasAttribute( 'data-email-confirmation' )
 			);

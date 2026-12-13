@@ -50,6 +50,53 @@ assert.ok( ! primary.value && ! repeated.value && primary.type === 'password' &&
 assert.ok( button.querySelector( '.logical-forms-icon-preview' ) && form.querySelector( '[data-password-meter]' ).hidden );
 assert.ok( ! primary.defaultValue && ! repeated.defaultValue );
 checks += 7;
+
+// A required pair must leave the submission when its condition stops matching.
+form.dataset.logicalForm = '1';
+form.dataset.conditions = '';
+form.insertAdjacentHTML( 'afterbegin', '<div class="logical-forms-field" data-field-id="1"><input name="logical_forms[fields][1]" value="yes"></div>' );
+const source = form.querySelector( '[data-field-id="1"] input' );
+primary.required = true;
+repeated.required = true;
+window.structuredClone = structuredClone;
+window.logicalFormsConditions = {
+	1: {
+		order: [ 1, 2 ],
+		fields: {
+			1: { inputs: { '': { type: 'text', normalization: 'text' } } },
+			2: {
+				logic: {
+					enabled: true,
+					action: 'show',
+					relation: 'all',
+					rules: [ { field: 1, input: '', operator: 'is', value: 'yes' } ],
+				},
+			},
+		},
+	},
+};
+window.eval( fs.readFileSync( path.join( root, 'build/js/conditional-logic.min.js' ), 'utf8' ) );
+window.document.dispatchEvent( new window.Event( 'DOMContentLoaded' ) );
+assert.equal( form.logicalFormsConditions.getVisibility()[ 2 ], true );
+primary.value = repeated.value = 'correct horse battery staple';
+primary.dispatchEvent( new window.Event( 'input', { bubbles: true } ) );
+button.click();
+source.value = 'no';
+source.dispatchEvent( new window.Event( 'change', { bubbles: true } ) );
+assert.equal( form.logicalFormsConditions.getVisibility()[ 2 ], false );
+const submitted = new window.FormData( form );
+for ( const input of [ primary, repeated ] ) {
+	assert.ok( input.disabled && ! input.required && ! input.value );
+	assert.equal( submitted.has( input.name ), false );
+}
+source.value = 'yes';
+source.dispatchEvent( new window.Event( 'change', { bubbles: true } ) );
+for ( const input of [ primary, repeated ] ) {
+	assert.ok( ! input.disabled && input.required && ! input.value && input.type === 'password' );
+}
+assert.equal( button.getAttribute( 'aria-pressed' ), 'false' );
+assert.ok( form.querySelector( '[data-password-meter]' ).hidden );
+checks += 10;
 writeTestResult( 'artifacts/password/javascript.json', JSON.stringify( { passed: checks } ) );
 console.log( checks + ' Password scoring/privacy checks passed.' );
 dom.window.close();

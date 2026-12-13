@@ -1,4 +1,4 @@
-/** Shared PHP/browser comparison vectors and dependency/normalization contracts. */
+/** Browser comparison vectors and dependency/normalization contracts. */
 const fs = require( 'node:fs' );
 const path = require( 'node:path' );
 const esbuild = require( 'esbuild' );
@@ -9,14 +9,14 @@ const model = require( fixturePath( '.cache/conditions/model.cjs' ) );
 const vectors = JSON.parse( fs.readFileSync( fixturePath( 'artifacts/conditions/vectors.json' ) ) );
 const checks = [];
 
-/** Fail when a PHP-produced expectation differs from the browser implementation. */
+/** Check the expected browser result for each fixture. */
 function assert( condition, message ) {
 	if ( ! condition ) throw new Error( message );
 	checks.push( message );
 }
 
 for ( const vector of vectors ) {
-	assert( model.compareCondition( vector.value, vector.rule, vector.input ) === vector.expected, 'PHP/JS ' + JSON.stringify( vector ) );
+	assert( model.compareCondition( vector.value, vector.rule, vector.input ) === vector.expected, 'Browser comparison ' + JSON.stringify( vector ) );
 }
 
 const normalizations = JSON.parse( fs.readFileSync( fixturePath( 'artifacts/conditions/normalization.json' ) ) );
@@ -52,4 +52,4 @@ let pageCycle = false;
 try { model.conditionOrder( { 2: { ...source, page_id: 8 }, 8: { ...source, logic: { ...group, rules: [ { ...rules[0], field: 2 } ] } } } ); } catch { pageCycle = true; }
 assert( pageCycle, 'Page-dependent circular sources fail safely' );
 fs.writeFileSync( fixturePath( 'artifacts/conditions/javascript.json' ), JSON.stringify( checks, null, 2 ) );
-console.log( checks.length + ' conditional JavaScript parity checks passed.' );
+console.log( checks.length + ' conditional JavaScript checks passed.' );

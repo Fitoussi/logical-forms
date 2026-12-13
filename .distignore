@@ -4,6 +4,8 @@
 /.cache/
 /.phpunit.cache/
 /node_modules/
+/vendor/bjeavons/zxcvbn-php/data/
+/vendor/bjeavons/zxcvbn-php/data-scripts/
 /tools/
 /tests/
 /examples/

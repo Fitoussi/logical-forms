@@ -51,6 +51,21 @@ Do not remove host/database identity guards to force a fixture to run. Intercept
 outbound mail and network activity where the fixture requires it and remove only
 fixture-owned records, accounts, files and temporary hooks after verification.
 
+## Password package check
+
+Use a fresh disposable WordPress site with no other plugins active. Set
+`WP_PATH` to its root and `ZIP` to the absolute path of the new installable
+archive. Run from the source checkout with WP-CLI and PHP ZipArchive.
+
+```sh
+wp --path="$WP_PATH" plugin install "$ZIP" --activate
+wp --path="$WP_PATH" eval-file tests/integration/package-password.php "$ZIP"
+```
+
+The check rejects raw word lists and generator directories, verifies the
+packaged runtime dictionaries against the installation and tests password
+validation without creating users or saving submissions.
+
 ## Repository disclosure check
 
 `npm run check:public` checks current source files for internal-only paths and

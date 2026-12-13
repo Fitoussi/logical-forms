@@ -1,4 +1,3 @@
-import caseFold from '../data/condition-case-fold.json';
 import { normalizeUrl } from './_url.js';
 import { canonicalTemporal } from './_temporal.js';
 import { richTextPlain } from './_rich-text.js';
@@ -23,16 +22,13 @@ export function trimValue( value ) {
 }
 
 /**
- * Use the same fixed Unicode case folding in both runtimes, without locale rules.
+ * Match PHP strtolower() so browser visibility agrees with submission rules.
  *
- * @param {string} value UTF-8 text.
- * @return {string} Folded comparison value.
+ * @param {string} value Text answer or comparison target.
+ * @return {string} Trimmed comparison text with only ASCII A–Z lowercased.
  */
-function fold( value ) {
-	return Array.from(
-		trimValue( value ),
-		( character ) => caseFold[ character ] || character
-	).join( '' );
+function comparisonText( value ) {
+	return trimValue( value ).replace( /[A-Z]/g, ( letter ) => letter.toLowerCase() );
 }
 
 /**
@@ -205,8 +201,8 @@ export function compareCondition( value, rule, input ) {
 	if ( input.type !== 'text' || typeof value !== 'string' ) {
 		return false;
 	}
-	const left = fold( value );
-	const right = fold( target );
+	const left = comparisonText( value );
+	const right = comparisonText( target );
 	if ( operator === 'is' ) {
 		return left === right;
 	}

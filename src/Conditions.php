@@ -624,9 +624,8 @@ final class Conditions {
 			return false;
 		}
 
-		$map   = self::case_fold_map();
-		$left  = strtr( trim( $value ), $map );
-		$right = strtr( trim( $target ), $map );
+		$left  = strtolower( trim( $value ) );
+		$right = strtolower( trim( $target ) );
 
 		if ( 'is' === $operator ) {
 			return $left === $right;
@@ -643,24 +642,6 @@ final class Conditions {
 		}
 
 		return false;
-	}
-
-	/**
-	 * Use the same fixed Unicode case-fold map as the browser, without mbstring.
-	 *
-	 * @internal Shared by conditional logic and SQLite entry comparisons.
-	 *
-	 * @return string[] Case-fold replacements, without accent removal.
-	 */
-	public static function case_fold_map(): array {
-		static $map = null;
-
-		if ( null === $map ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Bundled local Unicode data, never a URL.
-			$map = json_decode( file_get_contents( LFORMS_PATH . 'assets/data/condition-case-fold.json' ), true );
-		}
-
-		return $map;
 	}
 
 	/**
