@@ -1,0 +1,98 @@
+@use 'merge-tags';
+
+.logical-forms-form-builder {
+	.logical-forms-builder-options {
+		@include merge-tags.picker;
+	}
+
+	.logical-forms-calculation-dialog {
+		width: min(560px, calc(100vw - 32px));
+	}
+	.logical-forms-calculation-formula {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas: "label label"
+			"toolbar toolbar"
+			"formula formula"
+			"help validate"
+			"error error"
+			"feedback feedback";
+		align-items: center;
+		column-gap: 12px;
+		margin-block-end: 16px;
+
+		> .logical-forms-settings-field {
+			display: contents;
+
+			> :is(label, .logical-forms-settings-label-row) {
+				grid-area: label;
+			}
+			> textarea {
+				grid-area: formula;
+				min-height: 124px;
+				margin: 0;
+				font-family: monospace;
+			}
+			> .logical-forms-config-help {
+				grid-area: help;
+				margin: 6px 0 0;
+			}
+			> :is([role=alert], .logical-forms-builder-option-error) {
+				grid-area: error;
+			}
+		}
+		> [data-calculation-validate] {
+			grid-area: validate;
+			justify-self: end;
+			margin-block-start: 6px;
+		}
+		> [data-calculation-feedback] {
+			grid-area: feedback;
+			margin: 0;
+
+			> p {
+				margin: 0;
+			}
+			&:has(> p:not(:empty)) {
+				margin-block-start: 6px;
+			}
+			&.logical-forms-notice {
+				margin-block-start: 10px;
+			}
+		}
+	}
+	.logical-forms-calculation-toolbar,
+	.logical-forms-calculation-operators {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+	}
+	.logical-forms-calculation-toolbar {
+		grid-area: toolbar;
+		margin-block-end: 6px;
+	}
+	.logical-forms-calculation-operators button {
+		min-width: 34px;
+	}
+	.logical-forms-calculation-button:hover:enabled {
+		border-color: var(--logical-forms-admin-input-border);
+	}
+	.logical-forms-calculation-picker {
+		margin-inline-start: auto;
+	}
+	.logical-forms-calculation-rounding {
+		max-width: 180px;
+	}
+
+	@media (max-width: 520px) {
+		.logical-forms-calculation-formula {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas: "label" "toolbar" "formula" "help" "validate" "error" "feedback";
+
+			> [data-calculation-validate] {
+				justify-self: start;
+			}
+		}
+	}
+}

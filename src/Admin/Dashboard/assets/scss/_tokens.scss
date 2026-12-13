@@ -1,0 +1,12 @@
+@use '../../UI/assets/scss/tokens';
+
+body.olsettingsprefix-settings-screen,
+.olsettingsprefix-app {
+	@each $role, $value in tokens.$defaults {
+		--olsettingsprefix-admin-#{$role}: #{$value};
+	}
+	--olsettingsprefix-admin-canvas: #f6f3ec;
+	--olsettingsprefix-admin-drag-shadow: #25272326;
+	--olsettingsprefix-admin-dialog-backdrop: #25272399;
+	--olsettingsprefix-admin-picker-backdrop: #25272366;
+}

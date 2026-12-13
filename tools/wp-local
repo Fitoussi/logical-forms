@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+
+# An external wrapper owns machine-specific PHP, socket and site configuration.
+if [[ -n "${LFORMS_WP_CLI_WRAPPER:-}" ]]; then
+  exec bash "$LFORMS_WP_CLI_WRAPPER" "$@"
+fi
+
+if [[ -z "${LFORMS_WORDPRESS_PATH:-}" ]]; then
+  echo 'Set LFORMS_WORDPRESS_PATH or LFORMS_WP_CLI_WRAPPER for the chosen test environment.' >&2
+  exit 1
+fi
+
+exec wp --path="$LFORMS_WORDPRESS_PATH" "$@"

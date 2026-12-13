@@ -1,0 +1,51 @@
+// Product-owned palette, loaded only by Forms lists and Entries screens.
+// Shared Settings, the builder and the warm product header keep their own theme.
+.logical-forms-app :is(.logical-forms-forms-table, .logical-forms-entries .wp-list-table) > :is(thead, tfoot) > tr > :is(th, td) {
+	font-weight: 400;
+}
+
+body.logical-forms-settings-screen.logical-forms-management-screen {
+	--logical-forms-admin-canvas:#f6f7f8;
+	background: #f6f7f8;
+	.logical-forms-app {
+		--logical-forms-admin-canvas:#f6f7f8;
+		--logical-forms-admin-input:#fff;
+		--logical-forms-admin-text:#252723;
+		--logical-forms-admin-muted:#62676c;
+		--logical-forms-admin-border:#e0e3e6;
+		--logical-forms-admin-input-border:#858d94;
+		--logical-forms-admin-link:#30373d;
+		--logical-forms-admin-subtle:#eceeef;
+		--logical-forms-management-table-heading:#f8f9fa;
+		--logical-forms-management-hover:#fafbfc;
+		--logical-forms-management-link-line:#aeb5bb;
+		--logical-forms-management-active:var(--logical-forms-admin-accent);
+		color: var(--logical-forms-admin-text);
+		> .logical-forms-header {
+			padding-inline: max(var(--logical-forms-content-gutter), calc((100% - var(--logical-forms-content-width)) / 2));
+		}
+		&:has(.logical-forms-content--wide) > .logical-forms-header {
+			--logical-forms-content-width:1600px;
+		}
+		a:hover {
+			color: var(--logical-forms-admin-accent-hover);
+		}
+		.logical-forms-page-heading {
+			justify-content: space-between;
+		}
+		.logical-forms-button.button-primary {
+			border-color: var(--logical-forms-admin-accent);
+		}
+		.logical-forms-button:not(.button-primary) {
+			background: var(--logical-forms-admin-input);
+			border-color: var(--logical-forms-admin-input-border);
+			color: var(--logical-forms-admin-text);
+			border-radius: 6px;
+			box-shadow: none;
+		}
+		.logical-forms-button:not(.button-primary):hover {
+			background: var(--logical-forms-management-hover);
+			border-color: var(--logical-forms-admin-muted);
+		}
+	}
+}

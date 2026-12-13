@@ -1,0 +1,87 @@
+.logical-forms-app {
+	.logical-forms-embed-dialog {
+		box-sizing: border-box;
+		width: min(520px, calc(100vw - 32px));
+		max-height: 85vh;
+		padding: 0;
+		border: 1px solid var(--logical-forms-admin-border);
+		border-radius: 8px;
+		background: #fff;
+		color: var(--logical-forms-admin-text);
+	}
+
+	.logical-forms-embed-dialog::backdrop {
+		background: rgba(25, 28, 24, .35);
+	}
+
+	.logical-forms-embed-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 16px 20px;
+		border-bottom: 1px solid var(--logical-forms-admin-border);
+	}
+
+	.logical-forms-embed-header h2 {
+		margin: 0;
+		font-size: 18px;
+	}
+	.logical-forms-embed-body {
+		padding: 6px 20px 18px;
+	}
+	.logical-forms-embed-body details, .logical-forms-embed-copy {
+		padding: 14px 0;
+		border-bottom: 1px solid var(--logical-forms-admin-border);
+	}
+	.logical-forms-embed-copy {
+		border-bottom: 0;
+	}
+	.logical-forms-embed-body summary, .logical-forms-embed-copy label {
+		font-weight: 600;
+	}
+	.logical-forms-embed-body summary {
+		cursor: pointer;
+	}
+	.logical-forms-embed-body p {
+		color: var(--logical-forms-admin-muted);
+	}
+	.logical-forms-embed-status:empty {
+		display: none;
+	}
+	.logical-forms-embed-controls {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-top: 8px;
+	}
+
+	.logical-forms-embed-controls input, .logical-forms-embed-controls select {
+		box-sizing: border-box;
+		flex: 1 1 210px;
+		min-width: 0;
+		min-height: 36px;
+		margin: 0;
+	}
+
+	.logical-forms-embed-dialog button {
+		min-height: 36px;
+		padding: 4px 10px;
+		border: 1px solid var(--logical-forms-admin-border);
+		border-radius: 4px;
+		background: var(--logical-forms-admin-surface);
+		color: var(--logical-forms-admin-text);
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.logical-forms-embed-dialog .button-primary:enabled {
+		border-color: var(--logical-forms-admin-accent);
+		background: var(--logical-forms-admin-accent);
+		color: #fff;
+	}
+
+	.logical-forms-embed-dialog button:disabled {
+		opacity: .55;
+		cursor: default;
+	}
+}

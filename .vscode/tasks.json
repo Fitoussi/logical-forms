@@ -1,0 +1,108 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build Logical Forms",
+      "type": "process",
+      "command": "npm",
+      "args": [
+        "run",
+        "build"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder:logical-forms}"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Lint Logical Forms PHP",
+      "type": "process",
+      "command": "composer",
+      "args": [
+        "lint"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder:logical-forms}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Check Logical Forms Standards",
+      "type": "process",
+      "command": "composer",
+      "args": [
+        "phpcs"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder:logical-forms}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Check Logical Forms PHP Compatibility",
+      "type": "process",
+      "command": "composer",
+      "args": [
+        "phpcompat"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder:logical-forms}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Test Logical Forms",
+      "type": "process",
+      "command": "composer",
+      "args": [
+        "test"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder:logical-forms}"
+      },
+      "problemMatcher": [],
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Refresh Logical Forms Autoloader",
+      "type": "process",
+      "command": "composer",
+      "args": [
+        "dump-autoload",
+        "--optimize"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder:logical-forms}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    }
+  ]
+}

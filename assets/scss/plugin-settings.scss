@@ -1,0 +1,479 @@
+@use 'settings-defaults';
+
+/* Settings and Tools share primary sidebars and horizontal secondary categories. */
+body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
+	--logical-forms-admin-canvas: #f7f7f4;
+	background: #f7f7f4;
+
+	.logical-forms-app {
+		--logical-forms-admin-canvas: #f7f7f4;
+		--logical-forms-content-width: 1046px;
+		@include settings-defaults.borders;
+		@include settings-defaults.controls;
+
+		.logical-forms-header--compact {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			gap: 20px;
+			min-height: 74px;
+			padding: 0 max(var(--logical-forms-content-gutter), calc((100% - var(--logical-forms-content-width)) / 2));
+			position: sticky;
+			top: var(--wp-admin--admin-bar--height, 32px);
+			z-index: 20;
+
+			.logical-forms-brand {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				font-size: 16px;
+				font-weight: 600;
+				min-width: 0;
+			}
+
+			.logical-forms-brand img {
+				flex-shrink: 0;
+			}
+
+			.logical-forms-header-actions {
+				display: flex;
+				justify-content: flex-end;
+				min-width: 0;
+			}
+		}
+
+		.logical-forms-content {
+			padding-top: 36px;
+		}
+		.logical-forms-settings-field {
+			@include settings-defaults.field;
+
+			> input:is([type=date], [type=time]) {
+				height: 38px;
+			}
+		}
+		:is(.logical-forms-button, .logical-forms-save .button) {
+			box-sizing: border-box;
+			min-height: 38px;
+			padding: 7px 16px;
+			border-radius: 4px;
+			font-size: 13px;
+			line-height: 1.6;
+		}
+		.logical-forms-button.button-primary, .logical-forms-save .button-primary {
+			color: #fff;
+		}
+
+		.logical-forms-settings-content > form[data-settings-form] > .logical-forms-save {
+			max-width: 640px;
+			justify-content: flex-start;
+		}
+
+		.logical-forms-plugin-settings {
+			#logical-forms-export-entries {
+				.logical-forms-csv-filters,
+				.logical-forms-csv-columns {
+					display: grid;
+					grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+					column-gap: 24px;
+					row-gap: 18px;
+					> .logical-forms-settings-field {
+						margin: 0;
+					}
+				}
+				.logical-forms-csv-columns {
+					margin-top: 16px;
+					row-gap: 12px;
+					label {
+						align-items: flex-start;
+					}
+				}
+				.logical-forms-csv-filters {
+					margin: 20px 0;
+				}
+			}
+			&.logical-forms-transfer .logical-forms-transfer-selection > p > label:has(input[type="checkbox"]) {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+			}
+			.logical-forms-transfer-item {
+				border: 1px solid var(--logical-forms-admin-border);
+				border-radius: 3px;
+				margin: 24px 0;
+				padding: 16px;
+				legend {
+					padding-inline: 6px;
+					font-weight: 500;
+				}
+				select {
+					width: 100%;
+				}
+			}
+			> p:first-child {
+				margin-top: 0;
+			}
+
+			.logical-forms-settings-field,
+			.logical-forms-save {
+				max-width: 640px;
+			}
+
+			.logical-forms-save {
+				justify-content: flex-start;
+			}
+
+			> h3 {
+				margin: 24px 0 14px;
+				font-size: 14px;
+				line-height: 1.5;
+				font-weight: 600;
+			}
+
+			[data-captcha-status] {
+				margin: 12px 0;
+			}
+		}
+	}
+
+	@media (max-width: 782px) {
+		.logical-forms-app .logical-forms-header--compact {
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 0 12px;
+			padding-inline: 18px;
+
+			.logical-forms-brand {
+				min-height: 60px;
+			}
+			.logical-forms-header-actions {
+				grid-row: 1;
+				grid-column: 2;
+			}
+		}
+
+	}
+}
+
+// Product Settings and Tools share the reviewed Form Settings working surface.
+body.logical-forms-settings-screen.logical-forms-plugin-settings-screen {
+	#wpfooter {
+		display: none;
+	}
+	.logical-forms-app {
+		--logical-forms-plugin-section-label: 150px;
+		--logical-forms-plugin-section-gap: 20px;
+		.logical-forms-workspace--sidebar {
+			box-sizing: border-box;
+			width: 100%;
+			max-width: 1110px;
+			margin: 0 auto;
+			padding: 24px 32px 48px;
+			grid-template-columns: 190px minmax(0, 1fr);
+			align-items: start;
+			align-content: start;
+			row-gap: 0;
+
+			> .logical-forms-tabs--children {
+				grid-column: 2;
+				grid-row: 1;
+			}
+
+			&:has(> .logical-forms-tabs--children) > :is(.logical-forms-sections, .logical-forms-content) {
+				grid-row: 2;
+			}
+
+			> .logical-forms-content {
+				box-sizing: border-box;
+				grid-column: 2;
+				max-width: none;
+				margin: 0;
+				padding: 0;
+			}
+		}
+		.logical-forms-settings-content {
+			padding: 24px;
+			border: 1px solid var(--logical-forms-admin-border);
+			border-radius: 4px;
+			background: #fff;
+		}
+		.logical-forms-sections {
+			display: flex;
+			flex-direction: column;
+			align-items: stretch;
+			border: 0;
+			background: transparent;
+			padding: 0;
+			gap: 0;
+
+			> a {
+				position: relative;
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				margin: 0;
+				padding: 8px 18px;
+				border: 0;
+				border-radius: 0;
+				color: var(--logical-forms-admin-muted);
+				font-weight: 400;
+				overflow-wrap: break-word;
+			}
+			> a > .logical-forms-icon {
+				width: 18px;
+				height: 18px;
+				flex: none;
+			}
+			> a[aria-current] {
+				color: var(--logical-forms-admin-text);
+				background: transparent;
+				font-weight: 600;
+			}
+			> a[aria-current]::before {
+				content: none;
+			}
+			> a:is([aria-current], :hover, :focus-visible) > .logical-forms-icon {
+				color: var(--logical-forms-admin-accent);
+			}
+		}
+		.logical-forms-tabs--children {
+			margin: 0 0 16px;
+			gap: 0 20px;
+
+			> a {
+				box-sizing: border-box;
+				display: inline-flex;
+				align-items: center;
+				min-height: 40px;
+				padding: 8px 2px;
+			}
+		}
+
+		.logical-forms-transfer > h2,
+		#logical-forms-export-forms > h2,
+		#logical-forms-export-entries > h2 {
+			margin: 0;
+			font-size: 27px;
+			line-height: 1.3;
+			font-weight: 650;
+			letter-spacing: normal;
+		}
+		.logical-forms-transfer form > p > label:has(input[type=checkbox]) {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			font-size: 13px;
+		}
+		.logical-forms-transfer input[type=file] {
+			box-sizing: border-box;
+			max-width: 100%;
+			min-height: 38px;
+			font-size: 13px;
+		}
+		.logical-forms-transfer p {
+			color: var(--logical-forms-admin-muted);
+		}
+		.logical-forms-plugin-title {
+			margin: 0;
+			font-size: 27px;
+			line-height: 1.3;
+			font-weight: 650;
+			letter-spacing: normal;
+		}
+		.logical-forms-plugin-title + p {
+			margin: 7px 0 22px;
+			color: var(--logical-forms-admin-muted);
+			font-size: 13px;
+			line-height: 1.6;
+		}
+		:is(.logical-forms-general-settings, .logical-forms-captcha-settings, .logical-forms-messages-settings, .logical-forms-email-settings, .logical-forms-site-extension-settings, .logical-forms-transfer) {
+			.logical-forms-plugin-section {
+				display: grid;
+				grid-template-columns: var(--logical-forms-plugin-section-label) minmax(0, 1fr);
+				gap: var(--logical-forms-plugin-section-gap);
+				padding: 24px 0;
+				&:first-child {
+					padding-top: 0;
+				}
+				&:last-child {
+					padding-bottom: 0;
+				}
+				+ .logical-forms-plugin-section {
+					border-top: 1px solid var(--logical-forms-admin-border);
+				}
+				> :is(h2, h3) {
+					margin: 0;
+					font-size: 14px;
+					line-height: 1.5;
+					font-weight: 600;
+				}
+				> div {
+					grid-column: 2;
+					min-width: 0;
+					width: 100%;
+					max-width: 640px;
+				}
+				> div > p:first-child {
+					margin-top: 0;
+				}
+			}
+			.logical-forms-settings-field {
+				width: 100%;
+			}
+		}
+		form[data-settings-form]:has(> :is(.logical-forms-messages-settings, .logical-forms-site-extension-settings)) > .logical-forms-save {
+			margin-inline-start: calc(var(--logical-forms-plugin-section-label) + var(--logical-forms-plugin-section-gap));
+			max-width: min(640px, calc(100% - var(--logical-forms-plugin-section-label) - var(--logical-forms-plugin-section-gap)));
+			// Keep Save aligned when the existing unsaved status becomes visible.
+			button {
+				order: -1;
+			}
+		}
+		.logical-forms-site-extension-settings .logical-forms-plugin-title:has(+ .logical-forms-plugin-sections) {
+			margin-bottom: 22px;
+		}
+		.logical-forms-general-settings {
+			.logical-forms-license-unavailable {
+				min-width: 0;
+				margin: 0;
+				padding: 0;
+				border: 0;
+			}
+			.wpgeofw-license-block .button {
+				min-height: 38px;
+				padding: 7px 14px;
+				border-radius: 4px;
+				font-size: 13px;
+				line-height: 1.6;
+			}
+			.wpgeofw-license-block .button-primary {
+				color: #fff;
+				border-color: var(--logical-forms-admin-accent);
+				background: var(--logical-forms-admin-accent);
+			}
+		}
+		.logical-forms-captcha-settings {
+			form > .logical-forms-settings-field:first-of-type {
+				margin-top: 0;
+			}
+			.logical-forms-save {
+				margin: 18px 0 0;
+			}
+			[data-captcha-test], [data-captcha-widget] {
+				width: 100%;
+			}
+			[data-captcha-status]:empty {
+				margin: 0;
+			}
+		}
+		.logical-forms-email-settings {
+			form > .logical-forms-settings-field {
+				margin-top: 0;
+			}
+			.logical-forms-save {
+				margin: 18px 0 0;
+			}
+		}
+		.logical-forms-transfer {
+			.button-link {
+				color: var(--logical-forms-admin-text);
+			}
+			.logical-forms-plugin-section:first-of-type {
+				padding-top: 0;
+			}
+			form > .logical-forms-settings-field:first-of-type {
+				margin-top: 0;
+			}
+			.logical-forms-save {
+				margin: 18px 0 0;
+			}
+			.logical-forms-transfer-item {
+				margin: 0 0 18px;
+				overflow-wrap: anywhere;
+			}
+			.logical-forms-transfer-selection > p:first-of-type {
+				margin-top: 0;
+			}
+			.logical-forms-transfer-selection {
+				--wp-admin-theme-color: var(--logical-forms-admin-accent);
+			}
+			.logical-forms-export-select-all {
+				padding-block-end: 10px;
+				border-block-end: 1px solid var(--logical-forms-admin-border);
+				font-weight: 600;
+			}
+			#logical-forms-csv-options {
+				margin-top: 0;
+				padding-top: 24px;
+				border-top: 1px solid var(--logical-forms-admin-border);
+			}
+			.logical-forms-csv-column-selection {
+				margin: 0;
+				padding: 0;
+				border: 0;
+				min-width: 0;
+			}
+		}
+	}
+	@media (max-width: 1200px) {
+		.logical-forms-app {
+			--logical-forms-plugin-section-label: 115px;
+			--logical-forms-plugin-section-gap: 18px;
+		}
+		.logical-forms-app .logical-forms-workspace--sidebar {
+			grid-template-columns: 135px minmax(0, 1fr);
+		}
+	}
+	@media (max-width: 1000px) {
+		.logical-forms-app {
+			:is(.logical-forms-general-settings, .logical-forms-captcha-settings, .logical-forms-messages-settings, .logical-forms-email-settings, .logical-forms-site-extension-settings, .logical-forms-transfer) .logical-forms-plugin-section {
+				display: block;
+				> :is(h2, h3) {
+					margin-bottom: 16px;
+				}
+			}
+			form[data-settings-form]:has(> :is(.logical-forms-messages-settings, .logical-forms-site-extension-settings)) > .logical-forms-save {
+				margin-inline-start: 0;
+				max-width: 640px;
+			}
+		}
+	}
+	@media (max-width: 782px) {
+		.logical-forms-app {
+			.logical-forms-workspace--sidebar {
+				grid-template-columns: minmax(0, 1fr);
+				padding: 20px 20px 34px;
+				row-gap: 16px;
+
+				> .logical-forms-content {
+					grid-column: 1;
+				}
+				> .logical-forms-tabs--children {
+					grid-column: 1;
+					grid-row: 2;
+					margin-bottom: 0;
+				}
+				&:has(> .logical-forms-tabs--children) > .logical-forms-sections {
+					grid-row: 1;
+				}
+				&:has(> .logical-forms-tabs--children) > .logical-forms-content {
+					grid-row: 3;
+				}
+			}
+			.logical-forms-settings-content {
+				padding: 20px;
+			}
+			.logical-forms-sections {
+				flex-direction: row;
+				flex-wrap: wrap;
+				gap: 0 12px;
+				padding: 0;
+
+				> a {
+					box-sizing: border-box;
+					max-width: 100%;
+					min-height: 40px;
+				}
+			}
+		}
+	}
+}

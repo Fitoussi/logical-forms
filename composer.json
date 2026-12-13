@@ -1,0 +1,46 @@
+{
+  "name": "oddlylogical/logical-forms",
+  "type": "wordpress-plugin",
+  "description": "Logical Forms WordPress form builder.",
+  "license": "GPL-3.0-or-later",
+  "repositories": [
+    {
+      "type": "vcs",
+      "url": "https://github.com/Fitoussi/oddly-logical-licensing.git"
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/awesomemotive/edd-sl-sdk.git"
+    }
+  ],
+  "require": {
+    "bjeavons/zxcvbn-php": "^1.4",
+    "oddlylogical/licensing-sdk": "0.1.14-beta.3",
+    "php": ">=7.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "LogicalForms\\": "src/"
+    }
+  },
+  "config": {
+    "autoloader-suffix": "LogicalForms",
+    "github-protocols": [
+      "https"
+    ],
+    "optimize-autoloader": true,
+    "prepend-autoloader": false,
+    "platform": {
+      "php": "7.4.0"
+    },
+    "sort-packages": true
+  },
+  "scripts": {
+    "lint": "@php tools/lint.php",
+    "phpcs": "@composer --working-dir=tools phpcs",
+    "phpcbf": "@composer --working-dir=tools phpcbf",
+    "phpcompat": "@composer --working-dir=tools phpcompat",
+    "test": "@composer --working-dir=tools test",
+    "format-tests": "@composer --working-dir=tools format-tests"
+  }
+}

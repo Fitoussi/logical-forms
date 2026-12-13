@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<ruleset name="Logical Forms formatting">
+    <description>Whitespace/array formatting for owned CLI tests and tools; runtime retains the full WordPress ruleset.</description>
+    <arg name="extensions" value="php"/>
+    <arg name="tab-width" value="4"/>
+    <rule ref="WordPress.Arrays"/>
+    <rule ref="WordPress.WhiteSpace"/>
+    <rule ref="./Standards/LogicalForms/Sniffs/Formatting/OwnerSpacingSniff.php"/>
+    <rule ref="./Standards/LogicalForms/Sniffs/Formatting/ArrayExpressionSniff.php"/>
+    <rule ref="./Standards/LogicalForms/Sniffs/Formatting/CompactArrayCallSniff.php"/>
+    <rule ref="./Standards/LogicalForms/Sniffs/Formatting/DeclarationSpacingSniff.php"/>
+    <rule ref="./Standards/LogicalForms/Sniffs/Formatting/LongConditionSniff.php">
+        <properties>
+            <property name="line_limit" value="200"/>
+        </properties>
+    </rule>
+</ruleset>

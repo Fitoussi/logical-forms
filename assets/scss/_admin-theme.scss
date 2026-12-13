@@ -1,0 +1,7 @@
+// Product-owned admin accents. Public forms and reusable Dashboard defaults stay independent.
+@mixin colors {
+	--logical-forms-admin-accent: #176b67;
+	--logical-forms-admin-link: #176b67;
+	--logical-forms-admin-accent-hover: #10534f;
+	--logical-forms-admin-soft: #e8f3f1;
+}

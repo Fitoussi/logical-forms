@@ -1,0 +1,126 @@
+.logical-forms-meta-mappings {
+	display: grid;
+	gap: 12px;
+	min-width: 0;
+
+	// Keep Tom Select's clipped native select from inheriting a full control width.
+	select.ts-hidden-accessible {
+		width: 1px !important;
+		max-width: 1px !important;
+	}
+
+	[data-mapping-rows] {
+		display: grid;
+		gap: 12px;
+	}
+
+	[data-mapping-add] {
+		justify-self: start;
+	}
+}
+
+.logical-forms-meta-mapping {
+	gap: 10px;
+
+	.logical-forms-meta-column :is(label > input, label > select, .logical-forms-meta-value > input) {
+		display: block;
+		width: 100%;
+		max-width: 100%;
+	}
+}
+
+.logical-forms-meta-value {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: end;
+	gap: 8px;
+	min-width: 0;
+}
+
+.logical-forms-meta-mappings {
+	container: logical-forms-meta / inline-size;
+
+	.logical-forms-meta-mapping {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+		align-items: start;
+	}
+
+	.logical-forms-meta-column {
+		min-width: 0;
+	}
+
+	.logical-forms-meta-mode {
+		display: block;
+		margin-block-start: 4px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--logical-forms-admin-link, var(--logical-forms-admin-text));
+		font: inherit;
+		font-size: 12px;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:hover {
+			text-decoration: underline;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--logical-forms-admin-accent);
+			outline-offset: 2px;
+		}
+	}
+
+	.logical-forms-meta-actions {
+		display: inline-flex;
+		margin-block-start: 1lh;
+	}
+
+	.logical-forms-meta-button {
+		display: inline-grid;
+		place-items: center;
+		inline-size: 30px;
+		min-block-size: 38px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--logical-forms-admin-muted);
+		font-size: 20px;
+		line-height: 1;
+		cursor: pointer;
+
+		&:hover:not(:disabled) {
+			color: var(--logical-forms-admin-accent);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--logical-forms-admin-accent);
+			outline-offset: 2px;
+		}
+
+		&:disabled {
+			opacity: 0.5;
+			cursor: default;
+		}
+	}
+
+	@container logical-forms-meta (max-width: 460px) {
+		.logical-forms-meta-mapping {
+			grid-template-columns: minmax(0, 1fr);
+			padding-block-end: 8px;
+			border-block-end: 1px solid var(--logical-forms-admin-border);
+
+		}
+
+		.logical-forms-meta-actions {
+			justify-self: end;
+			margin-block-start: 0;
+		}
+	}
+}
+
+
+.logical-forms-meta-mappings [hidden] {
+	display: none !important;
+}
