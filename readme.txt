@@ -1,4 +1,4 @@
-=== Logical Forms ===
+=== Logical Forms – Contact Form Builder with Conditional Logic, File Uploads & Entry Management ===
 Contributors: oddlylogical, ninjew
 Tags: contact form, form builder, custom forms, form submissions, file upload
 Requires at least: 6.5
